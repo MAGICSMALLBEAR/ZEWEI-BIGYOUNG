@@ -763,28 +763,26 @@ class _ChartPageState extends State<ChartPage> {
         child: Container(
           decoration: _tileDecoration(p.index),
           padding: const EdgeInsets.all(4),
-          child: Stack(
+          // 由上而下排：宮名列 → 輔星 → 主星（佔剩餘空間、必要時縮小）→ 流年／大限＋干支，彼此不重疊
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Positioned(
-                top: 0,
-                left: 0,
-                child: Text(
-                  p.decade == null ? '' : '${p.decade![0]}-${p.decade![1]}',
-                  style: const TextStyle(fontSize: 8, color: Color(0xFFAAAAAA)),
-                ),
+              Row(
+                children: [
+                  Text(
+                    p.decade == null ? '' : '${p.decade![0]}-${p.decade![1]}',
+                    style: const TextStyle(fontSize: 8, color: Color(0xFFAAAAAA)),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${p.name}${p.index == _chart!.shenIndex ? '・身' : ''}',
+                    style: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                ],
               ),
-              Positioned(
-                top: 0,
-                right: 0,
-                child: Text(
-                  '${p.name}${p.index == _chart!.shenIndex ? '・身' : ''}',
-                  style: const TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-              ),
-              Positioned(
-                top: cell * 0.26,
-                right: 0,
+              Align(
+                alignment: Alignment.centerRight,
                 child: Text.rich(
                   TextSpan(children: [
                     for (var k = 0; k < aux.length; k++) ...[
@@ -797,10 +795,11 @@ class _ChartPageState extends State<ChartPage> {
                   style: const TextStyle(fontSize: 8, color: Color(0xFF444444)),
                 ),
               ),
-              Positioned.fill(
-                top: cell * 0.32,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     for (final s in stars)
                       Text.rich(
@@ -830,30 +829,29 @@ class _ChartPageState extends State<ChartPage> {
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 9, color: Color(0xFFA39C92))),
                   ],
-                ),
-              ),
-              if (sv != null)
-                Positioned(
-                  left: 0,
-                  bottom: 12,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('流年 ${sv.annual.nameAt(p.index)}',
-                          style: const TextStyle(
-                              fontSize: 8, color: Color(0xFFB3121B))),
-                      Text('大限 ${sv.decade.nameAt(p.index)}',
-                          style: const TextStyle(
-                              fontSize: 8, color: Color(0xFF14508C))),
-                    ],
                   ),
                 ),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: Text('${p.gan}${p.zhi}',
-                    style:
-                        const TextStyle(fontSize: 8, color: Color(0xFF999999))),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (sv != null)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('流年 ${sv.annual.nameAt(p.index)}',
+                            style: const TextStyle(
+                                fontSize: 8, color: Color(0xFFB3121B))),
+                        Text('大限 ${sv.decade.nameAt(p.index)}',
+                            style: const TextStyle(
+                                fontSize: 8, color: Color(0xFF14508C))),
+                      ],
+                    ),
+                  const Spacer(),
+                  Text('${p.gan}${p.zhi}',
+                      style:
+                          const TextStyle(fontSize: 8, color: Color(0xFF999999))),
+                ],
               ),
             ],
           ),

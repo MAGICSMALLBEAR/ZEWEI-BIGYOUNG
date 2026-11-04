@@ -12,15 +12,15 @@
 | 階段 8 `lib/extra.dart` | ✅ 出生地（真太陽時）、定盤十二時辰、合盤（太歲入卦）、命盤紀錄（App 文件夾 `history.json`） |
 | 課程 `assets/lectures.json` | ✅ 第 12–28 節共 17 課、61 分節，含摘要、重點、回看時間；已包含於 0.9.0 APK |
 | 引擎對跑 | ✅ `dart run tool/parity.dart` → PASS 105 charts；`dart run tool/stage8.dart` → PASS |
-| **Android APK** | ✅ **`release/ziwei-0.9.0.apk`**，含課程整理及原片抽查修正；版本與簽章已驗證，Flutter 手機尺寸測試通過，尚未完成 Android 裝置安裝驗收 |
+| **Android APK** | ✅ **`release/ziwei-0.9.1.apk`**：修正命盤宮格文字重疊；模擬器（Android 14）安裝、啟動、課程、主題、宮位詳情驗收通過，簽章與 0.9.0 相同可覆蓋安裝；尚未在實體手機安裝 |
 | iOS `.ipa` | ⏳ Windows 不支援 `flutter build ios`；需 macOS 或 GitHub Actions |
 
 APK 資訊（`aapt dump badging` 實測）：
 
 ```
-package: tw.dageng.ziwei  versionName 0.9.0  versionCode 9  compileSdk 34
+package: tw.dageng.ziwei  versionName 0.9.1  versionCode 10  compileSdk 34
 minSdk 21  targetSdk 34  application-label: 紫微斗數
-sha256 4BBF11F04184B9894923A7DCC2CF83091A718CEA8810E522929395E692C054F0
+sha256 58E2D5FEE4940A6F8C16BF5F9BDBD2234E58C4B5AD81B9E7BA7D92C527408948
 ```
 
 安裝方式：把 `release/` 裡最新的 `ziwei-x.y.z.apk` 傳到 Android 手機（USB、雲端硬碟、LINE 都可以），
