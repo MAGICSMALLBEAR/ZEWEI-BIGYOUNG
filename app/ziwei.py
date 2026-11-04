@@ -1,0 +1,459 @@
+"""紫微斗數排盤引擎（本命盤 + 大限 + 生年四化）。
+
+規則全部以資料表呈現，方便與講義／門派版本逐條比對與替換。
+參考体系：中州派／紫雲常用的安星法（與大耕講義的星曜組合表一致）。
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date, datetime
+
+from lunar import LunarDate, to_lunar
+
+GAN = "甲乙丙丁戊己庚辛壬癸"
+ZHI = "子丑寅卯辰巳午未申酉戌亥"
+
+# 地支索引（子=0 … 亥=11）
+ZI, CHOU, YIN, MAO, CHEN, SI, WU, WEI, SHEN, YOU, XU, HAI = range(12)
+
+PALACE_NAMES = [
+    "命宮", "兄弟", "夫妻", "子女", "財帛", "疾厄",
+    "遷移", "交友", "官祿", "田宅", "福德", "父母",
+]
+
+MAIN_STARS_ZIWEI = ["紫微", "天機", "太陽", "武曲", "天同", "廉貞"]
+MAIN_STARS_TIANFU = ["天府", "太陰", "貪狼", "巨門", "天相", "天梁", "七殺", "破軍"]
+MAIN_STARS = MAIN_STARS_ZIWEI + MAIN_STARS_TIANFU
+
+AUX_STARS = [
+    "左輔", "右弼", "文昌", "文曲", "天魁", "天鉞",
+    "祿存", "擎羊", "陀羅", "火星", "鈴星", "天馬", "紅鸞", "天喜",
+]
+
+# 六十甲子納音五行（30 組，每組兩個干支）
+NAYIN_WUXING = [
+    "金", "火", "木", "土", "金", "火", "水", "土", "金", "木",
+    "水", "土", "火", "木", "水", "金", "火", "木", "土", "金",
+    "火", "水", "土", "金", "木", "水", "土", "火", "木", "水",
+]
+
+# 五行局：局名 -> (數字, 五行)
+BUREAU = {"水二局": 2, "木三局": 3, "金四局": 4, "土五局": 5, "火六局": 6}
+
+# 五虎遁：年干 -> 寅宮天干索引
+WUHU = {0: 2, 5: 2, 1: 4, 6: 4, 2: 6, 7: 6, 3: 8, 8: 8, 4: 0, 9: 0}
+
+# 生年四化：年干 -> (祿, 權, 科, 忌)。庚干有門派差異，見 GENG_VARIANTS。
+SIHUA = {
+    0: ("廉貞", "破軍", "武曲", "太陽"),
+    1: ("天機", "天梁", "紫微", "太陰"),
+    2: ("天同", "天機", "文昌", "廉貞"),
+    3: ("太陰", "天同", "天機", "巨門"),
+    4: ("貪狼", "太陰", "右弼", "天機"),
+    5: ("武曲", "貪狼", "天梁", "文曲"),
+    6: ("太陽", "武曲", "天同", "天相"),
+    7: ("巨門", "太陽", "文曲", "文昌"),
+    8: ("天梁", "紫微", "左輔", "武曲"),
+    9: ("破軍", "巨門", "太陰", "貪狼"),
+}
+
+# 庚干四化兩派。大耕講義（初階班 p75–76）：「本門根據驗證採用天相化忌的版本」，
+# 吳明光同；簡少年兩種都列（ch7-8 p137–138）；文墨天機、iztro 預設為陽武陰同。
+GENG_VARIANTS = {
+    "陽武同相": ("太陽", "武曲", "天同", "天相"),
+    "陽武陰同": ("太陽", "武曲", "太陰", "天同"),
+}
+DEFAULT_GENG = "陽武同相"
+
+
+def sihua_quad(gan: int, geng: str = DEFAULT_GENG) -> tuple[str, str, str, str]:
+    """天干 -> (祿, 權, 科, 忌)，庚干依門派設定。"""
+    return GENG_VARIANTS[geng] if gan == 6 else SIHUA[gan]
+
+# 天魁天鉞：年干 -> (魁, 鉞)
+KUIYUE = {
+    0: (CHOU, WEI), 4: (CHOU, WEI), 6: (CHOU, WEI),
+    1: (ZI, SHEN), 5: (ZI, SHEN),
+    2: (HAI, YOU), 3: (HAI, YOU),
+    7: (WU, YIN),
+    8: (MAO, SI), 9: (MAO, SI),
+}
+
+# 祿存：年干 -> 宮位
+LUCUN = {0: YIN, 1: MAO, 2: SI, 4: SI, 3: WU, 5: WU, 6: SHEN, 7: YOU, 8: HAI, 9: ZI}
+
+# 天馬：年支三合局 -> 馬位
+TIANMA = {
+    YIN: SHEN, WU: SHEN, XU: SHEN,
+    SHEN: YIN, ZI: YIN, CHEN: YIN,
+    SI: HAI, YOU: HAI, CHOU: HAI,
+    HAI: SI, MAO: SI, WEI: SI,
+}
+
+# 火星／鈴星起點：年支 -> 起點（子時）
+HUOXING_START = {YIN: CHOU, WU: CHOU, XU: CHOU, SHEN: YIN, ZI: YIN, CHEN: YIN,
+                 SI: MAO, YOU: MAO, CHOU: MAO, HAI: YOU, MAO: YOU, WEI: YOU}
+LINGXING_START = {YIN: MAO, WU: MAO, XU: MAO, SHEN: XU, ZI: XU, CHEN: XU,
+                  SI: XU, YOU: XU, CHOU: XU, HAI: XU, MAO: XU, WEI: XU}
+
+YANG_GAN = {0, 2, 4, 6, 8}
+
+# 雜曜（簡少年講義 Ch5–6；安法同文墨天機）
+MINOR_STARS = ["地空", "地劫", "天刑", "天姚", "咸池"]
+
+# 咸池：年支三合局 -> 宮位（桃花位）
+XIANCHI = {
+    YIN: MAO, WU: MAO, XU: MAO,
+    SHEN: YOU, ZI: YOU, CHEN: YOU,
+    SI: WU, YOU: WU, CHOU: WU,
+    HAI: ZI, MAO: ZI, WEI: ZI,
+}
+
+# 廟旺利陷：字串第 i 個字 = 該星在地支 i（子起）的亮度；"-" 表示此星不會落在該宮。
+# 表格取自 iztro（MIT），已與簡少年講義範例盤（文墨天機）抽查一致：
+#   寅宮 天機得／太陰旺／文昌陷（ch9 p7）、天機巨門在卯／酉皆「旺廟」（ch4 p330–331）。
+BRIGHTNESS = {
+    "紫微": "平廟旺旺得旺廟廟旺旺得旺",
+    "天機": "廟陷得旺利平廟陷得旺利平",
+    "太陽": "陷不旺廟旺旺旺得得平不陷",
+    "武曲": "旺廟得利廟平旺廟得利廟平",
+    "天同": "旺不利平平廟陷不旺平平廟",
+    "廉貞": "平利廟平利陷平利廟平利陷",
+    "天府": "廟廟廟得廟得旺廟得旺廟得",
+    "太陰": "廟廟旺陷陷陷不不利旺旺廟",
+    "貪狼": "旺廟平利廟陷旺廟平利廟陷",
+    "巨門": "旺不廟廟陷旺旺不廟廟陷旺",
+    "天相": "廟廟廟陷得得廟得廟陷得得",
+    "天梁": "廟旺廟廟廟陷廟旺陷得廟陷",
+    "七殺": "旺廟廟旺廟平旺廟廟旺廟平",
+    "破軍": "廟旺得陷旺平廟旺得陷旺平",
+    "文昌": "得廟陷利得廟陷利得廟陷利",
+    "文曲": "得廟平旺得廟陷旺得廟陷旺",
+    "火星": "陷得廟利陷得廟利陷得廟利",
+    "鈴星": "陷得廟利陷得廟利陷得廟利",
+    "擎羊": "陷廟-陷廟-陷廟-陷廟-",
+    "陀羅": "-廟陷-廟陷-廟陷-廟陷",
+}
+
+# 星曜五行（陰陽＋五行）。主星與六吉六煞依簡少年講義各星首頁；
+# 天刑、咸池講義未載，採古籍通行說法。貪狼講義作「陽木、陰水」，取第一個為主。
+STAR_WUXING = {
+    "紫微": "陰土", "天機": "陰木", "太陽": "陽火", "武曲": "陰金",
+    "天同": "陽水", "廉貞": "陰火", "天府": "陽土", "太陰": "陰水",
+    "貪狼": "陽木", "巨門": "陰水", "天相": "陽水", "天梁": "陽土",
+    "七殺": "陽金", "破軍": "陰水",
+    "文昌": "陰金", "文曲": "陰水", "左輔": "陽土", "右弼": "陰水",
+    "天魁": "陽火", "天鉞": "陰火", "祿存": "陰土", "天馬": "陽火",
+    "擎羊": "陽金", "陀羅": "陰金", "火星": "陽火", "鈴星": "陰火",
+    "地空": "陰火", "地劫": "陽火",
+    "紅鸞": "陰水", "天喜": "陽水", "天姚": "陰水",
+    "天刑": "陽火", "咸池": "陰水",
+}
+
+# 地支五行（子起）
+ZHI_WUXING = "水土木木土火火土金金土水"
+
+# 流曜：流昌、流曲依天干（甲巳乙午、丙戊申、丁己酉、庚亥辛子、壬寅癸卯；流曲對稱）
+LIU_CHANG = {0: SI, 1: WU, 2: SHEN, 3: YOU, 4: SHEN, 5: YOU, 6: HAI, 7: ZI, 8: YIN, 9: MAO}
+LIU_QU = {0: YOU, 1: SHEN, 2: WU, 3: SI, 4: WU, 5: SI, 6: MAO, 7: YIN, 8: ZI, 9: HAI}
+FLOW_STARS = ["祿", "羊", "陀", "魁", "鉞", "昌", "曲", "馬", "鸞", "喜"]
+
+
+def flow_stars(gan: int, zhi: int, prefix: str) -> dict[str, int]:
+    """大限／流年的流曜（文墨天機標示為「大祿」「年羊」…）。
+    祿羊陀、魁鉞、昌曲依天干；天馬、紅鸞天喜依地支。"""
+    lu = LUCUN[gan]
+    luan = (MAO - zhi) % 12
+    pos = {"祿": lu, "羊": (lu + 1) % 12, "陀": (lu - 1) % 12,
+           "魁": KUIYUE[gan][0], "鉞": KUIYUE[gan][1],
+           "昌": LIU_CHANG[gan], "曲": LIU_QU[gan],
+           "馬": TIANMA[zhi], "鸞": luan, "喜": (luan + 6) % 12}
+    return {prefix + k: pos[k] for k in FLOW_STARS}
+
+
+# 地支六合：暗合宮
+LIUHE = {ZI: CHOU, CHOU: ZI, YIN: HAI, HAI: YIN, MAO: XU, XU: MAO,
+         CHEN: YOU, YOU: CHEN, SI: SHEN, SHEN: SI, WU: WEI, WEI: WU}
+
+
+@dataclass
+class Palace:
+    index: int              # 地支索引
+    zhi: str
+    gan: str
+    name: str = ""
+    stars: list[str] = field(default_factory=list)
+    sihua: dict[str, str] = field(default_factory=dict)   # 星 -> 祿/權/科/忌
+    decade: tuple[int, int] | None = None                 # 大限虛歲範圍
+    brightness: dict[str, str] = field(default_factory=dict)  # 星 -> 廟旺得利平不陷
+
+
+@dataclass
+class Chart:
+    birth_solar: date
+    birth_time: str
+    gender: str
+    lunar: LunarDate
+    year_gan: int
+    year_zhi: int
+    hour_zhi: int
+    ming_index: int
+    shen_index: int
+    bureau: str
+    ziwei_index: int
+    palaces: list[Palace]
+    dayun_direction: int    # +1 順行, -1 逆行
+    geng: str = DEFAULT_GENG  # 庚干四化門派
+
+    @property
+    def year_gz(self) -> str:
+        return GAN[self.year_gan] + ZHI[self.year_zhi]
+
+    def palace_of(self, star: str) -> Palace | None:
+        for p in self.palaces:
+            if star in p.stars:
+                return p
+        return None
+
+    def palace(self, name: str) -> Palace:
+        for p in self.palaces:
+            if p.name == name:
+                return p
+        raise KeyError(name)
+
+
+def _sexagenary_index(gan: int, zhi: int) -> int:
+    """天干、地支 -> 六十甲子序（0-59）。"""
+    for i in range(60):
+        if i % 10 == gan and i % 12 == zhi:
+            return i
+    raise ValueError("干支不匹配")
+
+
+def nayin(gan: int, zhi: int) -> str:
+    return NAYIN_WUXING[_sexagenary_index(gan, zhi) // 2]
+
+
+def hour_zhi_index(hour: int, minute: int = 0) -> int:
+    """時辰地支索引：23:00-00:59 子，01:00-02:59 丑 …"""
+    if hour == 23 or hour == 0:
+        return ZI
+    return ((hour + 1) // 2) % 12
+
+
+def ziwei_position(bureau_num: int, day: int) -> int:
+    """起紫微：生日除以局數，得商與餘數；餘數偶數順行、奇數逆行。"""
+    q = (day + bureau_num - 1) // bureau_num      # 進位取整
+    r = q * bureau_num - day                       # 補足到局數的差
+    if r % 2 == 0:
+        return (YIN + (q - 1) + r) % 12
+    return (YIN + (q - 1) - r) % 12
+
+
+def star_positions(ziwei: int) -> dict[str, int]:
+    """十四主星位置：紫微星系逆行隔位，天府星系順行；天府與紫微以寅申為軸對稱。"""
+    tf = (2 * YIN - ziwei) % 12          # YIN=2，故天府的鏡射公式為 4 - 紫微
+    pos = {
+        "紫微": ziwei,
+        "天機": (ziwei - 1) % 12,
+        "太陽": (ziwei - 3) % 12,
+        "武曲": (ziwei - 4) % 12,
+        "天同": (ziwei - 5) % 12,
+        "廉貞": (ziwei - 8) % 12,
+        "天府": tf,
+        "太陰": (tf + 1) % 12,
+        "貪狼": (tf + 2) % 12,
+        "巨門": (tf + 3) % 12,
+        "天相": (tf + 4) % 12,
+        "天梁": (tf + 5) % 12,
+        "七殺": (tf + 6) % 12,
+        "破軍": (tf + 10) % 12,
+    }
+    return pos
+
+
+def chart_from_solar(
+    dt: datetime,
+    gender: str = "男",
+    late_zi: bool = True,
+    *,
+    leap_month_as_this: bool = True,
+    geng: str = DEFAULT_GENG,
+) -> Chart:
+    """西曆時間 -> 命盤。gender 為 '男' 或 '女'。"""
+    hour = dt.hour
+    hz = hour_zhi_index(hour, dt.minute)
+    d = dt.date()
+    if late_zi and hour == 23:
+        d = date.fromordinal(d.toordinal() + 1)   # 晚子時視為隔日
+    lun = to_lunar(d)
+
+    year_gan = (lun.year - 4) % 10
+    year_zhi = (lun.year - 4) % 12
+    month = lun.month                          # 閏月依設定視同本月
+
+    ming_index = (YIN + (month - 1) - hz) % 12
+    shen_index = (YIN + (month - 1) + hz) % 12
+
+    yin_gan = WUHU[year_gan]
+    # 五虎遁自寅宮起，寅卯…亥子丑順排：子丑接在亥之後，不是倒推
+    gans = [(yin_gan + (i - YIN) % 12) % 10 for i in range(12)]
+
+    wuxing = nayin(gans[ming_index], ming_index)
+    bureau = {"水": "水二局", "木": "木三局", "金": "金四局",
+              "土": "土五局", "火": "火六局"}[wuxing]
+    bureau_num = BUREAU[bureau]
+
+    zw = ziwei_position(bureau_num, lun.day)
+    positions = star_positions(zw)
+    # 六吉
+    positions["左輔"] = (CHEN + (month - 1)) % 12
+    positions["右弼"] = (XU - (month - 1)) % 12
+    positions["文昌"] = (XU - hz) % 12
+    positions["文曲"] = (CHEN + hz) % 12
+    positions["天魁"] = KUIYUE[year_gan][0]
+    positions["天鉞"] = KUIYUE[year_gan][1]
+    # 祿存與羊陀
+    positions["祿存"] = LUCUN[year_gan]
+    positions["擎羊"] = (LUCUN[year_gan] + 1) % 12
+    positions["陀羅"] = (LUCUN[year_gan] - 1) % 12
+    # 火鈴（起點 + 時辰，順行）
+    positions["火星"] = (HUOXING_START[year_zhi] + hz) % 12
+    positions["鈴星"] = (LINGXING_START[year_zhi] + hz) % 12
+    # 天馬、紅鸞天喜
+    positions["天馬"] = TIANMA[year_zhi]
+    positions["紅鸞"] = (MAO - year_zhi) % 12     # 卯宮起子年，逆數至生年支
+    positions["天喜"] = (positions["紅鸞"] + 6) % 12
+    # 空劫：亥宮起子時，順數為地劫、逆數為地空
+    positions["地空"] = (HAI - hz) % 12
+    positions["地劫"] = (HAI + hz) % 12
+    # 天刑：酉宮起正月順數；天姚：丑宮起正月順數；咸池：依年支
+    positions["天刑"] = (YOU + (month - 1)) % 12
+    positions["天姚"] = (CHOU + (month - 1)) % 12
+    positions["咸池"] = XIANCHI[year_zhi]
+
+    sihua = sihua_quad(year_gan, geng)
+    sihua_map = {"祿": sihua[0], "權": sihua[1], "科": sihua[2], "忌": sihua[3]}
+
+    palaces: list[Palace] = []
+    for i in range(12):
+        p = Palace(index=i, zhi=ZHI[i], gan=GAN[gans[i]])
+        p.name = PALACE_NAMES[(ming_index - i) % 12]
+        p.stars = [s for s, pos in positions.items() if pos == i]
+        for mark, star in sihua_map.items():
+            if positions.get(star) == i:
+                p.sihua[star] = mark
+        for s in p.stars:
+            b = BRIGHTNESS.get(s, "")[i:i + 1]
+            if b and b != "-":
+                p.brightness[s] = b
+        palaces.append(p)
+
+    # 大限：陽男陰女順行、陰男陽女逆行；起運虛歲 = 局數
+    yang = year_gan in YANG_GAN
+    male = gender == "男"
+    direction = 1 if (yang == male) else -1
+    for k in range(12):
+        idx = (ming_index + direction * k) % 12
+        start = bureau_num + 10 * k
+        palaces[idx].decade = (start, start + 9)
+
+    return Chart(
+        birth_solar=dt.date(),
+        birth_time=f"{dt.hour:02d}:{dt.minute:02d}",
+        gender=gender,
+        lunar=lun,
+        year_gan=year_gan,
+        year_zhi=year_zhi,
+        hour_zhi=hz,
+        ming_index=ming_index,
+        shen_index=shen_index,
+        bureau=bureau,
+        ziwei_index=zw,
+        palaces=palaces,
+        dayun_direction=direction,
+        geng=geng,
+    )
+
+
+# ── 宮位關係（簡少年 Ch11-1、Ch10-1）────────────────────────────
+# 一律以地支索引（子=0）運算，與 Palace.index 相同。
+
+def opposite(i: int) -> int:
+    """對宮。"""
+    return (i + 6) % 12
+
+
+def sanhe(i: int) -> tuple[int, int]:
+    """三方的左右兩宮（三合）。"""
+    return ((i + 4) % 12, (i + 8) % 12)
+
+
+def sanfang_sizheng(i: int) -> list[int]:
+    """三方四正：本宮、對宮、三合兩宮。"""
+    return [i, opposite(i), *sanhe(i)]
+
+
+def flanking(i: int) -> tuple[int, int]:
+    """夾宮：前一宮與後一宮（地支順序）。"""
+    return ((i - 1) % 12, (i + 1) % 12)
+
+
+def anhe(i: int) -> int:
+    """暗合宮（地支六合）。"""
+    return LIUHE[i]
+
+
+# 影響權重（簡少年 ch11 p14、ch10 p130）
+INFLUENCE_WEIGHTS = {"本宮": 1.0, "對宮": 1.0, "三方": 0.5, "夾宮": 1.0, "暗合": 1.0}
+
+
+def influence(i: int) -> list[tuple[int, str, float]]:
+    """看一個宮位要一起考慮的宮位：[(地支索引, 角色, 權重)]。
+    暗合宮可能同時是夾宮（如子丑），兩個角色都保留。"""
+    w = INFLUENCE_WEIGHTS
+    out = [(i, "本宮", w["本宮"]), (opposite(i), "對宮", w["對宮"])]
+    out += [(j, "三方", w["三方"]) for j in sanhe(i)]
+    out += [(j, "夾宮", w["夾宮"]) for j in flanking(i)]
+    out.append((anhe(i), "暗合", w["暗合"]))
+    return out
+
+
+def borrowed_stars(chart: Chart, i: int) -> list[str]:
+    """宮位無主星時，借對宮所有星曜（簡少年 ch2 p27）；有主星則回傳空串列。"""
+    if any(s in MAIN_STARS for s in chart.palaces[i].stars):
+        return []
+    return list(chart.palaces[opposite(i)].stars)
+
+
+# 宮名正規化：接受「父母宮」「僕役」「交友宮」與單字簡稱（父之疾）
+_SHORT = dict(zip("命兄夫子財疾遷友官田福父", PALACE_NAMES))
+_ALIAS = {"僕役": "交友", "奴僕": "交友", "事業": "官祿", "身體": "疾厄", "相貌": "父母"}
+
+
+def palace_name(name: str) -> str:
+    n = name.strip()
+    if n in PALACE_NAMES:
+        return n
+    if n.endswith("宮") and n != "命宮":
+        n = n[:-1]
+    n = _ALIAS.get(n, n)
+    if n in PALACE_NAMES:
+        return n
+    if n in ("命", "命宮"):
+        return "命宮"
+    if len(n) == 1 and n in _SHORT:
+        return _SHORT[n]
+    raise KeyError(name)
+
+
+def relative_palace(chart: Chart, base: str, target: str | None = None) -> Palace:
+    """宮位轉換：以 base 宮為命宮，取其 target 宮。
+    relative_palace(c, "父母", "疾厄") 或 relative_palace(c, "父之疾") 皆為父親的疾厄宮。"""
+    if target is None:
+        if "之" not in base:
+            raise ValueError(f"需要「父之疾」格式：{base}")
+        base, target = base.split("之", 1)
+    b = chart.palace(palace_name(base)).index
+    k = PALACE_NAMES.index(palace_name(target))
+    return chart.palaces[(b - k) % 12]

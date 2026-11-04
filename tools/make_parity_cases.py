@@ -1,0 +1,105 @@
+"""產生「Python 版」的標準答案，供 JS 版對跑（parity test）。"""
+from __future__ import annotations
+
+import json
+import sys
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "app"))
+
+from patterns import find_patterns
+from periods import overlay
+from topics import load_topics, topic_report
+from yindong import topic_check, year_overview
+from ziwei import (MAIN_STARS, ZHI, borrowed_stars, chart_from_solar, influence,
+                   relative_palace)
+
+OUTS = [ROOT / "mobile" / "expected.json", ROOT / "flutter_app" / "assets" / "expected.json"]
+
+CASES = []
+for y in (1962, 1975, 1988, 1990, 2001, 2014, 2023):
+    for m in (2, 6, 11):
+        for h, mi in ((0, 30), (4, 56), (11, 10), (18, 40), (23, 20)):
+            CASES.append({"y": y, "m": m, "d": 13, "h": h, "mi": mi,
+                          "g": "男" if y % 2 else "女"})
+
+
+TOPICS = ("疾厄", "財帛", "夫妻", "官祿")
+
+
+def _yindong(ch, year: int) -> dict:
+    o = year_overview(ch, year)
+    return {
+        "ming_ming": o["ming_ming"],
+        "annual_ming_on": o["annual_ming_on"],
+        "decade_ming_on": o["decade_ming_on"],
+        "stacks": [[s["index"], s["kind"], s["items"]] for s in o["stacks"]],
+        "yuji": [[y["index"], [list(r) for r in y["rest"]]] for y in o["yuji"]],
+        "new_patterns": [[h["index"], h["id"]] for h in o["new_patterns"]],
+        "topics": [[t, d, [[r["rule"], r["ok"], r["detail"]] for r in tc["rules"]],
+                    [[x["layer"], x["index"], x["signs"]["凶"], x["signs"]["吉"]] for x in tc["layers"]]]
+                   for t in TOPICS for d in ("凶", "吉") for tc in [topic_check(ch, year, t, d)]],
+    }
+
+
+def main() -> None:
+    out = []
+    topic_ids = [t["id"] for t in load_topics()["topics"]]
+    for n, c in enumerate(CASES):
+        dt = datetime(c["y"], c["m"], c["d"], c["h"], c["mi"])
+        ch = chart_from_solar(dt, c["g"])
+        year = c["y"] + 36
+        ov = overlay(ch, year)
+        alt = chart_from_solar(dt, c["g"], geng="陽武陰同")
+        ov_alt = overlay(alt, year)
+        out.append({
+            "input": c,
+            "lunar": [ch.lunar.year, ch.lunar.month, ch.lunar.day, ch.lunar.is_leap],
+            "year_gz": ch.year_gz,
+            "ming": ch.ming_index,
+            "shen": ch.shen_index,
+            "bureau": ch.bureau,
+            "ziwei": ch.ziwei_index,
+            "palaces": [
+                {"i": p.index, "name": p.name, "gan": p.gan,
+                 "stars": sorted(p.stars), "sihua": p.sihua,
+                 "decade": list(p.decade) if p.decade else None,
+                 "brightness": p.brightness,
+                 "borrowed": borrowed_stars(ch, p.index)}
+                for p in ch.palaces
+            ],
+            "relative": {k: relative_palace(ch, k).index for k in ("父之疾", "夫之官", "子之財")},
+            "influence": [[j, r, w] for j, r, w in influence(ch.ming_index)],
+            "patterns": [[h["index"], h["id"]] for h in find_patterns(ch)],
+            "year": year,
+            "overlay": {
+                "age": ov.age,
+                "decade": [ov.decade.ming_index, ov.decade.gz, ov.decade.label],
+                "annual": [ov.annual.ming_index, ov.annual.gz],
+                "small": ov.small.ming_index,
+                "doujun": ov.doujun_index,
+                "month1": ov.months[1],
+                "decade_sihua": ov.decade.sihua,
+                "annual_sihua": ov.annual.sihua,
+                "decade_stars": ov.decade.stars,
+                "annual_stars": ov.annual.stars,
+            },
+            "yindong": _yindong(ch, year),
+            "topic": {k: v for k, v in topic_report(ch, year, topic_ids[n % len(topic_ids)]).items()
+                      if k not in ("teaching", "source")},
+            "alt_geng": {
+                "sihua": [p.sihua for p in alt.palaces],
+                "decade_sihua": ov_alt.decade.sihua,
+                "annual_sihua": ov_alt.annual.sihua,
+            },
+        })
+    text = json.dumps(out, ensure_ascii=False, indent=1)
+    for o in OUTS:
+        o.write_text(text, encoding="utf-8")
+        print(f"{o}  {len(out)} cases")
+
+
+if __name__ == "__main__":
+    main()

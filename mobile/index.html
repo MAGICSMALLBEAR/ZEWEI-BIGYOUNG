@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf8f4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="紫微斗數">
+<title>紫微斗數</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root {
+    --ink:#1c1a17; --muted:#7a746c; --line:#e3ddd3; --bg:#faf8f4;
+    --accent:#9c2b23; --blue:#14508c; --gold:#b3862c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif; }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  header { position:sticky; top:0; z-index:10; background:rgba(250,248,244,.96);
+    backdrop-filter:saturate(1.2) blur(8px); border-bottom:1px solid var(--line);
+    padding:10px 14px 8px; padding-top:calc(10px + env(safe-area-inset-top)); }
+  h1 { font-size:16px; margin:0 0 8px; font-weight:600; letter-spacing:.04em; }
+  form { display:grid; grid-template-columns:1.15fr .95fr .75fr .8fr auto; gap:6px; }
+  input, select, button { font-size:14px; padding:8px 6px; border:1px solid var(--line);
+    border-radius:8px; background:#fff; color:var(--ink); min-width:0; width:100%; }
+  button.go { background:var(--ink); color:#fff; border-color:var(--ink); font-weight:600; padding:8px 12px; }
+  #hint { color:var(--accent); font-size:12px; margin-top:6px; min-height:14px; }
+  #place { grid-column:1 / -2; }
+  @media (max-width:380px) { form { grid-template-columns:1fr 1fr 1fr; } #place { grid-column:1 / -1; } }
+
+  #grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:1px; background:var(--line); border:1px solid var(--line);
+    margin:10px; border-radius:10px; overflow:hidden; }
+  .cell { position:relative; background:#fff; border:0; text-align:left; padding:6px 6px 22px;
+    min-height:calc((100vw - 22px)/4.1); display:flex; flex-direction:column; gap:2px;
+    font:inherit; color:inherit; cursor:pointer; }
+  .cell:active { background:#f3efe7; }
+  .cell .name { position:absolute; top:5px; right:6px; font-size:12px; font-weight:600; }
+  .cell .decade { font-size:10px; color:#b0a99f; }
+  .cell .annual { font-size:10px; color:var(--accent); }
+  .cell .dlimit { font-size:10px; color:var(--blue); }
+  .cell .stars { margin-top:2px; display:flex; flex-direction:column; gap:1px; }
+  .cell .star { font-size:14px; font-weight:600; line-height:1.25; }
+  .cell .aux { font-size:10px; color:#5d574f; line-height:1.35; }
+  .cell .star .br { font-size:9px; font-weight:400; color:#8a8378; margin-left:1px; }
+  /* 四化標籤：本命紅、大限綠、流年藍 */
+  .hua { font-style:normal; font-size:9px; font-weight:600; color:#fff; border-radius:2px;
+         padding:0 2px; margin-left:1px; vertical-align:1px; }
+  .hua.n { background:#c0392b; } .hua.d { background:#1e8449; } .hua.a { background:#1f5fa8; }
+  .legend { margin-top:6px; font-size:10px; } .legend .hua { font-size:10px; margin-right:4px; padding:0 4px; }
+  /* 點宮位時的關聯宮位 */
+  .cell.hl-self { background:#fbe9c4; box-shadow:inset 0 0 0 2px #c8962e; }
+  .cell.hl-szz { background:#fdf4df; }
+  .cell.hl-flank { background:#e9f1f8; }
+  .cell.hl-anhe { box-shadow:inset 0 0 0 2px #9a7cc0; }
+  .cell .empty { font-size:11px; color:#a39c92; line-height:1.3; }
+  .cell { min-width:0; overflow-wrap:anywhere; }
+  .cell .empty { font-size:10px; color:#b0a99f; }
+  .cell .gz { position:absolute; bottom:5px; right:6px; font-size:9px; color:#b0a99f; }
+  #center { grid-column:2 / span 2; grid-row:2 / span 2; background:#fff;
+    padding:10px 12px; display:flex; flex-direction:column; justify-content:center; gap:4px; }
+  .ctitle { font-size:15px; font-weight:700; text-align:center; }
+  .csub { font-size:11px; color:var(--muted); text-align:center; margin-bottom:4px; }
+  .crow { font-size:11px; color:#3a3631; line-height:1.5; }
+  .crow b { color:var(--muted); font-weight:500; margin-right:4px; }
+
+  #sheet { position:fixed; inset:0; background:rgba(28,26,23,.45); display:none;
+    align-items:flex-end; z-index:20; }
+  #sheet.open { display:flex; }
+  #sheetBody { background:#fff; width:100%; max-height:82vh; overflow:auto;
+    border-radius:16px 16px 0 0; padding:16px 16px calc(20px + env(safe-area-inset-bottom)); }
+  #sheetBody h2 { font-size:16px; margin:0 0 4px; }
+  .meta { font-size:11px; color:var(--muted); margin:0 0 10px; }
+  .mean { font-size:13px; color:#4a453f; border-left:3px solid var(--line);
+    padding-left:8px; margin:0 0 12px; line-height:1.6; }
+  .item, .combo { margin-bottom:10px; }
+  .item .k, .combo .k { display:block; font-size:13px; font-weight:600; color:var(--blue); }
+  .item.sha .k { color:var(--accent); }
+  .item .v, .combo .v { display:block; font-size:13px; line-height:1.7; color:#33302b; }
+  .combo .k { color:var(--gold); }
+  .src { font-size:10px; color:#b0a99f; }
+  .pat { margin-bottom:10px; padding:6px 8px; border-left:3px solid #b0a99f; background:#faf8f4; }
+  .pat .k { display:block; font-size:13px; font-weight:600; }
+  .pat .v { display:block; font-size:13px; line-height:1.7; color:#33302b; }
+  .pat.吉 { border-color:#0a7d32; } .pat.吉 .k { color:#0a7d32; }
+  .pat.凶 { border-color:#b3121b; } .pat.凶 .k { color:#b3121b; }
+  .pat.中 { border-color:#8a6d1f; } .pat.中 .k { color:#8a6d1f; }
+  .yd { margin-bottom:10px; padding:6px 8px; background:#f4f1ea; }
+  .yd .k { display:block; font-size:13px; font-weight:600; color:#33302b; }
+  .yd.凶 .k { color:#b3121b; } .yd.吉 .k { color:#0a7d32; }
+  .yd .r { display:block; font-size:12px; line-height:1.6; color:#8a8378; }
+  .yd .r.ok { color:#33302b; }
+  #topics { display:flex; flex-wrap:wrap; gap:6px; padding:0 12px 12px; }
+  #topics button { flex:1 0 22%; padding:8px 4px; font-size:13px; }
+  #topics .tlabel { flex-basis:100%; font-size:11px; color:#8a8378; }
+  .verdict { font-size:14px; font-weight:600; line-height:1.6; margin:4px 0 10px; }
+  .step { margin:6px 0 10px; padding-left:8px; border-left:2px solid #d8d2c6; }
+  .step .k { display:block; font-size:13px; font-weight:600; }
+  .step .v { display:block; font-size:12px; line-height:1.7; color:#33302b; }
+  .step .kb { display:block; font-size:12px; line-height:1.7; color:#5d574f; }
+  .remedy { font-size:12px; line-height:1.7; margin:4px 0; }
+  .remedy b { color:#14508c; }
+  h3.tp { font-size:14px; margin:14px 0 4px; }
+  .tch { margin-bottom:8px; padding-left:8px; border-left:2px solid #c9b8e0; }
+  .tch .k { display:block; font-size:12px; font-weight:600; color:#6b3fa0; }
+  .tch .v { display:block; font-size:13px; line-height:1.7; color:#33302b; }
+  #close { position:absolute; right:14px; top:12px; background:#fff; border:1px solid var(--line);
+    border-radius:50%; width:32px; height:32px; font-size:16px; color:var(--muted); }
+  footer { display:flex; gap:8px; padding:0 12px 16px; }
+  footer button { flex:1; padding:10px; font-size:13px; }
+  footer select { flex:1.3; padding:8px 4px; font-size:12px; }
+  #importFile { display:none; }
+  details.notes { margin-top:6px; }
+  details.notes summary { font-size:12px; color:var(--blue); cursor:pointer; padding:4px 0; }
+  details.notes p { font-size:12px; line-height:1.7; color:#4a453f; margin:6px 0; }
+  .cand { display:block; width:100%; text-align:left; margin:0 0 6px; padding:8px; font-size:12px; line-height:1.6;
+    background:#faf8f4; border:1px solid var(--line); border-radius:8px; }
+  .cand.cur { border-color:var(--gold); background:#fbf3df; }
+  .cand b { font-size:13px; }
+  .synform { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; }
+  .synform input, .synform select { flex:1 0 30%; padding:6px; font-size:13px; }
+  #hint.warn { color:#b3121b; }
+  .disclaimer { font-size:10px; color:#a39c92; text-align:center; padding:0 16px 20px; line-height:1.6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>紫微斗數</h1>
+  <form id="form">
+    <input id="date" type="date" value="1990-07-12" required>
+    <input id="time" type="time" value="04:56" required>
+    <select id="gender"><option>男</option><option>女</option></select>
+    <input id="year" type="number" inputmode="numeric" placeholder="流年">
+    <select id="place" title="出生地（真太陽時）"></select>
+    <button class="go" type="submit">排盤</button>
+  </form>
+  <div id="hint"></div>
+</header>
+
+<div id="grid">
+  <!-- 12 宮 + 中央由 JS 產生 -->
+  <div id="center"></div>
+</div>
+
+<!-- 主題報告：有流年時顯示（由 JS 產生按鈕） -->
+<div id="topics"></div>
+
+<footer>
+  <button id="share" type="button">分享圖</button>
+  <button id="exportBtn" type="button">匯出</button>
+  <button id="importBtn" type="button">匯入</button>
+</footer>
+<footer>
+  <button id="rectifyBtn" type="button">定盤</button>
+  <button id="synBtn" type="button">合盤</button>
+  <button id="histBtn" type="button">紀錄</button>
+  <button id="lecBtn" type="button">課程</button>
+  <select id="geng" title="庚干四化門派">
+    <option value="陽武同相">庚：陽武同相</option>
+    <option value="陽武陰同">庚：陽武陰同</option>
+  </select>
+  <input id="importFile" type="file" accept="application/json,.json">
+</footer>
+<div class="disclaimer">本工具僅供學習與自我覺察，不構成醫療、法律或投資建議。</div>
+
+<div id="sheet">
+  <div id="sheetBody">
+    <button id="close" type="button">×</button>
+    <div id="sheetContent"></div>
+  </div>
+</div>
+
+<script src="ziwei.js"></script>
+<script src="kb.js"></script>
+<script src="patterns.js"></script>
+<script src="topics.js"></script>
+<script src="teachers.js"></script>
+<script src="share.js"></script>
+<script src="lectures.js"></script>
+<script src="extra.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

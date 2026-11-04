@@ -1,0 +1,105 @@
+# 手機版（Android / iOS）
+
+同一份程式，用瀏覽器就能在兩支手機上開：**不用安裝、可加到主畫面、離線可用**。
+引擎是 JavaScript，全部計算都在手機端完成，不上傳生日。
+
+## 直接開
+
+### 1. 電腦上起一個伺服器（測試用）
+
+```powershell
+cd mobile
+python -m http.server 8765
+```
+
+手機連同一個 Wi-Fi，開 `http://<電腦IP>:8765/`。
+
+### 2. 部署到網路（正式用）
+
+把 `mobile/` 整個資料夾丟到任何靜態空間即可（GitHub Pages、Cloudflare Pages、Netlify、自家主機）。
+需求只有一個：**HTTPS**（PWA 與 service worker 必要條件）。
+
+### 3. 加到主畫面
+
+- **Android（Chrome）**：右上選單 →「安裝應用程式」／「加到主畫面」
+- **iOS（Safari）**：分享鈕 →「加入主畫面」
+
+之後就從主畫面開啟，長得像原生 App（全螢幕、無網址列），第一次載入後可飛航模式使用。
+
+## 檔案
+
+| 檔案 | 內容 |
+|---|---|
+| `index.html` | 介面：日期／時間／性別／流年 + 十二宮 + 解讀面板 |
+| `ziwei.js` | 排盤引擎（曆法、安星、大限／流年／小限／斗君）— 與 Python 版逐條對應 |
+| `kb.js` | 知識庫 304 條（`window.KB`，由 `tools/build_kb_js.py` 產生） |
+| `app.js` | 畫面邏輯：排盤、點宮位開解讀、組合比對、分享圖／匯出／匯入 |
+| `share.js` | 分享圖版面（1080×1080 PNG，可下載或走系統分享） |
+| `manifest.webmanifest` | PWA 設定（名稱、圖示、全螢幕） |
+| `sw.js` | 離線快取 |
+| `icon-180.png` / `icon-512.png` | 主畫面圖示 |
+| `parity.mjs` | JS ↔ Python 對跑（105 張盤） |
+| `dom_test.mjs` | 無瀏覽器 smoke test（12 宮、解讀面板） |
+
+## 驗證
+
+```
+node parity.mjs     PASS  0 problems / 105 charts   # 與 Python 版完全一致
+node dom_test.mjs   PASS  0 problems / 304 KB entries
+node share_test.mjs PASS  0 problems / 95 text ops
+```
+
+`parity.mjs` 比對的是：農曆日期、年干支、命宮、身宮、五行局、紫微位置、
+十二宮的宮名／宮干／星曜／四化／大限，以及流年疊宮的年齡、大限、流年、小限、斗君、流月。
+
+## 分享圖與匯出
+
+| 按鈕 | 行為 |
+|---|---|
+| 分享圖 | 畫出 1080×1080 命盤 PNG：手機走系統分享（LINE、訊息、存相簿），桌機直接下載 |
+| 匯出 | 生日＋流年存成 `ziwei-YYYY-MM-DD.json`，換手機或清快取後可還原 |
+| 匯入 | 選 JSON，自動填回表單並重排 |
+
+iOS 的 Safari 對 `<a download>` 支援不完整，所以手機優先走 `navigator.share`。
+分享圖的版面（`share.js`）與繪製分離，沒有瀏覽器也能測。
+
+## 要上架 App Store / Google Play
+
+PWA 不會出現在商店。兩條路：
+
+| 方式 | 做法 | 工作量 | 適合 |
+|---|---|---|---|
+| **Capacitor**（推薦） | 同一份 HTML 包成 iOS/Android 專案，產出 `.ipa` / `.aab` | 小（1–2 天設定，加上帳號與送審） | 想快速上架、程式碼不變 |
+| Flutter | UI 重寫，引擎移植成 Dart | 大（數週） | 想要更順的原生動畫、更深的系統整合 |
+
+Capacitor 起手：
+
+```bash
+npm i -g @capacitor/cli
+npx cap init 紫微斗數 com.example.ziwei --web-dir=mobile
+npx cap add ios && npx cap add android
+npx cap sync
+```
+
+上架成本：Apple 開發者帳號 US$99/年、Google Play US$25（一次性）。
+
+## iOS 的幾個限制（PWA 模式）
+
+1. **不能推播**（iOS 16.4 起支援 Web Push，但需加到主畫面）。
+2. **本機儲存可能被系統回收**：命盤資料建議做「匯出／匯入」，或包成 App 後改存 SQLite。
+3. **不能背景計算**：所有計算都在前景完成（本程式排一張盤 < 10ms，沒問題）。
+4. **Safari 對 `input[type=date]` 的樣式**與 Chrome 不同，已用系統原生控件避開。
+
+## 重建知識庫
+
+改完 `knowledge/base.json` 後：
+
+```powershell
+python tools\build_kb_js.py     # 重新產生 mobile/kb.js
+node mobile\parity.mjs          # 引擎沒動就不用跑
+```
+
+## 授權提醒
+
+`kb.js` 內含講義原文（`verbatim: true` 的條目）。**部署到公開網址等同散布**，
+上線前必須取得授權，否則只能在自己裝置或內部網路使用。

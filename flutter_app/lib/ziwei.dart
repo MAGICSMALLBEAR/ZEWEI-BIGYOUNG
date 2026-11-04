@@ -1,0 +1,973 @@
+/// 紫微斗數引擎（Dart）
+///
+/// 與 app/ziwei.py、app/lunar.py、app/periods.py、mobile/ziwei.js 逐條對應。
+/// 純 Dart（只依賴 dart:math），可獨立用 `dart run tool/parity.dart` 驗證。
+library ziwei;
+
+import 'dart:math' as math;
+
+const String ganChars = '甲乙丙丁戊己庚辛壬癸';
+const String zhiChars = '子丑寅卯辰巳午未申酉戌亥';
+
+const int zi = 0, chou = 1, yin = 2, mao = 3, chen = 4, si = 5;
+const int wu = 6, wei = 7, shen = 8, you = 9, xu = 10, hai = 11;
+
+const List<String> palaceNames = [
+  '命宮',
+  '兄弟',
+  '夫妻',
+  '子女',
+  '財帛',
+  '疾厄',
+  '遷移',
+  '交友',
+  '官祿',
+  '田宅',
+  '福德',
+  '父母',
+];
+
+const List<String> mainStars = [
+  '紫微',
+  '天機',
+  '太陽',
+  '武曲',
+  '天同',
+  '廉貞',
+  '天府',
+  '太陰',
+  '貪狼',
+  '巨門',
+  '天相',
+  '天梁',
+  '七殺',
+  '破軍',
+];
+
+const List<String> nayin = [
+  '金',
+  '火',
+  '木',
+  '土',
+  '金',
+  '火',
+  '水',
+  '土',
+  '金',
+  '木',
+  '水',
+  '土',
+  '火',
+  '木',
+  '水',
+  '金',
+  '火',
+  '木',
+  '土',
+  '金',
+  '火',
+  '水',
+  '土',
+  '金',
+  '木',
+  '水',
+  '土',
+  '火',
+  '木',
+  '水',
+];
+
+const Map<String, int> bureauNum = {
+  '水二局': 2,
+  '木三局': 3,
+  '金四局': 4,
+  '土五局': 5,
+  '火六局': 6,
+};
+
+const Map<int, int> wuhu = {
+  0: 2,
+  5: 2,
+  1: 4,
+  6: 4,
+  2: 6,
+  7: 6,
+  3: 8,
+  8: 8,
+  4: 0,
+  9: 0
+};
+
+const Map<int, List<String>> sihua = {
+  0: ['廉貞', '破軍', '武曲', '太陽'],
+  1: ['天機', '天梁', '紫微', '太陰'],
+  2: ['天同', '天機', '文昌', '廉貞'],
+  3: ['太陰', '天同', '天機', '巨門'],
+  4: ['貪狼', '太陰', '右弼', '天機'],
+  5: ['武曲', '貪狼', '天梁', '文曲'],
+  6: ['太陽', '武曲', '天同', '天相'],
+  7: ['巨門', '太陽', '文曲', '文昌'],
+  8: ['天梁', '紫微', '左輔', '武曲'],
+  9: ['破軍', '巨門', '太陰', '貪狼'],
+};
+
+/// 庚干四化兩派（見 app/ziwei.py GENG_VARIANTS）；預設依大耕講義用陽武同相
+const Map<String, List<String>> gengVariants = {
+  '陽武同相': ['太陽', '武曲', '天同', '天相'],
+  '陽武陰同': ['太陽', '武曲', '太陰', '天同'],
+};
+const String defaultGeng = '陽武同相';
+
+List<String> sihuaQuad(int gan, [String geng = defaultGeng]) =>
+    gan == 6 ? gengVariants[geng]! : sihua[gan]!;
+
+const Map<int, List<int>> kuiyue = {
+  0: [chou, wei],
+  4: [chou, wei],
+  6: [chou, wei],
+  1: [zi, shen],
+  5: [zi, shen],
+  2: [hai, you],
+  3: [hai, you],
+  7: [wu, yin],
+  8: [mao, si],
+  9: [mao, si],
+};
+
+const Map<int, int> lucun = {
+  0: yin,
+  1: mao,
+  2: si,
+  4: si,
+  3: wu,
+  5: wu,
+  6: shen,
+  7: you,
+  8: hai,
+  9: zi,
+};
+
+const Map<int, int> tianma = {
+  2: shen,
+  6: shen,
+  10: shen,
+  8: yin,
+  0: yin,
+  4: yin,
+  5: hai,
+  9: hai,
+  1: hai,
+  11: si,
+  3: si,
+  7: si,
+};
+
+const Map<int, int> huoxing = {
+  2: chou,
+  6: chou,
+  10: chou,
+  8: yin,
+  0: yin,
+  4: yin,
+  5: mao,
+  9: mao,
+  1: mao,
+  11: you,
+  3: you,
+  7: you,
+};
+
+const Map<int, int> lingxing = {
+  2: mao,
+  6: mao,
+  10: mao,
+  8: xu,
+  0: xu,
+  4: xu,
+  5: xu,
+  9: xu,
+  1: xu,
+  11: xu,
+  3: xu,
+  7: xu,
+};
+
+const Map<int, int> xiaoxianStart = {
+  2: chen,
+  6: chen,
+  10: chen,
+  8: xu,
+  0: xu,
+  4: xu,
+  5: wei,
+  9: wei,
+  1: wei,
+  11: chou,
+  3: chou,
+  7: chou,
+};
+
+const Map<int, int> liuhe = {
+  0: 1,
+  1: 0,
+  2: 11,
+  11: 2,
+  3: 10,
+  10: 3,
+  4: 9,
+  9: 4,
+  5: 8,
+  8: 5,
+  6: 7,
+  7: 6,
+};
+
+// 雜曜與星曜屬性：與 app/ziwei.py 的 MINOR_STARS / XIANCHI / BRIGHTNESS / STAR_WUXING 相同
+const List<String> minorStars = ['地空', '地劫', '天刑', '天姚', '咸池'];
+
+const Map<int, int> xianchi = {
+  yin: mao, wu: mao, xu: mao,
+  shen: you, zi: you, chen: you,
+  si: wu, you: wu, chou: wu,
+  hai: zi, mao: zi, wei: zi,
+};
+
+/// 第 i 個字＝該星在地支 i（子起）的亮度；'-' 表示不會落在該宮
+const Map<String, String> brightnessTable = {
+  '紫微': '平廟旺旺得旺廟廟旺旺得旺', '天機': '廟陷得旺利平廟陷得旺利平',
+  '太陽': '陷不旺廟旺旺旺得得平不陷', '武曲': '旺廟得利廟平旺廟得利廟平',
+  '天同': '旺不利平平廟陷不旺平平廟', '廉貞': '平利廟平利陷平利廟平利陷',
+  '天府': '廟廟廟得廟得旺廟得旺廟得', '太陰': '廟廟旺陷陷陷不不利旺旺廟',
+  '貪狼': '旺廟平利廟陷旺廟平利廟陷', '巨門': '旺不廟廟陷旺旺不廟廟陷旺',
+  '天相': '廟廟廟陷得得廟得廟陷得得', '天梁': '廟旺廟廟廟陷廟旺陷得廟陷',
+  '七殺': '旺廟廟旺廟平旺廟廟旺廟平', '破軍': '廟旺得陷旺平廟旺得陷旺平',
+  '文昌': '得廟陷利得廟陷利得廟陷利', '文曲': '得廟平旺得廟陷旺得廟陷旺',
+  '火星': '陷得廟利陷得廟利陷得廟利', '鈴星': '陷得廟利陷得廟利陷得廟利',
+  '擎羊': '陷廟-陷廟-陷廟-陷廟-', '陀羅': '-廟陷-廟陷-廟陷-廟陷',
+};
+
+const Map<String, String> starWuxing = {
+  '紫微': '陰土', '天機': '陰木', '太陽': '陽火', '武曲': '陰金',
+  '天同': '陽水', '廉貞': '陰火', '天府': '陽土', '太陰': '陰水',
+  '貪狼': '陽木', '巨門': '陰水', '天相': '陽水', '天梁': '陽土',
+  '七殺': '陽金', '破軍': '陰水',
+  '文昌': '陰金', '文曲': '陰水', '左輔': '陽土', '右弼': '陰水',
+  '天魁': '陽火', '天鉞': '陰火', '祿存': '陰土', '天馬': '陽火',
+  '擎羊': '陽金', '陀羅': '陰金', '火星': '陽火', '鈴星': '陰火',
+  '地空': '陰火', '地劫': '陽火',
+  '紅鸞': '陰水', '天喜': '陽水', '天姚': '陰水', '天刑': '陽火', '咸池': '陰水',
+};
+
+// 流曜：流昌流曲依天干；祿羊陀魁鉞依天干；馬鸞喜依地支
+const Map<int, int> liuChang = {
+  0: si, 1: wu, 2: shen, 3: you, 4: shen, 5: you, 6: hai, 7: zi, 8: yin, 9: mao,
+};
+const Map<int, int> liuQu = {
+  0: you, 1: shen, 2: wu, 3: si, 4: wu, 5: si, 6: mao, 7: yin, 8: zi, 9: hai,
+};
+const List<String> flowStarKeys = ['祿', '羊', '陀', '魁', '鉞', '昌', '曲', '馬', '鸞', '喜'];
+
+Map<String, int> flowStars(int gan, int zhi, String prefix) {
+  final lu = lucun[gan]!;
+  final luan = (mao - zhi) % 12;
+  final pos = {
+    '祿': lu, '羊': (lu + 1) % 12, '陀': (lu - 1) % 12,
+    '魁': kuiyue[gan]![0], '鉞': kuiyue[gan]![1],
+    '昌': liuChang[gan]!, '曲': liuQu[gan]!,
+    '馬': tianma[zhi]!, '鸞': luan, '喜': (luan + 6) % 12,
+  };
+  return {for (final k in flowStarKeys) '$prefix$k': pos[k]!};
+}
+
+const String zhiWuxing = '水土木木土火火土金金土水';
+
+const double tzOffset = 8 / 24;
+
+// ------------------------------------------------------------------ 曆法
+double jdFromYmd(int y, int m, int d, double hours) {
+  var yy = y, mm = m;
+  if (mm <= 2) {
+    yy -= 1;
+    mm += 12;
+  }
+  final a = (yy / 100).floor();
+  final b = 2 - a + (a / 4).floor();
+  return (365.25 * (yy + 4716)).floor() +
+      (30.6001 * (mm + 1)).floor() +
+      d +
+      hours / 24 +
+      b -
+      1524.5;
+}
+
+Map<String, num> dateFromJd(double jd) {
+  final z = (jd + 0.5).floor();
+  final f = jd + 0.5 - z;
+  final alpha = ((z - 1867216.25) / 36524.25).floor();
+  final a = z + 1 + alpha - (alpha / 4).floor();
+  final b = a + 1524;
+  final c = ((b - 122.1) / 365.25).floor();
+  final d = (365.25 * c).floor();
+  final e = ((b - d) / 30.6001).floor();
+  final day = b - d - (30.6001 * e).floor() + f;
+  final month = e < 14 ? e - 1 : e - 13;
+  final year = month > 2 ? c - 4716 : c - 4715;
+  final di = day.floor();
+  return {'y': year, 'm': month, 'd': di, 'hours': (day - di) * 24};
+}
+
+double _sin(double deg) => math.sin(deg * math.pi / 180);
+
+double deltaT(double year) {
+  double t;
+  if (year < 1920) {
+    t = year - 1900;
+    return -2.79 +
+        1.494119 * t -
+        0.0598939 * t * t +
+        0.0061966 * math.pow(t, 3) -
+        0.000197 * math.pow(t, 4);
+  }
+  if (year < 1941) {
+    t = year - 1920;
+    return 21.20 + 0.84493 * t - 0.076100 * t * t + 0.0020936 * math.pow(t, 3);
+  }
+  if (year < 1961) {
+    t = year - 1950;
+    return 29.07 + 0.407 * t - t * t / 233 + math.pow(t, 3) / 2547;
+  }
+  if (year < 1986) {
+    t = year - 1975;
+    return 45.45 + 1.067 * t - t * t / 260 - math.pow(t, 3) / 718;
+  }
+  if (year < 2005) {
+    t = year - 2000;
+    return 63.86 +
+        0.3345 * t -
+        0.060374 * t * t +
+        0.0017275 * math.pow(t, 3) +
+        0.000651814 * math.pow(t, 4) +
+        0.00002373599 * math.pow(t, 5);
+  }
+  if (year < 2050) {
+    t = year - 2000;
+    return 62.92 + 0.32217 * t + 0.005589 * t * t;
+  }
+  final u = (year - 1820) / 100;
+  return -20 + 32 * u * u - 0.5628 * (2150 - year);
+}
+
+double newMoonJde(int k) {
+  final t = k / 1236.85;
+  var jde = 2451550.09766 +
+      29.530588861 * k +
+      0.00015437 * t * t -
+      0.000000150 * math.pow(t, 3) +
+      0.00000000073 * math.pow(t, 4);
+  final e = 1 - 0.002516 * t - 0.0000074 * t * t;
+  final m = 2.5534 +
+      29.10535670 * k -
+      0.0000014 * t * t -
+      0.00000011 * math.pow(t, 3);
+  final mp = 201.5643 +
+      385.81693528 * k +
+      0.0107582 * t * t +
+      0.00001238 * math.pow(t, 3) -
+      0.000000058 * math.pow(t, 4);
+  final f = 160.7108 +
+      390.67050284 * k -
+      0.0016118 * t * t -
+      0.00000227 * math.pow(t, 3) +
+      0.000000011 * math.pow(t, 4);
+  final om = 124.7746 -
+      1.56375588 * k +
+      0.0020672 * t * t +
+      0.00000215 * math.pow(t, 3);
+
+  final corr = -0.40720 * _sin(mp) +
+      0.17241 * e * _sin(m) +
+      0.01608 * _sin(2 * mp) +
+      0.01039 * _sin(2 * f) +
+      0.00739 * e * _sin(mp - m) -
+      0.00514 * e * _sin(mp + m) +
+      0.00208 * e * e * _sin(2 * m) -
+      0.00111 * _sin(mp - 2 * f) -
+      0.00057 * _sin(mp + 2 * f) +
+      0.00056 * e * _sin(2 * mp + m) -
+      0.00042 * _sin(3 * mp) +
+      0.00042 * e * _sin(m + 2 * f) +
+      0.00038 * e * _sin(m - 2 * f) -
+      0.00024 * e * _sin(2 * mp - m) -
+      0.00017 * _sin(om) -
+      0.00007 * _sin(mp + 2 * m) +
+      0.00004 * _sin(2 * mp - 2 * f) +
+      0.00004 * _sin(3 * m) +
+      0.00003 * _sin(mp + m - 2 * f) +
+      0.00003 * _sin(2 * mp + 2 * f) -
+      0.00003 * _sin(mp + m + 2 * f) +
+      0.00003 * _sin(mp - m + 2 * f) -
+      0.00002 * _sin(mp - m - 2 * f) -
+      0.00002 * _sin(3 * mp + m) +
+      0.00002 * _sin(4 * mp);
+  return jde + corr;
+}
+
+double sunLongitude(double jde) {
+  final t = (jde - 2451545.0) / 36525;
+  final l0 = 280.46646 + 36000.76983 * t + 0.0003032 * t * t;
+  final m = 357.52911 + 35999.05029 * t - 0.0001537 * t * t;
+  final c = (1.914602 - 0.004817 * t - 0.000014 * t * t) * _sin(m) +
+      (0.019993 - 0.000101 * t) * _sin(2 * m) +
+      0.000289 * _sin(3 * m);
+  final om = 125.04 - 1934.136 * t;
+  return ((l0 + c - 0.00569 - 0.00478 * _sin(om)) % 360 + 360) % 360;
+}
+
+double toLocal(double jde) {
+  final dt = dateFromJd(jde);
+  final dtSec = deltaT(dt['y']! + (dt['m']! - 0.5) / 12);
+  return jde - dtSec / 86400 + tzOffset;
+}
+
+double newMoonLocal(int k) => toLocal(newMoonJde(k));
+
+double solarTermLocal(double guess, double lon) {
+  var jde = guess;
+  for (var i = 0; i < 12; i++) {
+    final diff = ((lon - sunLongitude(jde) + 180) % 360 + 360) % 360 - 180;
+    jde += diff / 0.98564736;
+    if (diff.abs() < 1e-6) break;
+  }
+  return toLocal(jde);
+}
+
+double midnight(double jd) => (jd - 0.5).floor() + 0.5;
+
+double winterSolstice(int year) {
+  final guess = jdFromYmd(year, 12, 21, 12);
+  return midnight(solarTermLocal(guess, 270));
+}
+
+int newMoonNear(double jd) => ((jd - 2451550.09766) / 29.530588861).floor();
+
+List<List<double>> suiMonths(int year) {
+  final wsPrev = winterSolstice(year - 1);
+  final wsNext = winterSolstice(year);
+  final k = newMoonNear(wsPrev);
+  final starts = <double>[];
+  var i = k - 2;
+  while (true) {
+    final nm = midnight(newMoonLocal(i));
+    if (nm > wsNext + 40) break;
+    if (nm > wsPrev - 40) starts.add(nm);
+    i += 1;
+  }
+  var idx = -1;
+  for (var j = 0; j < starts.length - 1; j++) {
+    if (starts[j] <= wsPrev && wsPrev < starts[j + 1]) {
+      idx = j;
+      break;
+    }
+  }
+  final months = <List<double>>[];
+  if (idx >= 0) {
+    for (var j = idx; j < starts.length - 1 && starts[j + 1] <= wsNext; j++) {
+      months.add([starts[j], starts[j + 1]]);
+    }
+  }
+  return months;
+}
+
+List<double> zhongqiDates(int year) {
+  final start = winterSolstice(year - 1);
+  final end = winterSolstice(year);
+  final out = <double>[];
+  var jd = start;
+  var lon = 270.0;
+  while (jd < end) {
+    final z = midnight(solarTermLocal(jd + 15, lon % 360));
+    out.add(z);
+    lon += 30;
+    jd = z;
+  }
+  return out;
+}
+
+class LunarMonth {
+  LunarMonth(this.start, this.end, this.month, this.leap, this.year);
+  final double start;
+  final double end;
+  final int month;
+  final bool leap;
+  final int year;
+}
+
+List<LunarMonth> labeledMonths(int year) {
+  final months = suiMonths(year);
+  if (months.isEmpty) return [];
+  final zq = zhongqiDates(year);
+  final hasQi =
+      months.map((m) => zq.any((z) => m[0] <= z && z < m[1])).toList();
+  int? leapIdx;
+  if (months.length == 13) {
+    for (var i = 1; i < months.length; i++) {
+      if (!hasQi[i]) {
+        leapIdx = i;
+        break;
+      }
+    }
+  }
+  final out = <LunarMonth>[];
+  var n = 11;
+  var lunarYear = year - 1;
+  for (var i = 0; i < months.length; i++) {
+    if (i > 0 && i != leapIdx) {
+      n += 1;
+      if (n == 13) {
+        n = 1;
+        lunarYear = year;
+      }
+    }
+    out.add(LunarMonth(months[i][0], months[i][1], n, i == leapIdx, lunarYear));
+  }
+  return out;
+}
+
+class LunarDate {
+  LunarDate(this.year, this.month, this.day, this.isLeap);
+  final int year;
+  final int month;
+  final int day;
+  final bool isLeap;
+
+  @override
+  String toString() => '$year年${isLeap ? '閏' : ''}$month月$day日';
+}
+
+LunarDate toLunar(int y, int m, int d) {
+  final jd = jdFromYmd(y, m, d, 12) - 0.5;
+  for (final year in [y, y + 1, y - 1]) {
+    for (final mo in labeledMonths(year)) {
+      if (mo.start <= jd && jd < mo.end) {
+        return LunarDate(
+            mo.year, mo.month, (jd - mo.start).round() + 1, mo.leap);
+      }
+    }
+  }
+  throw StateError('無法轉換日期 $y-$m-$d');
+}
+
+// ------------------------------------------------------------------ 安星
+int sexagenary(int g, int z) {
+  for (var i = 0; i < 60; i++) {
+    if (i % 10 == g && i % 12 == z) return i;
+  }
+  throw StateError('干支不匹配');
+}
+
+String nayinOf(int g, int z) => nayin[sexagenary(g, z) ~/ 2];
+
+int hourZhi(int hour) {
+  if (hour == 23 || hour == 0) return zi;
+  return ((hour + 1) ~/ 2) % 12;
+}
+
+int ziweiPosition(int bureau, int day) {
+  final q = (day + bureau - 1) ~/ bureau;
+  final r = q * bureau - day;
+  return r % 2 == 0 ? (yin + (q - 1) + r) % 12 : (yin + (q - 1) - r) % 12;
+}
+
+Map<String, int> starPositions(int ziweiIdx) {
+  final tf = (2 * yin - ziweiIdx) % 12;
+  return {
+    '紫微': ziweiIdx,
+    '天機': (ziweiIdx - 1) % 12,
+    '太陽': (ziweiIdx - 3) % 12,
+    '武曲': (ziweiIdx - 4) % 12,
+    '天同': (ziweiIdx - 5) % 12,
+    '廉貞': (ziweiIdx - 8) % 12,
+    '天府': tf,
+    '太陰': (tf + 1) % 12,
+    '貪狼': (tf + 2) % 12,
+    '巨門': (tf + 3) % 12,
+    '天相': (tf + 4) % 12,
+    '天梁': (tf + 5) % 12,
+    '七殺': (tf + 6) % 12,
+    '破軍': (tf + 10) % 12,
+  };
+}
+
+class Palace {
+  Palace(this.index, this.zhi, this.gan, this.name);
+  final int index;
+  final String zhi;
+  final String gan;
+  String name;
+  List<String> stars = [];
+  Map<String, String> sihuaMarks = {};
+  List<int>? decade;
+  Map<String, String> brightness = {};
+
+  bool get isEmptyOfMain => !stars.any(mainStars.contains);
+}
+
+class Chart {
+  Chart({
+    required this.birthY,
+    required this.birthM,
+    required this.birthD,
+    required this.hour,
+    required this.minute,
+    required this.gender,
+    required this.lunar,
+    required this.yearGan,
+    required this.yearZhi,
+    required this.hourZhiIndex,
+    required this.mingIndex,
+    required this.shenIndex,
+    required this.bureau,
+    required this.ziweiIndex,
+    required this.palaces,
+    required this.dayunDirection,
+    this.geng = defaultGeng,
+  });
+
+  final int birthY, birthM, birthD, hour, minute;
+  final String gender;
+  final LunarDate lunar;
+  final int yearGan, yearZhi, hourZhiIndex;
+  final int mingIndex, shenIndex;
+  final String bureau;
+  final int ziweiIndex;
+  final List<Palace> palaces;
+  final int dayunDirection;
+  final String geng; // 庚干四化門派
+
+  int get bureauNumber => bureauNum[bureau]!;
+  String get yearGz => '${ganChars[yearGan]}${zhiChars[yearZhi]}';
+  String get birthTime =>
+      '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+
+  Palace get ming => palaces[mingIndex];
+  Palace get shen => palaces[shenIndex];
+}
+
+Chart chartFromSolar(int y, int m, int d, int hour, int minute, String gender,
+    {String geng = defaultGeng}) {
+  final hz = hourZhi(hour);
+  var dy = y, dm = m, dd = d;
+  if (hour == 23) {
+    final next = DateTime.utc(dy, dm, dd).add(const Duration(days: 1));
+    dy = next.year;
+    dm = next.month;
+    dd = next.day;
+  }
+  final lunar = toLunar(dy, dm, dd);
+  final yearGan = (lunar.year - 4) % 10;
+  final yearZhi = (lunar.year - 4) % 12;
+  final month = lunar.month;
+
+  final ming = (yin + (month - 1) - hz) % 12;
+  final shen = (yin + (month - 1) + hz) % 12;
+
+  final yinGan = wuhu[yearGan]!;
+  final gans = List<int>.generate(12, (i) => (yinGan + (i - yin) % 12) % 10); // 子丑接在亥之後
+
+  final wuxing = nayinOf(gans[ming], ming);
+  final bureau =
+      {'水': '水二局', '木': '木三局', '金': '金四局', '土': '土五局', '火': '火六局'}[wuxing]!;
+  final bn = bureauNum[bureau]!;
+  final zw = ziweiPosition(bn, lunar.day);
+  final pos = starPositions(zw);
+
+  pos['左輔'] = (chen + (month - 1)) % 12;
+  pos['右弼'] = (xu - (month - 1)) % 12;
+  pos['文昌'] = (xu - hz) % 12;
+  pos['文曲'] = (chen + hz) % 12;
+  pos['天魁'] = kuiyue[yearGan]![0];
+  pos['天鉞'] = kuiyue[yearGan]![1];
+  pos['祿存'] = lucun[yearGan]!;
+  pos['擎羊'] = (lucun[yearGan]! + 1) % 12;
+  pos['陀羅'] = (lucun[yearGan]! - 1) % 12;
+  pos['火星'] = (huoxing[yearZhi]! + hz) % 12;
+  pos['鈴星'] = (lingxing[yearZhi]! + hz) % 12;
+  pos['天馬'] = tianma[yearZhi]!;
+  pos['紅鸞'] = (mao - yearZhi) % 12; // 卯宮起子年，逆數至生年支
+  pos['天喜'] = (pos['紅鸞']! + 6) % 12;
+  pos['地空'] = (hai - hz) % 12; // 亥宮起子時，逆數為地空、順數為地劫
+  pos['地劫'] = (hai + hz) % 12;
+  pos['天刑'] = (you + (month - 1)) % 12;
+  pos['天姚'] = (chou + (month - 1)) % 12;
+  pos['咸池'] = xianchi[yearZhi]!;
+
+  final quad = sihuaQuad(yearGan, geng);
+  final marks = {'祿': quad[0], '權': quad[1], '科': quad[2], '忌': quad[3]};
+
+  final palaces = List<Palace>.generate(12, (i) {
+    final p =
+        Palace(i, zhiChars[i], ganChars[gans[i]], palaceNames[(ming - i) % 12]);
+    p.stars = [
+      for (final s in pos.keys)
+        if (pos[s] == i) s
+    ];
+    p.sihuaMarks = {
+      for (final mk in marks.keys)
+        if (pos[marks[mk]] == i) marks[mk]!: mk,
+    };
+    for (final s in p.stars) {
+      final t = brightnessTable[s];
+      if (t != null && t[i] != '-') p.brightness[s] = t[i];
+    }
+    return p;
+  });
+
+  final yang = const [0, 2, 4, 6, 8].contains(yearGan);
+  final male = gender == '男';
+  final dir = (yang == male) ? 1 : -1;
+  for (var k = 0; k < 12; k++) {
+    final idx = (ming + dir * k) % 12;
+    final start = bn + 10 * k;
+    palaces[idx].decade = [start, start + 9];
+  }
+
+  return Chart(
+    birthY: y,
+    birthM: m,
+    birthD: d,
+    hour: hour,
+    minute: minute,
+    gender: gender,
+    lunar: lunar,
+    yearGan: yearGan,
+    yearZhi: yearZhi,
+    hourZhiIndex: hz,
+    mingIndex: ming,
+    shenIndex: shen,
+    bureau: bureau,
+    ziweiIndex: zw,
+    palaces: palaces,
+    dayunDirection: dir,
+    geng: geng,
+  );
+}
+
+// ------------------------------------------------------------------ 運限
+class Period {
+  Period(
+      {required this.kind,
+      required this.label,
+      required this.gan,
+      required this.zhi,
+      required this.mingIndex,
+      required this.names,
+      required this.sihuaMap,
+      this.stars = const {}});
+  final String kind;
+  final String label;
+  final int gan;
+  final int zhi;
+  final int mingIndex;
+  final Map<int, String> names;
+  final Map<String, String> sihuaMap;
+  final Map<String, int> stars; // 流曜 -> 宮位（大祿、年羊…）
+
+  String get gz => '${ganChars[gan]}${zhiChars[zhi]}';
+  String nameAt(int i) => names[i]!;
+}
+
+Map<int, String> rotate(int ming) =>
+    {for (var i = 0; i < 12; i++) i: palaceNames[(ming - i) % 12]};
+
+Map<String, String> sihuaOf(int gan, [String geng = defaultGeng]) {
+  final q = sihuaQuad(gan, geng);
+  return {'祿': q[0], '權': q[1], '科': q[2], '忌': q[3]};
+}
+
+Period decadeOf(Chart chart, int age) {
+  for (final p in chart.palaces) {
+    final dec = p.decade;
+    if (dec != null && age >= dec[0] && age <= dec[1]) {
+      final g = ganChars.indexOf(p.gan);
+      return Period(
+        kind: '大限',
+        label: '${dec[0]}-${dec[1]}歲',
+        gan: g,
+        zhi: p.index,
+        mingIndex: p.index,
+        names: rotate(p.index),
+        sihuaMap: sihuaOf(g, chart.geng),
+        stars: flowStars(g, p.index, '大'),
+      );
+    }
+  }
+  throw StateError('虛歲 $age 不在大限範圍');
+}
+
+Period yearPeriod(int year, {String geng = defaultGeng}) {
+  final g = (year - 4) % 10;
+  final z = (year - 4) % 12;
+  return Period(
+    kind: '流年',
+    label: '$year ${ganChars[g]}${zhiChars[z]}年',
+    gan: g,
+    zhi: z,
+    mingIndex: z,
+    names: rotate(z),
+    sihuaMap: sihuaOf(g, geng),
+    stars: flowStars(g, z, '年'),
+  );
+}
+
+Period xiaoxian(Chart chart, int age) {
+  final start = xiaoxianStart[chart.yearZhi]!;
+  var step = age - 1;
+  if (chart.gender != '男') step = -step;
+  final idx = (start + step) % 12;
+  return Period(
+    kind: '小限',
+    label: '虛歲 $age',
+    gan: chart.yearGan,
+    zhi: idx,
+    mingIndex: idx,
+    names: rotate(idx),
+    sihuaMap: {},
+  );
+}
+
+int doujun(Chart chart, int year) {
+  final yinName = chart.palaces[yin].name;
+  final target = palaceNames.indexOf(yinName);
+  return (yearPeriod(year).mingIndex - target) % 12;
+}
+
+Map<int, int> monthsOf(Chart chart, int year) {
+  final dj = doujun(chart, year);
+  return {for (var m = 1; m <= 12; m++) m: (dj + m - 1) % 12};
+}
+
+class Overlay {
+  Overlay(
+      {required this.year,
+      required this.chart,
+      required this.age,
+      required this.decade,
+      required this.annual,
+      required this.small,
+      required this.doujunIndex,
+      required this.months});
+  final int year;
+  final Chart chart;
+  final int age;
+  final Period decade;
+  final Period annual;
+  final Period small;
+  final int doujunIndex;
+  final Map<int, int> months;
+}
+
+Overlay overlay(Chart chart, int year) {
+  final age = year - chart.lunar.year + 1;
+  return Overlay(
+    year: year,
+    chart: chart,
+    age: age,
+    decade: decadeOf(chart, age),
+    annual: yearPeriod(year, geng: chart.geng),
+    small: xiaoxian(chart, age),
+    doujunIndex: doujun(chart, year),
+    months: monthsOf(chart, year),
+  );
+}
+
+List<List<int>> anhePairs(Chart chart) {
+  final out = <List<int>>[];
+  for (var i = 0; i < 12; i++) {
+    final j = liuhe[i]!;
+    if (i < j) out.add([i, j]);
+  }
+  return out;
+}
+
+// ── 宮位關係（簡少年 Ch11-1、Ch10-1）────────────────────────────
+
+int opposite(int i) => (i + 6) % 12;
+List<int> sanhe(int i) => [(i + 4) % 12, (i + 8) % 12];
+List<int> sanfangSizheng(int i) => [i, opposite(i), ...sanhe(i)];
+List<int> flanking(int i) => [(i - 1) % 12, (i + 1) % 12];
+int anhe(int i) => liuhe[i]!;
+
+/// 影響權重（簡少年 ch11 p14、ch10 p130）
+const Map<String, double> influenceWeights = {
+  '本宮': 1.0, '對宮': 1.0, '三方': 0.5, '夾宮': 1.0, '暗合': 1.0,
+};
+
+/// 看一個宮位要一起考慮的宮位：(地支索引, 角色, 權重)
+List<(int, String, double)> influence(int i) {
+  const w = influenceWeights;
+  return [
+    (i, '本宮', w['本宮']!),
+    (opposite(i), '對宮', w['對宮']!),
+    for (final j in sanhe(i)) (j, '三方', w['三方']!),
+    for (final j in flanking(i)) (j, '夾宮', w['夾宮']!),
+    (anhe(i), '暗合', w['暗合']!),
+  ];
+}
+
+/// 宮位無主星時借對宮所有星曜；有主星回傳空串列
+List<String> borrowedStars(Chart chart, int i) {
+  if (chart.palaces[i].stars.any(mainStars.contains)) return [];
+  return [...chart.palaces[opposite(i)].stars];
+}
+
+const Map<String, String> _alias = {
+  '僕役': '交友', '奴僕': '交友', '事業': '官祿', '身體': '疾厄', '相貌': '父母',
+};
+const String _short = '命兄夫子財疾遷友官田福父';
+
+String palaceName(String name) {
+  var n = name.trim();
+  if (palaceNames.contains(n)) return n;
+  if (n.endsWith('宮') && n != '命宮') n = n.substring(0, n.length - 1);
+  n = _alias[n] ?? n;
+  if (palaceNames.contains(n)) return n;
+  if (n == '命') return '命宮';
+  final k = _short.indexOf(n);
+  if (n.length == 1 && k >= 0) return palaceNames[k];
+  throw ArgumentError('未知宮名: $name');
+}
+
+/// 宮位轉換：relativePalace(c, '父母', '疾厄') 或 relativePalace(c, '父之疾')
+Palace relativePalace(Chart chart, String base, [String? target]) {
+  if (target == null) {
+    final k = base.indexOf('之');
+    if (k < 0) throw ArgumentError('需要「父之疾」格式: $base');
+    target = base.substring(k + 1);
+    base = base.substring(0, k);
+  }
+  final b = chart.palaces.firstWhere((p) => p.name == palaceName(base)).index;
+  final k = palaceNames.indexOf(palaceName(target));
+  return chart.palaces[(b - k) % 12];
+}
+
+// ── 盤面顯示用（對應 mobile/ziwei.js huaOf）────────────────────────
+
+/// 四化標籤顏色：本命紅、大限綠、流年藍（吳明光盤面的配色）
+const Map<String, int> layerColor = {'本命': 0xFFC0392B, '大限': 0xFF1E8449, '流年': 0xFF1F5FA8};
+
+/// 某星在三層的四化：[(層, 標記)]；ov 為 null 時只看本命
+List<(String, String)> huaOf(Chart chart, Overlay? ov, String star) {
+  final out = <(String, String)>[];
+  for (final p in chart.palaces) {
+    final mk = p.sihuaMarks[star];
+    if (mk != null) out.add(('本命', mk));
+  }
+  if (ov != null) {
+    for (final (layer, per) in [('大限', ov.decade), ('流年', ov.annual)]) {
+      for (final mk in const ['祿', '權', '科', '忌']) {
+        if (per.sihuaMap[mk] == star) out.add((layer, mk));
+      }
+    }
+  }
+  return out;
+}

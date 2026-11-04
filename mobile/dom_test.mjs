@@ -1,0 +1,211 @@
+/**
+ * 無瀏覽器 smoke test：用最小 DOM stub 跑 app.js 的 boot / draw / openSheet，
+ * 確認 12 宮與解讀面板都能產生內容、不會拋錯。
+ * 用法: node dom_test.mjs
+ */
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+
+class El {
+  constructor(tag = 'div', id = '') {
+    this.tagName = tag; this.id = id; this.value = ''; this.children = [];
+    this.style = {}; this._html = ''; this.textContent = ''; this.scrollTop = 0;
+    this._class = new Set(); this.onclick = null; this.handlers = {}; this.className = '';
+    this.classList = {
+      add: (c) => this._class.add(c),
+      remove: (c) => this._class.delete(c),
+      contains: (c) => this._class.has(c),
+    };
+  }
+  set innerHTML(v) { this._html = v; if (v === '') this.children = []; }
+  get innerHTML() { return this._html; }
+  appendChild(child) { this.children.push(child); return child; }
+  addEventListener(type, fn) { this.handlers[type] = fn; }
+  setAttribute() {}
+  querySelectorAll() { return []; }
+  querySelector() { return null; }
+}
+
+const ids = ['grid', 'center', 'sheet', 'sheetBody', 'sheetContent', 'close',
+             'share', 'exportBtn', 'importBtn', 'importFile',
+             'form', 'date', 'time', 'gender', 'year', 'hint', 'geng', 'topics',
+             'place', 'rectifyBtn', 'synBtn', 'histBtn', 'lecBtn'];
+const store = {};
+ids.forEach((id) => { store[id] = new El('div', id); });
+
+global.window = globalThis;
+global.document = {
+  readyState: 'complete',
+  getElementById: (id) => store[id] || (store[id] = new El('div', id)),   // 面板內動態產生的元素
+  createElement: (tag) => new El(tag),
+  addEventListener: () => {},
+};
+Object.defineProperty(globalThis, 'navigator', {
+  value: { clipboard: { writeText: () => {} } }, configurable: true,
+});
+
+const Z = require('./ziwei.js');
+global.Ziwei = Z;
+require('./kb.js');
+require('./patterns.js');
+require('./topics.js');
+require('./teachers.js');
+require('./lectures.js');
+require('./share.js');
+global.ZiweiExtra = require('./extra.js')(Z);
+const KB = window.KB;
+
+const fails = [];
+const check = (cond, msg) => { if (!cond) fails.push(msg); };
+
+store.date.value = '1990-07-12';
+store.time.value = '04:56';
+store.gender.value = '男';
+store.year.value = '2026';
+
+require('./app.js');
+
+const grid = store.grid;
+check(grid.children.length === 13, `應有 12 宮 + 中央，實得 ${grid.children.length}`);
+const cells = grid.children.filter((c) => c.className === 'cell' || c._class.has('cell'));
+check(cells.length === 12, `宮格數 ${cells.length}`);
+const all = cells.map((c) => c.innerHTML).join('');
+check(all.includes('命宮') && all.includes('七殺'), '宮格內容缺命宮或七殺');
+check(all.includes('流年') && all.includes('大限'), '未顯示流年／大限層');
+check(store.center.innerHTML.includes('金四局'), '中央資訊缺五行局');
+check(store.center.innerHTML.includes('虛歲 37'), '中央資訊缺虛歲');
+
+// 點命宮（地支辰 = index 4）
+const mingCell = cells.find((c) => c.innerHTML.includes('命宮'));
+mingCell.onclick();
+const sheet = store.sheetContent.innerHTML;
+check(sheet.includes('七殺'), '解讀面板缺七殺');
+check(sheet.includes('獨坐對宮廉貞天府'), `解讀面板缺組合條目：${sheet.slice(0, 80)}`);
+check(sheet.includes('補充'), '組合的補充段落未收錄');
+check(sheet.includes('簡少年・七殺在命宮'), `命宮應並列簡少年的七殺在命宮：${sheet.slice(0, 60)}`);
+check(sheet.includes('星性（'), '應有星性展開區塊');
+check(sheet.includes('吳明光・七殺在命宮') && sheet.includes('第 6 集') && sheet.includes('<summary>逐字稿</summary>'),
+  '命宮應並列吳明光的七殺在命宮（集數、逐字稿）');
+check(store.sheet._class.has('open'), '面板未開啟');
+
+// 格局：逐宮打開，面板中的格局應與引擎結果一致（有流年 2026 時用三層疊盤，含流年才出現的格局）
+const ch0 = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男');
+const want = Z.findPatterns(ch0, window.PATTERNS, Z.boardTokens(Z.layerItems(Z.overlay(ch0, 2026))));
+let shown = 0, flowShown = 0, ydShown = 0;
+cells.forEach((c) => {
+  c.onclick();
+  const h = store.sheetContent.innerHTML;
+  shown += (h.match(/class="pat /g) || []).length;
+  flowShown += (h.match(/流年格局 /g) || []).length;
+  ydShown += (h.match(/判斷式 \d\/4/g) || []).length;
+});
+check(want.length > 0 && shown === want.length, `面板格局數 ${shown}，引擎 ${want.length}`);
+check(flowShown > 0, '有流年時應顯示流年格局');
+check(ydShown === 24, `每宮應有吉凶兩組三代判斷式，共 24，實得 ${ydShown}`);
+cells.forEach((c) => c.onclick());
+
+// 切女命 + 關閉流年
+store.gender.value = '女';
+store.year.value = '';
+store.form.handlers.submit({ preventDefault() {} });
+check(store.grid.children.length === 13, '第二次排盤宮格數異常');
+
+// 主題報告：沒有流年時不顯示按鈕；設回男命 2026 後應有 7 個主題按鈕；點「財運」開出報告
+check(store.topics.children.filter((c) => c.tagName === 'button').length === 0, '無流年時不應有主題按鈕');
+store.gender.value = '男';
+store.year.value = '2026';
+store.form.handlers.submit({ preventDefault() {} });
+const tbtns = store.topics.children.filter((c) => c.tagName === 'button');
+check(tbtns.length === 7, `主題按鈕應 7 個，實得 ${tbtns.length}`);
+const wealth = tbtns.find((b) => b.textContent === '財運');
+wealth.onclick();
+const rep = store.sheetContent.innerHTML;
+const wantRep = Z.topicReport(Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男'), 2026, 'wealth',
+  window.TOPICS, window.PATTERNS);
+check(rep.includes(wantRep.verdict), '財運報告缺結論');
+check(rep.includes('流年財帛') && rep.includes('大限財帛') && rep.includes('本命財帛'), '財運報告缺三步驟');
+check(rep.includes('田宅'), '財運報告缺庫運（田宅）');
+check(rep.includes('財星'), '財運報告缺財星要素');
+check(rep.includes('建議（'), '財運報告缺化忌建議');
+check(rep.includes('武曲：'), '財運報告缺主星講義解讀');
+check(rep.includes('吳明光延伸觀看') && rep.includes('第 24 節'), '財運報告應附吳明光第 24 節延伸觀看');
+
+// 盤面：三層四化標籤、空宮借星、點宮位高亮
+const cells2 = store.grid.children.filter((c) => c._class.has('cell') || c.className === 'cell');
+const gridHtml = cells2.map((c) => c.innerHTML).join('');
+const ov26 = Z.overlay(Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男'), 2026);
+check((gridHtml.match(/class="hua n"/g) || []).length === 4, '本命四化標籤應 4 個');
+check((gridHtml.match(/class="hua d"/g) || []).length === 4, '大限四化標籤應 4 個');
+check((gridHtml.match(/class="hua a"/g) || []).length === 4, '流年四化標籤應 4 個');
+check(ov26.natal.palaces.some((p) => !p.stars.some((s) => Z.MAIN_STARS.includes(s))) ? gridHtml.includes('空宮（借 ') : true,
+  '空宮應顯示借對宮星曜');
+check(store.center.innerHTML.includes('class="legend"'), '中央應有四化顏色圖例');
+const ming = cells2.find((c) => c.innerHTML.includes('>命宮<'));
+ming.onclick();
+check(ming._class.has('hl-self'), '點命宮後命宮應高亮');
+const hl = cells2.filter((c) => c._class.has('hl-szz')).length;
+check(hl === 3, `三方四正（對宮＋三合）應高亮 3 宮，實得 ${hl}`);
+check(cells2.filter((c) => c._class.has('hl-flank')).length === 2, '夾宮應高亮 2 宮');
+check(cells2.filter((c) => c._class.has('hl-anhe')).length === 1, '暗合宮應標 1 宮');
+store.close.onclick();
+check(cells2.every((c) => ![...c._class].some((k) => k.startsWith('hl-'))), '關閉後應清除高亮');
+
+// 庚干門派切換：庚年（1990 庚午）生年四化應隨設定改變
+store.geng.value = '陽武陰同';
+store.geng.handlers.change();
+const sihuaAlt = JSON.stringify(store.grid.children.map((c) => c.innerHTML).join(''));
+check(/太陰(<small[^>]*>.<\/small>)?<i class=\\"hua n\\">科<\/i>/.test(sihuaAlt), '陽武陰同：盤面應出現太陰化科（本命標籤）');
+store.geng.value = '陽武同相';
+store.geng.handlers.change();
+const sihuaDef = JSON.stringify(store.grid.children.map((c) => c.innerHTML).join(''));
+check(/天相(<small[^>]*>.<\/small>)?<i class=\\"hua n\\">忌<\/i>/.test(sihuaDef), '陽武同相：盤面應出現天相化忌（本命標籤）');
+
+// 階段 8：出生地（真太陽時）
+store.place.value = '台北';
+store.form.handlers.submit({ preventDefault() {} });
+check(store.hint.textContent.startsWith('真太陽時 04:'), `選台北應顯示真太陽時：${store.hint.textContent}`);
+check(store.place.innerHTML.includes('<option>高雄</option>'), '出生地選單應列出城市');
+store.place.value = '';
+store.form.handlers.submit({ preventDefault() {} });
+check(!store.hint.textContent.startsWith('真太陽時') && store.hint.textContent.startsWith('時辰交界'),
+  `不校正時不顯示真太陽時；04:56 距卯時交界 4 分應提醒：${store.hint.textContent}`);
+
+// 定盤：12 個時辰候選，目前時辰（寅）標示
+store.rectifyBtn.onclick();
+const rect = store.sheetContent.innerHTML;
+check((rect.match(/class="cand/g) || []).length === 12, '定盤應列 12 個時辰');
+check(/class="cand cur" data-z="2"/.test(rect), '定盤應標示目前的寅時');
+
+// 合盤：先存一位對象，開面板即自動帶入
+globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = String(v); } };
+localStorage.setItem('ziwei.partner', JSON.stringify({ date: '1992-03-01', time: '10:00', gender: '女', place: '' }));
+store.synBtn.onclick();
+const syn = store.synOut.innerHTML;
+check(syn.includes('對方年柱 壬申') && syn.includes('落在你的'), `合盤結果：${syn.slice(0, 80)}`);
+check(syn.includes('壬干化祿：天梁') && syn.includes('壬干化忌：武曲'), '合盤應列對方天干四化');
+
+// 課程大綱
+store.lecBtn.onclick();
+const lec = store.sheetContent.innerHTML;
+check(window.LECTURES.episodes.length === 17 && (lec.match(/<details class="notes">/g) || []).length === 17,
+  `課程應列 17 集：${window.LECTURES.episodes.length}`);
+check(lec.includes(window.LECTURES.episodes[0].summary), '課程應顯示摘要');
+check(lec.includes('命、財、福、田各看什麼') && lec.includes('07:36'), '財運課程應顯示已整理重點與回看時間');
+// 文字來源中的比較符號應按文字呈現，不能被當成 HTML 標籤。
+const firstEpisode = window.LECTURES.episodes[0];
+const originalSummary = firstEpisode.summary;
+firstEpisode.summary = '條件 A < B & C > D';
+store.lecBtn.onclick();
+check(store.sheetContent.innerHTML.includes('條件 A &lt; B &amp; C &gt; D'), '課程文字應正確處理比較符號');
+firstEpisode.summary = originalSummary;
+
+// 紀錄：按排盤會存
+store.form.handlers.submit({ preventDefault() {} });
+store.histBtn.onclick();
+check(store.sheetContent.innerHTML.includes('1990-07-12 04:56 男'), '紀錄應列出剛才的命盤');
+
+console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +
+            `${KB.entries.length} KB entries`);
+fails.forEach((f) => console.log(' -', f));
+process.exit(fails.length ? 1 : 0);

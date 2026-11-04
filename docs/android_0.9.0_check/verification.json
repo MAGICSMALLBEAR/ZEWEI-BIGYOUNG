@@ -1,0 +1,23 @@
+{
+  "version": "0.9.0",
+  "version_code": 9,
+  "application_id": "tw.dageng.ziwei",
+  "size_bytes": 21680873,
+  "sha256": "4BBF11F04184B9894923A7DCC2CF83091A718CEA8810E522929395E692C054F0",
+  "courses": 17,
+  "sections": 61,
+  "video_sampled_sections": 15,
+  "video_sample_frames": 33,
+  "asset_sha256": {
+    "kb": "1939383290149157d0e3c6c18aa5c52dfb5adb2dce983e80e73f650baaf474f1",
+    "patterns": "0ac856275011ca117802325739ff8b49c58d095c063eb9ba8c1d76bc0add5e87",
+    "topics": "a08c5157a7cc7de5421b7a7486d1830e50a2cc05df876c13b9fa9049efa7e4d2",
+    "teachers": "1fedfcc831c758a16b1aee59f640e6043edea5d8ef044b86c5ea1024d143f408",
+    "lectures": "52a453090b8440843ec3d3abd25299a8295583197305512a6678f62cb39303a3"
+  },
+  "flutter_widget_tests": 6,
+  "content_tests": 5,
+  "signature": "verified; same certificate as 0.8.0",
+  "device_install_test": false,
+  "ui_verification": "Flutter widget tests at 430 x 932 logical pixels; actual Android emulator test not completed"
+}
