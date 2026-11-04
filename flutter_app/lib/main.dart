@@ -72,7 +72,15 @@ class _ChartPageState extends State<ChartPage> {
   TimeOfDay _birthTime = const TimeOfDay(hour: 4, minute: 56);
   String _gender = '男';
   int? _year = DateTime.now().year;
-  String _geng = zw.defaultGeng; // 庚干四化門派
+  zw.School _school = const zw.School(); // 門派設定（App 文件夾 settings.json）
+  String get _geng => _school.geng;
+  // 流月／流日／流時選擇（null＝不看）；流時為時辰地支序 0–11
+  int? _fm;
+  bool _fmLeap = false;
+  int? _fd;
+  int? _fh;
+  zw.Period? _monthP, _dayP, _hourP;
+  String _daySolar = '';
   String _place = ''; // 出生地（真太陽時）；空字串＝不校正
   String _hint = ''; // 真太陽時／時辰交界提示
   List<Map<String, dynamic>> _history = []; // 命盤紀錄（App 文件夾 history.json）
@@ -114,30 +122,43 @@ class _ChartPageState extends State<ChartPage> {
       }
     });
     _rebuild();
-    _loadGeng();
+    _loadSchool();
     _loadHistory();
   }
 
-  // 庚干門派存在 App 文件夾的小檔案（不另外引入設定套件）
-  Future<File> _settingsFile() async =>
-      File('${(await getApplicationDocumentsDirectory()).path}/geng.txt');
+  // 門派設定存在 App 文件夾的小檔案（不另外引入設定套件）；舊版只存庚干在 geng.txt
+  Future<String> _docDir() async => (await getApplicationDocumentsDirectory()).path;
 
-  Future<void> _loadGeng() async {
+  Future<void> _loadSchool() async {
     try {
-      final v = (await (await _settingsFile()).readAsString()).trim();
-      if (zw.gengVariants.containsKey(v) && v != _geng) {
-        _geng = v;
+      final dir = await _docDir();
+      final f = File('$dir/settings.json');
+      zw.School? s;
+      if (await f.exists()) {
+        s = zw.School.fromJson(jsonDecode(await f.readAsString()) as Map<String, dynamic>);
+      } else {
+        final old = File('$dir/geng.txt');
+        if (await old.exists()) s = zw.School.fromJson({'geng': (await old.readAsString()).trim()});
+      }
+      if (s != null && mounted) {
+        _school = s;
         _rebuild();
       }
-    } catch (_) {/* 第一次使用沒有檔案 */}
+    } catch (_) {/* 第一次使用沒有檔案，或檔案壞掉：用預設 */}
   }
 
-  Future<void> _setGeng(String v) async {
-    _geng = v;
+  Future<void> _setSchool(zw.School s) async {
+    _school = s;
     _rebuild();
     try {
-      await (await _settingsFile()).writeAsString(v);
+      await File('${await _docDir()}/settings.json').writeAsString(jsonEncode(s.toJson()));
     } catch (_) {/* 寫不進去不影響排盤 */}
+  }
+
+  void _setYear(int? y) {
+    _year = y;
+    _yearCtrl.text = y?.toString() ?? '';
+    _rebuild();
   }
 
   Future<File> _historyFile() async =>
@@ -211,11 +232,29 @@ class _ChartPageState extends State<ChartPage> {
     try {
       final (b, hint) = _effectiveBirth(
           DateTime.utc(_birthDate.year, _birthDate.month, _birthDate.day, _birthTime.hour, _birthTime.minute), _place);
-      final chart = zw.chartFromSolar(b.year, b.month, b.day, b.hour, b.minute, _gender, geng: _geng);
+      final chart = zw.chartFromSolar(b.year, b.month, b.day, b.hour, b.minute, _gender, school: _school);
+      final ov = _year == null ? null : zw.overlay(chart, _year!);
+      // 流月→流日→流時：上一層沒選，下一層就不算
+      zw.Period? mp, dp, hp;
+      var solar = '';
+      if (ov != null && _fm != null) {
+        if (_fmLeap && zw.leapMonthOf(ov.year) != _fm) _fmLeap = false; // 換年後該閏月不存在
+        mp = zw.monthPeriod(chart, ov.year, _fm!, leap: _fmLeap);
+        if (_fd != null) {
+          final days = zw.daysInLunarMonth(ov.year, _fm!, leap: _fmLeap);
+          if (_fd! > days) _fd = days;
+          (dp, solar) = zw.dayPeriod(chart, ov.year, _fm!, _fd!, leap: _fmLeap);
+          if (_fh != null) hp = zw.hourPeriod(chart, dp, _fh!);
+        }
+      }
       setState(() {
         _hint = hint;
         _chart = chart;
-        _overlay = _year == null ? null : zw.overlay(chart, _year!);
+        _overlay = ov;
+        _monthP = mp;
+        _dayP = dp;
+        _hourP = hp;
+        _daySolar = solar;
         _error = null;
       });
     } catch (e) {
@@ -265,19 +304,10 @@ class _ChartPageState extends State<ChartPage> {
       appBar: AppBar(
         title: const Text('紫微斗數'),
         actions: [
-          PopupMenuButton<String>(
-            tooltip: '庚干四化門派',
-            icon: const Icon(Icons.tune),
-            initialValue: _geng,
-            onSelected: _setGeng,
-            itemBuilder: (context) => [
-              for (final v in zw.gengVariants.keys)
-                CheckedPopupMenuItem(
-                  value: v,
-                  checked: v == _geng,
-                  child: Text('庚干：$v${v == zw.defaultGeng ? '（大耕）' : ''}'),
-                ),
-            ],
+          IconButton(
+            tooltip: '門派設定',
+            icon: Badge(isLabelVisible: !_school.isDefault, smallSize: 7, child: const Icon(Icons.tune)),
+            onPressed: _openSettings,
           ),
           IconButton(
             onPressed: _chart == null ? null : _share,
@@ -307,6 +337,7 @@ class _ChartPageState extends State<ChartPage> {
                           child: Text(_error!,
                               style: const TextStyle(color: Colors.red)),
                         ),
+                      _buildPeriodBar(),
                       _buildChart(kb),
                     ],
                   ),
@@ -531,6 +562,182 @@ class _ChartPageState extends State<ChartPage> {
     );
   }
 
+  // ------------------------------------------------------------ 運限選擇：大限／流年／流月／流日／流時
+  /// 盤面顯示的三層（大耕進階班 p7「一次最多疊三張盤」）：取 本命→大限→流年→流月→流日→流時 鏈上最內三層
+  List<(String, zw.Period?)> get _layers {
+    final sv = _overlay;
+    if (sv == null) return const [('本命', null)];
+    final chain = <(String, zw.Period?)>[
+      ('本命', null),
+      ('大限', sv.decade),
+      ('流年', sv.annual),
+      if (_monthP != null) ('流月', _monthP),
+      if (_dayP != null) ('流日', _dayP),
+      if (_hourP != null) ('流時', _hourP),
+    ];
+    return chain.sublist(chain.length - 3);
+  }
+
+  /// 宮格下方兩行標籤：最內兩層（由內而外）
+  List<(String, zw.Period)> get _labelLayers => [
+        for (final (l, p) in _layers.reversed)
+          if (p != null) (l, p),
+      ].take(2).toList();
+
+  static const _labelColor = {
+    '大限': Color(0xFF14508C),
+    '流年': Color(0xFFB3121B),
+    '流月': Color(0xFF7D3C98),
+    '流日': Color(0xFFB9670E),
+    '流時': Color(0xFF117A65),
+  };
+
+  void _pickFlow({int? month, bool leap = false, int? day, int? hour, int level = 0}) {
+    // level 1＝流月、2＝流日、3＝流時；點已選的同一格＝取消該層（連同更內層）
+    switch (level) {
+      case 1:
+        final same = _fm == month && _fmLeap == leap;
+        _fm = same ? null : month;
+        _fmLeap = same ? false : leap;
+        if (same) _fd = _fh = null;
+      case 2:
+        final same = _fd == day;
+        _fd = same ? null : day;
+        if (same) _fh = null;
+      case 3:
+        _fh = _fh == hour ? null : hour;
+    }
+    _rebuild();
+  }
+
+  Widget _buildPeriodBar() {
+    final c = _chart;
+    if (c == null) return const SizedBox.shrink();
+    final decades = [
+      for (final p in c.palaces)
+        if (p.decade != null) p
+    ]..sort((a, b) => a.decade![0].compareTo(b.decade![0]));
+    final age = _year == null ? null : _year! - c.lunar.year + 1;
+    final cur = age == null
+        ? null
+        : decades.where((p) => age >= p.decade![0] && age <= p.decade![1]).firstOrNull;
+    const muted = TextStyle(fontSize: 11, color: Color(0xFF8A8378));
+
+    Widget chip(String text, bool sel, VoidCallback onTap) => Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: ChoiceChip(
+            label: Text(text, style: const TextStyle(fontSize: 12)),
+            selected: sel,
+            showCheckmark: false,
+            onSelected: (_) => onTap(),
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+          ),
+        );
+    Widget row(String label, List<Widget> chips) => Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Row(children: [
+            SizedBox(width: 32, child: Text(label, style: muted)),
+            Expanded(
+              child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: chips)),
+            ),
+          ]),
+        );
+    String gz(int y) => '${zw.ganChars[(y - 4) % 10]}${zw.zhiChars[(y - 4) % 12]}';
+
+    final leapM = _year == null ? null : zw.leapMonthOf(_year!);
+    final days = _fm == null || _year == null ? 0 : zw.daysInLunarMonth(_year!, _fm!, leap: _fmLeap);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        row('大限', [
+          for (final p in decades)
+            chip('${p.decade![0]}-${p.decade![1]} ${p.gan}${p.zhi}', p == cur,
+                () => p == cur ? null : _setYear(c.lunar.year + p.decade![0] - 1)),
+        ]),
+        if (cur != null)
+          row('流年', [
+            for (var a = cur.decade![0]; a <= cur.decade![1]; a++)
+              chip('${c.lunar.year + a - 1} ${gz(c.lunar.year + a - 1)}', c.lunar.year + a - 1 == _year,
+                  () => _setYear(c.lunar.year + a - 1)),
+          ]),
+        if (_overlay != null)
+          row('流月', [
+            for (var m = 1; m <= 12; m++) ...[
+              chip('$m月', _fm == m && !_fmLeap, () => _pickFlow(level: 1, month: m)),
+              if (leapM == m) chip('閏$m月', _fm == m && _fmLeap, () => _pickFlow(level: 1, month: m, leap: true)),
+            ],
+          ]),
+        if (_monthP != null)
+          row('流日', [
+            for (var d = 1; d <= days; d++) chip('$d', _fd == d, () => _pickFlow(level: 2, day: d)),
+          ]),
+        if (_dayP != null)
+          row('流時', [
+            for (var h = 0; h < 12; h++) chip(zw.zhiChars[h], _fh == h, () => _pickFlow(level: 3, hour: h)),
+          ]),
+        if (_monthP != null)
+          Text(
+            [
+              _monthP!.label,
+              if (_dayP != null) '${_dayP!.label}（國曆 $_daySolar）',
+              if (_hourP != null) _hourP!.label,
+              '　盤面：${_layers.map((e) => e.$1).join('／')}',
+            ].join('　'),
+            style: muted,
+          ),
+      ]),
+    );
+  }
+
+  // ------------------------------------------------------------ 門派設定
+  void _openSettings() {
+    Widget group(String title, String note, Map<String, String> options, String current,
+            void Function(String) pick) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const SizedBox(height: 12),
+          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          if (note.isNotEmpty) Text(note, style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+          for (final e in options.entries)
+            RadioListTile<String>(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              value: e.key,
+              groupValue: current,
+              onChanged: (v) => pick(v!),
+              title: Text(e.key),
+              subtitle: Text(e.value, style: const TextStyle(fontSize: 11)),
+            ),
+        ]);
+    final geng = {
+      for (final MapEntry(key: v, value: q) in zw.gengVariants.entries)
+        v: '${q[0]}祿、${q[1]}權、${q[2]}科、${q[3]}忌${v == zw.defaultGeng ? '（大耕）' : ''}'
+    };
+    _sheet<void>((context, setSheet) {
+      void apply(zw.School s) {
+        _setSchool(s);
+        setSheet(() {});
+      }
+
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('門派設定', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        const Text('預設值即大耕講義的算法。改了會立即重排，並記住設定。',
+            style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+        group('庚干四化', '簡少年講義 ch7-8 列出兩種版本', geng, _school.geng, (v) => apply(_school.copyWith(geng: v))),
+        group('晚子時（23:00–24:00 出生）', '大耕入門班 p013：晚子視為隔日', zw.School.lateZiOptions, _school.lateZi,
+            (v) => apply(_school.copyWith(lateZi: v))),
+        group('閏月出生', '影響命身宮、左輔右弼、天刑天姚與流月', zw.School.leapOptions, _school.leap,
+            (v) => apply(_school.copyWith(leap: v))),
+        const SizedBox(height: 8),
+        const Text('斗君：講義法（本命寅宮宮名找流年同名宮）與古法（流年命宮逆數生月、順數生時）結果必定相同，不需設定。',
+            style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+        if (!_school.isDefault)
+          TextButton(onPressed: () => apply(const zw.School()), child: const Text('恢復大耕預設')),
+      ]);
+    });
+  }
+
   // ------------------------------------------------------------ 階段 8：紀錄、定盤、合盤
   Future<T?> _sheet<T>(Widget Function(BuildContext, StateSetter) body) => showModalBottomSheet<T>(
         context: context,
@@ -630,7 +837,7 @@ class _ChartPageState extends State<ChartPage> {
 
   void _openRectify() {
     final c = _chart!;
-    final list = ex.rectify(c.birthY, c.birthM, c.birthD, _gender, _geng);
+    final list = ex.rectify(c.birthY, c.birthM, c.birthD, _gender, _geng, _school);
     String names(List<String> a) => a.isEmpty ? '空宮' : a.join();
     _sheet<void>((context, setSheet) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('定盤：十二時辰比對', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
@@ -667,7 +874,7 @@ class _ChartPageState extends State<ChartPage> {
     ex.Synastry? result;
     void compute() {
       final (b, _) = _effectiveBirth(DateTime.utc(date.year, date.month, date.day, time.hour, time.minute), place);
-      final other = zw.chartFromSolar(b.year, b.month, b.day, b.hour, b.minute, gender, geng: _geng);
+      final other = zw.chartFromSolar(b.year, b.month, b.day, b.hour, b.minute, gender, school: _school);
       result = ex.synastry(_chart!, other);
     }
 
@@ -855,12 +1062,9 @@ class _ChartPageState extends State<ChartPage> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('流年 ${sv.annual.nameAt(p.index)}',
-                            style: const TextStyle(
-                                fontSize: 8, color: Color(0xFFB3121B))),
-                        Text('大限 ${sv.decade.nameAt(p.index)}',
-                            style: const TextStyle(
-                                fontSize: 8, color: Color(0xFF14508C))),
+                        for (final (layer, per) in _labelLayers)
+                          Text('$layer ${per.nameAt(p.index)}',
+                              style: TextStyle(fontSize: 8, color: _labelColor[layer])),
                       ],
                     ),
                   const Spacer(),
@@ -878,7 +1082,7 @@ class _ChartPageState extends State<ChartPage> {
 
   /// 四化小標籤（依層上色）
   List<InlineSpan> _badges(String star, double size) => [
-        for (final (layer, mk) in zw.huaOf(_chart!, _overlay, star))
+        for (final (layer, mk) in zw.huaInLayers(_chart!, _layers, star))
           WidgetSpan(
             alignment: PlaceholderAlignment.middle,
             child: Container(
@@ -927,8 +1131,13 @@ class _ChartPageState extends State<ChartPage> {
         decoration: BoxDecoration(
             border: Border.all(color: const Color(0xFF333333), width: 0.8)),
         padding: const EdgeInsets.all(8),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        // 選了流月／流日／流時會多幾行，放不下就整塊縮小
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: cw * 2 - 16,
+            child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             const Text('紫微斗數命盤',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
@@ -951,10 +1160,13 @@ class _ChartPageState extends State<ChartPage> {
               _row('流年', '${sv.year}　${sv.annual.gz}年　虛歲 ${sv.age}'),
               _row('大限', '${sv.decade.label}　${sv.decade.gz}'),
               _row('斗君', zw.zhiChars[sv.doujunIndex]),
+              if (_monthP != null) _row('流月', _monthP!.label),
+              if (_dayP != null) _row('流日', _dayP!.label.split(' ').last),
+              if (_hourP != null) _row('流時', _hourP!.label.split(' ').last),
             ],
             const SizedBox(height: 4),
             Wrap(spacing: 4, children: [
-              for (final layer in sv == null ? const ['本命'] : const ['本命', '大限', '流年'])
+              for (final (layer, _) in _layers)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   decoration: BoxDecoration(
@@ -965,6 +1177,8 @@ class _ChartPageState extends State<ChartPage> {
                 ),
             ]),
           ],
+            ),
+          ),
         ),
       ),
     );
@@ -1160,7 +1374,13 @@ class _ChartPageState extends State<ChartPage> {
                         fontSize: 17, fontWeight: FontWeight.w700)),
                 if (_overlay != null)
                   Text(
-                    '流年 ${_overlay!.annual.nameAt(p.index)}／大限 ${_overlay!.decade.nameAt(p.index)}／小限 ${_overlay!.small.nameAt(p.index)}',
+                    [
+                      for (final (l, per) in [('流時', _hourP), ('流日', _dayP), ('流月', _monthP)])
+                        if (per != null) '$l ${per.nameAt(p.index)}',
+                      '流年 ${_overlay!.annual.nameAt(p.index)}',
+                      '大限 ${_overlay!.decade.nameAt(p.index)}',
+                      '小限 ${_overlay!.small.nameAt(p.index)}',
+                    ].join('／'),
                     style:
                         const TextStyle(fontSize: 11, color: Color(0xFF888888)),
                   ),
@@ -1168,6 +1388,9 @@ class _ChartPageState extends State<ChartPage> {
                   for (final (label, per) in [
                     ('大限', _overlay!.decade),
                     ('流年', _overlay!.annual),
+                    if (_monthP != null) ('流月', _monthP!),
+                    if (_dayP != null) ('流日', _dayP!),
+                    if (_hourP != null) ('流時', _hourP!),
                   ])
                     if (_periodHere(per, p).isNotEmpty)
                       Text('$label：${_periodHere(per, p).join('、')}',

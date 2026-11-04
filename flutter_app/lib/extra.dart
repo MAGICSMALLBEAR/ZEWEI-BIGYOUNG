@@ -161,10 +161,12 @@ class Candidate {
 }
 
 /// 十二時辰定盤候選（各時辰取代表鐘點 0、2、4…22 點）
-List<Candidate> rectify(int y, int m, int d, String gender, [String geng = zw.defaultGeng]) => [
+List<Candidate> rectify(int y, int m, int d, String gender,
+        [String geng = zw.defaultGeng, zw.School school = const zw.School()]) =>
+    [
       for (var z = 0; z < 12; z++)
         () {
-          final c = zw.chartFromSolar(y, m, d, z * 2, 0, gender, geng: geng);
+          final c = zw.chartFromSolar(y, m, d, z * 2, 0, gender, geng: geng, school: school);
           List<String> mains(String n) =>
               c.palaces.firstWhere((p) => p.name == n).stars.where(zw.mainStars.contains).toList();
           return Candidate(zw.zhiChars[z], zw.zhiChars[c.mingIndex], mains('命宮'), c.palaces[c.shenIndex].name,

@@ -612,6 +612,51 @@ class Palace {
   bool get isEmptyOfMain => !stars.any(mainStars.contains);
 }
 
+/// 門派設定。預設值＝大耕講義（入門班 p013 晚子視為隔日），排出的盤與先前完全相同。
+class School {
+  const School({this.geng = defaultGeng, this.lateZi = '隔日', this.leap = '本月'});
+  final String geng; // 庚干四化，見 gengVariants
+  final String lateZi; // 晚子時 23:00–24:00：隔日／當日
+  final String leap; // 閏月：本月／下月／月中
+
+  static const lateZiOptions = {
+    '隔日': '晚子時（23:00 後）日期算隔天（大耕講義）',
+    '當日': '晚子時仍用當天日期，時辰同為子時',
+  };
+  static const leapOptions = {
+    '本月': '閏月視同本月（例：閏四月＝四月）',
+    '下月': '閏月整個月視為下個月',
+    '月中': '閏月 1–15 日算本月，16 日起算下個月',
+  };
+  School copyWith({String? geng, String? lateZi, String? leap}) => School(
+      geng: geng ?? this.geng, lateZi: lateZi ?? this.lateZi, leap: leap ?? this.leap);
+
+  Map<String, String> toJson() => {'geng': geng, 'lateZi': lateZi, 'leap': leap};
+
+  /// 讀設定檔；不認得的值退回預設
+  factory School.fromJson(Map<String, dynamic> j) {
+    String pick(String key, Iterable<String> ok, String dflt) {
+      final v = j[key];
+      return v is String && ok.contains(v) ? v : dflt;
+    }
+
+    return School(
+      geng: pick('geng', gengVariants.keys, defaultGeng),
+      lateZi: pick('lateZi', lateZiOptions.keys, '隔日'),
+      leap: pick('leap', leapOptions.keys, '本月'),
+    );
+  }
+
+  bool get isDefault => geng == defaultGeng && lateZi == '隔日' && leap == '本月';
+}
+
+/// 依閏月設定取「排盤用的月份」
+int effectiveMonth(int month, bool isLeap, int day, String rule) {
+  if (!isLeap) return month;
+  final next = month % 12 + 1;
+  return switch (rule) { '下月' => next, '月中' => day >= 16 ? next : month, _ => month };
+}
+
 class Chart {
   Chart({
     required this.birthY,
@@ -631,7 +676,12 @@ class Chart {
     required this.palaces,
     required this.dayunDirection,
     this.geng = defaultGeng,
-  });
+    this.school = const School(),
+    int? month,
+  }) : month = month ?? lunar.month;
+
+  final School school;
+  final int month; // 排盤用月份（閏月依門派設定換算後）
 
   final int birthY, birthM, birthD, hour, minute;
   final String gender;
@@ -654,10 +704,11 @@ class Chart {
 }
 
 Chart chartFromSolar(int y, int m, int d, int hour, int minute, String gender,
-    {String geng = defaultGeng}) {
+    {String? geng, School school = const School()}) {
+  final gengV = geng ?? school.geng;
   final hz = hourZhi(hour);
   var dy = y, dm = m, dd = d;
-  if (hour == 23) {
+  if (hour == 23 && school.lateZi == '隔日') {
     final next = DateTime.utc(dy, dm, dd).add(const Duration(days: 1));
     dy = next.year;
     dm = next.month;
@@ -666,7 +717,7 @@ Chart chartFromSolar(int y, int m, int d, int hour, int minute, String gender,
   final lunar = toLunar(dy, dm, dd);
   final yearGan = (lunar.year - 4) % 10;
   final yearZhi = (lunar.year - 4) % 12;
-  final month = lunar.month;
+  final month = effectiveMonth(lunar.month, lunar.isLeap, lunar.day, school.leap);
 
   final ming = (yin + (month - 1) - hz) % 12;
   final shen = (yin + (month - 1) + hz) % 12;
@@ -701,7 +752,7 @@ Chart chartFromSolar(int y, int m, int d, int hour, int minute, String gender,
   pos['天姚'] = (chou + (month - 1)) % 12;
   pos['咸池'] = xianchi[yearZhi]!;
 
-  final quad = sihuaQuad(yearGan, geng);
+  final quad = sihuaQuad(yearGan, gengV);
   final marks = {'祿': quad[0], '權': quad[1], '科': quad[2], '忌': quad[3]};
 
   final palaces = List<Palace>.generate(12, (i) {
@@ -748,7 +799,9 @@ Chart chartFromSolar(int y, int m, int d, int hour, int minute, String gender,
     ziweiIndex: zw,
     palaces: palaces,
     dayunDirection: dir,
-    geng: geng,
+    geng: gengV,
+    school: school.copyWith(geng: gengV),
+    month: month,
   );
 }
 
@@ -836,6 +889,8 @@ Period xiaoxian(Chart chart, int age) {
 }
 
 int doujun(Chart chart, int year) {
+  // 講義法（本命寅宮宮名 → 流年盤同名宮）與古法（流年命宮逆數至生月、再順數至生時）代數上相同：
+  // 本命寅宮的宮名序 = 生月−1−生時，故不另設門派選項。
   final yinName = chart.palaces[yin].name;
   final target = palaceNames.indexOf(yinName);
   return (yearPeriod(year).mingIndex - target) % 12;
@@ -844,6 +899,104 @@ int doujun(Chart chart, int year) {
 Map<int, int> monthsOf(Chart chart, int year) {
   final dj = doujun(chart, year);
   return {for (var m = 1; m <= 12; m++) m: (dj + m - 1) % 12};
+}
+
+// ------------------------------------------------------------------ 流月／流日／流時
+// 大耕入門班 p021–022：流年斗君起正月順行；流日自該流月宮位起初一、流時自該流日宮位起子時，皆順行。
+// 四化查農民曆天干（月干五虎遁、日干支、時干五鼠遁），並落祿羊陀。
+
+/// 流月、流日、流時只落祿存、擎羊、陀羅
+Map<String, int> luYangTuo(int gan, String prefix) {
+  final lu = lucun[gan]!;
+  return {'$prefix祿': lu, '$prefix羊': (lu + 1) % 12, '$prefix陀': (lu - 1) % 12};
+}
+
+/// 農曆某年某月（含閏月）；十二月在下一個歲實表裡，所以兩年都找
+LunarMonth? lunarMonthOf(int lunarYear, int month, {bool leap = false}) {
+  for (final y in [lunarYear, lunarYear + 1]) {
+    for (final mo in labeledMonths(y)) {
+      if (mo.year == lunarYear && mo.month == month && mo.leap == leap) return mo;
+    }
+  }
+  return null;
+}
+
+/// 該農曆年的閏月月份（沒有回傳 null）
+int? leapMonthOf(int lunarYear) {
+  for (final y in [lunarYear, lunarYear + 1]) {
+    for (final mo in labeledMonths(y)) {
+      if (mo.year == lunarYear && mo.leap) return mo.month;
+    }
+  }
+  return null;
+}
+
+/// 農曆月的天數（29 或 30）
+int daysInLunarMonth(int lunarYear, int month, {bool leap = false}) {
+  final mo = lunarMonthOf(lunarYear, month, leap: leap);
+  return mo == null ? 30 : (mo.end - mo.start).round();
+}
+
+/// 日干支（0＝甲子）：JDN + 49 對 60 取餘
+int dayGanzhiIndex(double civilMidnightJd) => ((civilMidnightJd + 0.5).round() + 49) % 60;
+
+Period monthPeriod(Chart chart, int year, int month, {bool leap = false}) {
+  final m = leap ? effectiveMonth(month, true, 1, chart.school.leap) : month;
+  final idx = (doujun(chart, year) + m - 1) % 12;
+  final g = (wuhu[(year - 4) % 10]! + m - 1) % 10;
+  final z = (yin + m - 1) % 12;
+  return Period(
+    kind: '流月',
+    label: '${leap ? '閏' : ''}$month月 ${ganChars[g]}${zhiChars[z]}',
+    gan: g,
+    zhi: z,
+    mingIndex: idx,
+    names: rotate(idx),
+    sihuaMap: sihuaOf(g, chart.geng),
+    stars: luYangTuo(g, '月'),
+  );
+}
+
+/// 流日：回傳 (流日盤, 國曆 y-m-d)
+(Period, String) dayPeriod(Chart chart, int year, int month, int day, {bool leap = false}) {
+  final mp = monthPeriod(chart, year, month, leap: leap);
+  final idx = (mp.mingIndex + day - 1) % 12;
+  final mo = lunarMonthOf(year, month, leap: leap);
+  if (mo == null) throw StateError('找不到農曆 $year 年 ${leap ? '閏' : ''}$month 月');
+  final jd = mo.start + day - 1;
+  final gz = dayGanzhiIndex(jd);
+  final g = gz % 10, z = gz % 12;
+  final s = dateFromJd(jd + 0.5);
+  String two(num v) => v.toInt().toString().padLeft(2, '0');
+  return (
+    Period(
+      kind: '流日',
+      label: '${leap ? '閏' : ''}$month月$day日 ${ganChars[g]}${zhiChars[z]}',
+      gan: g,
+      zhi: z,
+      mingIndex: idx,
+      names: rotate(idx),
+      sihuaMap: sihuaOf(g, chart.geng),
+      stars: luYangTuo(g, '日'),
+    ),
+    '${s['y']!.toInt()}-${two(s['m']!)}-${two(s['d']!)}'
+  );
+}
+
+/// 流時：自流日宮位起子時順行；時干五鼠遁（甲己日起甲子時）
+Period hourPeriod(Chart chart, Period dayP, int hz) {
+  final idx = (dayP.mingIndex + hz) % 12;
+  final g = (dayP.gan * 2 + hz) % 10;
+  return Period(
+    kind: '流時',
+    label: '${zhiChars[hz]}時 ${ganChars[g]}${zhiChars[hz]}',
+    gan: g,
+    zhi: hz,
+    mingIndex: idx,
+    names: rotate(idx),
+    sihuaMap: sihuaOf(g, chart.geng),
+    stars: luYangTuo(g, '時'),
+  );
 }
 
 class Overlay {
@@ -953,7 +1106,28 @@ Palace relativePalace(Chart chart, String base, [String? target]) {
 // ── 盤面顯示用（對應 mobile/ziwei.js huaOf）────────────────────────
 
 /// 四化標籤顏色：本命紅、大限綠、流年藍（吳明光盤面的配色）
-const Map<String, int> layerColor = {'本命': 0xFFC0392B, '大限': 0xFF1E8449, '流年': 0xFF1F5FA8};
+const Map<String, int> layerColor = {
+  '本命': 0xFFC0392B, '大限': 0xFF1E8449, '流年': 0xFF1F5FA8,
+  '流月': 0xFF7D3C98, '流日': 0xFFB9670E, '流時': 0xFF117A65,
+};
+
+/// 某星在指定各層的四化：[(層, 標記)]。layers 依序為要顯示的盤（'本命' 用生年四化）。
+List<(String, String)> huaInLayers(Chart chart, List<(String, Period?)> layers, String star) {
+  final out = <(String, String)>[];
+  for (final (layer, per) in layers) {
+    if (per == null) {
+      for (final p in chart.palaces) {
+        final mk = p.sihuaMarks[star];
+        if (mk != null) out.add((layer, mk));
+      }
+    } else {
+      for (final mk in const ['祿', '權', '科', '忌']) {
+        if (per.sihuaMap[mk] == star) out.add((layer, mk));
+      }
+    }
+  }
+  return out;
+}
 
 /// 某星在三層的四化：[(層, 標記)]；ov 為 null 時只看本命
 List<(String, String)> huaOf(Chart chart, Overlay? ov, String star) {

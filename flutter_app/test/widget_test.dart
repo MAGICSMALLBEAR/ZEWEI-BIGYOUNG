@@ -115,4 +115,71 @@ void main() {
     expect(find.textContaining('對方年柱 己巳'), findsOneWidget);
     expect(find.textContaining('己干化祿：武曲'), findsOneWidget);
   });
+
+  Future<void> boot(WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 1600));
+    await tester.pumpWidget(const ZiweiApp());
+    for (var i = 0; i < 50 && find.text('財運').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+  }
+
+  testWidgets('點大限切到該大限第一年，流年列列出十年', (WidgetTester tester) async {
+    await boot(tester);
+    Future<void> tapChip(String t) async {
+      await tester.ensureVisible(find.text(t));
+      await tester.pump();
+      await tester.tap(find.text(t));
+      await tester.pump();
+    }
+
+    // 1990 庚午年生、金四局男命：44-53 歲大限在申宮（甲申）
+    await tapChip('44-53 甲申');
+    expect(find.text('2033 癸丑'), findsOneWidget); // 1990 + 44 − 1
+    expect(find.text('2042 壬戌'), findsOneWidget); // 十年最後一年
+    expect(find.textContaining('2033　癸丑年'), findsOneWidget); // 中央流年列
+    await tapChip('2035 乙卯');
+    expect(find.textContaining('2035　乙卯年'), findsOneWidget);
+  });
+
+  testWidgets('流月→流日→流時：盤面換成最內三層', (WidgetTester tester) async {
+    await boot(tester);
+    Future<void> tapChip(String t) async {
+      await tester.ensureVisible(find.text(t));
+      await tester.pump();
+      await tester.tap(find.text(t));
+      await tester.pump();
+    }
+
+    await tapChip('44-53 甲申');
+    await tapChip('3月');
+    expect(find.textContaining('流月 '), findsNWidgets(12)); // 十二宮各一個流月宮名
+    expect(find.textContaining('盤面：大限／流年／流月'), findsOneWidget);
+    await tapChip('5');
+    expect(find.textContaining('流日 '), findsNWidgets(12));
+    expect(find.textContaining('國曆 2033-'), findsOneWidget);
+    expect(find.textContaining('盤面：流年／流月／流日'), findsOneWidget);
+    await tapChip('午');
+    expect(find.textContaining('流時 '), findsNWidgets(12));
+    expect(find.textContaining('盤面：流月／流日／流時'), findsOneWidget);
+    // 再點一次流月＝取消，盤面回到大限／流年
+    await tapChip('3月');
+    expect(find.textContaining('流月 '), findsNothing);
+    expect(find.textContaining('流年 '), findsNWidgets(12));
+  });
+
+  testWidgets('門派設定頁：改晚子時並可恢復預設', (WidgetTester tester) async {
+    await boot(tester);
+    await tester.tap(find.byTooltip('門派設定'));
+    await tester.pumpAndSettle();
+    expect(find.text('門派設定'), findsOneWidget);
+    expect(find.text('恢復大耕預設'), findsNothing);
+    await tester.tap(find.text('當日'));
+    await tester.pumpAndSettle();
+    expect(find.text('恢復大耕預設'), findsOneWidget);
+    await tester.tap(find.text('恢復大耕預設'));
+    await tester.pumpAndSettle();
+    expect(find.text('恢復大耕預設'), findsNothing);
+  });
 }
