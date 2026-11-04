@@ -293,16 +293,25 @@ class _ChartPageState extends State<ChartPage> {
             return const Center(child: CircularProgressIndicator());
           }
           final kb = snapshot.data!;
+          // 表單＋命盤一起捲動：小螢幕或大字型時表單變高，命盤仍可完整看到
           return Column(
             children: [
-              _buildForm(),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child:
-                      Text(_error!, style: const TextStyle(color: Colors.red)),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      _buildForm(),
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Text(_error!,
+                              style: const TextStyle(color: Colors.red)),
+                        ),
+                      _buildChart(kb),
+                    ],
+                  ),
                 ),
-              Expanded(child: _buildChart(kb)),
+              ),
               _buildTopicBar(kb),
             ],
           );
@@ -314,21 +323,26 @@ class _ChartPageState extends State<ChartPage> {
   /// 主題報告按鈕列：要有流年才能做三代判斷
   Widget _buildTopicBar(Kb kb) {
     if (_overlay == null || _topics == null || _patterns == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text('${_overlay!.year} 主題',
-              style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
-          for (final t in (_topics!['topics'] as List).cast<Map<String, dynamic>>())
-            ActionChip(
-              label: Text(t['title'] as String),
-              onPressed: () => _openTopic(kb, t['id'] as String),
-            ),
-        ],
+    // 單列、可左右滑，固定在底部只佔一列高度
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+        child: Row(
+          children: [
+            Text('${_overlay!.year} 主題',
+                style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+            for (final t in (_topics!['topics'] as List).cast<Map<String, dynamic>>())
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: ActionChip(
+                  label: Text(t['title'] as String),
+                  onPressed: () => _openTopic(kb, t['id'] as String),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -489,7 +503,6 @@ class _ChartPageState extends State<ChartPage> {
           ),
           DropdownButton<String>(
             value: _place,
-            isDense: true,
             items: [
               const DropdownMenuItem(value: '', child: Text('出生地：不校正')),
               for (final k in ex.places.keys) DropdownMenuItem(value: k, child: Text(k)),
@@ -688,7 +701,6 @@ class _ChartPageState extends State<ChartPage> {
           ),
           DropdownButton<String>(
             value: place,
-            isDense: true,
             items: [
               const DropdownMenuItem(value: '', child: Text('不校正')),
               for (final k in ex.places.keys) DropdownMenuItem(value: k, child: Text(k)),
@@ -723,20 +735,25 @@ class _ChartPageState extends State<ChartPage> {
     if (chart == null) return const SizedBox.shrink();
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cell = (constraints.maxWidth - 24) / 4;
-        return RepaintBoundary(
-          key: _shareKey,
-          child: Container(
-            color: Colors.white,
-            padding: const EdgeInsets.all(12),
-            child: SizedBox(
-              width: cell * 4,
-              height: cell * 4,
-              child: Stack(
-                children: [
-                  for (final p in chart.palaces) _palaceTile(kb, p, cell),
-                  _centerTile(chart, cell),
-                ],
+        // 宮格寬由螢幕寬決定，高度多 25%，雙主星＋輔星＋流年／大限才放得下
+        final cw = (constraints.maxWidth - 24) / 4;
+        final ch = cw * 1.25;
+        return MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15,
+          child: RepaintBoundary(
+            key: _shareKey,
+            child: Container(
+              color: Colors.white,
+              padding: const EdgeInsets.all(12),
+              child: SizedBox(
+                width: cw * 4,
+                height: ch * 4,
+                child: Stack(
+                  children: [
+                    for (final p in chart.palaces) _palaceTile(kb, p, cw, ch),
+                    _centerTile(chart, cw, ch),
+                  ],
+                ),
               ),
             ),
           ),
@@ -745,7 +762,7 @@ class _ChartPageState extends State<ChartPage> {
     );
   }
 
-  Widget _palaceTile(Kb kb, zw.Palace p, double cell) {
+  Widget _palaceTile(Kb kb, zw.Palace p, double cw, double ch) {
     final pos = _grid[p.index]!;
     final sv = _overlay;
     final stars = p.stars.where(kb.isMain).toList();
@@ -754,10 +771,10 @@ class _ChartPageState extends State<ChartPage> {
         ? const <String>[]
         : _chart!.palaces[zw.opposite(p.index)].stars.where(kb.isMain).toList();
     return Positioned(
-      left: pos[0] * cell,
-      top: pos[1] * cell,
-      width: cell,
-      height: cell,
+      left: pos[0] * cw,
+      top: pos[1] * ch,
+      width: cw,
+      height: ch,
       child: InkWell(
         onTap: () => _openPalace(kb, p),
         child: Container(
@@ -781,19 +798,18 @@ class _ChartPageState extends State<ChartPage> {
                   ),
                 ],
               ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Text.rich(
-                  TextSpan(children: [
-                    for (var k = 0; k < aux.length; k++) ...[
-                      TextSpan(text: aux[k]),
-                      ..._badges(aux[k], 7),
-                      TextSpan(text: k == aux.length - 1 ? '' : (k % 3 == 2 ? '\n' : ' ')),
-                    ],
-                  ]),
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(fontSize: 8, color: Color(0xFF444444)),
-                ),
+              // 輔星以「一顆星」為單位換行，星名不會被拆成兩行
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 3,
+                children: [
+                  for (final a in aux)
+                    Text.rich(
+                      TextSpan(children: [TextSpan(text: a), ..._badges(a, 7)]),
+                      softWrap: false,
+                      style: const TextStyle(fontSize: 8, color: Color(0xFF444444)),
+                    ),
+                ],
               ),
               Expanded(
                 child: FittedBox(
@@ -900,13 +916,13 @@ class _ChartPageState extends State<ChartPage> {
     return BoxDecoration(color: color, border: Border.all(color: borderColor, width: width));
   }
 
-  Widget _centerTile(zw.Chart chart, double cell) {
+  Widget _centerTile(zw.Chart chart, double cw, double ch) {
     final sv = _overlay;
     return Positioned(
-      left: cell,
-      top: cell,
-      width: cell * 2,
-      height: cell * 2,
+      left: cw,
+      top: ch,
+      width: cw * 2,
+      height: ch * 2,
       child: Container(
         decoration: BoxDecoration(
             border: Border.all(color: const Color(0xFF333333), width: 0.8)),
