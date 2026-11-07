@@ -56,18 +56,16 @@ jobs:
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
 
-      # 未簽名的 .ipa：可下載，但要用 Sideloadly / AltStore 搭配 Apple ID 才能安裝
+      # 未簽名的 .ipa：可下載，用 Sideloadly / AltStore 搭配 Apple ID 即可安裝到 iPhone
       - name: Package unsigned ipa
         run: |
           cd build/ios/iphoneos
           mkdir -p Payload
           cp -R Runner.app Payload/
-          zip -qry ../../Runner-unsigned.ipa Payload
+          zip -qry ../../ziwei-ios.ipa Payload
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ziwei-ios-unsigned
-          path: |
-            flutter_app/build/Runner-unsigned.ipa
-            flutter_app/build/ios/iphoneos/Runner.app
+          name: ziwei-ios-ipa
+          path: flutter_app/build/ziwei-ios.ipa
           retention-days: 30

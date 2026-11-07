@@ -1,0 +1,140 @@
+import 'dart:convert';
+import 'dart:io';
+import 'ziwei.dart' as zw;
+
+/// AI 智能解讀助教引擎（包含本地三師智慧論盤與 Gemini API 串接）
+class AiAssistantEngine {
+  /// 本地三師智慧綜合論盤
+  static Map<String, String> generateLocalReadings(zw.Chart chart) {
+    final ming = chart.ming;
+    final shen = chart.shen;
+    final mainStars = ming.stars.where(zw.mainStars.contains).toList();
+    final auxStars = ming.stars.where((s) => !zw.mainStars.contains(s)).toList();
+
+    final mainStarsStr = mainStars.isEmpty ? '空宮（借對宮星曜）' : mainStars.join('、');
+    final auxStarsStr = auxStars.isEmpty ? '無煞吉獨守' : auxStars.join('、');
+
+    // 尋找官祿宮與財帛宮
+    final guanlu = chart.palaces.firstWhere((p) => p.name == '官祿');
+    final caibo = chart.palaces.firstWhere((p) => p.name == '財帛');
+    final fuqi = chart.palaces.firstWhere((p) => p.name == '夫妻');
+    final jie = chart.palaces.firstWhere((p) => p.name == '疾厄');
+
+    // 尋找生年化忌
+    String jiLocation = '無';
+    for (final p in chart.palaces) {
+      if (p.sihuaMarks.containsValue('忌')) {
+        final jiStar = p.sihuaMarks.entries.firstWhere((e) => e.value == '忌').key;
+        jiLocation = '${p.name}（$jiStar化忌）';
+        break;
+      }
+    }
+
+    return {
+      '核心格局': '【命格總體特質】：命宮坐${zw.zhiChars[chart.mingIndex]}宮，主星為$mainStarsStr，輔曜有$auxStarsStr。\n'
+          '身宮在${zw.zhiChars[chart.shenIndex]}（${shen.name}），五行局為${chart.bureau}。\n'
+          '・大耕老師心法：命宮為一生核心樞紐與價值觀取向，${mainStars.isNotEmpty ? '${mainStars.first}代表生來帶有的天賦與使命' : '空宮借對宮星曜，代表後天適應環境能力極強，借力使力'}。\n'
+          '・簡少年觀點：身宮在${shen.name}，代表後半生乃至30歲後行事的落腳點與自我認同重心在於${shen.name}之事。',
+
+      '事業職場': '【職場與事業開展】：官祿宮坐${zw.zhiChars[guanlu.index]}，主星為${guanlu.stars.where(zw.mainStars.contains).join('、').ifEmpty('借星曜')}。\n'
+          '・吳明光判斷式：事業方向看命宮與官祿宮連動，若官祿有祿權或吉星拱照，宜爭取核心掌權或開創舞台；若見煞忌，宜走專業技術或冷門門檻行業。\n'
+          '・行動指南：強化自身不可替代之專業技能，勿隨波逐流，凡事按部就班建立 SOP。',
+
+      '感情桃花': '【感情與人際緣分】：夫妻宮坐${zw.zhiChars[fuqi.index]}，主星為${fuqi.stars.where(zw.mainStars.contains).join('、').ifEmpty('借星曜')}。\n'
+          '・簡少年要訣：感情看夫妻宮三方四正與引動。重視雙方精神契合度與日常溝通。\n'
+          '・大耕老師提醒：夫妻宮也是事業的隱藏對宮（官祿對照），感情與工作常相互牽動，心定則家和、家和則業興。',
+
+      '財運理財': '【財帛與資產守成】：財帛宮坐${zw.zhiChars[caibo.index]}，主星為${caibo.stars.where(zw.mainStars.contains).join('、').ifEmpty('借星曜')}。\n'
+          '・財富心法：正財看財帛、庫運看田宅。見祿存化祿宜穩健滾雪球，見空劫羊陀宜設定停損機制，嚴防衝動投機。',
+
+      '健康心性': '【健康與身心調養】：疾厄宮坐${zw.zhiChars[jie.index]}。\n'
+          '・全息身心對照：關注本命與運限化忌牽動之宮位。平常宜養成規律運動習慣，多親近自然釋放壓力。',
+
+      '化忌解厄': '【化忌轉化指南】：本命生年忌落在 $jiLocation。\n'
+          '・簡少年十天干化忌解方：化忌是靈魂的渴望與空缺，越在乎之處越容易患得患失。只要「先看壞、認清現實盲點」，進而採取「具體行為調整」，化忌之處便能轉化為人生最強大的修煉成就！',
+    };
+  }
+
+  /// 呼叫 Google Gemini API 進行深度論命
+  static Future<String> askGemini({
+    required String apiKey,
+    required String userPrompt,
+    required zw.Chart chart,
+  }) async {
+    final client = HttpClient();
+    client.connectionTimeout = const Duration(seconds: 15);
+
+    try {
+      final url = Uri.parse(
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$apiKey');
+
+      final ming = chart.ming;
+      final mainStars = ming.stars.where(zw.mainStars.contains).toList();
+      final contextPrompt = '''
+你是一位精通紫微斗數的資深命理助教，融合了大耕老師、簡少年、吳明光三位老師的推論體系：
+1. 大耕老師：注重宮位互涉、格局邏輯、三層運限與易經因果變卦。
+2. 簡少年：注重生活問題導向、三段論（定義時間 -> 先看壞再看好 -> 提出可落實的解方）。
+3. 吳明光：注重三方四正、三代引動、化忌取象化解。
+
+【當前命主命盤 Context】：
+- 性別：${chart.gender}
+- 公曆生日：${chart.birthY}-${chart.birthM}-${chart.birthD} ${chart.birthTime}
+- 農曆：${chart.lunar.year}年${chart.lunar.month}月${chart.lunar.day}日
+- 五行局：${chart.bureau}
+- 命宮地支：${zw.zhiChars[chart.mingIndex]}宮
+- 命宮主星：${mainStars.isEmpty ? '空宮（借對宮）' : mainStars.join('、')}
+- 身宮地支：${zw.zhiChars[chart.shenIndex]}宮（${chart.shen.name}）
+- 生年天干四化：祿:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '祿', orElse: () => const MapEntry('', '')).key}、權:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '權', orElse: () => const MapEntry('', '')).key}、科:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '科', orElse: () => const MapEntry('', '')).key}、忌:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '忌', orElse: () => const MapEntry('', '')).key}
+
+【使用者提問】：
+$userPrompt
+
+請給出溫暖、具體、富有智慧且可落實的繁體中文解答。
+''';
+
+      final requestBody = jsonEncode({
+        'contents': [
+          {
+            'parts': [
+              {'text': contextPrompt}
+            ]
+          }
+        ],
+        'generationConfig': {
+          'temperature': 0.7,
+          'maxOutputTokens': 1500,
+        }
+      });
+
+      final req = await client.postUrl(url);
+      req.headers.set('Content-Type', 'application/json; charset=utf-8');
+      req.write(requestBody);
+      final resp = await req.close();
+
+      final respBody = await resp.transform(utf8.decoder).join();
+      if (resp.statusCode != 200) {
+        return 'API 呼叫失敗（狀態碼 ${resp.statusCode}）：$respBody';
+      }
+
+      final json = jsonDecode(respBody) as Map<String, dynamic>;
+      final candidates = json['candidates'] as List?;
+      if (candidates != null && candidates.isNotEmpty) {
+        final content = candidates[0]['content'];
+        final parts = content['parts'] as List?;
+        if (parts != null && parts.isNotEmpty) {
+          return parts[0]['text'] as String;
+        }
+      }
+
+      return '未能取得有效回答，請稍後重試。';
+    } catch (e) {
+      return '請求發生例外：$e';
+    } finally {
+      client.close();
+    }
+  }
+}
+
+extension _StringExt on String {
+  String ifEmpty(String fallback) => isEmpty ? fallback : this;
+}

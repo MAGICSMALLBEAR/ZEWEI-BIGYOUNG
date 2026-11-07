@@ -16,10 +16,12 @@ void main() {
     await tester.pumpWidget(const ZiweiApp());
     // 等知識庫與格局定義（assets）載入
     for (var i = 0; i < 20 && find.text('命宮').evaluate().isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();
     }
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pump();
 
     expect(find.text('命宮'), findsWidgets);
@@ -38,7 +40,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(430, 1400));
     await tester.pumpWidget(const ZiweiApp());
     for (var i = 0; i < 50 && find.text('財運').evaluate().isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();
     }
     expect(find.text('財運'), findsOneWidget);
@@ -53,6 +56,13 @@ void main() {
     await tester.drag(find.byType(ListView).last, const Offset(0, -6000));
     await tester.pumpAndSettle();
     expect(find.text('吳明光延伸觀看'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('第 24 節'), 250,
+        scrollable: find
+            .descendant(
+                of: find.byType(ListView).last,
+                matching: find.byType(Scrollable))
+            .first);
+    await tester.pumpAndSettle();
     expect(find.textContaining('第 24 節'), findsOneWidget);
   });
 
@@ -60,11 +70,14 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(430, 1400));
     await tester.pumpWidget(const ZiweiApp());
     for (var i = 0; i < 50 && find.text('財運').evaluate().isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();
     }
     Finder byColor(int argb) => find.byWidgetPredicate((w) =>
-        w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color == Color(argb));
+        w is Container &&
+        w.decoration is BoxDecoration &&
+        (w.decoration as BoxDecoration).color == Color(argb));
 
     // 每層四化 4 個標籤（含輔星）＋中央圖例 1 個
     expect(byColor(0xFFC0392B), findsNWidgets(5)); // 本命
@@ -93,7 +106,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(430, 1400));
     await tester.pumpWidget(const ZiweiApp());
     for (var i = 0; i < 50 && find.text('定盤').evaluate().isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();
     }
     expect(find.text('出生地：不校正'), findsOneWidget);
@@ -120,7 +134,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(430, 1600));
     await tester.pumpWidget(const ZiweiApp());
     for (var i = 0; i < 50 && find.text('財運').evaluate().isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();
     }
   }

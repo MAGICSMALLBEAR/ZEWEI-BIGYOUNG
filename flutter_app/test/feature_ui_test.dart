@@ -1,0 +1,317 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ziwei/main.dart';
+import 'package:ziwei/library_data.dart';
+
+const device = MethodChannel('tw.dageng.ziwei/device');
+const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+late Directory directory;
+LibraryData memoryData = LibraryData();
+late WidgetTester activeTester;
+final calls = <MethodCall>[];
+String backupText = '';
+
+Finder field(String label) => find.byWidgetPredicate(
+    (w) => w is TextField && w.decoration?.labelText == label);
+Future<void> settle(WidgetTester tester) async {
+  await tester
+      .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+  await tester.pumpAndSettle();
+}
+
+Future<void> start(WidgetTester tester) async {
+  activeTester = tester;
+  await tester.binding.setSurfaceSize(const Size(430, 1200));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  await tester.pumpWidget(ZiweiApp(
+    loadLibrary: () async => LibraryData.fromJson(
+        jsonDecode(jsonEncode(memoryData.toJson())) as Map),
+    saveLibrary: (data) async {
+      memoryData =
+          LibraryData.fromJson(jsonDecode(jsonEncode(data.toJson())) as Map);
+    },
+  ));
+  for (var i = 0; i < 15; i++) {
+    await settle(tester);
+    if (find.text('財運').evaluate().isNotEmpty) break;
+  }
+}
+
+Future<void> tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.tap(finder);
+  await settle(tester);
+}
+
+Future<LibraryData> stored() async =>
+    LibraryData.fromJson(jsonDecode(jsonEncode(memoryData.toJson())) as Map);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() async {
+    rootBundle.clear();
+    calls.clear();
+    memoryData = LibraryData();
+    directory = await Directory.systemTemp.createTemp('ziwei-feature-ui-');
+    backupText = LibraryData(records: [
+      {
+        'id': 'imported',
+        'name': '乙同學',
+        'date': '1992-03-01',
+        'time': '10:00',
+        'gender': '女',
+        'year': 2026,
+        'place': ''
+      }
+    ]).backup();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(pathProvider, (call) async => directory.path);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(device, (call) async {
+      calls.add(call);
+      switch (call.method) {
+        case 'readBackup':
+          return backupText;
+        case 'saveText':
+        case 'savePdf':
+        case 'playVideo':
+        case 'chooseVideoFolder':
+          return true;
+        case 'timeZones':
+          return ['Asia/Taipei', 'America/New_York', 'Europe/London'];
+        case 'timeZoneOffset':
+          return -240;
+        case 'searchCities':
+          return [
+            {
+              'name': 'New York · United States',
+              'longitude': -74.006,
+              'latitude': 40.71,
+              'country': 'US'
+            }
+          ];
+      }
+      return null;
+    });
+  });
+  tearDown(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(pathProvider, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(device, null);
+    await directory.delete(recursive: true);
+  });
+
+  testWidgets('命盤姓名分類備註、搜尋、備份與合併還原可操作', (tester) async {
+    await start(tester);
+    await tap(tester, find.text('紀錄'));
+    await tap(tester, find.text('儲存目前命盤'));
+    await tester.enterText(field('姓名／稱呼'), '甲同學');
+    await tester.enterText(field('關係（本人、家人、朋友…）'), '朋友');
+    await tester.enterText(field('分類'), '測試');
+    await tester.enterText(field('備註'), '工作案例');
+    await tap(tester, find.text('儲存'));
+    expect((await stored()).records.single['name'], '甲同學');
+    expect((await stored()).records.single['notes'], '工作案例');
+    await tap(tester, find.text('匯出完整備份'));
+    final exported =
+        calls.lastWhere((c) => c.method == 'saveText').arguments as Map;
+    expect(
+        LibraryData.parseBackup(exported['text'] as String)
+            .records
+            .single['category'],
+        '測試');
+    await tap(tester, find.text('選檔還原'));
+    expect(find.text('還原預覽'), findsOneWidget);
+    await tap(tester, find.text('確認合併還原'));
+    expect((await stored()).records.length, 2);
+    await tester.enterText(field('搜尋姓名、關係、分類、備註或生日'), '乙同學');
+    await settle(tester);
+    expect(
+        find.descendant(of: find.byType(ListTile), matching: find.text('乙同學')),
+        findsOneWidget);
+    expect(find.text('甲同學'), findsNothing);
+    backupText = '{';
+    await tap(tester, find.text('選檔還原'));
+    expect((await stored()).records.length, 2);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await settle(tester);
+  });
+
+  testWidgets('農曆輸入可選閏月並對應正確國曆', (tester) async {
+    await start(tester);
+    await tap(tester, find.text('農曆輸入'));
+    await tester.enterText(field('農曆年（1899–2100）'), '2023');
+    await settle(tester);
+    await tap(tester, find.byType(DropdownButton<int>).first);
+    await tap(tester, find.text('2 月').last);
+    await tap(tester, find.byType(CheckboxListTile));
+    await tap(tester, find.byType(DropdownButton<int>).last);
+    await tap(tester, find.text('20 日').last);
+    expect(find.textContaining('2023-04-10'), findsOneWidget);
+    await tap(tester, find.text('套用生日'));
+    expect(find.text('2023-04-10'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('全文搜尋定位分節，收藏、已讀、筆記與播放時間會保留', (tester) async {
+    await start(tester);
+    await tap(tester, find.byTooltip('教材全文搜尋'));
+    await tester.enterText(field('搜尋星曜、宮位、課程或逐字稿'), '合作 陌生人');
+    await settle(tester);
+    await tap(tester, find.textContaining('合作對象：太歲入卦與適用前提').first);
+    await tap(tester, find.text('標記已讀').first);
+    await tap(tester, find.byTooltip('收藏分節').first);
+    await tap(tester, find.text('筆記').first);
+    await tester.enterText(field('我的筆記'), '先確認是否長期熟識');
+    await tap(tester, find.text('儲存'));
+    final row = (await stored()).learning['section:26:33:24'] as Map;
+    expect(row['read'], isTrue);
+    expect(row['favorite'], isTrue);
+    expect(row['note'], '先確認是否長期熟識');
+    await tap(tester, find.text('播放 33:24').first);
+    final played =
+        calls.lastWhere((c) => c.method == 'playVideo').arguments as Map;
+    expect(played['episode'], 26);
+    expect(played['seconds'], 2004);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await settle(tester);
+  });
+
+  testWidgets('事件式定盤可儲存事件並列出候選證據', (tester) async {
+    await start(tester);
+    await tap(tester, find.text('定盤'));
+    await tap(tester, find.text('以人生事件驗證時辰'));
+    await tap(tester, find.text('新增事件'));
+    await tester.enterText(field('事件名稱'), '工作轉換');
+    await tester.enterText(field('發生年份'), '2016');
+    await tap(tester, find.text('儲存'));
+    expect((await stored()).events.single['year'], 2016);
+    await tap(tester, find.text('比較候選時辰'));
+    for (var i = 0; i < 12 && find.text('時辰候選與事件證據').evaluate().isEmpty; i++) {
+      await settle(tester);
+    }
+    expect(find.text('時辰候選與事件證據'), findsOneWidget);
+    expect(find.byType(ExpansionTile), findsNWidgets(13));
+    await tap(tester, find.byType(ExpansionTile).first);
+    expect(find.textContaining('三代論'), findsWidgets);
+    await tap(tester, find.text('儲存這份判讀').first);
+    await tester.enterText(field('判斷依據與待查事項'), '待核對實際工作年份');
+    await tap(tester, find.text('儲存'));
+    expect((await stored()).assessments.single['note'], '待核對實際工作年份');
+    Navigator.of(tester.element(find.text('時辰候選與事件證據'))).pop();
+    await settle(tester);
+    Navigator.of(tester.element(find.text('定盤：人生事件驗證'))).pop();
+    await settle(tester);
+    await tap(tester, find.text('紀錄'));
+    await tap(tester, find.text('儲存目前命盤'));
+    await tester.enterText(field('姓名／稱呼'), '事件案例');
+    await tap(tester, find.text('儲存'));
+    final saved = await stored();
+    expect(saved.events.single['profile'], saved.records.single['id']);
+    expect(saved.assessments.single['profile'], saved.records.single['id']);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await settle(tester);
+  });
+
+  testWidgets('雙向合盤、飛星與轉宮介面可操作', (tester) async {
+    await start(tester);
+    await tap(tester, find.text('合盤'));
+    await tap(tester, find.text('帶入我的盤'));
+    expect(find.text('雙盤並排（可左右滑動）'), findsOneWidget);
+    expect(find.text('反向：我在對方盤中的位置'), findsOneWidget);
+    expect(find.textContaining('對方年柱 己巳'), findsOneWidget);
+    Navigator.of(tester.element(find.text('合盤（太歲入卦）'))).pop();
+    await settle(tester);
+    await tap(tester, find.text('飛星'));
+    expect(find.text('飛出：本宮起的四化'), findsOneWidget);
+    expect(find.text('化祿：太陽 → 兄弟'), findsOneWidget);
+    await tap(tester, find.text('清除飛星與自化高亮'));
+    await tap(tester, find.text('轉宮'));
+    expect(find.textContaining('父母之疾厄'), findsOneWidget);
+    await tap(tester, find.text('在盤面標示位置'));
+    expect(find.textContaining('標示：'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('自訂出生地可保存並校正，報告匯出會傳完整內容', (tester) async {
+    await start(tester);
+    await tap(tester, find.text('搜尋／自訂出生地'));
+    await tap(tester, find.text('手動新增出生地'));
+    await tester.enterText(field('名稱'), '紐約');
+    await tester.enterText(field('經度（東經正數、西經負數）'), '-74.006');
+    await tester.enterText(field('手動 UTC 時差（小時，可留空）'), '-4');
+    await tap(tester, find.text('儲存出生地'));
+    expect((await stored()).places.single['offsetMinutes'], -240);
+    Navigator.of(tester.element(find.text('出生地搜尋與自訂'))).pop();
+    await settle(tester);
+    expect(find.textContaining('時區校正'), findsOneWidget);
+    await tap(tester, find.text('財運'));
+    await tap(tester, find.text('匯出文字'));
+    final text =
+        calls.lastWhere((c) => c.method == 'saveText').arguments as Map;
+    expect(text['mime'], 'text/plain');
+    expect(text['text'], contains('流年財帛'));
+    expect(text['text'], contains('本命財帛'));
+    await tap(tester, find.text('儲存 PDF'));
+    final pdf = calls.lastWhere((c) => c.method == 'savePdf').arguments as Map;
+    expect(pdf['name'], 'ziwei-wealth-2026.pdf');
+    expect(pdf['text'], contains('門派'));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await settle(tester);
+  });
+
+  testWidgets('載入自訂時區的命盤會取得出生當日時差後重新排盤', (tester) async {
+    final previousErrorHandler = FlutterError.onError;
+    FlutterErrorDetails? captured;
+    FlutterError.onError = (details) {
+      captured = details;
+      previousErrorHandler?.call(details);
+    };
+    memoryData = LibraryData.fromJson({
+      'places': [
+        {
+          'id': 'ny',
+          'name': '紐約',
+          'longitude': -74.006,
+          'zone': 'America/New_York'
+        }
+      ],
+      'records': [
+        {
+          'id': 'ny-profile',
+          'name': '紐約案例',
+          'date': '1990-07-12',
+          'time': '12:00',
+          'gender': '男',
+          'place': 'ny'
+        }
+      ],
+    });
+    await start(tester);
+    await tap(tester, find.text('紀錄'));
+    await tap(tester, find.text('紐約案例'));
+    final request =
+        calls.lastWhere((c) => c.method == 'timeZoneOffset').arguments as Map;
+    expect(request['zone'], 'America/New_York');
+    expect(request['year'], 1990);
+    expect(request['month'], 7);
+    expect(request['day'], 12);
+    expect(request['hour'], 12);
+    expect(find.textContaining('真太陽時'), findsOneWidget);
+    expect(find.textContaining('時區校正'), findsOneWidget);
+    expect(find.textContaining('時區無法計算'), findsNothing);
+    final error = tester.takeException();
+    FlutterError.onError = previousErrorHandler;
+    expect(error, isNull, reason: captured?.toString());
+    await tester.pumpWidget(const SizedBox());
+    await settle(tester);
+  });
+}

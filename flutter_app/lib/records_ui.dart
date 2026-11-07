@@ -1,0 +1,759 @@
+part of 'main.dart';
+
+class SaveChartDialog extends StatefulWidget {
+  final Map<String, dynamic> initialData;
+  final List<String> existingCategories;
+  final bool isEdit;
+
+  const SaveChartDialog({
+    super.key,
+    required this.initialData,
+    required this.existingCategories,
+    this.isEdit = false,
+  });
+
+  static Future<Map<String, dynamic>?> show(
+    BuildContext context, {
+    required Map<String, dynamic> initialData,
+    required List<String> existingCategories,
+    bool isEdit = false,
+  }) {
+    return showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => SaveChartDialog(
+        initialData: initialData,
+        existingCategories: existingCategories,
+        isEdit: isEdit,
+      ),
+    );
+  }
+
+  @override
+  State<SaveChartDialog> createState() => _SaveChartDialogState();
+}
+
+class _SaveChartDialogState extends State<SaveChartDialog> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _categoryCtrl;
+  late final TextEditingController _relationCtrl;
+  late final TextEditingController _notesCtrl;
+
+  static const List<String> _presetCategories = [
+    '自己',
+    '家人',
+    '朋友',
+    '客戶',
+    '同事',
+    '同學',
+    '研究案例',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(text: widget.initialData['name'] as String? ?? '');
+    _categoryCtrl = TextEditingController(text: widget.initialData['category'] as String? ?? '家人');
+    _relationCtrl = TextEditingController(text: widget.initialData['relationship'] as String? ?? '');
+    _notesCtrl = TextEditingController(text: widget.initialData['notes'] as String? ?? '');
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _categoryCtrl.dispose();
+    _relationCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final name = _nameCtrl.text.trim();
+    final category = _categoryCtrl.text.trim().isEmpty ? '未分類' : _categoryCtrl.text.trim();
+    final relation = _relationCtrl.text.trim();
+    final notes = _notesCtrl.text.trim();
+
+    final result = LibraryData.record({
+      ...widget.initialData,
+      'name': name,
+      'category': category,
+      'relationship': relation,
+      'notes': notes,
+      'id': widget.isEdit && widget.initialData['id'] != null
+          ? widget.initialData['id']
+          : 'record-${DateTime.now().microsecondsSinceEpoch}',
+      'savedAt': DateTime.now().toUtc().toIso8601String(),
+    });
+    Navigator.of(context).pop(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final allCats = <String>{..._presetCategories, ...widget.existingCategories}.toList();
+    final curCat = _categoryCtrl.text.trim();
+    final bDate = widget.initialData['date'] ?? '';
+    final bTime = widget.initialData['time'] ?? '';
+    final bGender = widget.initialData['gender'] ?? '男';
+
+    return AlertDialog(
+      title: Row(
+        children: [
+          Icon(widget.isEdit ? Icons.edit : Icons.bookmark_add, color: Colors.amber.shade900),
+          const SizedBox(width: 8),
+          Text(widget.isEdit ? '編輯命盤資料與分類' : '儲存此命盤至檔案夾'),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: SizedBox(
+          width: 440,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.amber.shade50,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: Colors.amber.shade200),
+                ),
+                child: Text(
+                  '生辰：$bDate  $bTime  $bGender命',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: '姓名／稱呼 *',
+                  hintText: '例如：王小明、小陳',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text('快速選擇分類標籤（或在下方自訂）：',
+                  style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: allCats.map((cat) {
+                  final sel = curCat == cat;
+                  return ChoiceChip(
+                    label: Text(cat, style: const TextStyle(fontSize: 11)),
+                    selected: sel,
+                    onSelected: (val) {
+                      if (val) {
+                        setState(() => _categoryCtrl.text = cat);
+                      }
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _categoryCtrl,
+                decoration: const InputDecoration(
+                  labelText: '分類名稱 *',
+                  hintText: '例如：家人、朋友、客戶、自己...',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _relationCtrl,
+                decoration: const InputDecoration(
+                  labelText: '關係（選填）',
+                  hintText: '例如：本人、父親、配偶、摯友、合作夥伴',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _notesCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: '備註事項（選填）',
+                  hintText: '例如：詢問投資財運、創業時間點...',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('取消')),
+        FilledButton.icon(
+          onPressed: _submit,
+          icon: const Icon(Icons.check, size: 16),
+          label: const Text('確定儲存'),
+        ),
+      ],
+    );
+  }
+}
+
+extension _RecordFeatures on _ChartPageState {
+  void _message(String text) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
+  }
+
+  Future<bool> _persistLibrary([LibraryData? candidate]) async {
+    final next = candidate ?? _library;
+    try {
+      if (widget.saveLibrary != null) {
+        await widget.saveLibrary!(next);
+      } else {
+        await next.save(await _docDir());
+      }
+      if (!mounted) return false;
+      _refresh(() {
+        _library = next;
+        _history = next.records;
+      });
+      _libraryRevision.value++;
+      return true;
+    } catch (e) {
+      _message('資料未儲存：$e');
+      return false;
+    }
+  }
+
+  Future<void> _backupLibrary() async {
+    _library.settings = _school.toJson();
+    try {
+      final ok = await DeviceServices.saveText(
+          'ziwei-backup-${DateTime.now().toIso8601String().substring(0, 10)}.json',
+          _library.backup());
+      if (ok) _message('備份已儲存，包含 ${_history.length} 筆命盤與學習紀錄');
+    } on MissingPluginException {
+      final dir = await getTemporaryDirectory();
+      final f = await File('${dir.path}/ziwei-backup.json')
+          .writeAsString(_library.backup());
+      await Share.shareXFiles([XFile(f.path)], text: '紫微斗數使用者資料備份');
+    } catch (e) {
+      _message('無法匯出備份：$e');
+    }
+  }
+
+  Future<void> _restoreLibrary({bool paste = false}) async {
+    try {
+      String? text;
+      if (paste) {
+        if (!mounted) return;
+        final fields = await showDialog<Map<String, String>>(
+            context: context,
+            builder: (_) => const FieldsDialog(
+                title: '貼上 JSON 備份',
+                fields: {'text': '備份內容'},
+                multiline: {'text'}));
+        text = fields?['text'];
+      } else {
+        try {
+          text = await DeviceServices.readBackup();
+        } on MissingPluginException {
+          return _restoreLibrary(paste: true);
+        }
+      }
+      if (text == null || text.trim().isEmpty || !mounted) return;
+      final incoming = LibraryData.parseBackup(text);
+      var overwrite = false, restoreSettings = true;
+      final duplicates = incoming.records
+          .where((r) => _history.any(
+              (old) => LibraryData.identity(old) == LibraryData.identity(r)))
+          .length;
+      final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => StatefulBuilder(
+              builder: (ctx, update) => AlertDialog(
+                    title: const Text('還原預覽'),
+                    content: SingleChildScrollView(
+                        child:
+                            Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(
+                          '命盤 ${incoming.records.length} 筆，其中相同編號 $duplicates 筆。\n'
+                          '學習紀錄 ${incoming.learning.length} 筆、事件 ${incoming.events.length} 筆、定盤評估 ${incoming.assessments.length} 筆、合盤對象 ${incoming.partners.length} 筆、自訂出生地 ${incoming.places.length} 筆。\n現有資料會保留並合併。'),
+                      CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('以備份更新相同編號的資料'),
+                          value: overwrite,
+                          onChanged: (v) =>
+                              update(() => overwrite = v ?? false)),
+                      CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('還原門派設定'),
+                          value: restoreSettings,
+                          onChanged: (v) =>
+                              update(() => restoreSettings = v ?? true)),
+                    ])),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: const Text('取消')),
+                      FilledButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: const Text('確認合併還原'))
+                    ],
+                  )));
+      if (confirmed != true || !mounted) return;
+      final next = _library.merge(incoming,
+          overwrite: overwrite, restoreSettings: restoreSettings);
+      if (await _persistLibrary(next)) {
+        _school = zw.School.fromJson(next.settings);
+        _rebuild();
+        _message('還原完成，目前共有 ${_history.length} 筆命盤');
+      }
+    } catch (e) {
+      _message('備份無法還原，原有資料保留：$e');
+    }
+  }
+
+  Future<Map<String, dynamic>?> _editRecord(Map<String, dynamic> input,
+      {bool create = false}) async {
+    final existingCats = _history
+        .map((r) => r['category'] as String? ?? '')
+        .where((s) => s.isNotEmpty)
+        .toSet()
+        .toList();
+    return await SaveChartDialog.show(
+      context,
+      initialData: input,
+      existingCategories: existingCats,
+      isEdit: !create,
+    );
+  }
+
+  Future<void> _saveCurrentChart() async {
+    final existingCats = _history
+        .map((r) => r['category'] as String? ?? '')
+        .where((s) => s.isNotEmpty)
+        .toSet()
+        .toList();
+    final r = await SaveChartDialog.show(
+      context,
+      initialData: _currentInput(),
+      existingCategories: existingCats,
+      isEdit: false,
+    );
+    if (r != null) {
+      final next = [
+        r,
+        ..._history.where((x) => LibraryData.identity(x) != LibraryData.identity(r))
+      ];
+      if (await _saveHistory(next, newProfile: r['id'] as String)) {
+        _activeRecord = r;
+        _message('已成功儲存命盤【${recordLabel(r)}】至分類【${r['category']}】');
+      }
+    }
+  }
+
+  void _openRecords() {
+    var query = '', category = '';
+    _sheet<void>((ctx, update) {
+      final groups = _history
+          .map((r) => r['category'] as String? ?? '')
+          .where((s) => s.isNotEmpty)
+          .toSet()
+          .toList()
+        ..sort();
+      final filtered = _history
+          .where((r) =>
+              (category.isEmpty || r['category'] == category) &&
+              [
+                'name',
+                'relationship',
+                'category',
+                'notes',
+                'date',
+                'time'
+              ].any((k) =>
+                  '${r[k] ?? ''}'.toLowerCase().contains(query.toLowerCase())))
+          .toList();
+      Future<void> refreshAfter(Future<void> Function() action) async {
+        await action();
+        if (ctx.mounted) update(() {});
+      }
+
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('命盤檔案（${_history.length}）',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+        const Text('點選載入；編輯姓名、關係、分類及備註。備份可在換機後還原。',
+            style: TextStyle(fontSize: 12)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 6, children: [
+          FilledButton.tonal(
+              onPressed: () async {
+                final r = await _editRecord(_currentInput(),
+                    create: _activeRecord.isEmpty);
+                if (r == null) return;
+                final next = [
+                  r,
+                  ..._history.where(
+                      (x) => LibraryData.identity(x) != LibraryData.identity(r))
+                ];
+                if (await _saveHistory(next, newProfile: r['id'] as String)) {
+                  _activeRecord = r;
+                }
+                if (ctx.mounted) update(() {});
+              },
+              child: const Text('儲存目前命盤')),
+          OutlinedButton(
+              onPressed: () async {
+                final r = await _editRecord(_currentInput(), create: true);
+                if (r != null &&
+                    await _saveHistory([r, ..._history],
+                        newProfile: r['id'] as String)) {
+                  _activeRecord = r;
+                }
+                if (ctx.mounted) update(() {});
+              },
+              child: const Text('另存為新命盤')),
+          OutlinedButton(
+              onPressed: _backupLibrary, child: const Text('匯出完整備份')),
+          OutlinedButton(
+              onPressed: () => refreshAfter(_restoreLibrary),
+              child: const Text('選檔還原')),
+          TextButton(
+              onPressed: () => refreshAfter(() => _restoreLibrary(paste: true)),
+              child: const Text('貼上還原')),
+          ElevatedButton.icon(
+              icon: const Icon(Icons.cloud_sync, size: 16),
+              onPressed: () => _openWebDavSyncDialog(ctx),
+              label: const Text('雲端同步')),
+        ]),
+        TextField(
+            decoration: const InputDecoration(
+                labelText: '搜尋姓名、關係、分類、備註或生日', prefixIcon: Icon(Icons.search)),
+            onChanged: (v) => update(() => query = v)),
+        if (groups.isNotEmpty)
+          Wrap(spacing: 6, children: [
+            ChoiceChip(
+                label: const Text('全部分類'),
+                selected: category.isEmpty,
+                onSelected: (_) => update(() => category = '')),
+            for (final g in groups)
+              ChoiceChip(
+                  label: Text(g),
+                  selected: category == g,
+                  onSelected: (_) => update(() => category = g)),
+          ]),
+        if (filtered.isEmpty)
+          const Padding(padding: EdgeInsets.all(16), child: Text('沒有符合的命盤。')),
+        SizedBox(
+            height: MediaQuery.sizeOf(ctx).height * .45,
+            child: ListView.builder(
+              itemCount: filtered.length,
+              itemBuilder: (ctx2, index) {
+                final r = filtered[index];
+                final cat = (r['category'] as String?)?.trim().isNotEmpty == true
+                    ? (r['category'] as String).trim()
+                    : '未分類';
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: Colors.amber.shade100,
+                      child: Text(
+                        (r['name'] as String?)?.trim().isNotEmpty == true
+                            ? (r['name'] as String).trim().substring(0, 1)
+                            : (r['gender'] == '女' ? '女' : '男'),
+                        style: TextStyle(
+                            color: Colors.amber.shade900,
+                            fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    title: Row(
+                      children: [
+                        Text(recordLabel(r),
+                            style: const TextStyle(fontWeight: FontWeight.bold)),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.shade50,
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: Colors.blue.shade300),
+                          ),
+                          child: Text(
+                            cat,
+                            style: TextStyle(
+                                fontSize: 10,
+                                color: Colors.blue.shade800,
+                                fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                    subtitle: Text('${r['date']} ${r['time']} ${r['gender']}命'
+                        '${[
+                      r['relationship'],
+                      r['placeName'] ?? r['place']
+                    ].where((s) => s != null && s != '').isNotEmpty ? ' · ' + [
+                      r['relationship'],
+                      r['placeName'] ?? r['place']
+                    ].where((s) => s != null && s != '').join(' · ') : ''}'
+                        '${(r['notes'] ?? '') == '' ? '' : '\n備註：${r['notes']}'}'),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _applyInput(r);
+                      _message('已載入命盤：${recordLabel(r)}（分類：$cat）');
+                    },
+                  trailing: PopupMenuButton<String>(
+                      onSelected: (value) async {
+                        if (value == 'edit') {
+                          final edited = await _editRecord(r);
+                          if (edited != null) {
+                            await _saveHistory([
+                              for (final x in _history)
+                                if (LibraryData.identity(x) ==
+                                    LibraryData.identity(r))
+                                  edited
+                                else
+                                  x
+                            ]);
+                          }
+                        } else if (value == 'copy') {
+                          final edited = await _editRecord(r, create: true);
+                          if (edited != null) {
+                            await _saveHistory([edited, ..._history]);
+                          }
+                        } else if (value == 'delete') {
+                          final yes = await showDialog<bool>(
+                              context: context,
+                              builder: (c) => AlertDialog(
+                                      title: const Text('刪除命盤'),
+                                      content: Text('刪除「${recordLabel(r)}」？'),
+                                      actions: [
+                                        TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(c, false),
+                                            child: const Text('取消')),
+                                        FilledButton(
+                                            onPressed: () =>
+                                                Navigator.pop(c, true),
+                                            child: const Text('刪除'))
+                                      ]));
+                          if (yes == true) {
+                            await _saveHistory(_history
+                                .where((x) =>
+                                    LibraryData.identity(x) !=
+                                    LibraryData.identity(r))
+                                .toList());
+                          }
+                        }
+                        if (ctx.mounted) update(() {});
+                      },
+                      itemBuilder: (_) => const [
+                            PopupMenuItem(value: 'edit', child: Text('編輯資料')),
+                            PopupMenuItem(value: 'copy', child: Text('另存命盤')),
+                            PopupMenuItem(value: 'delete', child: Text('刪除'))
+                          ]),
+                  ),
+                );
+              },
+            )),
+      ]);
+    });
+  }
+
+  Future<void> _openWebDavSyncDialog(BuildContext parentCtx) async {
+    final webdav = (_library.settings['webdav'] is Map)
+        ? Map<String, dynamic>.from(_library.settings['webdav'] as Map)
+        : <String, dynamic>{};
+
+    final urlCtrl = TextEditingController(text: (webdav['url'] ?? '') as String);
+    final userCtrl = TextEditingController(text: (webdav['user'] ?? '') as String);
+    final passCtrl = TextEditingController(text: (webdav['pass'] ?? '') as String);
+    var statusMsg = '';
+    var isLoading = false;
+
+    await showDialog(
+      context: parentCtx,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.cloud_sync, color: Color(0xFF1565C0)),
+              SizedBox(width: 8),
+              Text('WebDAV 雲端備份與多裝置同步'),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '支援 Nextcloud, 堅果雲, Synology NAS 等相容 WebDAV 服務，可跨手機與電腦雙向無縫同步命盤。',
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: urlCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'WebDAV 伺服器網址 (URL)',
+                      hintText: 'https://dav.jianguoyun.com/dav/',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: userCtrl,
+                    decoration: const InputDecoration(
+                      labelText: '使用者名稱 / 帳號',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: passCtrl,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: '應用程式專用密碼',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  if (statusMsg.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: statusMsg.contains('成功') ? const Color(0xFFE8F5E9) : const Color(0xFFFFEBEE),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        statusMsg,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: statusMsg.contains('成功') ? const Color(0xFF2E7D32) : const Color(0xFFC62828),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (isLoading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.network_check, size: 16),
+                        label: const Text('測試連線'),
+                        onPressed: isLoading
+                            ? null
+                            : () async {
+                                setDlgState(() {
+                                  isLoading = true;
+                                  statusMsg = '連線測試中...';
+                                });
+                                final res = await WebDavSync.testConnection(
+                                  url: urlCtrl.text,
+                                  username: userCtrl.text,
+                                  password: passCtrl.text,
+                                );
+                                setDlgState(() {
+                                  isLoading = false;
+                                  statusMsg = res.$2;
+                                });
+                              },
+                      ),
+                      FilledButton.icon(
+                        icon: const Icon(Icons.cloud_upload, size: 16),
+                        label: const Text('上傳備份至雲端'),
+                        onPressed: isLoading
+                            ? null
+                            : () async {
+                                setDlgState(() {
+                                  isLoading = true;
+                                  statusMsg = '正在上傳備份資料...';
+                                });
+                                _library.settings['webdav'] = {
+                                  'url': urlCtrl.text.trim(),
+                                  'user': userCtrl.text.trim(),
+                                  'pass': passCtrl.text.trim(),
+                                };
+                                await _persistLibrary();
+
+                                final res = await WebDavSync.uploadBackup(
+                                  url: urlCtrl.text,
+                                  username: userCtrl.text,
+                                  password: passCtrl.text,
+                                  backupJson: _library.backup(),
+                                );
+                                setDlgState(() {
+                                  isLoading = false;
+                                  statusMsg = res.$2;
+                                });
+                              },
+                      ),
+                      ElevatedButton.icon(
+                        icon: const Icon(Icons.cloud_download, size: 16),
+                        label: const Text('從雲端下載並合併'),
+                        onPressed: isLoading
+                            ? null
+                            : () async {
+                                setDlgState(() {
+                                  isLoading = true;
+                                  statusMsg = '正在自雲端獲取備份...';
+                                });
+                                final res = await WebDavSync.downloadBackup(
+                                  url: urlCtrl.text,
+                                  username: userCtrl.text,
+                                  password: passCtrl.text,
+                                );
+                                if (res.$1 != null) {
+                                  try {
+                                    final incoming = LibraryData.parseBackup(res.$1!);
+                                    _library.merge(incoming, overwrite: false, restoreSettings: true);
+                                    await _persistLibrary();
+                                    setDlgState(() {
+                                      isLoading = false;
+                                      statusMsg = '下載成功！已合併雲端命盤與紀錄。';
+                                    });
+                                    _message('已同步雲端資料，現有 ${_history.length} 筆命盤');
+                                  } catch (e) {
+                                    setDlgState(() {
+                                      isLoading = false;
+                                      statusMsg = '解析備份內容失敗：$e';
+                                    });
+                                  }
+                                } else {
+                                  setDlgState(() {
+                                    isLoading = false;
+                                    statusMsg = res.$2;
+                                  });
+                                }
+                              },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('關閉'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

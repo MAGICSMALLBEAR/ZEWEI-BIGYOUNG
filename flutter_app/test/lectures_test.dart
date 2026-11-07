@@ -13,7 +13,8 @@ final _screenKey = GlobalKey();
 Future<void> capture(WidgetTester tester, String name) async {
   final output = Platform.environment['ZIWEI_QA_OUTPUT'];
   if (output == null) return;
-  final boundary = _screenKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  final boundary =
+      _screenKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   await tester.runAsync(() async {
     final image = await boundary.toImage(pixelRatio: 2);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -26,13 +27,16 @@ Future<void> capture(WidgetTester tester, String name) async {
 Future<void> loadApp(WidgetTester tester) async {
   await tester.binding.setSurfaceSize(const Size(430, 932));
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(RepaintBoundary(key: _screenKey, child: const ZiweiApp()));
+  await tester
+      .pumpWidget(RepaintBoundary(key: _screenKey, child: const ZiweiApp()));
   for (var i = 0; i < 40; i++) {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 75)));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 75)));
     await tester.pump();
     if (find.text('財運').evaluate().isNotEmpty) break;
   }
-  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
+  await tester
+      .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
   await tester.pumpAndSettle();
 }
 
@@ -44,7 +48,8 @@ void main() {
     final fontFile = File('C:/Windows/Fonts/msjh.ttc');
     if (fontFile.existsSync()) {
       final loader = FontLoader('PingFang TC');
-      loader.addFont(Future.value(fontFile.readAsBytesSync().buffer.asByteData()));
+      loader.addFont(
+          Future.value(fontFile.readAsBytesSync().buffer.asByteData()));
       await loader.load();
     }
   });
@@ -60,7 +65,7 @@ void main() {
     await tester.tap(first);
     await tester.pumpAndSettle();
     expect(find.textContaining('建立本命盤的閱讀順序'), findsOneWidget);
-    expect(find.textContaining('07:24'), findsOneWidget);
+    expect(find.text('07:24　案例一：逐宮讀出人物特徵'), findsOneWidget);
     expect(find.textContaining('逐宮讀出人物特徵'), findsOneWidget);
     await capture(tester, 'courses');
     final last = find.textContaining('第 28 節');
@@ -80,7 +85,8 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('吳明光延伸觀看'),
       300,
-      scrollable: find.descendant(of: list, matching: find.byType(Scrollable)).first,
+      scrollable:
+          find.descendant(of: list, matching: find.byType(Scrollable)).first,
       maxScrolls: 80,
     );
     await tester.pumpAndSettle();
@@ -92,7 +98,7 @@ void main() {
     await tester.ensureVisible(practical);
     await tester.tap(practical);
     await tester.pumpAndSettle();
-    expect(find.textContaining('33:24'), findsOneWidget);
+    expect(find.text('33:24　合作對象：太歲入卦與適用前提'), findsOneWidget);
     expect(find.textContaining('彼此熟識或已有長期合作關係者'), findsOneWidget);
     await tester.ensureVisible(find.textContaining('彼此熟識或已有長期合作關係者'));
     await tester.pumpAndSettle();

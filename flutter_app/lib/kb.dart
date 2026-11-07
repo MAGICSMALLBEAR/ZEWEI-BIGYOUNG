@@ -3,8 +3,6 @@ library;
 
 import 'dart:convert';
 
-import 'package:flutter/services.dart' show rootBundle;
-
 const List<String> _shaStars = ['擎羊', '陀羅', '火星', '鈴星'];
 const List<String> _mainStars = [
   '紫微',
@@ -53,8 +51,7 @@ class Kb {
   final List<KbEntry> entries;
   final Map<String, KbEntry> _byId;
 
-  static Future<Kb> load() async {
-    final text = await rootBundle.loadString('assets/kb.json');
+  static Kb fromJsonString(String text) {
     final data = jsonDecode(text) as Map<String, dynamic>;
     final list = (data['entries'] as List)
         .map((e) => KbEntry(e as Map<String, dynamic>))

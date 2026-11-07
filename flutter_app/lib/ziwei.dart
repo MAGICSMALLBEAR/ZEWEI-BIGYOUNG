@@ -226,55 +226,132 @@ const Map<int, int> liuhe = {
 const List<String> minorStars = ['地空', '地劫', '天刑', '天姚', '咸池'];
 
 const Map<int, int> xianchi = {
-  yin: mao, wu: mao, xu: mao,
-  shen: you, zi: you, chen: you,
-  si: wu, you: wu, chou: wu,
-  hai: zi, mao: zi, wei: zi,
+  yin: mao,
+  wu: mao,
+  xu: mao,
+  shen: you,
+  zi: you,
+  chen: you,
+  si: wu,
+  you: wu,
+  chou: wu,
+  hai: zi,
+  mao: zi,
+  wei: zi,
 };
 
 /// 第 i 個字＝該星在地支 i（子起）的亮度；'-' 表示不會落在該宮
 const Map<String, String> brightnessTable = {
-  '紫微': '平廟旺旺得旺廟廟旺旺得旺', '天機': '廟陷得旺利平廟陷得旺利平',
-  '太陽': '陷不旺廟旺旺旺得得平不陷', '武曲': '旺廟得利廟平旺廟得利廟平',
-  '天同': '旺不利平平廟陷不旺平平廟', '廉貞': '平利廟平利陷平利廟平利陷',
-  '天府': '廟廟廟得廟得旺廟得旺廟得', '太陰': '廟廟旺陷陷陷不不利旺旺廟',
-  '貪狼': '旺廟平利廟陷旺廟平利廟陷', '巨門': '旺不廟廟陷旺旺不廟廟陷旺',
-  '天相': '廟廟廟陷得得廟得廟陷得得', '天梁': '廟旺廟廟廟陷廟旺陷得廟陷',
-  '七殺': '旺廟廟旺廟平旺廟廟旺廟平', '破軍': '廟旺得陷旺平廟旺得陷旺平',
-  '文昌': '得廟陷利得廟陷利得廟陷利', '文曲': '得廟平旺得廟陷旺得廟陷旺',
-  '火星': '陷得廟利陷得廟利陷得廟利', '鈴星': '陷得廟利陷得廟利陷得廟利',
-  '擎羊': '陷廟-陷廟-陷廟-陷廟-', '陀羅': '-廟陷-廟陷-廟陷-廟陷',
+  '紫微': '平廟旺旺得旺廟廟旺旺得旺',
+  '天機': '廟陷得旺利平廟陷得旺利平',
+  '太陽': '陷不旺廟旺旺旺得得平不陷',
+  '武曲': '旺廟得利廟平旺廟得利廟平',
+  '天同': '旺不利平平廟陷不旺平平廟',
+  '廉貞': '平利廟平利陷平利廟平利陷',
+  '天府': '廟廟廟得廟得旺廟得旺廟得',
+  '太陰': '廟廟旺陷陷陷不不利旺旺廟',
+  '貪狼': '旺廟平利廟陷旺廟平利廟陷',
+  '巨門': '旺不廟廟陷旺旺不廟廟陷旺',
+  '天相': '廟廟廟陷得得廟得廟陷得得',
+  '天梁': '廟旺廟廟廟陷廟旺陷得廟陷',
+  '七殺': '旺廟廟旺廟平旺廟廟旺廟平',
+  '破軍': '廟旺得陷旺平廟旺得陷旺平',
+  '文昌': '得廟陷利得廟陷利得廟陷利',
+  '文曲': '得廟平旺得廟陷旺得廟陷旺',
+  '火星': '陷得廟利陷得廟利陷得廟利',
+  '鈴星': '陷得廟利陷得廟利陷得廟利',
+  '擎羊': '陷廟-陷廟-陷廟-陷廟-',
+  '陀羅': '-廟陷-廟陷-廟陷-廟陷',
 };
 
 const Map<String, String> starWuxing = {
-  '紫微': '陰土', '天機': '陰木', '太陽': '陽火', '武曲': '陰金',
-  '天同': '陽水', '廉貞': '陰火', '天府': '陽土', '太陰': '陰水',
-  '貪狼': '陽木', '巨門': '陰水', '天相': '陽水', '天梁': '陽土',
-  '七殺': '陽金', '破軍': '陰水',
-  '文昌': '陰金', '文曲': '陰水', '左輔': '陽土', '右弼': '陰水',
-  '天魁': '陽火', '天鉞': '陰火', '祿存': '陰土', '天馬': '陽火',
-  '擎羊': '陽金', '陀羅': '陰金', '火星': '陽火', '鈴星': '陰火',
-  '地空': '陰火', '地劫': '陽火',
-  '紅鸞': '陰水', '天喜': '陽水', '天姚': '陰水', '天刑': '陽火', '咸池': '陰水',
+  '紫微': '陰土',
+  '天機': '陰木',
+  '太陽': '陽火',
+  '武曲': '陰金',
+  '天同': '陽水',
+  '廉貞': '陰火',
+  '天府': '陽土',
+  '太陰': '陰水',
+  '貪狼': '陽木',
+  '巨門': '陰水',
+  '天相': '陽水',
+  '天梁': '陽土',
+  '七殺': '陽金',
+  '破軍': '陰水',
+  '文昌': '陰金',
+  '文曲': '陰水',
+  '左輔': '陽土',
+  '右弼': '陰水',
+  '天魁': '陽火',
+  '天鉞': '陰火',
+  '祿存': '陰土',
+  '天馬': '陽火',
+  '擎羊': '陽金',
+  '陀羅': '陰金',
+  '火星': '陽火',
+  '鈴星': '陰火',
+  '地空': '陰火',
+  '地劫': '陽火',
+  '紅鸞': '陰水',
+  '天喜': '陽水',
+  '天姚': '陰水',
+  '天刑': '陽火',
+  '咸池': '陰水',
 };
 
 // 流曜：流昌流曲依天干；祿羊陀魁鉞依天干；馬鸞喜依地支
 const Map<int, int> liuChang = {
-  0: si, 1: wu, 2: shen, 3: you, 4: shen, 5: you, 6: hai, 7: zi, 8: yin, 9: mao,
+  0: si,
+  1: wu,
+  2: shen,
+  3: you,
+  4: shen,
+  5: you,
+  6: hai,
+  7: zi,
+  8: yin,
+  9: mao,
 };
 const Map<int, int> liuQu = {
-  0: you, 1: shen, 2: wu, 3: si, 4: wu, 5: si, 6: mao, 7: yin, 8: zi, 9: hai,
+  0: you,
+  1: shen,
+  2: wu,
+  3: si,
+  4: wu,
+  5: si,
+  6: mao,
+  7: yin,
+  8: zi,
+  9: hai,
 };
-const List<String> flowStarKeys = ['祿', '羊', '陀', '魁', '鉞', '昌', '曲', '馬', '鸞', '喜'];
+const List<String> flowStarKeys = [
+  '祿',
+  '羊',
+  '陀',
+  '魁',
+  '鉞',
+  '昌',
+  '曲',
+  '馬',
+  '鸞',
+  '喜'
+];
 
 Map<String, int> flowStars(int gan, int zhi, String prefix) {
   final lu = lucun[gan]!;
   final luan = (mao - zhi) % 12;
   final pos = {
-    '祿': lu, '羊': (lu + 1) % 12, '陀': (lu - 1) % 12,
-    '魁': kuiyue[gan]![0], '鉞': kuiyue[gan]![1],
-    '昌': liuChang[gan]!, '曲': liuQu[gan]!,
-    '馬': tianma[zhi]!, '鸞': luan, '喜': (luan + 6) % 12,
+    '祿': lu,
+    '羊': (lu + 1) % 12,
+    '陀': (lu - 1) % 12,
+    '魁': kuiyue[gan]![0],
+    '鉞': kuiyue[gan]![1],
+    '昌': liuChang[gan]!,
+    '曲': liuQu[gan]!,
+    '馬': tianma[zhi]!,
+    '鸞': luan,
+    '喜': (luan + 6) % 12,
   };
   return {for (final k in flowStarKeys) '$prefix$k': pos[k]!};
 }
@@ -629,9 +706,12 @@ class School {
     '月中': '閏月 1–15 日算本月，16 日起算下個月',
   };
   School copyWith({String? geng, String? lateZi, String? leap}) => School(
-      geng: geng ?? this.geng, lateZi: lateZi ?? this.lateZi, leap: leap ?? this.leap);
+      geng: geng ?? this.geng,
+      lateZi: lateZi ?? this.lateZi,
+      leap: leap ?? this.leap);
 
-  Map<String, String> toJson() => {'geng': geng, 'lateZi': lateZi, 'leap': leap};
+  Map<String, String> toJson() =>
+      {'geng': geng, 'lateZi': lateZi, 'leap': leap};
 
   /// 讀設定檔；不認得的值退回預設
   factory School.fromJson(Map<String, dynamic> j) {
@@ -654,7 +734,11 @@ class School {
 int effectiveMonth(int month, bool isLeap, int day, String rule) {
   if (!isLeap) return month;
   final next = month % 12 + 1;
-  return switch (rule) { '下月' => next, '月中' => day >= 16 ? next : month, _ => month };
+  return switch (rule) {
+    '下月' => next,
+    '月中' => day >= 16 ? next : month,
+    _ => month
+  };
 }
 
 class Chart {
@@ -677,11 +761,14 @@ class Chart {
     required this.dayunDirection,
     this.geng = defaultGeng,
     this.school = const School(),
+    this.twinOrder = 1,
     int? month,
   }) : month = month ?? lunar.month;
 
   final School school;
   final int month; // 排盤用月份（閏月依門派設定換算後）
+  final int twinOrder; // 1 = 長胎（或正常盤），2 = 同性別次胎（弟妹以遷移立極）
+  bool get isTwinSecond => twinOrder == 2;
 
   final int birthY, birthM, birthD, hour, minute;
   final String gender;
@@ -701,10 +788,11 @@ class Chart {
 
   Palace get ming => palaces[mingIndex];
   Palace get shen => palaces[shenIndex];
+  Map<String, String> get sihuaMap => sihuaOf(yearGan, geng);
 }
 
 Chart chartFromSolar(int y, int m, int d, int hour, int minute, String gender,
-    {String? geng, School school = const School()}) {
+    {String? geng, School school = const School(), int twinOrder = 1}) {
   final gengV = geng ?? school.geng;
   final hz = hourZhi(hour);
   var dy = y, dm = m, dd = d;
@@ -717,20 +805,29 @@ Chart chartFromSolar(int y, int m, int d, int hour, int minute, String gender,
   final lunar = toLunar(dy, dm, dd);
   final yearGan = (lunar.year - 4) % 10;
   final yearZhi = (lunar.year - 4) % 12;
-  final month = effectiveMonth(lunar.month, lunar.isLeap, lunar.day, school.leap);
+  final month =
+      effectiveMonth(lunar.month, lunar.isLeap, lunar.day, school.leap);
 
-  final ming = (yin + (month - 1) - hz) % 12;
+  final origMing = (yin + (month - 1) - hz) % 12;
   final shen = (yin + (month - 1) + hz) % 12;
 
   final yinGan = wuhu[yearGan]!;
-  final gans = List<int>.generate(12, (i) => (yinGan + (i - yin) % 12) % 10); // 子丑接在亥之後
+  final gans =
+      List<int>.generate(12, (i) => (yinGan + (i - yin) % 12) % 10); // 子丑接在亥之後
 
+  final origWuxing = nayinOf(gans[origMing], origMing);
+  final origBureau =
+      {'水': '水二局', '木': '木三局', '金': '金四局', '土': '土五局', '火': '火六局'}[origWuxing]!;
+  final origBn = bureauNum[origBureau]!;
+  final zw = ziweiPosition(origBn, lunar.day);
+  final pos = starPositions(zw);
+
+  // 雙胞胎（同性別次胎/弟妹）：以遷移宮立極當命宮，身宮不換看原命盤 (簡少年 Ch19)
+  final ming = twinOrder == 2 ? (origMing + 6) % 12 : origMing;
   final wuxing = nayinOf(gans[ming], ming);
   final bureau =
       {'水': '水二局', '木': '木三局', '金': '金四局', '土': '土五局', '火': '火六局'}[wuxing]!;
   final bn = bureauNum[bureau]!;
-  final zw = ziweiPosition(bn, lunar.day);
-  final pos = starPositions(zw);
 
   pos['左輔'] = (chen + (month - 1)) % 12;
   pos['右弼'] = (xu - (month - 1)) % 12;
@@ -801,6 +898,7 @@ Chart chartFromSolar(int y, int m, int d, int hour, int minute, String gender,
     dayunDirection: dir,
     geng: gengV,
     school: school.copyWith(geng: gengV),
+    twinOrder: twinOrder,
     month: month,
   );
 }
@@ -915,7 +1013,9 @@ Map<String, int> luYangTuo(int gan, String prefix) {
 LunarMonth? lunarMonthOf(int lunarYear, int month, {bool leap = false}) {
   for (final y in [lunarYear, lunarYear + 1]) {
     for (final mo in labeledMonths(y)) {
-      if (mo.year == lunarYear && mo.month == month && mo.leap == leap) return mo;
+      if (mo.year == lunarYear && mo.month == month && mo.leap == leap) {
+        return mo;
+      }
     }
   }
   return null;
@@ -937,8 +1037,19 @@ int daysInLunarMonth(int lunarYear, int month, {bool leap = false}) {
   return mo == null ? 30 : (mo.end - mo.start).round();
 }
 
+/// 農曆生日轉國曆；不存在的閏月與初三十會明確拒絕，不自動滾到下個月。
+DateTime solarFromLunar(int year, int month, int day, {bool leap = false}) {
+  final mo = lunarMonthOf(year, month, leap: leap);
+  if (mo == null || day < 1 || day > (mo.end - mo.start).round()) {
+    throw ArgumentError('不存在的農曆日期');
+  }
+  final s = dateFromJd(mo.start + day - 1 + 0.5);
+  return DateTime(s['y']!.toInt(), s['m']!.toInt(), s['d']!.toInt());
+}
+
 /// 日干支（0＝甲子）：JDN + 49 對 60 取餘
-int dayGanzhiIndex(double civilMidnightJd) => ((civilMidnightJd + 0.5).round() + 49) % 60;
+int dayGanzhiIndex(double civilMidnightJd) =>
+    ((civilMidnightJd + 0.5).round() + 49) % 60;
 
 Period monthPeriod(Chart chart, int year, int month, {bool leap = false}) {
   final m = leap ? effectiveMonth(month, true, 1, chart.school.leap) : month;
@@ -958,7 +1069,8 @@ Period monthPeriod(Chart chart, int year, int month, {bool leap = false}) {
 }
 
 /// 流日：回傳 (流日盤, 國曆 y-m-d)
-(Period, String) dayPeriod(Chart chart, int year, int month, int day, {bool leap = false}) {
+(Period, String) dayPeriod(Chart chart, int year, int month, int day,
+    {bool leap = false}) {
   final mp = monthPeriod(chart, year, month, leap: leap);
   final idx = (mp.mingIndex + day - 1) % 12;
   final mo = lunarMonthOf(year, month, leap: leap);
@@ -1052,7 +1164,11 @@ int anhe(int i) => liuhe[i]!;
 
 /// 影響權重（簡少年 ch11 p14、ch10 p130）
 const Map<String, double> influenceWeights = {
-  '本宮': 1.0, '對宮': 1.0, '三方': 0.5, '夾宮': 1.0, '暗合': 1.0,
+  '本宮': 1.0,
+  '對宮': 1.0,
+  '三方': 0.5,
+  '夾宮': 1.0,
+  '暗合': 1.0,
 };
 
 /// 看一個宮位要一起考慮的宮位：(地支索引, 角色, 權重)
@@ -1074,7 +1190,11 @@ List<String> borrowedStars(Chart chart, int i) {
 }
 
 const Map<String, String> _alias = {
-  '僕役': '交友', '奴僕': '交友', '事業': '官祿', '身體': '疾厄', '相貌': '父母',
+  '僕役': '交友',
+  '奴僕': '交友',
+  '事業': '官祿',
+  '身體': '疾厄',
+  '相貌': '父母',
 };
 const String _short = '命兄夫子財疾遷友官田福父';
 
@@ -1107,12 +1227,17 @@ Palace relativePalace(Chart chart, String base, [String? target]) {
 
 /// 四化標籤顏色：本命紅、大限綠、流年藍（吳明光盤面的配色）
 const Map<String, int> layerColor = {
-  '本命': 0xFFC0392B, '大限': 0xFF1E8449, '流年': 0xFF1F5FA8,
-  '流月': 0xFF7D3C98, '流日': 0xFFB9670E, '流時': 0xFF117A65,
+  '本命': 0xFFC0392B,
+  '大限': 0xFF1E8449,
+  '流年': 0xFF1F5FA8,
+  '流月': 0xFF7D3C98,
+  '流日': 0xFFB9670E,
+  '流時': 0xFF117A65,
 };
 
 /// 某星在指定各層的四化：[(層, 標記)]。layers 依序為要顯示的盤（'本命' 用生年四化）。
-List<(String, String)> huaInLayers(Chart chart, List<(String, Period?)> layers, String star) {
+List<(String, String)> huaInLayers(
+    Chart chart, List<(String, Period?)> layers, String star) {
   final out = <(String, String)>[];
   for (final (layer, per) in layers) {
     if (per == null) {

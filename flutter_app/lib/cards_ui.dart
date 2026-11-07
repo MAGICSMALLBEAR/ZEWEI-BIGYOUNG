@@ -1,0 +1,356 @@
+import 'package:flutter/material.dart';
+import 'cards_data.dart';
+
+/// 大耕老師紫微牌卡抽牌與解牌介面
+class ZiweiCardsPage extends StatefulWidget {
+  const ZiweiCardsPage({super.key});
+
+  @override
+  State<ZiweiCardsPage> createState() => _ZiweiCardsPageState();
+}
+
+class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
+  int _spreadMode = 1; // 0: 單牌直斷, 1: 大耕三牌占, 2: 時間之流
+  String _selectedTopic = '工作事業';
+  final TextEditingController _questionController = TextEditingController();
+  List<DrawnCard>? _drawnCards;
+  bool _isShuffling = false;
+
+  final List<String> _topics = ['工作事業', '感情桃花', '個人理財', '是非決策', '健康心靈'];
+
+  void _drawCards() async {
+    setState(() {
+      _isShuffling = true;
+      _drawnCards = null;
+    });
+
+    // 模擬洗牌沉澱時間 (500ms)
+    await Future.delayed(const Duration(milliseconds: 400));
+    if (!mounted) return;
+
+    List<DrawnCard> result;
+    if (_spreadMode == 0) {
+      result = drawSingleSpread();
+    } else if (_spreadMode == 1) {
+      result = drawClassicThreeSpread();
+    } else {
+      result = drawTimeFlowSpread();
+    }
+
+    setState(() {
+      _drawnCards = result;
+      _isShuffling = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('大耕老師超準紫微牌'),
+        actions: [
+          IconButton(
+            tooltip: '重設牌卡',
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              setState(() {
+                _drawnCards = null;
+              });
+            },
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 牌卡功能導讀卡片
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF2C1E4A), Color(0xFF4A306D)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.auto_awesome, color: Color(0xFFFFD54F), size: 20),
+                      SizedBox(width: 8),
+                      Text(
+                        '紫微牌卡占卦心法',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 6),
+                  Text(
+                    '大耕老師：「萬物皆有感應，以隨機取數尋求對生命事件的觸動。以主星定心性局勢、以輔星論外力變化、以長生定應期數字。不嬉鬧、已知不問、一事不二問。」',
+                    style: TextStyle(color: Color(0xFFE2D6F5), fontSize: 12, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // 牌陣選擇
+            const Text('選擇牌陣', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+            const SizedBox(height: 8),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 0, label: Text('單牌直斷')),
+                ButtonSegment(value: 1, label: Text('大耕三牌占')),
+                ButtonSegment(value: 2, label: Text('時間之流')),
+              ],
+              selected: {_spreadMode},
+              onSelectionChanged: (set) {
+                setState(() {
+                  _spreadMode = set.first;
+                  _drawnCards = null;
+                });
+              },
+            ),
+            const SizedBox(height: 14),
+
+            // 問題範疇與自訂問題
+            Row(
+              children: [
+                const Text('問事主題：', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Wrap(
+                    spacing: 6,
+                    children: _topics.map((t) {
+                      final active = _selectedTopic == t;
+                      return ChoiceChip(
+                        label: Text(t, style: const TextStyle(fontSize: 12)),
+                        selected: active,
+                        onSelected: (val) {
+                          if (val) setState(() => _selectedTopic = t);
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _questionController,
+              decoration: InputDecoration(
+                hintText: '默念您的問題（例如：下個月是否適合提離職？）',
+                hintStyle: const TextStyle(fontSize: 12),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // 抽牌按鈕
+            ElevatedButton.icon(
+              onPressed: _isShuffling ? null : _drawCards,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF673AB7),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              icon: _isShuffling
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : const Icon(Icons.style),
+              label: Text(
+                _isShuffling ? '洗牌中，請專注心神...' : '靜心默念三次・開始抽牌',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // 抽牌結果展示
+            if (_drawnCards != null) ...[
+              Row(
+                children: [
+                  const Icon(Icons.visibility, size: 18, color: Color(0xFF673AB7)),
+                  const SizedBox(width: 6),
+                  Text(
+                    '占卦結果（問：$_selectedTopic${_questionController.text.trim().isNotEmpty ? ' - ${_questionController.text.trim()}' : ''}）',
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              for (final card in _drawnCards!) _cardItem(card),
+              const SizedBox(height: 16),
+              _comprehensiveInterpretation(_drawnCards!),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cardItem(DrawnCard drawn) {
+    final c = drawn.card;
+    final isUp = drawn.isUpright;
+    final color = isUp ? const Color(0xFF2E7D32) : const Color(0xFFC62828);
+    final bg = isUp ? const Color(0xFFF1F8E9) : const Color(0xFFFFEBEE);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: isUp ? const Color(0xFF81C784) : const Color(0xFFE57373), width: 1.2),
+      ),
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF512DA8),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    drawn.positionName,
+                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  c.name,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                if (c.number != null) ...[
+                  const SizedBox(width: 6),
+                  Text('〔數值: ${c.number}〕',
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF555555), fontWeight: FontWeight.bold)),
+                ],
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: bg,
+                    border: Border.all(color: color),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    drawn.orientationLabel,
+                    style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              children: [
+                Chip(
+                  label: Text(c.category, style: const TextStyle(fontSize: 10)),
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: const Color(0xFFEDE7F6),
+                ),
+                Text('關鍵詞：${c.keywords}',
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF666666))),
+              ],
+            ),
+            const Divider(height: 14),
+            Text(
+              drawn.activeReading,
+              style: const TextStyle(fontSize: 13, height: 1.45, color: Colors.black87),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF9C4),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.lightbulb_outline, size: 16, color: Color(0xFFF57F17)),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '建議：${c.advice}',
+                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF4A3B00), height: 1.35),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 牌陣綜合解讀摘要
+  Widget _comprehensiveInterpretation(List<DrawnCard> cards) {
+    String summary = '';
+    if (cards.length == 1) {
+      final c0 = cards[0];
+      summary = c0.isUpright
+          ? '【單牌直斷】：${c0.card.name}呈現正位狀態，象徵局勢順遂，目前趨向正面，應把握既有優勢積極作為。'
+          : '【單牌直斷】：${c0.card.name}呈現倒位狀態，象徵眼前存在阻滯或落陷，宜暫緩衝動行事，沉著防範潛在盲點。';
+    } else if (cards.length == 3 && _spreadMode == 1) {
+      final mainC = cards[0];
+      final auxC = cards[1];
+      final lifeC = cards[2];
+      summary = '【大耕三牌占合論】：\n'
+          '・內在主心骨：${mainC.card.name}（${mainC.orientationLabel}），反映您對${_selectedTopic}的本質心態。\n'
+          '・外在推動力：${auxC.card.name}（${auxC.orientationLabel}），外力給予${auxC.isUpright ? '正面助力或催化' : '干擾或需克服之考驗'}。\n'
+          '・運勢時空與應期：${lifeC.card.name}（${lifeC.orientationLabel}，數值 ${lifeC.card.number ?? '-'}），象徵事件發展目前處於${lifeC.card.keywords}階段，推估應期週期與數字指引為 ${lifeC.card.number ?? '1'}。';
+    } else if (cards.length == 3 && _spreadMode == 2) {
+      summary = '【時間之流推論】：\n'
+          '・過去（起因）：${cards[0].card.name}（${cards[0].orientationLabel}）\n'
+          '・現在（當前局勢）：${cards[1].card.name}（${cards[1].orientationLabel}）\n'
+          '・未來（走向與收尾）：${cards[2].card.name}（${cards[2].orientationLabel}）\n'
+          '從過去的起因發展至當下的關鍵考驗，未來的走向關鍵取決於您能否落實牌卡的行動建議。';
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3E5F5),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFCE93D8)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.psychology, size: 18, color: Color(0xFF7B1FA2)),
+              SizedBox(width: 6),
+              Text('占卦綜合指引', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF4A148C))),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            summary,
+            style: const TextStyle(fontSize: 12.5, height: 1.45, color: Color(0xFF2E0854)),
+          ),
+        ],
+      ),
+    );
+  }
+}

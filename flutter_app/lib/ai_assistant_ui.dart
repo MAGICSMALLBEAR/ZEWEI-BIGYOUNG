@@ -1,0 +1,335 @@
+import 'package:flutter/material.dart';
+import 'ziwei.dart' as zw;
+import 'kb.dart';
+import 'ai_assistant.dart';
+import 'library_data.dart';
+
+/// AI 智能解讀助教介面
+class AiAssistantPage extends StatefulWidget {
+  final zw.Chart chart;
+  final Kb kb;
+  final LibraryData libraryData;
+  final Future<void> Function(LibraryData)? onSaveLibrary;
+
+  const AiAssistantPage({
+    super.key,
+    required this.chart,
+    required this.kb,
+    required this.libraryData,
+    this.onSaveLibrary,
+  });
+
+  @override
+  State<AiAssistantPage> createState() => _AiAssistantPageState();
+}
+
+class _AiAssistantPageState extends State<AiAssistantPage>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  final TextEditingController _apiKeyController = TextEditingController();
+  final TextEditingController _promptController = TextEditingController();
+
+  bool _isLoading = false;
+  String? _geminiResponse;
+
+  final List<String> _quickPrompts = [
+    '請綜合三位老師的角度，分析我適合創業還是當上班族？',
+    '我的正緣何時會出現？另一半大概是什麼樣的性格？',
+    '我命盤中的化忌在哪裡？該如何轉化為成功的動力？',
+    '今年運勢中，我最需要防範的三個盲點是什麼？',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    final savedKey = widget.libraryData.settings['gemini_api_key'] ?? '';
+    _apiKeyController.text = savedKey;
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _apiKeyController.dispose();
+    _promptController.dispose();
+    super.dispose();
+  }
+
+  void _saveApiKey(String key) async {
+    widget.libraryData.settings['gemini_api_key'] = key.trim();
+    if (widget.onSaveLibrary != null) {
+      await widget.onSaveLibrary!(widget.libraryData);
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('已保存 Gemini API Key')),
+    );
+  }
+
+  void _askGemini(String prompt) async {
+    final key = _apiKeyController.text.trim();
+    if (key.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('請先在上方填寫 Gemini API Key')),
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _geminiResponse = null;
+    });
+
+    final res = await AiAssistantEngine.askGemini(
+      apiKey: key,
+      userPrompt: prompt,
+      chart: widget.chart,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _geminiResponse = res;
+      _isLoading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('AI 智能解讀助教'),
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: const [
+            Tab(icon: Icon(Icons.psychology_alt), text: '三師本地智慧'),
+            Tab(icon: Icon(Icons.smart_toy), text: 'Gemini 智能問答'),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildLocalReadingsTab(),
+          _buildGeminiAiTab(),
+        ],
+      ),
+    );
+  }
+
+  /// 本地三師論盤頁籤
+  Widget _buildLocalReadingsTab() {
+    final readings = AiAssistantEngine.generateLocalReadings(widget.chart);
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F8E9),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFAED581)),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.verified, color: Color(0xFF33691E), size: 20),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '本地免聯網智能推論：結合大耕老師格局架構、簡少年行動指引與吳明光三方四正判斷式。',
+                  style: TextStyle(color: Color(0xFF1B5E20), fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        for (final entry in readings.entries)
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        entry.key == '核心格局'
+                            ? Icons.star
+                            : entry.key == '事業職場'
+                                ? Icons.work
+                                : entry.key == '感情桃花'
+                                    ? Icons.favorite
+                                    : entry.key == '財運理財'
+                                        ? Icons.monetization_on
+                                        : entry.key == '健康心性'
+                                            ? Icons.health_and_safety
+                                            : Icons.healing,
+                        size: 18,
+                        color: const Color(0xFF512DA8),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        entry.key,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 16),
+                  Text(
+                    entry.value,
+                    style: const TextStyle(fontSize: 13, height: 1.5, color: Colors.black87),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Gemini 智能問答頁籤
+  Widget _buildGeminiAiTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // API Key 設定卡片
+        Card(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          color: const Color(0xFFF9F7FB),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.vpn_key, size: 16, color: Color(0xFF673AB7)),
+                    SizedBox(width: 6),
+                    Text(
+                      'Gemini API Key 設定 (自備金鑰 BYOK)',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _apiKeyController,
+                        obscureText: true,
+                        decoration: const InputDecoration(
+                          hintText: '填入 Google AI Studio API Key',
+                          hintStyle: TextStyle(fontSize: 12),
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      onPressed: () => _saveApiKey(_apiKeyController.text),
+                      child: const Text('保存'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'API Key 僅保存在本機，發問時直接對接 Google 伺服器，安全無外洩風險。',
+                  style: TextStyle(fontSize: 11, color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // 快捷問題
+        const Text('快捷提問：', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: _quickPrompts.map((p) {
+            return ActionChip(
+              label: Text(p, style: const TextStyle(fontSize: 11.5)),
+              onPressed: () {
+                _promptController.text = p;
+                _askGemini(p);
+              },
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 14),
+
+        // 自訂提問框
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _promptController,
+                decoration: InputDecoration(
+                  hintText: '請教 AI 助教關於本盤之任何問題...',
+                  hintStyle: const TextStyle(fontSize: 13),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              icon: _isLoading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.send, color: Color(0xFF673AB7)),
+              onPressed: _isLoading
+                  ? null
+                  : () {
+                      final p = _promptController.text.trim();
+                      if (p.isNotEmpty) _askGemini(p);
+                    },
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // AI 回答卡片
+        if (_geminiResponse != null)
+          Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            elevation: 2,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.smart_toy, size: 20, color: Color(0xFF673AB7)),
+                      SizedBox(width: 8),
+                      Text(
+                        'AI 智能助教解惑：',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 16),
+                  SelectableText(
+                    _geminiResponse!,
+                    style: const TextStyle(fontSize: 13.5, height: 1.55, color: Colors.black87),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

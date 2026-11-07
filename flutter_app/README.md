@@ -9,19 +9,20 @@
 | 引擎 `lib/ziwei.dart` | ✅ 完成，與 Python／JS 版 **105 張盤完全一致** |
 | 知識庫 `assets/kb.json` | ✅ 304 條 |
 | 介面 `lib/main.dart` | ✅ 十二宮、點擊解讀、分享圖、主題報告、三師並列（簡少年／吳明光＋逐字稿） |
-| 運限選擇／門派 `lib/ziwei.dart` | ✅ 點大限、流年切換；流月→流日→流時（大耕入門班 p021–022，盤面取最內三層）；門派設定：庚干、晚子時、閏月（`settings.json`）；`test/school_flow_test.dart` |
-| 階段 8 `lib/extra.dart` | ✅ 出生地（真太陽時）、定盤十二時辰、合盤（太歲入卦）、命盤紀錄（App 文件夾 `history.json`） |
+| 運限選擇／門派 `lib/ziwei.dart` | ✅ 點大限、流年切換；流月→流日→流時（大耕入門班 p021–022，盤面取最內三層）；門派設定：庚干、晚子時、閏月；`test/school_flow_test.dart` |
+| 使用者資料 `lib/library_data.dart` | ✅ `library.json` 保存命盤、設定、學習、事件、定盤判讀、合盤對象與出生地；沿用舊 `history.json`／`settings.json`，支援完整備份與合併還原 |
+| 0.11.0 功能 | ✅ 姓名分類備註、農曆輸入、教材搜尋、收藏／已讀／筆記、影片時間跳播、事件定盤、雙向合盤、飛星／自化、轉宮、TXT／PDF、自訂歷史時區；原生功能待實機確認 |
 | 課程 `assets/lectures.json` | ✅ 第 12–28 節共 17 課、61 分節，含摘要、重點、回看時間；已包含於 0.9.0 APK |
 | 引擎對跑 | ✅ `dart run tool/parity.dart` → PASS 105 charts；`dart run tool/stage8.dart` → PASS |
-| **Android APK** | ✅ **`release/ziwei-0.10.0.apk`**：大限／流年一鍵切換、流月／流日／流時、門派設定頁；0.9.2 起小螢幕／大字型可捲動看完整命盤、宮格加高、輔星不拆字（0.9.1 修正宮格文字重疊）；模擬器（Android 14）安裝、啟動、課程、主題、宮位詳情驗收通過，簽章與 0.9.0 相同可覆蓋安裝；尚未在實體手機安裝 |
+| **Android APK** | ✅ **[`release/ziwei-0.11.0.apk`](release/ziwei-0.11.0.apk)**：12 項功能已實作，38 項測試／分析／release 編譯通過。版本、教材資產與簽章核對通過，和 0.10.0 同憑證；本次未做裝置安裝驗收，未啟動模擬器 |
 | iOS `.ipa` | ⏳ Windows 不支援 `flutter build ios`；需 macOS 或 GitHub Actions |
 
 APK 資訊（`aapt dump badging` 實測）：
 
 ```
-package: tw.dageng.ziwei  versionName 0.10.0  versionCode 12  compileSdk 34
+package: tw.dageng.ziwei  versionName 0.11.0  versionCode 13  compileSdk 34
 minSdk 21  targetSdk 34  application-label: 紫微斗數
-sha256 18590BCBAD3E97C97067A0F7144E3DA7D1AE60106AB1168431599FBBCD9C67C9
+sha256 5ed212226cbf385da2904a5bed2ead45d45af688560348f1650d889bfbf67e30
 ```
 
 安裝方式：把 `release/` 裡最新的 `ziwei-x.y.z.apk` 傳到 Android 手機（USB、雲端硬碟、LINE 都可以），
@@ -30,6 +31,8 @@ sha256 18590BCBAD3E97C97067A0F7144E3DA7D1AE60106AB1168431599FBBCD9C67C9
 > 這是用 debug keystore 簽的 release APK，自己用沒問題；要上架才需要正式簽章。
 
 0.9.0 已確認與 0.8.0 使用相同簽章。驗收與測試畫面見 [打包驗收](../docs/android_0.9.0_check/驗收結果.md)，課程修正見 [原始影片抽查](../docs/原始影片抽查_0.9.0.md)。
+
+最新操作與驗收界線見 [0.11.0 功能與驗收](../docs/0.11.0_功能與驗收.md)、[功能追蹤](../docs/功能實作追蹤.md)及[工作日誌](../docs/工作日誌_2026-11-05.md)。
 
 ## 在你自己電腦上重新建置
 
@@ -55,6 +58,8 @@ flutter build apk --release   # 產出 build/app/outputs/flutter-apk/app-release
 | `compileOptions` / `kotlinOptions` | Java 17 / jvmTarget 17 | 避免 JVM-target 不一致 |
 | `android.overridePathCheck` | true | 允許非 ASCII 路徑（僅在 ASCII 副本中有效） |
 
+為降低建置負載，Gradle 使用 1536 MB heap、單 worker、不平行，Kotlin 在同一程序編譯；本次使用 JDK 17。現有平台資料已齊全，日常建置不需要重跑 `flutter create`。
+
 ## iOS：三條可行路徑
 
 | 方式 | 做法 | 限制 |
@@ -78,7 +83,7 @@ flutter_app/
 ├── android/               # 已產生並調整過建置設定
 ├── ios/                   # 已產生；需 macOS 才能編譯
 ├── release/
-│   └── ziwei-0.1.0.apk    # ✅ 可直接安裝的 Android 檔
+│   └── ziwei-0.11.0.apk   # 最新 Android 安裝檔
 ├── assets/
 │   ├── kb.json            # 304 條知識庫
 │   └── expected.json      # 105 張盤的標準答案（對跑用）
@@ -104,10 +109,11 @@ dart run tool/parity.dart
 
 ## 已知限制
 
-1. 命盤歷史紀錄已完成，最多 30 筆；Flutter 的匯出／匯入仍待補（Web 版有）。
+1. 0.11.0 原生選檔、影片解碼／跳播、PDF 外觀／分享、城市服務與系統歷史時區需 Android 實機驗收。元件測試使用模擬原生通道。
 2. 分享圖目前是「畫面截圖」，1080×1080 的專用版面在 `mobile/share.js`，尚未移植到 Dart。
 3. 深色模式未調整（跟隨系統會偏亮）。
 4. `flutter create` 會覆寫 `test/` 與部分平台檔，第一次執行前請先確認 `lib/` 不被動到。
+5. 本次 12 項功能以 Android 為交付平台；PWA／Python 未同步，iOS 尚缺原生檔案、影片、PDF、地理與時區橋接。
 
 ## 授權
 

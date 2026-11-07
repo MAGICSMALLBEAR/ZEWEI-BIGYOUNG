@@ -1,0 +1,57 @@
+import 'package:flutter/services.dart';
+
+class DeviceServices {
+  static const channel = MethodChannel('tw.dageng.ziwei/device');
+  static Future<bool> saveText(String name, String text,
+          {String mime = 'application/json'}) async =>
+      await channel.invokeMethod<bool>(
+          'saveText', {'name': name, 'text': text, 'mime': mime}) ??
+      false;
+  static Future<String?> readBackup() =>
+      channel.invokeMethod<String>('readBackup');
+  static Future<bool> chooseVideoFolder() async =>
+      await channel.invokeMethod<bool>('chooseVideoFolder') ?? false;
+  static Future<bool> chooseVideo(int episode) async =>
+      await channel.invokeMethod<bool>('chooseVideo', {'episode': episode}) ??
+      false;
+  static Future<bool> playVideo(int episode, int seconds) async =>
+      await channel.invokeMethod<bool>(
+          'playVideo', {'episode': episode, 'seconds': seconds}) ??
+      false;
+  static Future<bool> savePdf(String name, String text) async =>
+      await channel
+          .invokeMethod<bool>('savePdf', {'name': name, 'text': text}) ??
+      false;
+  static Future<String?> createPdf(String text) =>
+      channel.invokeMethod<String>('createPdf', {'text': text});
+  static Future<List<String>> timeZones() async =>
+      (await channel.invokeListMethod<String>('timeZones')) ?? [];
+  static Future<List<Map<String, dynamic>>> searchCities(String query) async =>
+      ((await channel.invokeMethod<List>('searchCities', {'query': query})) ??
+              [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+  static Future<int> timeZoneOffset(String zone, DateTime clock) async =>
+      (await channel.invokeMethod<int>('timeZoneOffset', {
+        'zone': zone,
+        'year': clock.year,
+        'month': clock.month,
+        'day': clock.day,
+        'hour': clock.hour,
+        'minute': clock.minute
+      }))!;
+  static Future<String?> recognizeSpeech({
+    String language = 'zh-TW',
+    String prompt = '請說出您的出生年、月、日、時間與性別...',
+  }) async {
+    try {
+      final res = await channel.invokeMethod<String>('recognizeSpeech', {
+        'language': language,
+        'prompt': prompt,
+      });
+      return res;
+    } catch (_) {
+      return null;
+    }
+  }
+}
