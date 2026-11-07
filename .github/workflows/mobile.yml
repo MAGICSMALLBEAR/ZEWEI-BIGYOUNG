@@ -40,7 +40,7 @@ jobs:
 
   ios:
     name: iOS unsigned app
-    runs-on: macos-14
+    runs-on: macos-latest
     defaults:
       run:
         working-directory: flutter_app
