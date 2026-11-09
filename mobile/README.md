@@ -31,7 +31,8 @@ python -m http.server 8765
 | 檔案 | 內容 |
 |---|---|
 | `index.html` | 介面：日期／時間／性別／流年 + 十二宮 + 解讀面板 |
-| `ziwei.js` | 排盤引擎（曆法、安星、大限／流年／小限／斗君）— 與 Python 版逐條對應 |
+| `ziwei.js` | 排盤引擎（曆法、安星、大限／流年／小限／斗君、流月／流日／流時、門派設定、雙胞胎立極）— 與 Python、Flutter 版逐條對應 |
+| `school_flow_test.mjs` | 門派／雙胞胎／流月流日流時對跑（`node school_flow_test.mjs`，對照 `app/fixtures/school_flow.json`） |
 | `kb.js` | 知識庫 304 條（`window.KB`，由 `tools/build_kb_js.py` 產生） |
 | `app.js` | 畫面邏輯：排盤、點宮位開解讀、組合比對、分享圖／匯出／匯入 |
 | `share.js` | 分享圖版面（1080×1080 PNG，可下載或走系統分享） |

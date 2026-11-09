@@ -49,6 +49,37 @@
   const DEFAULT_GENG = '陽武同相';
   const sihuaQuad = (gan, geng) => (gan === 6 ? GENG_VARIANTS[geng || DEFAULT_GENG] : SIHUA[gan]);
 
+  // 門派設定（與 Flutter 版 School 相同；預設值＝大耕講義，排出的盤與舊版完全相同）
+  const LATE_ZI_OPTIONS = {
+    '隔日': '晚子時（23:00 後）日期算隔天（大耕講義）',
+    '當日': '晚子時仍用當天日期，時辰同為子時',
+  };
+  const LEAP_OPTIONS = {
+    '本月': '閏月視同本月（例：閏四月＝四月）',
+    '下月': '閏月整個月視為下個月',
+    '月中': '閏月 1–15 日算本月，16 日起算下個月',
+  };
+  const DEFAULT_SCHOOL = { geng: DEFAULT_GENG, lateZi: '隔日', leap: '本月' };
+
+  /** 讀設定；不認得的值退回預設 */
+  function schoolFrom(opts) {
+    const o = opts || {};
+    return {
+      geng: GENG_VARIANTS[o.geng] ? o.geng : DEFAULT_GENG,
+      lateZi: LATE_ZI_OPTIONS[o.lateZi] ? o.lateZi : '隔日',
+      leap: LEAP_OPTIONS[o.leap] ? o.leap : '本月',
+    };
+  }
+
+  /** 依閏月設定取「排盤用的月份」 */
+  function effectiveMonth(month, isLeap, day, rule) {
+    if (!isLeap) return month;
+    const next = month % 12 + 1;
+    if (rule === '下月') return next;
+    if (rule === '月中') return day >= 16 ? next : month;
+    return month;
+  }
+
   // 流曜：流昌流曲依天干；祿羊陀魁鉞依天干；馬鸞喜依地支
   const LIU_CHANG = { 0: SI, 1: WU, 2: SHEN, 3: YOU, 4: SHEN, 5: YOU, 6: HAI, 7: ZI, 8: YIN, 9: MAO };
   const LIU_QU = { 0: YOU, 1: SHEN, 2: WU, 3: SI, 4: WU, 5: SI, 6: MAO, 7: YIN, 8: ZI, 9: HAI };
@@ -316,12 +347,18 @@
     return pos;
   }
 
+  /**
+   * opts：{ geng, lateZi: '隔日'|'當日', leap: '本月'|'下月'|'月中', twinOrder: 1|2 }
+   * twinOrder 2＝同性別雙胞胎次胎，以遷移宮立極當命宮，身宮與紫微位置不變（簡少年 Ch19）。
+   */
   function chartFromSolar(dt, gender, opts) {
-    const geng = (opts && opts.geng) || DEFAULT_GENG;
+    const school = schoolFrom(opts);
+    const geng = school.geng;
+    const twinOrder = opts && opts.twinOrder === 2 ? 2 : 1;
     const hour = dt.h, minute = dt.mi || 0;
     const hz = hourZhi(hour);
     let d = { y: dt.y, m: dt.m, d: dt.d };
-    if (hour === 23) {                        // 晚子時視為隔日
+    if (hour === 23 && school.lateZi === '隔日') {   // 晚子時視為隔日
       const next = new Date(Date.UTC(d.y, d.m - 1, d.d));
       next.setUTCDate(next.getUTCDate() + 1);
       d = { y: next.getUTCFullYear(), m: next.getUTCMonth() + 1, d: next.getUTCDate() };
@@ -329,21 +366,22 @@
     const lun = toLunar(d);
     const yearGan = (lun.year - 4 + 10) % 10;
     const yearZhi = (lun.year - 4 + 12) % 12;
-    const month = lun.month;
+    const month = effectiveMonth(lun.month, lun.isLeap, lun.day, school.leap);
 
-    const ming = (YIN + (month - 1) - hz + 24) % 12;
+    const origMing = (YIN + (month - 1) - hz + 24) % 12;
     const shen = (YIN + (month - 1) + hz) % 12;
 
     const yinGan = WUHU[yearGan];
     const gans = [];
     for (let i = 0; i < 12; i++) gans.push((yinGan + ((i - YIN + 12) % 12)) % 10);  // 子丑接在亥之後
+    const toBureau = { '水': '水二局', '木': '木三局', '金': '金四局', '土': '土五局', '火': '火六局' };
 
-    const wuxing = nayin(gans[ming], ming);
-    const bureau = { '水': '水二局', '木': '木三局', '金': '金四局',
-                     '土': '土五局', '火': '火六局' }[wuxing];
-    const bureauNum = BUREAU[bureau];
-    const zw = ziweiPosition(bureauNum, lun.day);
+    // 紫微依原命宮的五行局起；雙胞胎次胎改以遷移宮立極，五行局與大限依新命宮
+    const zw = ziweiPosition(BUREAU[toBureau[nayin(gans[origMing], origMing)]], lun.day);
     const pos = starPositions(zw);
+    const ming = twinOrder === 2 ? (origMing + 6) % 12 : origMing;
+    const bureau = toBureau[nayin(gans[ming], ming)];
+    const bureauNum = BUREAU[bureau];
 
     pos['左輔'] = (CHEN + (month - 1)) % 12;
     pos['右弼'] = (XU - (month - 1) + 24) % 12;
@@ -398,7 +436,7 @@
       birthSolar: dt, birthTime: hour + ':' + minute,
       gender, lunar: lun, yearGan, yearZhi, hourZhi: hz,
       mingIndex: ming, shenIndex: shen, bureau, ziweiIndex: zw,
-      palaces, dayunDirection: dir, geng,
+      palaces, dayunDirection: dir, geng, school, twinOrder, month,
     };
   }
 
@@ -462,6 +500,90 @@
       doujunIndex: dj, months,
       anhe: Object.keys(LIUHE).map(Number).filter((i) => i < LIUHE[i]).map((i) => [i, LIUHE[i]]),
     };
+  }
+
+  // ------------------------------------------------------------ 流月／流日／流時
+  // 大耕入門班 p021–022：流年斗君起正月順行；流日自該流月宮位起初一、流時自該流日宮位起子時，皆順行。
+  // 四化查農民曆天干（月干五虎遁、日干支、時干五鼠遁），並落祿羊陀。與 Flutter 版逐條對應。
+  const mod12 = (x) => ((x % 12) + 12) % 12;
+
+  /** 流月、流日、流時只落祿存、擎羊、陀羅 */
+  function luYangTuo(gan, prefix) {
+    const lu = LUCUN[gan];
+    const out = {};
+    out[prefix + '祿'] = lu; out[prefix + '羊'] = (lu + 1) % 12; out[prefix + '陀'] = (lu + 11) % 12;
+    return out;
+  }
+
+  /** 農曆某年某月（含閏月）；十二月在下一個歲實表裡，所以兩年都找 */
+  function lunarMonthOf(lunarYear, month, leap) {
+    for (const y of [lunarYear, lunarYear + 1]) {
+      for (const mo of labeledMonths(y)) {
+        if (mo.year === lunarYear && mo.month === month && mo.leap === !!leap) return mo;
+      }
+    }
+    return null;
+  }
+
+  /** 該農曆年的閏月月份（沒有回傳 null） */
+  function leapMonthOf(lunarYear) {
+    for (const y of [lunarYear, lunarYear + 1]) {
+      for (const mo of labeledMonths(y)) if (mo.year === lunarYear && mo.leap) return mo.month;
+    }
+    return null;
+  }
+
+  function daysInLunarMonth(lunarYear, month, leap) {
+    const mo = lunarMonthOf(lunarYear, month, leap);
+    return mo ? Math.round(mo.e - mo.s) : 30;
+  }
+
+  /** 農曆生日轉國曆 {y,m,d}；不存在的閏月與初三十會丟出錯誤，不自動滾到下個月 */
+  function solarFromLunar(year, month, day, leap) {
+    const mo = lunarMonthOf(year, month, leap);
+    if (!mo || day < 1 || day > Math.round(mo.e - mo.s)) throw new RangeError('不存在的農曆日期');
+    const s = dateFromJd(mo.s + day - 1 + 0.5);
+    return { y: s.y, m: s.m, d: s.d };
+  }
+
+  /** 日干支（0＝甲子）：JDN + 49 對 60 取餘 */
+  const dayGanzhiIndex = (civilMidnightJd) => (Math.round(civilMidnightJd + 0.5) + 49) % 60;
+
+  function flowPeriod(kind, label, chart, g, z, idx, prefix) {
+    return { kind, label, gan: g, zhi: z, mingIndex: idx, names: rotate(idx),
+             sihua: periodOf(g, chart.geng), gz: GAN[g] + ZHI[z], stars: luYangTuo(g, prefix) };
+  }
+
+  function monthPeriod(chart, year, month, leap) {
+    const rule = (chart.school && chart.school.leap) || '本月';
+    const m = leap ? effectiveMonth(month, true, 1, rule) : month;
+    const idx = (doujun(chart, year) + m - 1) % 12;
+    const g = (WUHU[((year - 4) % 10 + 10) % 10] + m - 1) % 10;
+    const z = (YIN + m - 1) % 12;
+    return flowPeriod('流月', (leap ? '閏' : '') + month + '月 ' + GAN[g] + ZHI[z], chart, g, z, idx, '月');
+  }
+
+  /** 流日：回傳 { period, solar: {y,m,d} } */
+  function dayPeriod(chart, year, month, day, leap) {
+    const mp = monthPeriod(chart, year, month, leap);
+    const idx = (mp.mingIndex + day - 1) % 12;
+    const mo = lunarMonthOf(year, month, leap);
+    if (!mo) throw new RangeError('找不到農曆 ' + year + ' 年 ' + (leap ? '閏' : '') + month + ' 月');
+    const jd = mo.s + day - 1;
+    const gz = dayGanzhiIndex(jd);
+    const g = gz % 10, z = gz % 12;
+    const s = dateFromJd(jd + 0.5);
+    return {
+      period: flowPeriod('流日', (leap ? '閏' : '') + month + '月' + day + '日 ' + GAN[g] + ZHI[z], chart, g, z, idx, '日'),
+      solar: { y: s.y, m: s.m, d: s.d },
+    };
+  }
+
+  /** 流時：自流日宮位起子時順行；時干五鼠遁（甲己日起甲子時） */
+  function hourPeriod(chart, dayP, hz) {
+    const idx = mod12(dayP.mingIndex + hz);
+    const g = (dayP.gan * 2 + hz) % 10;
+    return flowPeriod('流時', ZHI[hz] + '時 ' + GAN[g] + ZHI[hz], chart, g, hz, idx, '時');
   }
 
   // ------------------------------------------------------------ 宮位關係
@@ -849,6 +971,9 @@
     boardOf, makeMatcher, findPatterns,
     GAN, ZHI, PALACE_NAMES, MAIN_STARS, BUREAU, SIHUA,
     GENG_VARIANTS, DEFAULT_GENG, sihuaQuad, flowStars, FLOW_STARS,
+    LATE_ZI_OPTIONS, LEAP_OPTIONS, DEFAULT_SCHOOL, schoolFrom, effectiveMonth,
+    luYangTuo, lunarMonthOf, leapMonthOf, daysInLunarMonth, solarFromLunar, dayGanzhiIndex,
+    monthPeriod, dayPeriod, hourPeriod,
     MINOR_STARS, BRIGHTNESS, STAR_WUXING, ZHI_WUXING, INFLUENCE_WEIGHTS,
     opposite, sanhe, sanfangSizheng, flanking, anhe, influence,
     borrowedStars, palaceName, relativePalace,

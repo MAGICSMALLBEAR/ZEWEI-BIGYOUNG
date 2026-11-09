@@ -4,16 +4,19 @@
     python cli.py 1990-07-12 04:56 男
     python cli.py 1990-07-12 04:56 男 --out chart.png
     python cli.py 1990-07-12 04:56 男 --year 2026 --overlay overlay.png
+    python cli.py 1990-07-12 04:56 男 --leap 下月 --twin 2          # 門派設定、雙胞胎次胎
+    python cli.py 1990-07-12 04:56 男 --year 2026 --month 3 --day 15 --hour 卯   # 流月／流日／流時
 """
 from __future__ import annotations
 
 import argparse
 from datetime import datetime
 
-from periods import overlay
+from periods import day_period, hour_period, month_period, overlay
 from render_chart import render
 from render_overlay import render_overlay
-from ziwei import MAIN_STARS, chart_from_solar
+from ziwei import (GENG_VARIANTS, LATE_ZI_OPTIONS, LEAP_OPTIONS, MAIN_STARS,
+                   chart_from_solar)
 
 ZHI = "子丑寅卯辰巳午未申酉戌亥"
 PALACE_ORDER = ["命宮", "兄弟", "夫妻", "子女", "財帛", "疾厄",
@@ -48,11 +51,33 @@ def main() -> None:
     ap.add_argument("--out", help="本命盤 PNG 輸出路徑")
     ap.add_argument("--year", type=int, help="流年（西曆），會輸出三盤疊宮摘要")
     ap.add_argument("--overlay", help="三盤疊宮 PNG 輸出路徑")
+    ap.add_argument("--geng", choices=list(GENG_VARIANTS), default="陽武同相", help="庚干四化")
+    ap.add_argument("--late-zi", choices=list(LATE_ZI_OPTIONS), default="隔日", help="晚子時日期")
+    ap.add_argument("--leap", choices=list(LEAP_OPTIONS), default="本月", help="閏月規則")
+    ap.add_argument("--twin", type=int, choices=[1, 2], default=1, help="2＝同性別雙胞胎次胎（遷移宮立極）")
+    ap.add_argument("--month", type=int, help="流月（農曆月，需搭配 --year）")
+    ap.add_argument("--leap-month", action="store_true", help="--month 為閏月")
+    ap.add_argument("--day", type=int, help="流日（農曆日，需搭配 --month）")
+    ap.add_argument("--hour", choices=list(ZHI), help="流時（地支，需搭配 --day）")
     args = ap.parse_args()
 
     dt = datetime.strptime(f"{args.date} {args.time}", "%Y-%m-%d %H:%M")
-    chart = chart_from_solar(dt, args.gender)
+    chart = chart_from_solar(dt, args.gender, args.late_zi == "隔日", geng=args.geng,
+                             leap=args.leap, twin_order=args.twin)
     print(summarize(chart))
+
+    if args.month:
+        year = args.year or dt.year + 1
+        layers = [month_period(chart, year, args.month, args.leap_month)]
+        if args.day:
+            dp, solar = day_period(chart, year, args.month, args.day, args.leap_month)
+            layers.append(dp)
+            if args.hour:
+                layers.append(hour_period(chart, dp, ZHI.index(args.hour)))
+            print(f"\n流日國曆 {solar}")
+        for per in layers:
+            hua = "、".join(f"{star}化{mk}" for star, mk in per.sihua.items())
+            print(f"{per.kind} {per.label}　命宮在本命{chart.palaces[per.ming_index].name}（{ZHI[per.ming_index]}）　{hua}")
 
     if args.out:
         render(chart).save(args.out)

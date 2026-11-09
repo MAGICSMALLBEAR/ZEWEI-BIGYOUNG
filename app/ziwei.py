@@ -66,6 +66,30 @@ GENG_VARIANTS = {
 DEFAULT_GENG = "陽武同相"
 
 
+# 門派設定（與 Flutter 版 School 相同；預設值＝大耕講義，排出的盤與舊版完全相同）
+LATE_ZI_OPTIONS = {
+    "隔日": "晚子時（23:00 後）日期算隔天（大耕講義）",
+    "當日": "晚子時仍用當天日期，時辰同為子時",
+}
+LEAP_OPTIONS = {
+    "本月": "閏月視同本月（例：閏四月＝四月）",
+    "下月": "閏月整個月視為下個月",
+    "月中": "閏月 1–15 日算本月，16 日起算下個月",
+}
+
+
+def effective_month(month: int, is_leap: bool, day: int, rule: str = "本月") -> int:
+    """依閏月設定取「排盤用的月份」。"""
+    if not is_leap:
+        return month
+    nxt = month % 12 + 1
+    if rule == "下月":
+        return nxt
+    if rule == "月中":
+        return nxt if day >= 16 else month
+    return month
+
+
 def sihua_quad(gan: int, geng: str = DEFAULT_GENG) -> tuple[str, str, str, str]:
     """天干 -> (祿, 權, 科, 忌)，庚干依門派設定。"""
     return GENG_VARIANTS[geng] if gan == 6 else SIHUA[gan]
@@ -204,6 +228,14 @@ class Chart:
     palaces: list[Palace]
     dayun_direction: int    # +1 順行, -1 逆行
     geng: str = DEFAULT_GENG  # 庚干四化門派
+    late_zi: bool = True      # 晚子時算隔日
+    leap: str = "本月"        # 閏月規則，見 LEAP_OPTIONS
+    twin_order: int = 1       # 1＝長胎或一般盤；2＝同性別次胎（以遷移宮立極）
+    month: int = 0            # 排盤用月份（閏月依門派換算後）
+
+    @property
+    def is_twin_second(self) -> bool:
+        return self.twin_order == 2
 
     @property
     def year_gz(self) -> str:
@@ -279,8 +311,21 @@ def chart_from_solar(
     *,
     leap_month_as_this: bool = True,
     geng: str = DEFAULT_GENG,
+    leap: str | None = None,
+    twin_order: int = 1,
 ) -> Chart:
-    """西曆時間 -> 命盤。gender 為 '男' 或 '女'。"""
+    """西曆時間 -> 命盤。gender 為 '男' 或 '女'。
+
+    門派設定（與 Flutter 版相同）：late_zi 晚子時算隔日；leap 閏月規則「本月／下月／月中」
+    （舊參數 leap_month_as_this=False 等同「下月」）；geng 庚干四化。
+    twin_order=2：同性別雙胞胎次胎，以遷移宮立極當命宮，身宮與紫微位置不變（簡少年 Ch19）。
+    """
+    if leap is None:
+        leap = "本月" if leap_month_as_this else "下月"
+    if leap not in LEAP_OPTIONS:
+        raise ValueError(f"不認識的閏月規則：{leap}")
+    if geng not in GENG_VARIANTS:
+        raise ValueError(f"不認識的庚干四化：{geng}")
     hour = dt.hour
     hz = hour_zhi_index(hour, dt.minute)
     d = dt.date()
@@ -290,22 +335,25 @@ def chart_from_solar(
 
     year_gan = (lun.year - 4) % 10
     year_zhi = (lun.year - 4) % 12
-    month = lun.month                          # 閏月依設定視同本月
+    month = effective_month(lun.month, lun.is_leap, lun.day, leap)
 
-    ming_index = (YIN + (month - 1) - hz) % 12
+    orig_ming = (YIN + (month - 1) - hz) % 12
     shen_index = (YIN + (month - 1) + hz) % 12
 
     yin_gan = WUHU[year_gan]
     # 五虎遁自寅宮起，寅卯…亥子丑順排：子丑接在亥之後，不是倒推
     gans = [(yin_gan + (i - YIN) % 12) % 10 for i in range(12)]
+    to_bureau = {"水": "水二局", "木": "木三局", "金": "金四局",
+                 "土": "土五局", "火": "火六局"}
 
-    wuxing = nayin(gans[ming_index], ming_index)
-    bureau = {"水": "水二局", "木": "木三局", "金": "金四局",
-              "土": "土五局", "火": "火六局"}[wuxing]
-    bureau_num = BUREAU[bureau]
-
-    zw = ziwei_position(bureau_num, lun.day)
+    # 紫微依原命宮的五行局起；雙胞胎次胎改以遷移宮立極，五行局與大限依新命宮
+    orig_bureau = to_bureau[nayin(gans[orig_ming], orig_ming)]
+    zw = ziwei_position(BUREAU[orig_bureau], lun.day)
     positions = star_positions(zw)
+
+    ming_index = (orig_ming + 6) % 12 if twin_order == 2 else orig_ming
+    bureau = to_bureau[nayin(gans[ming_index], ming_index)]
+    bureau_num = BUREAU[bureau]
     # 六吉
     positions["左輔"] = (CHEN + (month - 1)) % 12
     positions["右弼"] = (XU - (month - 1)) % 12
@@ -373,6 +421,10 @@ def chart_from_solar(
         palaces=palaces,
         dayun_direction=direction,
         geng=geng,
+        late_zi=late_zi,
+        leap=leap,
+        twin_order=twin_order,
+        month=month,
     )
 
 

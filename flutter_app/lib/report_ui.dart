@@ -27,7 +27,7 @@ extension _ReportFeatures on _ChartPageState {
         await Share.shareXFiles([XFile(file.path)],
             text: '${report.title} ${report.year}');
       } else {
-        _message('此平台尚未提供 PDF 產生器；Android 可直接儲存與分享 PDF。');
+        _message('此平台尚未提供 PDF 產生器；Android、iOS 可直接儲存與分享 PDF。');
       }
     } catch (e) {
       _message('報告未匯出：$e');

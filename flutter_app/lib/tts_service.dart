@@ -1,5 +1,5 @@
-/// 語音朗讀：Android 系統 TextToSpeech（離線，用裝置已安裝的中文語音）。
-/// 其他平台尚未實作，呼叫時回報不支援。
+/// 語音朗讀：Android TextToSpeech、iOS AVSpeechSynthesizer、Windows SAPI
+/// （離線，用裝置已安裝的中文語音）。其他平台呼叫時回報不支援。
 library;
 
 import 'package:flutter/material.dart';
@@ -42,7 +42,7 @@ class TtsService {
       speaking.value = ok == true;
       return ok == true ? null : '朗讀未啟動';
     } on MissingPluginException {
-      return '此平台尚未支援語音朗讀（目前僅 Android）';
+      return '此平台尚未支援語音朗讀（支援 Android、iOS、Windows）';
     } on PlatformException catch (e) {
       speaking.value = false;
       return e.message ?? '語音朗讀失敗';

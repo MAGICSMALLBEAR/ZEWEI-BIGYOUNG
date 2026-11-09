@@ -30,7 +30,7 @@ class El {
 const ids = ['grid', 'center', 'sheet', 'sheetBody', 'sheetContent', 'close',
              'share', 'exportBtn', 'importBtn', 'importFile',
              'form', 'date', 'time', 'gender', 'year', 'hint', 'geng', 'topics',
-             'place', 'rectifyBtn', 'synBtn', 'histBtn', 'lecBtn'];
+             'place', 'rectifyBtn', 'synBtn', 'histBtn', 'lecBtn', 'schoolBtn'];
 const store = {};
 ids.forEach((id) => { store[id] = new El('div', id); });
 
@@ -116,8 +116,9 @@ check(store.topics.children.filter((c) => c.tagName === 'button').length === 0, 
 store.gender.value = '男';
 store.year.value = '2026';
 store.form.handlers.submit({ preventDefault() {} });
-const tbtns = store.topics.children.filter((c) => c.tagName === 'button');
+const tbtns = store.topics.children.filter((c) => c.tagName === 'button' && c.textContent !== '流月流日');
 check(tbtns.length === 7, `主題按鈕應 7 個，實得 ${tbtns.length}`);
+check(store.topics.children.some((c) => c.textContent === '流月流日'), '有流年時應有「流月流日」按鈕');
 const wealth = tbtns.find((b) => b.textContent === '財運');
 wealth.onclick();
 const rep = store.sheetContent.innerHTML;
@@ -199,6 +200,35 @@ firstEpisode.summary = '條件 A < B & C > D';
 store.lecBtn.onclick();
 check(store.sheetContent.innerHTML.includes('條件 A &lt; B &amp; C &gt; D'), '課程文字應正確處理比較符號');
 firstEpisode.summary = originalSummary;
+
+// 流月／流日／流時：與引擎計算一致，切換選單會重算
+store.year.value = '2026';
+store.place.value = '';
+store.form.handlers.submit({ preventDefault() {} });
+store.topics.children.find((c) => c.textContent === '流月流日').onclick();
+const flowChart = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男');
+const m1 = Z.monthPeriod(flowChart, 2026, 1, false);
+check(store.sheetContent.innerHTML.includes(m1.label) && store.sheetContent.innerHTML.includes('流時'), '流月面板應列出正月與流時');
+store.flowMonth.value = '0'; store.flowDay.value = '15'; store.flowHour.value = '3';
+store.flowMonth.handlers.change();
+const d15 = Z.dayPeriod(flowChart, 2026, 1, 15, false).period;
+check(store.sheetContent.innerHTML.includes(d15.label), `切換後應顯示 ${d15.label}`);
+check(store.sheetContent.innerHTML.includes(Z.hourPeriod(flowChart, d15, 3).label), '切換後應顯示卯時');
+
+// 門派設定：雙胞胎次胎以遷移宮立極；閏月規則存在本機
+store.schoolBtn.onclick();
+check(store.sheetContent.innerHTML.includes('閏月') && store.sheetContent.innerHTML.includes('晚子時'), '門派面板應有閏月與晚子時');
+store.schGeng.value = '陽武同相'; store.schLateZi.value = '隔日'; store.schLeap.value = '下月'; store.schTwin.value = '2';
+store.schTwin.handlers.change();
+check(store.center.innerHTML.includes('雙胞胎次胎') && store.center.innerHTML.includes('閏月下月'), '盤中央應標示門派與雙胞胎');
+// 範例盤是閏五月生：閏月算下月 → 六月；次胎再以遷移宮立極
+const twinChart = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '下月', twinOrder: 2 });
+const nextMonth = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '下月' });
+check(twinChart.mingIndex === (nextMonth.mingIndex + 6) % 12 && twinChart.month === 6, '次胎命宮應在原遷移宮');
+check(store.center.innerHTML.includes('<b>命宮</b>' + Z.ZHI[twinChart.mingIndex]), '盤面應改用次胎命宮');
+store.schLeap.value = '本月'; store.schTwin.value = '1';
+store.schTwin.handlers.change();
+check(!store.center.innerHTML.includes('<b>門派</b>'), '回到預設門派後不顯示門派列');
 
 // 紀錄：按排盤會存
 store.form.handlers.submit({ preventDefault() {} });

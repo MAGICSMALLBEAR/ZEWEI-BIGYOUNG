@@ -9,6 +9,8 @@
 python cli.py 1990-07-12 04:56 男
 python cli.py 1990-07-12 04:56 男 --out chart.png
 python cli.py 1990-07-12 04:56 男 --year 2026 --overlay overlay.png
+python cli.py 1990-07-12 04:56 男 --leap 下月 --twin 2                        # 門派設定、雙胞胎次胎
+python cli.py 1990-07-12 04:56 男 --year 2026 --month 3 --day 15 --hour 卯   # 流月／流日／流時
 python kb.py           1990-07-12 04:56 男 --year 2026   # 接上知識庫的解讀
 python overlay_rules.py 1990-07-12 04:56 男 --year 2026  # 疊宮＋暗合報告
 python test_ziwei.py ; python test_periods.py ; python test_kb.py ; python test_overlay_rules.py
@@ -20,7 +22,8 @@ python test_ziwei.py ; python test_periods.py ; python test_kb.py ; python test_
 |---|---|
 | `lunar.py` | 西曆↔農曆。Meeus 朔望＋太陽視黃經＋ΔT，定朔定氣、無中氣置閏 |
 | `ziwei.py` | 安星：命身宮、五行局、起紫微、十四主星、六吉六煞、天馬、紅鸞天喜、天刑天姚咸池、廟旺、星曜五行、生年四化、大限；宮位關係（三方四正、對宮、夾宮、暗合、影響權重、借對宮、宮位轉換） |
-| `periods.py` | 運限：大限盤、流年盤、小限、斗君、流月、三盤疊宮、暗合宮（地支六合） |
+| `periods.py` | 運限：大限盤、流年盤、小限、斗君、流月、三盤疊宮、暗合宮（地支六合）；流月／流日／流時盤、農曆轉國曆（與 Flutter 版相同） |
+| `test_school_flow.py` | 門派設定（庚干、晚子時、閏月）、雙胞胎立極、流月／流日／流時：與 Flutter 版對跑（`fixtures/school_flow.json`） |
 | `kb.py` | 知識庫查詢：命盤十二宮 → 條目（宮位意義＋星×宮＋星性＋雙星組合） |
 | `patterns.py` | 格局判斷式：讀 `knowledge/patterns.json`，找出命中的格局（`python patterns.py 1992-04-06 07:34 男`） |
 | `yindong.py` | 三代論與引動：三層疊盤、疊忌／疊祿／煞疊煞／四化疊四化、雙忌找餘忌、主題判斷式 k/4（`python yindong.py 1991-09-29 12:00 男 2016 疾厄`） |

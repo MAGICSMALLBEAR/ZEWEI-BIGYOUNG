@@ -158,6 +158,11 @@
         label.className = 'tlabel';
         label.textContent = ov.year + ' 主題報告';
         bar.appendChild(label);
+        const fb = document.createElement('button');
+        fb.type = 'button';
+        fb.textContent = '流月流日';
+        fb.onclick = () => openFlow();
+        bar.appendChild(fb);
         window.TOPICS.topics.forEach((t) => {
           const b = document.createElement('button');
           b.type = 'button';
@@ -182,8 +187,86 @@
       (ov ? '<div class="crow"><b>流年</b>' + ov.year + '　' + ov.annual.gz + '年　虛歲 ' + ov.age + '</div>' +
             '<div class="crow"><b>大限</b>' + ov.decade.label + '　' + ov.decade.gz + '</div>' +
             '<div class="crow"><b>斗君</b>' + Z.ZHI[ov.doujunIndex] + '</div>' : '') +
+      schoolNote(chart) +
       '<div class="legend"><i class="hua n">本命</i>' +
       (ov ? '<i class="hua d">大限</i><i class="hua a">流年</i>' : '') + '</div>';
+  }
+
+  function schoolNote(chart) {
+    const s = chart.school || Z.DEFAULT_SCHOOL;
+    const parts = [];
+    if (s.geng !== Z.DEFAULT_GENG) parts.push('庚' + s.geng);
+    if (s.lateZi !== '隔日') parts.push('晚子當日');
+    if (s.leap !== '本月') parts.push('閏月' + s.leap);
+    if (chart.twinOrder === 2) parts.push('雙胞胎次胎');
+    return parts.length ? '<div class="crow"><b>門派</b>' + parts.join('、') + '</div>' : '';
+  }
+
+  // ---------------------------------------------------------- 門派設定
+  function openSchool() {
+    const s = schoolOpts();
+    const sel = (id, options, cur) => '<select id="' + id + '">' + Object.keys(options).map((k) =>
+      '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + k + '：' + options[k] + '</option>').join('') + '</select>';
+    const gengOpts = {};
+    Object.keys(Z.GENG_VARIANTS).forEach((k) => { gengOpts[k] = Z.GENG_VARIANTS[k].map((x, i) => x + '祿權科忌'[i]).join('、'); });
+    const html = '<h2>門派設定</h2><p class="meta">預設值依大耕講義（入門班 p013）；改變後立即重新排盤，設定存在本機。</p>' +
+      '<div class="schoolform">' +
+      '<label>庚干四化' + sel('schGeng', gengOpts, s.geng) + '</label>' +
+      '<label>晚子時（23:00–24:00）' + sel('schLateZi', Z.LATE_ZI_OPTIONS, s.lateZi) + '</label>' +
+      '<label>閏月' + sel('schLeap', Z.LEAP_OPTIONS, s.leap) + '</label>' +
+      '<label>雙胞胎（這張盤）' + sel('schTwin', { 1: '長胎或一般盤', 2: '同性別次胎：以遷移宮立極當命宮（簡少年 Ch19）' }, String(s.twinOrder)) + '</label>' +
+      '</div>';
+    showSheet(html);
+    const apply = () => {
+      $('geng').value = $('schGeng').value;
+      store('ziwei.geng', $('geng').value);
+      store('ziwei.lateZi', $('schLateZi').value);
+      store('ziwei.leap', $('schLeap').value);
+      state.twin = $('schTwin').value === '2' ? 2 : 1;
+      submit();
+    };
+    ['schGeng', 'schLateZi', 'schLeap', 'schTwin'].forEach((id) => $(id).addEventListener('change', apply));
+  }
+
+  // ---------------------------------------------------------- 流月／流日／流時
+  function openFlow(sel) {
+    const { chart, ov } = state;
+    if (!chart || !ov) return;
+    const year = ov.year;
+    const leapM = Z.leapMonthOf(year);
+    const months = [];
+    for (let m = 1; m <= 12; m++) {
+      months.push([m, false]);
+      if (m === leapM) months.push([m, true]);
+    }
+    const cur = sel || { month: 1, leap: false, day: 1, hour: chart.hourZhi };
+    const n = Z.daysInLunarMonth(year, cur.month, cur.leap);
+    if (cur.day > n) cur.day = n;
+    const mp = Z.monthPeriod(chart, year, cur.month, cur.leap);
+    const { period: dp, solar } = Z.dayPeriod(chart, year, cur.month, cur.day, cur.leap);
+    const hp = Z.hourPeriod(chart, dp, cur.hour);
+    const where = (i) => chart.palaces[i].name + '（' + Z.ZHI[i] + '）';
+    const starIdx = (star) => { const p = chart.palaces.find((q) => q.stars.includes(star)); return p ? p.index : -1; };
+    const huaCell = (per, star) => {
+      const i = starIdx(star);
+      return star + (i < 0 ? '' : ' → 本命' + where(i) + '，' + per.kind + '盤的' + per.names[i]);
+    };
+    const row = (per) => '<table class="flow"><tr><th>' + per.kind + '</th><td><b>' + per.label + '</b>　命宮在本命' + where(per.mingIndex) + '</td></tr>' +
+      ['祿', '權', '科', '忌'].map((mk) => '<tr><th>化' + mk + '</th><td>' + huaCell(per, per.sihua[mk]) + '</td></tr>').join('') +
+      '<tr><th>祿羊陀</th><td>' + Object.keys(per.stars).map((k) => k + ' ' + Z.ZHI[per.stars[k]]).join('　') + '</td></tr></table>';
+    const opt = (v, label, on) => '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + label + '</option>';
+    let html = '<h2>' + year + ' 流月／流日／流時</h2><p class="meta">大耕入門班 p021–022：斗君起正月順行；流日自流月宮位起初一、' +
+      '流時自流日宮位起子時，皆順行。四化用月／日／時干。國曆 ' + solar.y + '-' + pad(solar.m) + '-' + pad(solar.d) + '。</p>' +
+      '<div class="flowform"><select id="flowMonth">' + months.map(([m, lp], k) => opt(k, (lp ? '閏' : '') + m + '月', m === cur.month && lp === cur.leap)).join('') + '</select>' +
+      '<select id="flowDay">' + Array.from({ length: n }, (_, k) => opt(k + 1, (k + 1) + '日', k + 1 === cur.day)).join('') + '</select>' +
+      '<select id="flowHour">' + Z.ZHI.split('').map((z, k) => opt(k, z + '時', k === cur.hour)).join('') + '</select></div>' +
+      row(mp) + row(dp) + row(hp);
+    showSheet(html);
+    const reopen = () => {
+      const [m, lp] = months[+$('flowMonth').value];
+      openFlow({ month: m, leap: lp, day: +$('flowDay').value, hour: +$('flowHour').value });
+    };
+    ['flowMonth', 'flowDay', 'flowHour'].forEach((id) => $(id).addEventListener('change', reopen));
   }
 
   function openSheet(idx) {
@@ -355,6 +438,12 @@
     return { birth: r.true, note };
   }
 
+  /** 門派設定（庚干／晚子時／閏月）＋雙胞胎；與 Flutter 版相同，預設值＝大耕講義 */
+  function schoolOpts(twin) {
+    return { geng: $('geng').value, lateZi: store('ziwei.lateZi') || '隔日', leap: store('ziwei.leap') || '本月',
+             twinOrder: twin === undefined ? (state.twin || 1) : twin };
+  }
+
   function submit(ev) {
     if (ev) ev.preventDefault();
     const dateStr = $('date').value;
@@ -366,7 +455,7 @@
     const [h, mi] = timeStr.split(':').map(Number);
     try {
       const bt = birthTime({ y, m, d, h, mi }, $('place').value);
-      const chart = Z.chartFromSolar(bt.birth, gender, { geng: $('geng').value });
+      const chart = Z.chartFromSolar(bt.birth, gender, schoolOpts());
       state.chart = chart;
       state.birth = bt.birth;
       state.ov = yearVal ? Z.overlay(chart, Number(yearVal)) : null;
@@ -396,6 +485,7 @@
     $('year').value = i.year || '';
     $('place').value = i.place && X.PLACES[i.place] ? i.place : NO_FIX;
     if (i.geng && Z.GENG_VARIANTS[i.geng]) $('geng').value = i.geng;
+    state.twin = i.twin === 2 ? 2 : 1;
     submit();
   }
   function showSheet(html) {
@@ -420,7 +510,7 @@
   function openRectify() {
     if (!state.chart) return;
     const b = state.birth;
-    const list = X.rectify(b.y, b.m, b.d, $('gender').value, $('geng').value);
+    const list = X.rectify(b.y, b.m, b.d, $('gender').value, schoolOpts());
     const names = (a) => (a.length ? a.join('') : '空宮');
     let html = '<h2>定盤：十二時辰比對</h2><p class="meta">簡少年 Ch23：以事件為核心推敲、以父母職業輔助推敲。' +
       '對照自己的個性（命宮）、父母、兄弟狀況，挑最像的一個時辰。點選即改用該時辰（以真太陽時計）。</p>';
@@ -462,7 +552,7 @@
       const [y, m, d] = p.date.split('-').map(Number);
       const [h, mi] = p.time.split(':').map(Number);
       const ob = birthTime({ y, m, d, h, mi }, p.place).birth;
-      const other = Z.chartFromSolar(ob, p.gender, { geng: $('geng').value });
+      const other = Z.chartFromSolar(ob, p.gender, schoolOpts(1));
       $('synOut').innerHTML = synastryHtml(X.synastry(state.chart, state.birth, other, ob));
     };
     if (saved) $('synGo').onclick();
@@ -516,6 +606,7 @@
     $('synBtn').onclick = openSynastry;
     $('histBtn').onclick = openHistory;
     $('lecBtn').onclick = openLectures;
+    $('schoolBtn').onclick = openSchool;
     $('close').onclick = closeSheet;
     $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
     $('share').onclick = shareImage;
@@ -535,7 +626,8 @@
   // ---------------------------------------------------------- 分享圖／匯出
   function currentInput() {
     return { date: $('date').value, time: $('time').value,
-             gender: $('gender').value, year: $('year').value, geng: $('geng').value, place: $('place').value };
+             gender: $('gender').value, year: $('year').value, geng: $('geng').value, place: $('place').value,
+             lateZi: store('ziwei.lateZi') || '隔日', leap: store('ziwei.leap') || '本月', twin: state.twin || 1 };
   }
 
   function saveBlob(blob, name) {

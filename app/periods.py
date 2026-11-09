@@ -11,9 +11,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ziwei import (CHEN, CHOU, GAN, HAI, MAO, PALACE_NAMES, SHEN, SI, WEI, WU,
-                   XU, YIN, YOU, ZHI, ZI, Chart, LIUHE, flow_stars,
-                   sihua_quad)
+from datetime import date
+
+from lunar import _labeled_months, datetime_from_jd
+from ziwei import (CHEN, CHOU, GAN, HAI, LUCUN, MAO, PALACE_NAMES, SHEN, SI,
+                   WEI, WU, WUHU, XU, YIN, YOU, ZHI, ZI, Chart, LIUHE,
+                   effective_month, flow_stars, sihua_quad)
 
 XIAOXIAN_START = {
     YIN: CHEN, WU: CHEN, XU: CHEN,
@@ -121,6 +124,98 @@ def months_of(chart: Chart, year: int, rule: str = "school") -> dict[int, int]:
     """流月：月序(1-12) -> 宮位索引，自斗君起順行。"""
     start = doujun(chart, year, rule)
     return {m: (start + m - 1) % 12 for m in range(1, 13)}
+
+
+# ── 流月／流日／流時 ─────────────────────────────────────────
+# 大耕入門班 p021–022：流年斗君起正月順行；流日自該流月宮位起初一、流時自該流日宮位起子時，皆順行。
+# 四化查農民曆天干（月干五虎遁、日干支、時干五鼠遁），並落祿羊陀。與 Flutter 版 monthPeriod 等逐條對應。
+
+def lu_yang_tuo(gan: int, prefix: str) -> dict[str, int]:
+    """流月、流日、流時只落祿存、擎羊、陀羅。"""
+    lu = LUCUN[gan]
+    return {f"{prefix}祿": lu, f"{prefix}羊": (lu + 1) % 12, f"{prefix}陀": (lu - 1) % 12}
+
+
+def lunar_month_of(lunar_year: int, month: int, leap: bool = False):
+    """農曆某年某月（含閏月）：(起始JD, 結束JD)。十二月在下一個歲實表裡，所以兩年都找。"""
+    for sui in (lunar_year, lunar_year + 1):
+        for s, e, m, lp, ly in _labeled_months(sui):
+            if ly == lunar_year and m == month and lp == leap:
+                return s, e
+    return None
+
+
+def leap_month_of(lunar_year: int) -> int | None:
+    """該農曆年的閏月月份（沒有回傳 None）。"""
+    for sui in (lunar_year, lunar_year + 1):
+        for _s, _e, m, lp, ly in _labeled_months(sui):
+            if ly == lunar_year and lp:
+                return m
+    return None
+
+
+def days_in_lunar_month(lunar_year: int, month: int, leap: bool = False) -> int:
+    """農曆月的天數（29 或 30）。"""
+    mo = lunar_month_of(lunar_year, month, leap)
+    return 30 if mo is None else round(mo[1] - mo[0])
+
+
+def solar_from_lunar(year: int, month: int, day: int, leap: bool = False) -> date:
+    """農曆生日轉國曆；不存在的閏月與初三十會明確拒絕，不自動滾到下個月。"""
+    mo = lunar_month_of(year, month, leap)
+    if mo is None or day < 1 or day > round(mo[1] - mo[0]):
+        raise ValueError("不存在的農曆日期")
+    return datetime_from_jd(mo[0] + day - 1 + 0.5).date()
+
+
+def day_ganzhi_index(civil_midnight_jd: float) -> int:
+    """日干支（0＝甲子）：JDN + 49 對 60 取餘。"""
+    return (round(civil_midnight_jd + 0.5) + 49) % 60
+
+
+def month_period(chart: Chart, year: int, month: int, leap: bool = False) -> Period:
+    """流月盤：斗君起正月順行；閏月依本命盤的閏月規則換算（月中以初一計）。"""
+    m = effective_month(month, True, 1, chart.leap) if leap else month
+    idx = (doujun(chart, year) + m - 1) % 12
+    g = (WUHU[(year - 4) % 10] + m - 1) % 10
+    z = (YIN + m - 1) % 12
+    return Period(
+        kind="流月",
+        label=f"{'閏' if leap else ''}{month}月 {GAN[g]}{ZHI[z]}",
+        gan=g, zhi=z, ming_index=idx, names=_rotate(idx),
+        sihua=_sihua_of(g, chart.geng), stars=lu_yang_tuo(g, "月"),
+    )
+
+
+def day_period(chart: Chart, year: int, month: int, day: int, leap: bool = False) -> tuple[Period, date]:
+    """流日盤：自流月宮位起初一順行。回傳（流日盤, 國曆日期）。"""
+    mp = month_period(chart, year, month, leap)
+    idx = (mp.ming_index + day - 1) % 12
+    mo = lunar_month_of(year, month, leap)
+    if mo is None:
+        raise ValueError(f"找不到農曆 {year} 年 {'閏' if leap else ''}{month} 月")
+    jd = mo[0] + day - 1
+    gz = day_ganzhi_index(jd)
+    g, z = gz % 10, gz % 12
+    period = Period(
+        kind="流日",
+        label=f"{'閏' if leap else ''}{month}月{day}日 {GAN[g]}{ZHI[z]}",
+        gan=g, zhi=z, ming_index=idx, names=_rotate(idx),
+        sihua=_sihua_of(g, chart.geng), stars=lu_yang_tuo(g, "日"),
+    )
+    return period, datetime_from_jd(jd + 0.5).date()
+
+
+def hour_period(chart: Chart, day_p: Period, hz: int) -> Period:
+    """流時盤：自流日宮位起子時順行；時干五鼠遁（甲己日起甲子時）。"""
+    idx = (day_p.ming_index + hz) % 12
+    g = (day_p.gan * 2 + hz) % 10
+    return Period(
+        kind="流時",
+        label=f"{ZHI[hz]}時 {GAN[g]}{ZHI[hz]}",
+        gan=g, zhi=hz, ming_index=idx, names=_rotate(idx),
+        sihua=_sihua_of(g, chart.geng), stars=lu_yang_tuo(g, "時"),
+    )
 
 
 def age_at(chart: Chart, year: int) -> int:

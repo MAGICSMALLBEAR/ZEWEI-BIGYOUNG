@@ -120,6 +120,13 @@
     background:#faf8f4; border:1px solid var(--line); border-radius:8px; }
   .cand.cur { border-color:var(--gold); background:#fbf3df; }
   .cand b { font-size:13px; }
+  .schoolform label { display:block; margin:0 0 10px; font-size:12px; }
+  .schoolform select { display:block; width:100%; margin-top:4px; padding:8px; font-size:13px; }
+  .flowform { display:flex; gap:6px; margin:0 0 10px; }
+  .flowform select { flex:1; padding:8px 4px; font-size:13px; }
+  table.flow { width:100%; border-collapse:collapse; font-size:12px; margin:0 0 12px; }
+  table.flow th, table.flow td { border-bottom:1px solid #eee4d3; padding:5px 4px; text-align:left; vertical-align:top; }
+  table.flow th { width:4.5em; color:var(--muted); font-weight:normal; }
   .synform { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; }
   .synform input, .synform select { flex:1 0 30%; padding:6px; font-size:13px; }
   #hint.warn { color:#b3121b; }
@@ -158,6 +165,7 @@
   <button id="synBtn" type="button">合盤</button>
   <button id="histBtn" type="button">紀錄</button>
   <button id="lecBtn" type="button">課程</button>
+  <button id="schoolBtn" type="button">門派</button>
   <select id="geng" title="庚干四化門派">
     <option value="陽武同相">庚：陽武同相</option>
     <option value="陽武陰同">庚：陽武陰同</option>

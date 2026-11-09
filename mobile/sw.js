@@ -1,5 +1,5 @@
 /* 離線快取：第一次載入後即可飛航模式使用 */
-const CACHE = 'ziwei-v11';  // v11：17 節課程整理稿、摘要與主題延伸觀看
+const CACHE = 'ziwei-v12';  // v12：門派設定、雙胞胎立極、流月／流日／流時
 const ASSETS = ['./', './index.html', './ziwei.js', './kb.js', './patterns.js', './topics.js', './teachers.js', './app.js', './share.js', './extra.js', './lectures.js',
                 './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 

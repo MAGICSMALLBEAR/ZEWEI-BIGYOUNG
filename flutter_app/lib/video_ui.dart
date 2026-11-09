@@ -9,7 +9,7 @@ extension _VideoFeatures on _ChartPageState {
     try {
       if (await DeviceServices.playVideo(episode, seconds)) return;
     } on MissingPluginException {
-      _message('此平台尚未支援本機影片播放；Android 版可選取影片。');
+      _message('此平台尚未支援本機影片播放；Android、iOS 版可選取影片。');
       return;
     } catch (_) {/* 授權失效或影片已移動，重新選取。 */}
     if (!mounted) return;

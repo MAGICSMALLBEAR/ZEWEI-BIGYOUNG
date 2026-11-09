@@ -107,10 +107,12 @@
       };
     }
 
-    function rectify(y, m, d, gender, geng) {
+    /** opts：庚干字串（舊用法）或門派設定物件 { geng, lateZi, leap, twinOrder } */
+    function rectify(y, m, d, gender, opts) {
+      const school = typeof opts === 'string' ? { geng: opts } : opts;
       const out = [];
       for (let z = 0; z < 12; z++) {
-        const c = Z.chartFromSolar({ y, m, d, h: z * 2, mi: 0 }, gender, geng ? { geng } : undefined);
+        const c = Z.chartFromSolar({ y, m, d, h: z * 2, mi: 0 }, gender, school || undefined);
         const by = {};
         c.palaces.forEach((p) => { by[p.name] = p; });
         const mains = (n) => by[n].stars.filter((s) => Z.MAIN_STARS.includes(s));
