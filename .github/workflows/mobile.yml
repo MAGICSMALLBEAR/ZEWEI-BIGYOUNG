@@ -16,9 +16,9 @@ jobs:
       run:
         working-directory: flutter_app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -32,7 +32,7 @@ jobs:
       - run: flutter pub get
       - run: flutter build apk --release
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ziwei-android-apk
           path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
@@ -45,7 +45,7 @@ jobs:
       run:
         working-directory: flutter_app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: subosito/flutter-action@v2
         with:
@@ -64,7 +64,7 @@ jobs:
           cp -R Runner.app Payload/
           zip -qry ../../ziwei-ios.ipa Payload
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ziwei-ios-ipa
           path: flutter_app/build/ziwei-ios.ipa
