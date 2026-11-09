@@ -3,8 +3,8 @@
   "teacher": "吳明光",
   "source": "紫微斗數易學零基礎提高營 第12–28節 投影片 OCR 與逐字稿",
   "description": "依現有投影片 OCR 與逐字稿整理的課程摘要；時間為影片回看起點。",
-  "curated_sha256": "ce63d6500bdcedfde16cc2270bcc30410805e62bd16e02331f768367ddd3b145",
-  "video_sampled_sections": 15,
+  "curated_sha256": "8bdf617cedd3e681fd886e857e3bde70141864a1cea1c6b210e70c43f4676d87",
+  "video_sampled_sections": 16,
   "episode_count": 17,
   "section_count": 61
  },
@@ -209,7 +209,7 @@
      }
     },
     {
-     "time": "21:45",
+     "time": "24:15",
      "title": "由四化找大限側重點",
      "points": [
       "案例由化祿入財帛、化權入福德、化科入遷移及化忌入夫妻整理關注主題。",
@@ -218,10 +218,16 @@
      "source": {
       "video": 16,
       "lesson": 15,
-      "time": "21:45",
-      "frame": "ocr/wu_ocr/16/t01305.txt",
-      "transcript": "ocr/transcripts/吳明光/16_第15节 运限奥秘-大限盘解读实战_28564.txt"
-     }
+      "time": "24:15",
+      "frame": "ocr/wu_ocr/16/t01365.txt",
+      "transcript": "ocr/transcripts/吳明光/16_第15节 运限奥秘-大限盘解读实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.18.0/v16_1454.jpg",
+       "docs/video_review_0.18.0/v16_sheet_1455-1583.jpg",
+       "docs/video_review_0.18.0/v16_1580.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   },

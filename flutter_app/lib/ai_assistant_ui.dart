@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'tts_service.dart';
 import 'ziwei.dart' as zw;
 import 'kb.dart';
 import 'ai_assistant.dart';
@@ -98,6 +100,12 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     return Scaffold(
       appBar: AppBar(
         title: const Text('AI 智能解讀助教'),
+        actions: [
+          SpeakButton(text: () {
+            final r = AiAssistantEngine.generateLocalReadings(widget.chart);
+            return [for (final e in r.entries) '${e.key}。${e.value}'].join('\n');
+          }),
+        ],
         bottom: TabBar(
           controller: _tabController,
           tabs: const [

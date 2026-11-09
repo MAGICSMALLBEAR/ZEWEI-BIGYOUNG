@@ -107,13 +107,13 @@ void main() {
 
   testWidgets('命盤姓名分類備註、搜尋、備份與合併還原可操作', (tester) async {
     await start(tester);
-    await tap(tester, find.text('紀錄'));
+    await tap(tester, find.textContaining('命盤庫（'));
     await tap(tester, find.text('儲存目前命盤'));
-    await tester.enterText(field('姓名／稱呼'), '甲同學');
-    await tester.enterText(field('關係（本人、家人、朋友…）'), '朋友');
-    await tester.enterText(field('分類'), '測試');
-    await tester.enterText(field('備註'), '工作案例');
-    await tap(tester, find.text('儲存'));
+    await tester.enterText(field('姓名／稱呼 *'), '甲同學');
+    await tester.enterText(field('關係（選填）'), '朋友');
+    await tester.enterText(field('分類名稱 *'), '測試');
+    await tester.enterText(field('備註事項（選填）'), '工作案例');
+    await tap(tester, find.text('確定儲存'));
     expect((await stored()).records.single['name'], '甲同學');
     expect((await stored()).records.single['notes'], '工作案例');
     await tap(tester, find.text('匯出完整備份'));
@@ -128,7 +128,7 @@ void main() {
     expect(find.text('還原預覽'), findsOneWidget);
     await tap(tester, find.text('確認合併還原'));
     expect((await stored()).records.length, 2);
-    await tester.enterText(field('搜尋姓名、關係、分類、備註或生日'), '乙同學');
+    await tester.enterText(field('搜尋姓名、關係、分類、標籤、備註或生日'), '乙同學');
     await settle(tester);
     expect(
         find.descendant(of: find.byType(ListTile), matching: find.text('乙同學')),
@@ -208,10 +208,10 @@ void main() {
     await settle(tester);
     Navigator.of(tester.element(find.text('定盤：人生事件驗證'))).pop();
     await settle(tester);
-    await tap(tester, find.text('紀錄'));
+    await tap(tester, find.textContaining('命盤庫（'));
     await tap(tester, find.text('儲存目前命盤'));
-    await tester.enterText(field('姓名／稱呼'), '事件案例');
-    await tap(tester, find.text('儲存'));
+    await tester.enterText(field('姓名／稱呼 *'), '事件案例');
+    await tap(tester, find.text('確定儲存'));
     final saved = await stored();
     expect(saved.events.single['profile'], saved.records.single['id']);
     expect(saved.assessments.single['profile'], saved.records.single['id']);
@@ -296,7 +296,7 @@ void main() {
       ],
     });
     await start(tester);
-    await tap(tester, find.text('紀錄'));
+    await tap(tester, find.textContaining('命盤庫（'));
     await tap(tester, find.text('紐約案例'));
     final request =
         calls.lastWhere((c) => c.method == 'timeZoneOffset').arguments as Map;

@@ -3,12 +3,14 @@ part of 'main.dart';
 class SaveChartDialog extends StatefulWidget {
   final Map<String, dynamic> initialData;
   final List<String> existingCategories;
+  final List<String> existingTags;
   final bool isEdit;
 
   const SaveChartDialog({
     super.key,
     required this.initialData,
     required this.existingCategories,
+    this.existingTags = const [],
     this.isEdit = false,
   });
 
@@ -16,6 +18,7 @@ class SaveChartDialog extends StatefulWidget {
     BuildContext context, {
     required Map<String, dynamic> initialData,
     required List<String> existingCategories,
+    List<String> existingTags = const [],
     bool isEdit = false,
   }) {
     return showDialog<Map<String, dynamic>>(
@@ -23,6 +26,7 @@ class SaveChartDialog extends StatefulWidget {
       builder: (_) => SaveChartDialog(
         initialData: initialData,
         existingCategories: existingCategories,
+        existingTags: existingTags,
         isEdit: isEdit,
       ),
     );
@@ -37,6 +41,9 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
   late final TextEditingController _categoryCtrl;
   late final TextEditingController _relationCtrl;
   late final TextEditingController _notesCtrl;
+  final _tagCtrl = TextEditingController();
+  late List<String> _tags;
+  List<String> _suggested = const [];
 
   static const List<String> _presetCategories = [
     '自己',
@@ -55,6 +62,25 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
     _categoryCtrl = TextEditingController(text: widget.initialData['category'] as String? ?? '家人');
     _relationCtrl = TextEditingController(text: widget.initialData['relationship'] as String? ?? '');
     _notesCtrl = TextEditingController(text: widget.initialData['notes'] as String? ?? '');
+    _tags = List.of(tagsOf(widget.initialData));
+    try {
+      final i = widget.initialData;
+      final d = DateTime.parse(i['date'] as String);
+      final t = (i['time'] as String).split(':').map(int.parse).toList();
+      _suggested = suggestTags(zw.chartFromSolar(d.year, d.month, d.day, t[0], t[1],
+          i['gender'] as String,
+          school: i['school'] is Map
+              ? zw.School.fromJson(Map<String, dynamic>.from(i['school'] as Map))
+              : const zw.School()));
+    } catch (_) {}
+  }
+
+  void _addTag(String raw) {
+    final next = normalizeTags([..._tags, ...raw.split(RegExp(r'[,，、\s]+'))]);
+    setState(() {
+      _tags = next.take(50).map((t) => t.length > 40 ? t.substring(0, 40) : t).toList();
+      _tagCtrl.clear();
+    });
   }
 
   @override
@@ -63,6 +89,7 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
     _categoryCtrl.dispose();
     _relationCtrl.dispose();
     _notesCtrl.dispose();
+    _tagCtrl.dispose();
     super.dispose();
   }
 
@@ -78,6 +105,7 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
       'category': category,
       'relationship': relation,
       'notes': notes,
+      'tags': _tags,
       'id': widget.isEdit && widget.initialData['id'] != null
           ? widget.initialData['id']
           : 'record-${DateTime.now().microsecondsSinceEpoch}',
@@ -173,6 +201,47 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
                 ),
               ),
               const SizedBox(height: 12),
+              const Text('標籤（可多個，用於篩選與統計）：',
+                  style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.bold)),
+              Wrap(spacing: 6, runSpacing: 4, children: [
+                for (final t in _tags)
+                  InputChip(
+                    label: Text(t, style: const TextStyle(fontSize: 11)),
+                    onDeleted: () => setState(() => _tags.remove(t)),
+                  ),
+              ]),
+              TextField(
+                controller: _tagCtrl,
+                decoration: InputDecoration(
+                  labelText: '新增標籤',
+                  hintText: '輸入後按 Enter；可用逗號一次加多個',
+                  isDense: true,
+                  suffixIcon: IconButton(
+                      icon: const Icon(Icons.add), onPressed: () => _addTag(_tagCtrl.text)),
+                ),
+                onSubmitted: _addTag,
+              ),
+              () {
+                final picks = normalizeTags([..._suggested, ...widget.existingTags])
+                    .where((t) => !_tags.contains(t))
+                    .take(16)
+                    .toList();
+                if (picks.isEmpty) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Wrap(spacing: 4, runSpacing: 2, children: [
+                    for (final t in picks)
+                      ActionChip(
+                        visualDensity: VisualDensity.compact,
+                        avatar: Icon(_suggested.contains(t) ? Icons.auto_awesome : Icons.add,
+                            size: 14),
+                        label: Text(t, style: const TextStyle(fontSize: 11)),
+                        onPressed: () => _addTag(t),
+                      ),
+                  ]),
+                );
+              }(),
+              const SizedBox(height: 12),
               TextField(
                 controller: _notesCtrl,
                 maxLines: 2,
@@ -228,7 +297,7 @@ extension _RecordFeatures on _ChartPageState {
   }
 
   Future<void> _backupLibrary() async {
-    _library.settings = _school.toJson();
+    _library.settings = {..._library.settings, ..._school.toJson()};
     try {
       final ok = await DeviceServices.saveText(
           'ziwei-backup-${DateTime.now().toIso8601String().substring(0, 10)}.json',
@@ -316,6 +385,17 @@ extension _RecordFeatures on _ChartPageState {
     }
   }
 
+  /// 命盤庫所有標籤，依使用次數排序
+  List<String> get _allTags {
+    final n = <String, int>{};
+    for (final r in _history) {
+      for (final t in tagsOf(r)) {
+        n[t] = (n[t] ?? 0) + 1;
+      }
+    }
+    return n.keys.toList()..sort((a, b) => n[b]! - n[a]!);
+  }
+
   Future<Map<String, dynamic>?> _editRecord(Map<String, dynamic> input,
       {bool create = false}) async {
     final existingCats = _history
@@ -327,6 +407,7 @@ extension _RecordFeatures on _ChartPageState {
       context,
       initialData: input,
       existingCategories: existingCats,
+      existingTags: _allTags,
       isEdit: !create,
     );
   }
@@ -341,6 +422,7 @@ extension _RecordFeatures on _ChartPageState {
       context,
       initialData: _currentInput(),
       existingCategories: existingCats,
+      existingTags: _allTags,
       isEdit: false,
     );
     if (r != null) {
@@ -357,7 +439,10 @@ extension _RecordFeatures on _ChartPageState {
 
   void _openRecords() {
     var query = '', category = '';
+    final tagFilter = <String>{};
     _sheet<void>((ctx, update) {
+      final allTags = _allTags;
+      tagFilter.retainAll(allTags);
       final groups = _history
           .map((r) => r['category'] as String? ?? '')
           .where((s) => s.isNotEmpty)
@@ -367,6 +452,8 @@ extension _RecordFeatures on _ChartPageState {
       final filtered = _history
           .where((r) =>
               (category.isEmpty || r['category'] == category) &&
+              tagFilter.every(tagsOf(r).contains) &&
+              (tagsOf(r).any((t) => t.toLowerCase().contains(query.toLowerCase())) ||
               [
                 'name',
                 'relationship',
@@ -375,7 +462,7 @@ extension _RecordFeatures on _ChartPageState {
                 'date',
                 'time'
               ].any((k) =>
-                  '${r[k] ?? ''}'.toLowerCase().contains(query.toLowerCase())))
+                  '${r[k] ?? ''}'.toLowerCase().contains(query.toLowerCase()))))
           .toList();
       Future<void> refreshAfter(Future<void> Function() action) async {
         await action();
@@ -428,10 +515,17 @@ extension _RecordFeatures on _ChartPageState {
               icon: const Icon(Icons.cloud_sync, size: 16),
               onPressed: () => _openWebDavSyncDialog(ctx),
               label: const Text('雲端同步')),
+          OutlinedButton.icon(
+              icon: const Icon(Icons.bar_chart, size: 16),
+              onPressed: _history.isEmpty
+                  ? null
+                  : () => _openRecordStats(
+                      category: category.isEmpty ? null : category, tags: tagFilter.toSet()),
+              label: const Text('同類盤統計')),
         ]),
         TextField(
             decoration: const InputDecoration(
-                labelText: '搜尋姓名、關係、分類、備註或生日', prefixIcon: Icon(Icons.search)),
+                labelText: '搜尋姓名、關係、分類、標籤、備註或生日', prefixIcon: Icon(Icons.search)),
             onChanged: (v) => update(() => query = v)),
         if (groups.isNotEmpty)
           Wrap(spacing: 6, children: [
@@ -445,6 +539,23 @@ extension _RecordFeatures on _ChartPageState {
                   selected: category == g,
                   onSelected: (_) => update(() => category = g)),
           ]),
+        if (allTags.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Wrap(spacing: 6, runSpacing: 2, children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text('標籤：', style: TextStyle(fontSize: 12)),
+              ),
+              for (final t in allTags)
+                FilterChip(
+                    visualDensity: VisualDensity.compact,
+                    label: Text(t, style: const TextStyle(fontSize: 11)),
+                    selected: tagFilter.contains(t),
+                    onSelected: (on) =>
+                        update(() => on ? tagFilter.add(t) : tagFilter.remove(t))),
+            ]),
+          ),
         if (filtered.isEmpty)
           const Padding(padding: EdgeInsets.all(16), child: Text('沒有符合的命盤。')),
         SizedBox(
@@ -501,6 +612,7 @@ extension _RecordFeatures on _ChartPageState {
                       r['relationship'],
                       r['placeName'] ?? r['place']
                     ].where((s) => s != null && s != '').join(' · ') : ''}'
+                        '${tagsOf(r).isEmpty ? '' : '\n標籤：${tagsOf(r).join('、')}'}'
                         '${(r['notes'] ?? '') == '' ? '' : '\n備註：${r['notes']}'}'),
                     onTap: () {
                       Navigator.pop(ctx);

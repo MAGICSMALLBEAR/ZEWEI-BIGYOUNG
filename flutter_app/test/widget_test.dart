@@ -25,7 +25,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('命宮'), findsWidgets);
-    await tester.tap(find.text('命宮').first);
+    await tester.longPress(find.text('命宮').first); // 單點只畫飛星，長按開詳情
     await tester.pumpAndSettle();
 
     expect(find.textContaining('判斷式'), findsNWidgets(2)); // 吉凶各一組
@@ -85,7 +85,7 @@ void main() {
     expect(byColor(0xFF1F5FA8), findsNWidgets(5)); // 流年
 
     // 點命宮：本宮金底 1、三方四正淡黃 3、夾宮淡藍 2
-    await tester.tap(find.text('命宮').first);
+    await tester.longPress(find.text('命宮').first); // 單點只畫飛星，長按開詳情
     await tester.pumpAndSettle();
     expect(byColor(0xFFFBE9C4), findsOneWidget);
     expect(byColor(0xFFFDF4DF), findsNWidgets(3));

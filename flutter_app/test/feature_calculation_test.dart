@@ -105,7 +105,7 @@ void main() {
             as Map<String, dynamic>;
     final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
     final report = tp.topicReport(c, 2026, 'wealth', data, patterns);
-    final text = topicReportText(report, await Kb.load(), c, {
+    final text = topicReportText(report, Kb.fromJsonString(await rootBundle.loadString('assets/kb.json')), c, {
       'name': '測試命盤',
       'date': '1990-07-12',
       'time': '04:56',

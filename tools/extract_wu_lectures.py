@@ -170,7 +170,7 @@ def main() -> None:
                 review = reviews.get((ep, section["time"], section["title"]))
                 if review:
                     sections[-1]["review"] = "video_frames_sampled"
-                    sections[-1]["source"]["video_frames"] = ["docs/video_review_0.9.0/" + f for f in review["frames"]]
+                    sections[-1]["source"]["video_frames"] = [f if "/" in f else "docs/video_review_0.9.0/" + f for f in review["frames"]]
             e = {"video": ep, "lesson": int(match.group(1)),
                  "title": fix(CC.convert(match.group(2))), "topics": edited["topics"],
                  "summary": edited["summary"], "review": "text_sources", "sections": sections}

@@ -1,6 +1,6 @@
 # Flutter 版（Android / iOS 可安裝）
 
-同一套排盤引擎的 Dart 實作，加上原生介面。**Android 安裝檔已產出；iOS 需 macOS 或 CI。**
+同一套排盤引擎的 Dart 實作，加上原生介面。**目前版本 0.18.0：Android APK 與 iOS 未簽名 .ipa（GitHub Actions 產出）皆已產出。**
 
 ## 現況
 
@@ -12,18 +12,15 @@
 | 運限選擇／門派 `lib/ziwei.dart` | ✅ 點大限、流年切換；流月→流日→流時（大耕入門班 p021–022，盤面取最內三層）；門派設定：庚干、晚子時、閏月；`test/school_flow_test.dart` |
 | 使用者資料 `lib/library_data.dart` | ✅ `library.json` 保存命盤、設定、學習、事件、定盤判讀、合盤對象與出生地；沿用舊 `history.json`／`settings.json`，支援完整備份與合併還原 |
 | 0.11.0 功能 | ✅ 姓名分類備註、農曆輸入、教材搜尋、收藏／已讀／筆記、影片時間跳播、事件定盤、雙向合盤、飛星／自化、轉宮、TXT／PDF、自訂歷史時區；原生功能待實機確認 |
-| 課程 `assets/lectures.json` | ✅ 第 12–28 節共 17 課、61 分節，含摘要、重點、回看時間；已包含於 0.9.0 APK |
-| 引擎對跑 | ✅ `dart run tool/parity.dart` → PASS 105 charts；`dart run tool/stage8.dart` → PASS |
-| **Android APK** | ✅ **[`release/ziwei-0.11.0.apk`](release/ziwei-0.11.0.apk)**：12 項功能已實作，38 項測試／分析／release 編譯通過。版本、教材資產與簽章核對通過，和 0.10.0 同憑證；本次未做裝置安裝驗收，未啟動模擬器 |
-| iOS `.ipa` | ⏳ Windows 不支援 `flutter build ios`；需 macOS 或 GitHub Actions |
+| 0.12.0–0.13.0 功能 | ✅ 雙胞胎立極、大耕 70 張紫微牌卡、流日日曆與 12 時辰流時、AI 解讀助教（本地三師＋Gemini BYOK）、隱私遮罩、深色模式、多款分享版型、簡少年全息健康圖、WebDAV 同步、Windows 桌面版 |
+| 0.14.0–0.17.0 功能 | ✅ 語音輸入生辰（國語／台語／英文）、宮干飛星連線與自化忌標註、四化追蹤鏈（祿／權／科／忌轉）、命盤儲存分類升級、簡少年紫微占卜、一生大運走勢圖 |
+| 0.18.0 功能 | ✅ 神煞雜曜 33 顆（盤面可開關、宮位意涵、落宮一覽）、依格局反查生日、語音朗讀（Android TTS）、寬螢幕三欄排版＋鍵盤操作、命盤多標籤與同類盤統計、吳明光 61 分節秒數全量校對與逐字稿錯字校正 |
+| 課程 `assets/lectures.json` | ✅ 第 12–28 節共 17 課、61 分節，含摘要、重點、回看時間 |
+| 引擎對跑 | ✅ `dart run tool/parity.dart` → PASS 105 charts；`dart run tool/stage8.dart` → PASS 6 solar / 15 synastry |
+| **Android APK** | ✅ **[`release/ziwei-0.18.0.apk`](release/ziwei-0.18.0.apk)**（0.1.0 起各版皆保留於 `release/`）；debug keystore 簽章，各版同憑證 |
+| iOS `.ipa` | ✅ GitHub Actions `build-mobile` 的 `ios` job（macos-latest）產出**未簽名** `release/ziwei-ios.ipa`；需 Sideloadly／AltStore 安裝。iOS 原生橋接（選檔、影片、PDF、地理、時區）尚未實作 |
 
-APK 資訊（`aapt dump badging` 實測）：
-
-```
-package: tw.dageng.ziwei  versionName 0.11.0  versionCode 13  compileSdk 34
-minSdk 21  targetSdk 34  application-label: 紫微斗數
-sha256 5ed212226cbf385da2904a5bed2ead45d45af688560348f1650d889bfbf67e30
-```
+版本：`pubspec.yaml` → `0.18.0+19`；package `tw.dageng.ziwei`，minSdk 21、targetSdk 34。
 
 安裝方式：把 `release/` 裡最新的 `ziwei-x.y.z.apk` 傳到 Android 手機（USB、雲端硬碟、LINE 都可以），
 點開後允許「安裝不明來源應用程式」即可。**不需要上架、不需要開發者帳號。**
@@ -32,7 +29,7 @@ sha256 5ed212226cbf385da2904a5bed2ead45d45af688560348f1650d889bfbf67e30
 
 0.9.0 已確認與 0.8.0 使用相同簽章。驗收與測試畫面見 [打包驗收](../docs/android_0.9.0_check/驗收結果.md)，課程修正見 [原始影片抽查](../docs/原始影片抽查_0.9.0.md)。
 
-最新操作與驗收界線見 [0.11.0 功能與驗收](../docs/0.11.0_功能與驗收.md)、[功能追蹤](../docs/功能實作追蹤.md)及[工作日誌](../docs/工作日誌_2026-11-05.md)。
+最新功能與驗收界線見 [功能追蹤](../docs/功能實作追蹤.md)、[未來功能待辦](../docs/未來功能待辦.md)及[工作日誌 2026-11-07](../docs/工作日誌_2026-11-07.md)（0.14.0–0.17.0）、[工作日誌 2026-11-09](../docs/工作日誌_2026-11-09.md)（0.18.0）。
 
 ## 在你自己電腦上重新建置
 
@@ -64,7 +61,7 @@ flutter build apk --release   # 產出 build/app/outputs/flutter-apk/app-release
 
 | 方式 | 做法 | 限制 |
 |---|---|---|
-| **GitHub Actions**（最快，不用買 Mac） | 把專案推上 GitHub，跑 `.github/workflows/mobile.yml` 的 `ios` job | 產出**未簽名** `.ipa`，要用 Sideloadly／AltStore 搭配 Apple ID 安裝（免費帳號 7 天要重簽） |
+| **GitHub Actions**（✅ 已在用） | push `flutter_app/**` 自動觸發 `.github/workflows/mobile.yml`，到 Actions 頁下載 `ziwei-ios-ipa` artifact | 產出**未簽名** `.ipa`，要用 Sideloadly／AltStore 搭配 Apple ID 安裝（免費帳號 7 天要重簽） |
 | 借一台 Mac | `flutter build ios` → Xcode `Product → Archive` → 匯出 `.ipa` | 需要 macOS + Xcode 15 + CocoaPods |
 | 雲端 Mac | MacStadium、MacInCloud 等租用 | 按小時計費 |
 
@@ -79,15 +76,21 @@ flutter_app/
 ├── lib/
 │   ├── ziwei.dart         # 排盤引擎（純 Dart，零依賴）
 │   ├── kb.dart            # 知識庫載入與查詢
-│   └── main.dart          # 介面：表單 + 十二宮 + 解讀 + 分享
+│   ├── main.dart          # 主介面：表單 + 十二宮 + 解讀 + 分享
+│   ├── *_engine.dart 等   # 占卜、大運走勢、四化追蹤等純 Dart 計算
+│   └── *_ui.dart          # 各功能頁面（共 40 餘檔）
 ├── android/               # 已產生並調整過建置設定
 ├── ios/                   # 已產生；需 macOS 才能編譯
 ├── release/
-│   └── ziwei-0.11.0.apk   # 最新 Android 安裝檔
+│   ├── ziwei-0.18.0.apk   # 最新 Android 安裝檔
+│   └── ziwei-ios.ipa      # 未簽名 iOS 安裝檔（CI 產出）
 ├── assets/
 │   ├── kb.json            # 304 條知識庫
+│   ├── lectures.json      # 吳明光課程分節
+│   ├── patterns.json / topics.json / teachers.json
 │   └── expected.json      # 105 張盤的標準答案（對跑用）
-└── tool/parity.dart       # 引擎對跑：dart run tool/parity.dart
+├── test/                  # flutter test
+└── tool/                  # parity.dart、stage8.dart、test_*.dart（純 Dart 測試）
 ```
 
 `lib/ziwei.dart` 不 import 任何 Flutter 套件，所以**不需要 Flutter 就能驗證**：
@@ -109,11 +112,10 @@ dart run tool/parity.dart
 
 ## 已知限制
 
-1. 0.11.0 原生選檔、影片解碼／跳播、PDF 外觀／分享、城市服務與系統歷史時區需 Android 實機驗收。元件測試使用模擬原生通道。
-2. 分享圖目前是「畫面截圖」，1080×1080 的專用版面在 `mobile/share.js`，尚未移植到 Dart。
-3. 深色模式未調整（跟隨系統會偏亮）。
+1. 原生選檔、影片跳播、PDF 外觀／分享、城市服務、系統歷史時區、語音辨識需 Android 實機驗收；元件測試使用模擬原生通道。
+2. iOS 版只有畫面與純 Dart 功能，原生橋接（檔案、影片、PDF、地理、時區、語音辨識、語音朗讀）尚未實作；.ipa 尚無安裝實測紀錄。Windows 版的語音朗讀也尚未實作。
+3. PWA（`mobile/`）與 Python（`app/`）停在 0.9.0，未同步之後的功能。
 4. `flutter create` 會覆寫 `test/` 與部分平台檔，第一次執行前請先確認 `lib/` 不被動到。
-5. 本次 12 項功能以 Android 為交付平台；PWA／Python 未同步，iOS 尚缺原生檔案、影片、PDF、地理與時區橋接。
 
 ## 授權
 

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'tts_service.dart';
 import 'ziwei.dart' as zw;
 
 /// 紫微流日運勢日曆
@@ -351,6 +353,14 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
                 Text(
                   d.dayPeriod.label,
                   style: const TextStyle(fontSize: 12, color: Color(0xFF666666)),
+                ),
+                SpeakButton(
+                  text: () => '$_displayMonth月${d.solarDay}日運勢。'
+                      '流日命宮在${zw.zhiChars[d.dayPeriod.zhi]}宮，疊本命${d.natalPalaceName}。'
+                      '今日四化：${d.luStar}化祿，${d.quanStar}化權，${d.keStar}化科，${d.jiStar}化忌。'
+                      '流日命宮疊${d.natalPalaceName}：今日注意力與焦點易受本命${d.natalPalaceName}之事牽動。'
+                      '化祿在${d.luStar}：今日有利於透過${d.luStar}之特質展開人脈與追求資源。'
+                      '化忌在${d.jiStar}：今日需留意${d.jiStar}帶來的焦慮或溝通盲點，忌衝動下定論，穩健為上。',
                 ),
               ],
             ),

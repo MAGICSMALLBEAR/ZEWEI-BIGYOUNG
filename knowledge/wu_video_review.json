@@ -3,8 +3,14 @@
     "version": "0.9.0",
     "date": "2026-11-04",
     "method": "原始影片投影片及內嵌字幕逐格抽查，非全片觀看或逐字聽校",
-    "curated_sha256": "ce63d6500bdcedfde16cc2270bcc30410805e62bd16e02331f768367ddd3b145",
-    "report": "docs/原始影片抽查_0.9.0.md"
+    "curated_sha256": "8bdf617cedd3e681fd886e857e3bde70141864a1cea1c6b210e70c43f4676d87",
+    "report": "docs/原始影片抽查_0.9.0.md",
+    "full_check": {
+      "version": "0.18.0",
+      "date": "2026-11-09",
+      "method": "61 分節全數以逐字稿核對（tools/check_wu_sections.py 自動計分＋人工閱讀疑點前後逐字稿），疑點再抽原片畫面",
+      "report": "docs/影片秒數全量校對_0.18.0.md"
+    }
   },
   "reviews": [
     {
@@ -159,6 +165,17 @@
         "v29_0576.png"
       ],
       "result": "時間、命主位名稱及以本命命宮地支對應方位的說明一致。"
+    },
+    {
+      "video": 16,
+      "time": "24:15",
+      "title": "由四化找大限側重點",
+      "frames": [
+        "docs/video_review_0.18.0/v16_1454.jpg",
+        "docs/video_review_0.18.0/v16_sheet_1455-1583.jpg",
+        "docs/video_review_0.18.0/v16_1580.jpg"
+      ],
+      "result": "原標 21:45 仍在第四步計分（煞星扣分）；24:14 計分投影片講「但是這樣就完了嗎」，24:15 起換成「第五步：大限重點」（化祿入財帛、化權入福德、化科入遷移、化忌入夫妻），與本分節重點一致。"
     }
   ]
 }

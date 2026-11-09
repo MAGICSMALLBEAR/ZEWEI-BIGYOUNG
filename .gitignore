@@ -15,6 +15,7 @@ flutter_app/build/
 flutter_app/.dart_tool/
 flutter_app/release/*.apk
 *.apk
+*.ipa
 native/node_modules/
 native/android/
 native/ios/

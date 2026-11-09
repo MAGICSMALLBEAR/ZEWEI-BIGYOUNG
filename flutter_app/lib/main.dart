@@ -3,11 +3,13 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart' show rootBundle, MissingPluginException;
+import 'package:flutter/services.dart'
+    show rootBundle, MissingPluginException, KeyDownEvent, KeyRepeatEvent, KeyEvent, LogicalKeyboardKey;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -40,6 +42,11 @@ import 'sihua_trace_painter.dart';
 import 'sihua_trace_ui.dart';
 import 'divination_ui.dart';
 import 'fortune_curve_ui.dart';
+import 'shensha.dart' as ss;
+import 'chart_search_ui.dart';
+import 'tts_service.dart';
+import 'record_stats.dart';
+import 'chart_search.dart';
 
 part 'records_ui.dart';
 part 'learning_ui.dart';
@@ -49,6 +56,9 @@ part 'comparison_ui.dart';
 part 'palace_tools_ui.dart';
 part 'report_ui.dart';
 part 'places_ui.dart';
+part 'shensha_ui.dart';
+part 'wide_layout.dart';
+part 'record_stats_ui.dart';
 
 const Map<int, List<int>> _grid = {
   5: [0, 0],
@@ -206,9 +216,19 @@ class _ChartPageState extends State<ChartPage> {
     _school = s;
     _rebuild();
     try {
-      _library.settings = s.toJson();
+      _library.settings = {..._library.settings, ...s.toJson()};
       await _persistLibrary();
     } catch (_) {/* 寫不進去不影響排盤 */}
+  }
+
+  /// 盤面是否顯示神煞雜曜（存在 library.json 的 settings）
+  bool get _showShensha => _library.settings['showShensha'] == true;
+
+  Future<void> _setShowShensha(bool v) async {
+    setState(() => _library.settings = {..._library.settings, 'showShensha': v});
+    try {
+      await _persistLibrary();
+    } catch (_) {}
   }
 
   void _setYear(int? y) {
@@ -227,6 +247,8 @@ class _ChartPageState extends State<ChartPage> {
         _library = data;
         _history = data.records;
         _school = zw.School.fromJson(data.settings);
+        final rate = data.settings['ttsRate'];
+        if (rate is num) TtsService.instance.rate = rate.toDouble();
       });
       _rebuild();
       if (data.recoveryNotice != null) _message(data.recoveryNotice!);
@@ -609,6 +631,7 @@ class _ChartPageState extends State<ChartPage> {
             return const Center(child: CircularProgressIndicator());
           }
           final kb = snapshot.data!;
+          if (_wide) return _buildWideLayout(kb);
           // 表單＋命盤一起捲動：小螢幕或大字型時表單變高，命盤仍可完整看到
           return Column(
             children: [
@@ -955,6 +978,11 @@ class _ChartPageState extends State<ChartPage> {
               label: const Text('大運走勢'),
               tooltip: '一生大限與流年起伏折線走勢圖',
               onPressed: _chart == null ? null : _openFortuneCurve),
+          ActionChip(
+              avatar: const Icon(Icons.manage_search, size: 16),
+              label: const Text('反查尋盤'),
+              tooltip: '依星曜、四化或格局反查出生日期時辰',
+              onPressed: _openChartSearch),
           if (_hint.isNotEmpty)
             SizedBox(
               width: double.infinity,
@@ -1223,6 +1251,31 @@ class _ChartPageState extends State<ChartPage> {
     );
   }
 
+  void _openChartSearch() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChartSearchPage(
+          patterns: _patterns,
+          school: _school,
+          gender: _gender,
+          onPick: (hit, gender) {
+            setState(() {
+              _activeRecord = {};
+              _birthDate = DateTime(hit.y, hit.m, hit.d);
+              _birthTime = TimeOfDay(hour: hit.hour, minute: hit.minute);
+              _gender = gender;
+              _twinOrder = 1;
+              _place = '';
+              _fm = _fd = _fh = null;
+              _fmLeap = false;
+            });
+            _rebuild();
+          },
+        ),
+      ),
+    );
+  }
+
   // ------------------------------------------------------------ 門派設定
   void _openSettings() {
     Widget group(String title, String note, Map<String, String> options,
@@ -1271,6 +1324,47 @@ class _ChartPageState extends State<ChartPage> {
             (v) => apply(_school.copyWith(lateZi: v))),
         group('閏月出生', '影響命身宮、左輔右弼、天刑天姚與流月', zw.School.leapOptions, _school.leap,
             (v) => apply(_school.copyWith(leap: v))),
+        const SizedBox(height: 12),
+        const Text('盤面顯示',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          value: _showShensha,
+          onChanged: (v) {
+            _setShowShensha(v);
+            setSheet(() {});
+          },
+          title: const Text('顯示神煞雜曜'),
+          subtitle: const Text('孤辰、寡宿、華蓋、旬空、截空等 33 顆，以小字列在宮格；點宮位看意涵',
+              style: TextStyle(fontSize: 11)),
+        ),
+        Row(children: [
+          const Text('朗讀語速', style: TextStyle(fontSize: 13)),
+          const SizedBox(width: 12),
+          SegmentedButton<double>(
+            segments: [
+              for (final (v, t) in TtsService.rateOptions)
+                ButtonSegment(value: v, label: Text(t)),
+            ],
+            selected: {TtsService.instance.rate},
+            onSelectionChanged: (v) {
+              TtsService.instance.rate = v.first;
+              _library.settings = {..._library.settings, 'ttsRate': v.first};
+              _persistLibrary().catchError((_) => false);
+              setSheet(() {});
+            },
+          ),
+        ]),
+        TextButton.icon(
+            onPressed: _chart == null
+                ? null
+                : () {
+                    Navigator.pop(context);
+                    _openShenshaTable();
+                  },
+            icon: const Icon(Icons.table_rows_outlined, size: 18),
+            label: const Text('神煞雜曜落宮一覽')),
         const SizedBox(height: 8),
         const Text('斗君：講義法（本命寅宮宮名找流年同名宮）與古法（流年命宮逆數生月、順數生時）結果必定相同，不需設定。',
             style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
@@ -1583,8 +1677,12 @@ class _ChartPageState extends State<ChartPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 宮格寬由螢幕寬決定，高度多 25%，雙主星＋輔星＋流年／大限才放得下
-        final cw = (constraints.maxWidth - 24) / 4;
+        // 宮格寬由螢幕寬決定，高度多 25%，雙主星＋輔星＋流年／大限才放得下；
+        // 寬螢幕中欄高度有限時，改以高度為準讓整盤放得進視窗
+        var cw = (constraints.maxWidth - 24) / 4;
+        if (constraints.hasBoundedHeight) {
+          cw = math.min(cw, (constraints.maxHeight - 24) / 5);
+        }
         final ch = cw * 1.25;
         return MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.15,
@@ -1647,6 +1745,8 @@ class _ChartPageState extends State<ChartPage> {
     final sv = _overlay;
     final stars = p.stars.where(kb.isMain).toList();
     final aux = p.stars.where((s) => !kb.isMain(s)).toList();
+    final shensha =
+        _showShensha ? ss.shenshaByPalace(_chart!)[p.index] : const <String>[];
     final borrowed = stars.isNotEmpty
         ? const <String>[]
         : _chart!.palaces[zw.opposite(p.index)].stars.where(kb.isMain).toList();
@@ -1800,6 +1900,19 @@ class _ChartPageState extends State<ChartPage> {
                     ),
                 ],
               ),
+              if (_showShensha && shensha.isNotEmpty)
+                Text(
+                  shensha.join(' '),
+                  textAlign: TextAlign.end,
+                  maxLines: 2,
+                  overflow: TextOverflow.clip,
+                  style: TextStyle(
+                      fontSize: 6.5,
+                      height: 1.15,
+                      color: isDark
+                          ? const Color(0xFF8C8C9A)
+                          : const Color(0xFF7A7A8C)),
+                ),
               Expanded(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -2193,13 +2306,163 @@ class _ChartPageState extends State<ChartPage> {
     ];
   }
 
-  void _openPalace(Kb kb, zw.Palace p) {
+  /// 宮位面板的朗讀稿：宮義 → 星曜 → 雜曜 → 格局 → 組合
+  String _palaceSpeech(Kb kb, zw.Palace p, List combos) {
+    final b = StringBuffer('${p.name}，${p.zhi}宮。')
+      ..writeln(kb.palaceMeaning(p.name)?.summary ?? '');
+    for (final s in p.stars.where((s) => kb.isMain(s) || kb.isSha(s))) {
+      final mk = p.sihuaMarks[s];
+      b.writeln('$s${mk == null ? '' : '化$mk'}。${kb.starPalace(s, p.name)?.summary ?? ''}');
+    }
+    final sha = ss.shenshaByPalace(_chart!)[p.index];
+    if (sha.isNotEmpty) {
+      b.writeln('雜曜：${[for (final n in sha) '$n，${ss.shenshaByName[n]!.meaning}'].join('')}');
+    }
+    for (final (h, flow) in _patternsAt(p.index)) {
+      b.writeln('${flow ? '流年格局' : '格局'}${h.name}。${h.reading}');
+    }
+    for (final c in combos) {
+      b.writeln('組合${c.title}。${c.summary}');
+    }
+    return b.toString();
+  }
+
+  /// 宮位解讀內容：手機放在底部面板，寬螢幕放在右欄。run 包住會開新畫面的動作（面板先關再開）。
+  List<Widget> _palaceDetail(Kb kb, zw.Palace p, void Function(VoidCallback) run) {
     final chart = _chart!;
     final opp = chart.palaces[(p.index + 6) % 12];
     final here = p.stars.where(kb.isMain).toList();
     final there = opp.stars.where(kb.isMain).toList();
     final combos = kb.combosFor(here, there);
+    return [
+            Text('${p.name}（${p.zhi}${p.gan}）',
+                style: const TextStyle(
+                    fontSize: 17, fontWeight: FontWeight.w700)),
+            if (_overlay != null)
+              Text(
+                [
+                  for (final (l, per) in [
+                    ('流時', _hourP),
+                    ('流日', _dayP),
+                    ('流月', _monthP)
+                  ])
+                    if (per != null) '$l ${per.nameAt(p.index)}',
+                  '流年 ${_overlay!.annual.nameAt(p.index)}',
+                  '大限 ${_overlay!.decade.nameAt(p.index)}',
+                  '小限 ${_overlay!.small.nameAt(p.index)}',
+                ].join('／'),
+                style:
+                    const TextStyle(fontSize: 11, color: Color(0xFF888888)),
+              ),
+            if (_overlay != null)
+              for (final (label, per) in [
+                ('大限', _overlay!.decade),
+                ('流年', _overlay!.annual),
+                if (_monthP != null) ('流月', _monthP!),
+                if (_dayP != null) ('流日', _dayP!),
+                if (_hourP != null) ('流時', _hourP!),
+              ])
+                if (_periodHere(per, p).isNotEmpty)
+                  Text('$label：${_periodHere(per, p).join('、')}',
+                      style: const TextStyle(
+                          fontSize: 11, color: Color(0xFF888888))),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, children: [
+              TextButton(
+                  onPressed: () => run(() => _openFlying(p.index)),
+                  child: const Text('宮干飛星／自化')),
+              TextButton(
+                  onPressed: () => run(() => _openSihuaTrace(p.index)),
+                  child: const Text('四化追蹤鏈（追忌/追祿）')),
+              TextButton(
+                  onPressed: () => run(() => _openRelativePalace(p.name)),
+                  child: const Text('以此宮轉宮')),
+              SpeakButton(
+                  label: '朗讀本宮',
+                  text: () => _palaceSpeech(kb, p, combos)),
+            ]),
+            Text(kb.palaceMeaning(p.name)?.summary ?? '',
+                style: const TextStyle(fontSize: 13, height: 1.6)),
+            const SizedBox(height: 12),
+            for (final s
+                in p.stars.where((s) => kb.isMain(s) || kb.isSha(s)))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      (kb.isSha(s) ? '煞星 ' : '') +
+                          s +
+                          (p.sihuaMarks[s] == null
+                              ? ''
+                              : '（${p.sihuaMarks[s]}）'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: kb.isSha(s)
+                            ? const Color(0xFFB3121B)
+                            : const Color(0xFF14508C),
+                      ),
+                    ),
+                    Text(kb.starPalace(s, p.name)?.summary ?? '',
+                        style: const TextStyle(fontSize: 13, height: 1.7)),
+                  ],
+                ),
+              ),
+            ..._shenshaAt(p),
+            ..._yindongAt(p),
+            for (final (h, flow) in _patternsAt(p.index)) ...[
+              const Divider(),
+              Text('${flow ? '流年格局' : '格局'} ${h.name}（${h.kind}）',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: _kindColor[h.kind])),
+              const SizedBox(height: 4),
+              Text(h.reading,
+                  style: const TextStyle(fontSize: 13, height: 1.7)),
+              Text(_sourceLabel(h.source),
+                  style: const TextStyle(
+                      fontSize: 10, color: Color(0xFFBBBBBB))),
+            ],
+            ..._teacherWidgets(p),
+            for (final c in combos) ...[
+              const Divider(),
+              Text('組合 ${c.title}',
+                  style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFFB3862C))),
+              const SizedBox(height: 4),
+              Text(c.summary,
+                  style: const TextStyle(fontSize: 13, height: 1.7)),
+              if (c.notes.isNotEmpty)
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: Text('補充 ${c.notes.length} 段',
+                      style: const TextStyle(
+                          fontSize: 12, color: Color(0xFF14508C))),
+                  children: [
+                    for (final n in c.notes)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(n,
+                            style:
+                                const TextStyle(fontSize: 12, height: 1.7)),
+                      ),
+                  ],
+                ),
+              Text('初階班 p${c.page}',
+                  style: const TextStyle(
+                      fontSize: 10, color: Color(0xFFBBBBBB))),
+            ],
+    ];
+  }
+
+  void _openPalace(Kb kb, zw.Palace p) {
     setState(() => _selected = p.index);
+    if (_wide) return; // 寬螢幕：右欄即時顯示，不開面板
 
     showModalBottomSheet<void>(
       context: context,
@@ -2216,135 +2479,10 @@ class _ChartPageState extends State<ChartPage> {
             return ListView(
               controller: controller,
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              children: [
-                Text('${p.name}（${p.zhi}${p.gan}）',
-                    style: const TextStyle(
-                        fontSize: 17, fontWeight: FontWeight.w700)),
-                if (_overlay != null)
-                  Text(
-                    [
-                      for (final (l, per) in [
-                        ('流時', _hourP),
-                        ('流日', _dayP),
-                        ('流月', _monthP)
-                      ])
-                        if (per != null) '$l ${per.nameAt(p.index)}',
-                      '流年 ${_overlay!.annual.nameAt(p.index)}',
-                      '大限 ${_overlay!.decade.nameAt(p.index)}',
-                      '小限 ${_overlay!.small.nameAt(p.index)}',
-                    ].join('／'),
-                    style:
-                        const TextStyle(fontSize: 11, color: Color(0xFF888888)),
-                  ),
-                if (_overlay != null)
-                  for (final (label, per) in [
-                    ('大限', _overlay!.decade),
-                    ('流年', _overlay!.annual),
-                    if (_monthP != null) ('流月', _monthP!),
-                    if (_dayP != null) ('流日', _dayP!),
-                    if (_hourP != null) ('流時', _hourP!),
-                  ])
-                    if (_periodHere(per, p).isNotEmpty)
-                      Text('$label：${_periodHere(per, p).join('、')}',
-                          style: const TextStyle(
-                              fontSize: 11, color: Color(0xFF888888))),
-                const SizedBox(height: 8),
-                Wrap(spacing: 8, children: [
-                  TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        _openFlying(p.index);
-                      },
-                      child: const Text('宮干飛星／自化')),
-                  TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        _openSihuaTrace(p.index);
-                      },
-                      child: const Text('四化追蹤鏈（追忌/追祿）')),
-                  TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        _openRelativePalace(p.name);
-                      },
-                      child: const Text('以此宮轉宮'))
-                ]),
-                Text(kb.palaceMeaning(p.name)?.summary ?? '',
-                    style: const TextStyle(fontSize: 13, height: 1.6)),
-                const SizedBox(height: 12),
-                for (final s
-                    in p.stars.where((s) => kb.isMain(s) || kb.isSha(s)))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          (kb.isSha(s) ? '煞星 ' : '') +
-                              s +
-                              (p.sihuaMarks[s] == null
-                                  ? ''
-                                  : '（${p.sihuaMarks[s]}）'),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: kb.isSha(s)
-                                ? const Color(0xFFB3121B)
-                                : const Color(0xFF14508C),
-                          ),
-                        ),
-                        Text(kb.starPalace(s, p.name)?.summary ?? '',
-                            style: const TextStyle(fontSize: 13, height: 1.7)),
-                      ],
-                    ),
-                  ),
-                ..._yindongAt(p),
-                for (final (h, flow) in _patternsAt(p.index)) ...[
-                  const Divider(),
-                  Text('${flow ? '流年格局' : '格局'} ${h.name}（${h.kind}）',
-                      style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: _kindColor[h.kind])),
-                  const SizedBox(height: 4),
-                  Text(h.reading,
-                      style: const TextStyle(fontSize: 13, height: 1.7)),
-                  Text(_sourceLabel(h.source),
-                      style: const TextStyle(
-                          fontSize: 10, color: Color(0xFFBBBBBB))),
-                ],
-                ..._teacherWidgets(p),
-                for (final c in combos) ...[
-                  const Divider(),
-                  Text('組合 ${c.title}',
-                      style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFFB3862C))),
-                  const SizedBox(height: 4),
-                  Text(c.summary,
-                      style: const TextStyle(fontSize: 13, height: 1.7)),
-                  if (c.notes.isNotEmpty)
-                    ExpansionTile(
-                      tilePadding: EdgeInsets.zero,
-                      title: Text('補充 ${c.notes.length} 段',
-                          style: const TextStyle(
-                              fontSize: 12, color: Color(0xFF14508C))),
-                      children: [
-                        for (final n in c.notes)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Text(n,
-                                style:
-                                    const TextStyle(fontSize: 12, height: 1.7)),
-                          ),
-                      ],
-                    ),
-                  Text('初階班 p${c.page}',
-                      style: const TextStyle(
-                          fontSize: 10, color: Color(0xFFBBBBBB))),
-                ],
-              ],
+              children: _palaceDetail(kb, p, (action) {
+                Navigator.pop(context);
+                action();
+              }),
             );
           },
         );

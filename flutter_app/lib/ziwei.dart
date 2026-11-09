@@ -794,7 +794,6 @@ class Chart {
 Chart chartFromSolar(int y, int m, int d, int hour, int minute, String gender,
     {String? geng, School school = const School(), int twinOrder = 1}) {
   final gengV = geng ?? school.geng;
-  final hz = hourZhi(hour);
   var dy = y, dm = m, dd = d;
   if (hour == 23 && school.lateZi == '隔日') {
     final next = DateTime.utc(dy, dm, dd).add(const Duration(days: 1));
@@ -802,7 +801,17 @@ Chart chartFromSolar(int y, int m, int d, int hour, int minute, String gender,
     dm = next.month;
     dd = next.day;
   }
-  final lunar = toLunar(dy, dm, dd);
+  return chartFromLunar(y, m, d, hour, minute, gender, toLunar(dy, dm, dd),
+      geng: gengV, school: school, twinOrder: twinOrder);
+}
+
+/// 已知農曆日期時直接排盤（反查尋盤器逐日掃描用，避免重複換算農曆）。
+/// [lunar] 必須是「排盤日」的農曆：晚子時依門派已換成隔日者，傳隔日的農曆。
+Chart chartFromLunar(int y, int m, int d, int hour, int minute, String gender,
+    LunarDate lunar,
+    {String? geng, School school = const School(), int twinOrder = 1}) {
+  final gengV = geng ?? school.geng;
+  final hz = hourZhi(hour);
   final yearGan = (lunar.year - 4) % 10;
   final yearZhi = (lunar.year - 4) % 12;
   final month =

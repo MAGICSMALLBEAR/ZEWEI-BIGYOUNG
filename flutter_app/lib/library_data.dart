@@ -78,6 +78,17 @@ class LibraryData {
         throw const FormatException('備註文字過長');
       }
     }
+    if (r['tags'] != null) {
+      final t = r['tags'];
+      if (t is! List || t.length > 50 || t.any((e) => e is! String || e.length > 40)) {
+        throw const FormatException('標籤格式不正確（最多 50 個，每個 40 字內）');
+      }
+      final seen = <String>{};
+      r['tags'] = [
+        for (final s in t.cast<String>().map((e) => e.trim()))
+          if (s.isNotEmpty && seen.add(s)) s
+      ];
+    }
     if (r['school'] != null && r['school'] is! Map) {
       throw const FormatException('門派設定格式不正確');
     }

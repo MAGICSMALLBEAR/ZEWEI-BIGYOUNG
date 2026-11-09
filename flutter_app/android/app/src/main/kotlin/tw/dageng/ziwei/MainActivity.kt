@@ -18,6 +18,8 @@ import java.util.Calendar
 import java.util.Locale
 import android.location.Geocoder
 import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 
 class MainActivity: FlutterActivity() {
     private var pending: MethodChannel.Result? = null
@@ -25,8 +27,80 @@ class MainActivity: FlutterActivity() {
     private var pendingEpisode: Int = 0
     private val videos by lazy { getSharedPreferences("course-videos", MODE_PRIVATE) }
 
+    // 語音朗讀：獨立通道，不受檔案選擇的 pending 鎖影響
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var ttsChannel: MethodChannel? = null
+    private val ttsWaiting = mutableListOf<Pair<(TextToSpeech) -> Unit, MethodChannel.Result>>()
+
+    private fun withTts(result: MethodChannel.Result, action: (TextToSpeech) -> Unit) {
+        val engine = tts
+        if (engine != null && ttsReady) { action(engine); return }
+        ttsWaiting.add(action to result)
+        if (engine != null) return
+        tts = TextToSpeech(this) { status ->
+            val waiting = ttsWaiting.toList(); ttsWaiting.clear()
+            if (status == TextToSpeech.SUCCESS) {
+                ttsReady = true
+                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(id: String?) {}
+                    override fun onDone(id: String?) { if (id == "ziwei-last") runOnUiThread { ttsChannel?.invokeMethod("onDone", null) } }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(id: String?) { runOnUiThread { ttsChannel?.invokeMethod("onDone", null) } }
+                    override fun onStop(id: String?, interrupted: Boolean) { runOnUiThread { ttsChannel?.invokeMethod("onDone", null) } }
+                })
+                waiting.forEach { (a, r) -> try { a(tts!!) } catch (e: Exception) { r.error("tts", e.message, null) } }
+            } else {
+                tts?.shutdown(); tts = null
+                waiting.forEach { (_, r) -> r.error("tts", "此裝置沒有可用的文字轉語音引擎", null) }
+            }
+        }
+    }
+
+    /// 依句讀切段，每段不超過引擎上限
+    private fun ttsChunks(text: String, max: Int): List<String> {
+        val out = mutableListOf<String>(); val sb = StringBuilder()
+        for (ch in text) {
+            sb.append(ch)
+            if ((ch in "。！？；\n" && sb.length > 80) || sb.length >= max) { out.add(sb.toString()); sb.clear() }
+        }
+        if (sb.isNotBlank()) out.add(sb.toString())
+        return out.filter { it.isNotBlank() }
+    }
+
+    override fun onDestroy() {
+        tts?.shutdown(); tts = null
+        super.onDestroy()
+    }
+
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        ttsChannel = MethodChannel(engine.dartExecutor.binaryMessenger, "tw.dageng.ziwei/tts").also { ch ->
+            ch.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "speak" -> {
+                        val text = call.argument<String>("text") ?: ""
+                        val lang = call.argument<String>("language") ?: "zh-TW"
+                        val rate = (call.argument<Double>("rate") ?: 1.0).toFloat()
+                        withTts(result) { engine ->
+                            val ok = listOf(lang, "zh-TW", "zh-CN", "zh").any { tag ->
+                                engine.setLanguage(Locale.forLanguageTag(tag)) >= TextToSpeech.LANG_AVAILABLE
+                            }
+                            if (!ok) { result.error("tts_lang", "裝置未安裝中文語音資料，請到系統設定 → 文字轉語音下載", null); return@withTts }
+                            engine.setSpeechRate(rate)
+                            val chunks = ttsChunks(text, minOf(TextToSpeech.getMaxSpeechInputLength(), 3000))
+                            chunks.forEachIndexed { i, c ->
+                                engine.speak(c, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null,
+                                    if (i == chunks.lastIndex) "ziwei-last" else "ziwei-$i")
+                            }
+                            result.success(chunks.isNotEmpty())
+                        }
+                    }
+                    "stop" -> { tts?.stop(); result.success(true) }
+                    else -> result.notImplemented()
+                }
+            }
+        }
         MethodChannel(engine.dartExecutor.binaryMessenger, "tw.dageng.ziwei/device").setMethodCallHandler { call, result ->
             if (pending != null) { result.error("busy", "請先完成目前的檔案選擇", null); return@setMethodCallHandler }
             try {
