@@ -1,6 +1,6 @@
 # Flutter 版（Android / iOS 可安裝）
 
-同一套排盤引擎的 Dart 實作，加上原生介面。**目前版本 0.19.0：Android APK 與 iOS 未簽名 .ipa（GitHub Actions 產出）皆已產出。**
+同一套排盤引擎的 Dart 實作，加上原生介面。**目前版本 0.20.0：Android APK 與 iOS 未簽名 .ipa（GitHub Actions 產出）皆已產出。**
 
 ## 現況
 
@@ -16,12 +16,13 @@
 | 0.14.0–0.17.0 功能 | ✅ 語音輸入生辰（國語／台語／英文）、宮干飛星連線與自化忌標註、四化追蹤鏈（祿／權／科／忌轉）、命盤儲存分類升級、簡少年紫微占卜、一生大運走勢圖 |
 | 0.18.0 功能 | ✅ 神煞雜曜 33 顆（盤面可開關、宮位意涵、落宮一覽）、依格局反查生日、語音朗讀（Android TTS）、寬螢幕三欄排版＋鍵盤操作、命盤多標籤與同類盤統計、吳明光 61 分節秒數全量校對與逐字稿錯字校正 |
 | 0.19.0 功能 | ✅ iOS 原生橋接（檔案選取／儲存、PDF、影片跳播、語音辨識、城市搜尋、時區、語音朗讀）；Windows 語音朗讀（SAPI）；PWA 與 Python 版同步門派設定、雙胞胎立極、流月／流日／流時 |
+| 0.20.0 功能 | ✅ 一鍵主題式診斷報告（綜合燈號、三步推論、判斷式、化解錦囊、延伸觀看）；PWA 補齊神煞雜曜、大運走勢、紫微占卜；Python 神煞雜曜 |
 | 課程 `assets/lectures.json` | ✅ 第 12–28 節共 17 課、61 分節，含摘要、重點、回看時間 |
 | 引擎對跑 | ✅ `dart run tool/parity.dart` → PASS 105 charts；`dart run tool/stage8.dart` → PASS 6 solar / 15 synastry |
-| **Android APK** | ✅ **[`release/ziwei-0.19.0.apk`](release/ziwei-0.19.0.apk)**（0.1.0 起各版皆保留於 `release/`）；debug keystore 簽章，各版同憑證 |
+| **Android APK** | ✅ **[`release/ziwei-0.20.0.apk`](release/ziwei-0.20.0.apk)**（0.1.0 起各版皆保留於 `release/`）；debug keystore 簽章，各版同憑證 |
 | iOS `.ipa` | ✅ GitHub Actions `build-mobile` 的 `ios` job（macos-latest）產出**未簽名** `release/ziwei-ios.ipa`；需 Sideloadly／AltStore 安裝。0.19.0 起最低 iOS 14；原生橋接在 `ios/Runner/AppDelegate.swift` |
 
-版本：`pubspec.yaml` → `0.19.0+20`；package `tw.dageng.ziwei`，minSdk 21、targetSdk 34。
+版本：`pubspec.yaml` → `0.20.0+21`；package `tw.dageng.ziwei`，minSdk 21、targetSdk 34。
 
 安裝方式：把 `release/` 裡最新的 `ziwei-x.y.z.apk` 傳到 Android 手機（USB、雲端硬碟、LINE 都可以），
 點開後允許「安裝不明來源應用程式」即可。**不需要上架、不需要開發者帳號。**
@@ -30,7 +31,7 @@
 
 0.9.0 已確認與 0.8.0 使用相同簽章。驗收與測試畫面見 [打包驗收](../docs/android_0.9.0_check/驗收結果.md)，課程修正見 [原始影片抽查](../docs/原始影片抽查_0.9.0.md)。
 
-最新功能與驗收界線見 [功能追蹤](../docs/功能實作追蹤.md)、[未來功能待辦](../docs/未來功能待辦.md)及[工作日誌 2026-11-07](../docs/工作日誌_2026-11-07.md)（0.14.0–0.17.0）、[工作日誌 2026-11-09](../docs/工作日誌_2026-11-09.md)（0.18.0–0.19.0）。
+最新功能與驗收界線見 [功能追蹤](../docs/功能實作追蹤.md)、[未來功能待辦](../docs/未來功能待辦.md)及[工作日誌 2026-11-07](../docs/工作日誌_2026-11-07.md)（0.14.0–0.17.0）、[工作日誌 2026-11-09](../docs/工作日誌_2026-11-09.md)（0.18.0–0.19.0）、[工作日誌 2026-11-10](../docs/工作日誌_2026-11-10.md)（0.20.0）。
 
 ## 在你自己電腦上重新建置
 
@@ -83,7 +84,7 @@ flutter_app/
 ├── android/               # 已產生並調整過建置設定
 ├── ios/                   # AppDelegate.swift 原生橋接；需 macOS（或 GitHub Actions）編譯
 ├── release/
-│   ├── ziwei-0.19.0.apk   # 最新 Android 安裝檔
+│   ├── ziwei-0.20.0.apk   # 最新 Android 安裝檔
 │   └── ziwei-ios.ipa      # 未簽名 iOS 安裝檔（CI 產出）
 ├── assets/
 │   ├── kb.json            # 304 條知識庫
@@ -118,7 +119,7 @@ dart run tool/parity.dart
 1. 原生選檔、影片跳播、PDF 外觀／分享、城市服務、系統歷史時區、語音辨識、語音朗讀需 Android 實機驗收；元件測試使用模擬原生通道。
 2. iOS 原生橋接（0.19.0）在 Windows 上無法編譯，要由 GitHub Actions 的 `ios` job 編譯確認；.ipa 尚無安裝實測紀錄。
 3. Windows 執行檔需在系統開啟「開發人員模式」才能 `flutter build windows`；語音朗讀的 C++ 程式已用 MSVC 單獨編譯並實際朗讀測試。
-4. PWA（`mobile/`）與 Python（`app/`）已同步核心排盤（含門派、雙胞胎、流月／流日／流時），但神煞雜曜、反查尋盤、占卜、大運走勢等 0.11 之後的介面功能只在 Flutter 版。
+4. PWA（`mobile/`）與 Python（`app/`）已同步核心排盤（含門派、雙胞胎、流月／流日／流時），PWA 另有神煞雜曜、大運走勢、紫微占卜（0.20.0）；反查尋盤、四化追蹤、標籤統計等仍只在 Flutter 版。
 5. `flutter create` 會覆寫 `test/` 與部分平台檔，第一次執行前請先確認 `lib/` 不被動到。
 
 ## 授權

@@ -1,6 +1,6 @@
 /* 離線快取：第一次載入後即可飛航模式使用 */
-const CACHE = 'ziwei-v12';  // v12：門派設定、雙胞胎立極、流月／流日／流時
-const ASSETS = ['./', './index.html', './ziwei.js', './kb.js', './patterns.js', './topics.js', './teachers.js', './app.js', './share.js', './extra.js', './lectures.js',
+const CACHE = 'ziwei-v13';  // v13：神煞雜曜、大運走勢、紫微占卜、主題診斷
+const ASSETS = ['./', './index.html', './ziwei.js', './kb.js', './patterns.js', './topics.js', './teachers.js', './app.js', './share.js', './extra.js', './lectures.js', './shensha.js', './fortune_curve.js', './divination.js',
                 './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

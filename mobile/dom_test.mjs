@@ -30,7 +30,8 @@ class El {
 const ids = ['grid', 'center', 'sheet', 'sheetBody', 'sheetContent', 'close',
              'share', 'exportBtn', 'importBtn', 'importFile',
              'form', 'date', 'time', 'gender', 'year', 'hint', 'geng', 'topics',
-             'place', 'rectifyBtn', 'synBtn', 'histBtn', 'lecBtn', 'schoolBtn'];
+             'place', 'rectifyBtn', 'synBtn', 'histBtn', 'lecBtn', 'schoolBtn',
+             'fortuneBtn', 'divineBtn', 'shenshaBtn'];
 const store = {};
 ids.forEach((id) => { store[id] = new El('div', id); });
 
@@ -40,6 +41,8 @@ global.document = {
   getElementById: (id) => store[id] || (store[id] = new El('div', id)),   // 面板內動態產生的元素
   createElement: (tag) => new El(tag),
   addEventListener: () => {},
+  querySelectorAll: () => [],
+  querySelector: () => null,
 };
 Object.defineProperty(globalThis, 'navigator', {
   value: { clipboard: { writeText: () => {} } }, configurable: true,
@@ -53,6 +56,9 @@ require('./topics.js');
 require('./teachers.js');
 require('./lectures.js');
 require('./share.js');
+global.Shensha = require('./shensha.js');
+global.FortuneCurve = require('./fortune_curve.js');
+global.Divination = require('./divination.js');
 global.ZiweiExtra = require('./extra.js')(Z);
 const KB = window.KB;
 
@@ -234,6 +240,21 @@ check(!store.center.innerHTML.includes('<b>門派</b>'), '回到預設門派後�
 store.form.handlers.submit({ preventDefault() {} });
 store.histBtn.onclick();
 check(store.sheetContent.innerHTML.includes('1990-07-12 04:56 男'), '紀錄應列出剛才的命盤');
+
+// 一生大運走勢圖測試
+store.fortuneBtn.onclick();
+check(store.sheetContent.innerHTML.includes('一生大運起伏折線走勢圖'), '大運面板標題缺');
+check(store.sheetContent.innerHTML.includes('大限總覽') && store.sheetContent.innerHTML.includes('近10年流年走勢'), '大運面板缺分頁標籤');
+
+// 紫微占卜測試
+store.divineBtn.onclick();
+check(store.sheetContent.innerHTML.includes('簡少年紫微占卜'), '占卜面板標題缺');
+check(store.sheetContent.innerHTML.includes('誠心起卦'), '占卜面板缺起卦按鈕');
+
+// 神煞速查測試
+store.shenshaBtn.onclick();
+check(store.sheetContent.innerHTML.includes('33 顆神煞雜曜速查'), '神煞速查面板標題缺');
+check(store.sheetContent.innerHTML.includes('在命盤各宮顯示神煞雜曜'), '神煞速查缺顯示開關');
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +
             `${KB.entries.length} KB entries`);

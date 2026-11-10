@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const Z = require('./ziwei.js');
+const S = require('./shensha.js');
 const D = JSON.parse(readFileSync(new URL('../app/fixtures/school_flow.json', import.meta.url), 'utf8'));
 
 const fails = [];
@@ -69,6 +70,20 @@ for (const [y, m, d, leap, solar] of D.lunar_to_solar) {
 }
 for (const [y, lp] of Object.entries(D.leap_months)) check(Z.leapMonthOf(Number(y)) === lp, `${y} 閏月不符`);
 
+// 神煞雜曜（shensha.js）：清單文字與每張盤的位置與 Flutter 版一致
+const ssPos = (c) => S.shenshaPositions({ yearGan: c.yearGan, yearZhi: c.yearZhi, month: c.month, day: c.lunar.day,
+  hourZhi: c.hourZhi, mingIndex: c.mingIndex, shenIndex: c.shenIndex });
+check(same(S.list.map((s) => [s.name, s.basis, s.kindLabel || s.kind, s.meaning]), D.shensha_list), '神煞清單（名稱／依據／吉凶／意涵）不符');
+for (const c of D.charts) {
+  check(same(ssPos(makeChart(c.input, c.school, c.twin)), c.shensha), `${c.input} ${JSON.stringify(c.school)} 胎${c.twin} 神煞不符`);
+}
+for (const c of D.shensha_cases) {
+  const [y, m, d, h, mi, g] = c.input;
+  const ch = Z.chartFromSolar({ y, m, d, h, mi }, g);
+  check(same(ssPos(ch), c.shensha), `${c.input} 神煞不符`);
+  check(S.shenshaByPalace(ch).flat().length === S.list.length, `${c.input} 神煞落宮總數不符`);
+}
+
 // 不帶設定與舊參數 { geng } 時，與預設門派完全相同；不認得的值退回預設
 const base = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男');
 const viaOpts = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { geng: '陽武同相', lateZi: '亂寫', leap: '隔月' });
@@ -79,4 +94,4 @@ if (fails.length) {
   fails.slice(0, 30).forEach((f) => console.log('  ', f));
   process.exit(1);
 }
-console.log(`PASS 門派／雙胞胎／流月流日流時 ${total} 項與 Flutter 版一致`);
+console.log(`PASS 門派／雙胞胎／流月流日流時／神煞雜曜 ${total} 項與 Flutter 版一致`);

@@ -53,7 +53,14 @@ void main() {
     expect(find.textContaining('今年財運如何'), findsOneWidget);
     expect(find.textContaining('流年財帛'), findsWidgets); // 步驟標題，判斷式內也可能提到
     expect(find.textContaining('大限財帛'), findsWidgets);
-    await tester.drag(find.byType(ListView).last, const Offset(0, -6000));
+    // 主題報告改為診斷版面（0.20.0），延伸觀看在最下方：捲動到可見
+    await tester.scrollUntilVisible(find.text('吳明光延伸觀看'), 300,
+        scrollable: find
+            .descendant(
+                of: find.byType(ListView).last,
+                matching: find.byType(Scrollable))
+            .first,
+        maxScrolls: 80);
     await tester.pumpAndSettle();
     expect(find.text('吳明光延伸觀看'), findsOneWidget);
     await tester.scrollUntilVisible(find.textContaining('第 24 節'), 250,

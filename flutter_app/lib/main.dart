@@ -38,6 +38,7 @@ import 'webdav_sync.dart';
 import 'voice_birth_ui.dart';
 import 'flying_painter.dart';
 import 'sihua_trace.dart';
+import 'topic_diagnostic_ui.dart';
 import 'sihua_trace_painter.dart';
 import 'sihua_trace_ui.dart';
 import 'divination_ui.dart';
@@ -692,131 +693,18 @@ class _ChartPageState extends State<ChartPage> {
   }
 
   void _openTopic(Kb kb, String id) {
-    final r = tp.topicReport(_chart!, _overlay!.year, id, _topics!, _patterns!);
-    const small =
-        TextStyle(fontSize: 12, height: 1.7, color: Color(0xFF33302B));
-    const muted =
-        TextStyle(fontSize: 12, height: 1.7, color: Color(0xFF5D574F));
-    String list(List<String> a) => a.join('、');
-    final children = <Widget>[
-      Wrap(spacing: 6, children: [
-        TextButton(
-            onPressed: () => _exportTopic(r, kb, 'text'),
-            child: const Text('匯出文字')),
-        TextButton(
-            onPressed: () => _exportTopic(r, kb, 'pdf'),
-            child: const Text('儲存 PDF')),
-        TextButton(
-            onPressed: () => _exportTopic(r, kb, 'share'),
-            child: const Text('分享 PDF'))
-      ]),
-      Text('${r.title}　${r.year}（虛歲 ${r.age}）',
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-      Text(r.question,
-          style: const TextStyle(fontSize: 11, color: Color(0xFF888888))),
-      const SizedBox(height: 6),
-      Text(r.verdict,
-          style: const TextStyle(
-              fontSize: 14, fontWeight: FontWeight.w600, height: 1.6)),
-    ];
-    for (final p in r.palaces) {
-      children.addAll([
-        const Divider(),
-        Text(
-            '${p.name}　凶 ${p.bad.score}/4${r.directions.contains('吉') ? '　吉 ${p.good.score}/4' : ''}',
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-      ]);
-      for (final s in p.steps) {
-        final stars = s.mainStars.isNotEmpty
-            ? s.mainStars.map((m) => '$m${s.brightness[m]}').join('、')
-            : '空宮（借對宮 ${list(s.borrowed)}）';
-        children.addAll([
-          const SizedBox(height: 6),
-          Text('${s.layer}${p.name}（${s.zhi}）　$stars',
-              style:
-                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          if (s.hua.isNotEmpty) Text('四化：${list(s.hua)}', style: small),
-          if (s.good.isNotEmpty || s.bad.isNotEmpty)
-            Text(
-                '吉：${s.good.isEmpty ? '—' : list(s.good)}　凶：${s.bad.isEmpty ? '—' : list(s.bad)}',
-                style: small),
-          if (s.patterns.isNotEmpty)
-            Text('格局：${s.patterns.map((x) => '${x.$1}（${x.$2}）').join('、')}',
-                style: small),
-          for (final m in s.mainStars.isNotEmpty ? s.mainStars : s.borrowed)
-            if (kb.starPalace(m, p.name) case final e?)
-              Text('$m：${e.summary}', style: muted),
-        ]);
-      }
-      for (final f in p.factors.where((f) => f.found.isNotEmpty)) {
-        children.add(Text('${f.label}：${list(f.found)}', style: small));
-      }
-      // 判斷式：第 2、3 條不分吉凶只列一次；第 1、4 條依主題方向列出
-      final rows = <String>[
-        for (var k = 1; k <= 2; k++)
-          if (p.bad.rules[k].ok)
-            '✓ ${p.bad.rules[k].rule}：${p.bad.rules[k].detail}',
-        for (final (tc, label) in [(p.bad, '凶'), (p.good, '吉')])
-          if (r.directions.contains(label))
-            for (final k in const [0, 3])
-              if (tc.rules[k].ok)
-                '✓ $label・${tc.rules[k].rule}：${tc.rules[k].detail}',
-      ];
-      for (final row in rows) {
-        children.add(Text(row, style: small));
-      }
-      for (final rm in p.remedies) {
-        children.addAll([
-          const SizedBox(height: 4),
-          Text('建議（${rm.layer}${rm.star}化忌）',
-              style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF14508C))),
-          for (final e in rm.entries)
-            Text(
-                '${e['teacher']}${e['issues'] == null ? '' : '［${list((e['issues'] as List).cast<String>())}］'}：'
-                '${(e['text'] as List).cast<String>().join('；')}',
-                style: small),
-        ]);
-      }
-    }
-    children.add(const Divider());
-    for (final x in r.related) {
-      children.add(Text(
-          '聯動 流年${x.name}（${zw.zhiChars[x.index]}）凶 ${x.bad}/4 吉 ${x.good}/4'
-          '${x.found != null && x.found!.isNotEmpty ? '　${list(x.found!)}' : ''}',
-          style: muted));
-    }
-    for (final n in r.notes) {
-      children.add(Text(n, style: small));
-    }
-    children.add(Text(r.teaching,
-        style: const TextStyle(
-            fontSize: 10, height: 1.6, color: Color(0xFFB0A99F))));
-    final lec = _lectureTiles(id);
-    if (lec.isNotEmpty) {
-      children.add(const Padding(
-          padding: EdgeInsets.only(top: 12),
-          child: Text('吳明光延伸觀看',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600))));
-      children.addAll(lec);
-    }
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.8,
-        maxChildSize: 0.95,
-        builder: (context, controller) => ListView(
-          controller: controller,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          children: children,
-        ),
-      ),
+    TopicDiagnosticSheet.show(
+      context,
+      chart: _chart!,
+      overlayYear: _overlay!.year,
+      initialTopicId: id,
+      topicsData: _topics!,
+      patternsData: _patterns!,
+      kb: kb,
+      onExportText: (r) => _exportTopic(r, kb, 'text'),
+      onSavePdf: (r) => _exportTopic(r, kb, 'pdf'),
+      onSharePdf: (r) => _exportTopic(r, kb, 'share'),
+      lectureTiles: _lectureTiles,
     );
   }
 

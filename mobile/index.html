@@ -131,6 +131,49 @@
   .synform input, .synform select { flex:1 0 30%; padding:6px; font-size:13px; }
   #hint.warn { color:#b3121b; }
   .disclaimer { font-size:10px; color:#a39c92; text-align:center; padding:0 16px 20px; line-height:1.6; }
+
+  /* 神煞雜曜小標籤 */
+  .cell .shensha { font-size:9px; line-height:1.2; margin-top:2px; display:flex; flex-wrap:wrap; gap:2px; }
+  .cell .shensha span { padding:0 2px; border-radius:2px; }
+  .cell .shensha .ss-good { color:#1b5e20; background:#e8f5e9; }
+  .cell .shensha .ss-bad { color:#b71c1c; background:#ffebee; }
+  .cell .shensha .ss-mid { color:#455a64; background:#eceff1; }
+
+  /* 主題診斷報告現代化卡片 */
+  .diag-header { background:linear-gradient(135deg, #2c3e50, #1a252f); color:#fff; padding:14px; border-radius:12px; margin-bottom:12px; }
+  .diag-title { font-size:17px; font-weight:700; display:flex; align-items:center; justify-content:space-between; }
+  .diag-badge { font-size:11px; padding:3px 8px; border-radius:12px; font-weight:600; }
+  .diag-badge.good { background:#2e7d32; color:#fff; }
+  .diag-badge.mid { background:#f57f17; color:#fff; }
+  .diag-badge.bad { background:#c62828; color:#fff; }
+  .diag-verdict { font-size:13px; line-height:1.6; margin-top:8px; opacity:0.95; }
+  .diag-bar-box { background:rgba(255,255,255,0.2); height:6px; border-radius:3px; overflow:hidden; margin-top:10px; }
+  .diag-bar { height:100%; border-radius:3px; background:#4caf50; }
+  .diag-step-card { background:#f8f9fa; border:1px solid #e9ecef; border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .diag-step-card .step-title { font-size:13px; font-weight:600; color:#2c3e50; margin-bottom:4px; display:flex; justify-content:space-between; }
+  .diag-step-card .step-detail { font-size:12px; color:#495057; line-height:1.6; }
+  .diag-remedy-box { background:#fff8e1; border-left:4px solid #ffb300; padding:10px 12px; border-radius:0 8px 8px 0; margin-top:10px; }
+  .diag-remedy-box h4 { margin:0 0 6px; font-size:13px; color:#b78103; }
+  .diag-remedy-item { font-size:12px; line-height:1.6; color:#5d4037; margin-bottom:4px; }
+  .diag-actions { display:flex; gap:8px; margin-top:14px; }
+  .diag-actions button { flex:1; padding:8px; font-size:12px; border-radius:6px; }
+
+  /* 一生大運走勢圖容器 */
+  .fc-container { width:100%; margin:8px 0; }
+  .fc-tabs { display:flex; gap:6px; margin-bottom:10px; }
+  .fc-tab { flex:1; padding:6px; font-size:12px; text-align:center; border:1px solid var(--line); border-radius:6px; cursor:pointer; background:#fff; }
+  .fc-tab.active { background:var(--ink); color:#fff; border-color:var(--ink); font-weight:600; }
+  .fc-canvas { width:100%; height:200px; background:#faf8f4; border:1px solid var(--line); border-radius:8px; touch-action:none; }
+  .fc-detail-card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px; margin-top:10px; }
+  .fc-peak-badge { background:#fff3e0; color:#e65100; font-size:11px; font-weight:600; padding:2px 6px; border-radius:4px; margin-right:4px; }
+  .fc-trough-badge { background:#ffebee; color:#c62828; font-size:11px; font-weight:600; padding:2px 6px; border-radius:4px; margin-right:4px; }
+
+  /* 紫微占卜容器 */
+  .div-topic-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(90px, 1fr)); gap:6px; margin-bottom:12px; }
+  .div-topic-btn { padding:8px 4px; font-size:12px; text-align:center; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; }
+  .div-topic-btn.active { border-color:#9c2b23; background:#fbebe9; color:#9c2b23; font-weight:600; }
+  .div-result-card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-top:12px; box-shadow:0 2px 8px rgba(0,0,0,0.04); }
+  .div-verdict-banner { padding:10px; border-radius:8px; color:#fff; text-align:center; font-weight:700; font-size:15px; margin-bottom:10px; }
 </style>
 </head>
 <body>
@@ -159,6 +202,8 @@
   <button id="share" type="button">分享圖</button>
   <button id="exportBtn" type="button">匯出</button>
   <button id="importBtn" type="button">匯入</button>
+  <button id="fortuneBtn" type="button">📈 大運</button>
+  <button id="divineBtn" type="button">🔮 占卜</button>
 </footer>
 <footer>
   <button id="rectifyBtn" type="button">定盤</button>
@@ -166,6 +211,7 @@
   <button id="histBtn" type="button">紀錄</button>
   <button id="lecBtn" type="button">課程</button>
   <button id="schoolBtn" type="button">門派</button>
+  <button id="shenshaBtn" type="button">✨ 神煞</button>
   <select id="geng" title="庚干四化門派">
     <option value="陽武同相">庚：陽武同相</option>
     <option value="陽武陰同">庚：陽武陰同</option>
@@ -189,6 +235,9 @@
 <script src="share.js"></script>
 <script src="lectures.js"></script>
 <script src="extra.js"></script>
+<script src="shensha.js"></script>
+<script src="fortune_curve.js"></script>
+<script src="divination.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

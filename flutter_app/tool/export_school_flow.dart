@@ -7,6 +7,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import '../lib/shensha.dart';
 import '../lib/ziwei.dart';
 
 Map<String, Object?> chartJson(Chart c) => {
@@ -79,6 +80,7 @@ void main() {
           'school': school.toJson(),
           'twin': twin,
           'chart': chartJson(c),
+          'shensha': shenshaOf(c),
         });
       }
     }
@@ -138,6 +140,19 @@ void main() {
     lunarToSolar.add([y, m, d, leap, solar]);
   }
 
+  // 神煞雜曜：1930–2029 每 37 天取一天、時辰輪替、男女交替（約 990 張盤）
+  final shensha = <Map<String, Object?>>[];
+  var day = DateTime.utc(1930, 1, 1);
+  var k = 0;
+  while (day.year < 2030) {
+    final hour = (k * 2 + 1) % 24;
+    final gender = k.isEven ? '男' : '女';
+    final c = chartFromSolar(day.year, day.month, day.day, hour, 20, gender);
+    shensha.add({'input': [day.year, day.month, day.day, hour, 20, gender], 'shensha': shenshaOf(c)});
+    day = day.add(const Duration(days: 37));
+    k++;
+  }
+
   final leapMonths = {for (var y = 1950; y <= 2050; y++) '$y': leapMonthOf(y)};
 
   final out = File('../app/fixtures/school_flow.json');
@@ -147,6 +162,8 @@ void main() {
     'flows': flows,
     'lunar_to_solar': lunarToSolar,
     'leap_months': leapMonths,
+    'shensha_cases': shensha,
+    'shensha_list': [for (final s in shenshaList) [s.name, s.basis, s.kindLabel, s.meaning]],
   }));
-  stdout.writeln('charts ${charts.length}, flows ${flows.length}, lunar_to_solar ${lunarToSolar.length} → ${out.path}');
+  stdout.writeln('charts ${charts.length}, shensha ${shensha.length}, flows ${flows.length}, lunar_to_solar ${lunarToSolar.length} → ${out.path}');
 }

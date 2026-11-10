@@ -1,4 +1,4 @@
-"""門派設定、雙胞胎立極、流月／流日／流時：與 Flutter 版對跑。
+"""門派設定、雙胞胎立極、流月／流日／流時、神煞雜曜：與 Flutter 版對跑。
 
 對照資料 fixtures/school_flow.json 由 flutter_app/tool/export_school_flow.dart 產生。
 用法：python test_school_flow.py
@@ -12,6 +12,7 @@ from pathlib import Path
 
 from periods import (day_period, hour_period, leap_month_of, month_period,
                      days_in_lunar_month, solar_from_lunar)
+from shensha import SHENSHA_LIST, shensha_by_palace, shensha_of
 from ziwei import GAN, ZHI, chart_from_solar
 
 DATA = json.loads((Path(__file__).parent / "fixtures" / "school_flow.json").read_text(encoding="utf-8"))
@@ -54,6 +55,7 @@ def test_charts() -> int:
             check(sorted(p.stars) == e["stars"], f"{tag} 宮{i} 星曜 {sorted(p.stars)} ≠ {e['stars']}")
             check(p.sihua == e["sihua"], f"{tag} 宮{i} 四化 {p.sihua} ≠ {e['sihua']}")
             check(list(p.decade) == e["decade"], f"{tag} 宮{i} 大限不符")
+        check(shensha_of(c) == case["shensha"], f"{tag} 神煞雜曜不符")
     return len(DATA["charts"])
 
 
@@ -93,6 +95,19 @@ def test_lunar() -> int:
     return len(DATA["lunar_to_solar"]) + len(DATA["leap_months"])
 
 
+def test_shensha() -> int:
+    """神煞雜曜：名稱、吉凶、意涵與位置與 Flutter 版一致。"""
+    check([list(s) for s in SHENSHA_LIST] == DATA["shensha_list"], "雜曜清單（名稱／依據／吉凶／意涵）不符")
+    for case in DATA["shensha_cases"]:
+        y, m, d, h, mi, g = case["input"]
+        c = chart_from_solar(datetime(y, m, d, h, mi), g)
+        got = shensha_of(c)
+        bad = {k: (got.get(k), v) for k, v in case["shensha"].items() if got.get(k) != v}
+        check(not bad, f"{case['input']} 雜曜不符 {bad}")
+        check(sum(len(x) for x in shensha_by_palace(c)) == len(SHENSHA_LIST), f"{case['input']} 落宮總數不符")
+    return len(DATA["shensha_cases"]) + 1
+
+
 def test_defaults_unchanged() -> int:
     """預設門派與舊參數排出的盤完全相同。"""
     dt = datetime(1990, 7, 12, 4, 56)
@@ -111,10 +126,10 @@ def test_defaults_unchanged() -> int:
 
 
 if __name__ == "__main__":
-    total = test_charts() + test_flows() + test_lunar() + test_defaults_unchanged()
+    total = test_charts() + test_flows() + test_lunar() + test_shensha() + test_defaults_unchanged()
     if fails:
         print(f"FAIL {len(fails)} / {total}")
         for f in fails[:30]:
             print("  ", f)
         sys.exit(1)
-    print(f"PASS 門派／雙胞胎／流月流日流時 {total} 項與 Flutter 版一致")
+    print(f"PASS 門派／雙胞胎／流月流日流時／神煞雜曜 {total} 項與 Flutter 版一致")

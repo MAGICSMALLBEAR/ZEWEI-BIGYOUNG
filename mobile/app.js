@@ -118,6 +118,11 @@
     const center = document.createElement('div');
     center.id = 'center';
     grid.appendChild(center);
+
+    // 計算 33 顆神煞雜曜
+    const shenshaByP = (window.Shensha && state.showShensha !== false)
+      ? window.Shensha.shenshaByPalace(chart) : null;
+
     chart.palaces.forEach((p, i) => {
       const [c, r] = GRID[i];
       const cell = document.createElement('button');
@@ -136,13 +141,24 @@
       }).join('') + (aux.length ? '<span class="aux">' + aux.map((s) => s + badges(s)).join('　') + '</span>' : '');
       const borrowed = mains.length ? [] :
         chart.palaces[(i + 6) % 12].stars.filter((s) => MAIN.has(s));
+
+      // 神煞雜曜小標籤（依吉凶上色）
+      let ssHtml = '';
+      if (shenshaByP && shenshaByP[i] && shenshaByP[i].length) {
+        ssHtml = '<span class="shensha">' + shenshaByP[i].slice(0, 5).map(s => {
+          const info = window.Shensha.byName[s] || {};
+          const cls = info.kind === '吉' ? 'ss-good' : (info.kind === '凶' ? 'ss-bad' : 'ss-mid');
+          return '<span class="' + cls + '">' + s + '</span>';
+        }).join('') + (shenshaByP[i].length > 5 ? '<span class="ss-mid">+' + (shenshaByP[i].length - 5) + '</span>' : '') + '</span>';
+      }
+
       cell.innerHTML =
         '<span class="decade">' + (p.decade ? p.decade[0] + '-' + p.decade[1] : '') + '</span>' +
         '<span class="name">' + p.name + '</span>' +
         (ov ? '<span class="annual">流年 ' + ov.annual.names[i] + '</span>' +
               '<span class="dlimit">大限 ' + ov.decade.names[i] + '</span>' : '') +
         '<span class="stars">' + (mains.length ? '' : '<span class="empty">空宮' +
-          (borrowed.length ? '（借 ' + borrowed.join('、') + '）' : '') + '</span>') + starHtml + '</span>' +
+          (borrowed.length ? '（借 ' + borrowed.join('、') + '）' : '') + '</span>') + starHtml + ssHtml + '</span>' +
         '<span class="gz">' + p.gan + p.zhi + '</span>';
       cell.onclick = () => openSheet(i);
       cellsByIdx[i] = cell;
@@ -339,20 +355,63 @@
           src(h.source) + '</span></div>';
       });
     }
+
+    // 神煞雜曜明細
+    if (window.Shensha) {
+      const ssList = window.Shensha.shenshaByPalace(chart)[idx] || [];
+      if (ssList.length) {
+        html += '<div class="item"><span class="k">神煞雜曜（' + ssList.length + '顆）</span>';
+        ssList.forEach(name => {
+          const info = window.Shensha.byName[name] || {};
+          const cls = info.kind === '吉' ? 'ss-good' : (info.kind === '凶' ? 'ss-bad' : 'ss-mid');
+          html += '<span class="v"><b class="' + cls + '">[' + (info.kind || '中') + '] ' + name + '</b>（' + (info.basis || '') + '系）：' + (info.meaning || '') + '</span>';
+        });
+        html += '</div>';
+      }
+    }
     if (r.empty) html += '<p class="meta">空宮：借對宮（' + chart.palaces[(idx + 6) % 12].name + '）看。</p>';
     $('sheetBody').scrollTop = 0;
     $('sheetContent').innerHTML = html;
     $('sheet').classList.add('open');
   }
 
-  // ---------------------------------------------------------- 主題報告
+  // ---------------------------------------------------------- 主題式診斷報告（一鍵診斷）
   function openTopic(id) {
     const { chart, ov } = state;
     if (!ov) return;
     const r = Z.topicReport(chart, ov.year, id, window.TOPICS, window.PATTERNS);
     const list = (a) => a.join('、');
-    let html = '<h2>' + r.title + '　' + r.year + '（虛歲 ' + r.age + '）</h2>' +
+    const mainP = r.palaces[0];
+    const goodSc = r.directions.includes('吉') ? mainP.good.score : 0;
+    const badSc = mainP.bad.score;
+    const total = Math.max(1, goodSc + badSc);
+    const goodPct = Math.round((goodSc / total) * 100);
+
+    let badgeClass = 'mid';
+    let badgeText = '🟡 吉凶交雜 · 審慎而行';
+    if (goodSc >= 3 && goodSc > badSc) {
+      badgeClass = 'good';
+      badgeText = '🟢 機遇大吉 · 積極開拓';
+    } else if (badSc >= 3 && badSc > goodSc) {
+      badgeClass = 'bad';
+      badgeText = '🔴 警戒防守 · 避坑化煞';
+    } else if (goodSc === 0 && badSc === 0) {
+      badgeClass = 'mid';
+      badgeText = '⚖️ 平穩蓄力 · 謀定後動';
+    }
+
+    // 頂部高顏值綜合診斷指標儀表盤
+    let html = '<div class="diag-header">' +
+      '<div class="diag-title"><span>' + r.title + '主題診斷報告</span><span class="diag-badge ' + badgeClass + '">' + badgeText + '</span></div>' +
+      '<div style="font-size:12px;opacity:0.8;margin-top:4px;">' + r.year + '年（虛歲 ' + r.age + '）｜' + r.question + '</div>' +
+      '<div class="diag-verdict">' + r.verdict + '</div>' +
+      '<div class="diag-bar-box"><div class="diag-bar" style="width:' + goodPct + '%;background:' + (badgeClass === 'good' ? '#4caf50' : (badgeClass === 'bad' ? '#e53935' : '#ff9800')) + '"></div></div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:10px;margin-top:4px;opacity:0.85;"><span>吉象指數 ' + goodPct + '% (' + goodSc + '/4)</span><span>風險指數 ' + (100 - goodPct) + '% (' + badSc + '/4)</span></div>' +
+      '</div>';
+
+    html += '<h2>' + r.title + '　' + r.year + '（虛歲 ' + r.age + '）</h2>' +
       '<p class="meta">' + r.question + '</p><p class="verdict">' + r.verdict + '</p>';
+
     r.palaces.forEach((p) => {
       html += '<h3 class="tp">' + p.name + '　凶 ' + p.bad.score + '/4' +
         (r.directions.includes('吉') ? '　吉 ' + p.good.score + '/4' : '') + '</h3>';
@@ -371,9 +430,11 @@
         });
         html += '</div>';
       });
+
       p.factors.filter((f) => f.found.length).forEach((f) => {
         html += '<p class="mean"><b>' + f.label + '</b>：' + list(f.found) + '</p>';
       });
+
       // 判斷式：第 2、3 條不分吉凶只列一次；第 1、4 條依主題方向列出
       const rows = [];
       p.bad.rules.forEach((x, k) => { if ((k === 1 || k === 2) && x[1]) rows.push('✓ ' + x[0] + '：' + x[2]); });
@@ -382,23 +443,248 @@
         p[side].rules.forEach((x, k) => { if ((k === 0 || k === 3) && x[1]) rows.push('✓ ' + label + '・' + x[0] + '：' + x[2]); });
       });
       if (rows.length) html += '<div class="yd">' + rows.map((x) => '<span class="r ok">' + x + '</span>').join('') + '</div>';
+
       p.remedies.forEach((rm) => {
         html += '<div class="remedy"><b>建議（' + rm.layer + rm.star + '化忌）</b>' +
           rm.entries.map((e) => '<br>' + e.teacher + (e.issues ? '［' + list(e.issues) + '］' : '') + '：' + e.text.join('；')).join('') +
           '</div>';
       });
     });
+
     r.related.forEach((x) => {
       html += '<p class="meta">聯動 流年' + x.name + '（' + Z.ZHI[x.index] + '）凶 ' + x.bad + '/4 吉 ' + x.good + '/4' +
         (x.found && x.found.length ? '　' + list(x.found) : '') + '</p>';
     });
     r.notes.forEach((n) => { html += '<p class="mean">' + n + '</p>'; });
     html += '<p class="src">' + r.teaching + '</p>';
+
     const lec = lectureList(id);
     if (lec) html += '<h3 class="tp">吳明光延伸觀看</h3>' + lec;
+
+    // 複製與匯出操作
+    html += '<div class="diag-actions">' +
+      '<button type="button" id="copyTopicBtn" style="background:#2c3e50;color:#fff;border:none;">📋 複製診斷報告</button>' +
+      '</div>';
+
     $('sheetBody').scrollTop = 0;
     $('sheetContent').innerHTML = html;
     $('sheet').classList.add('open');
+
+    // 綁定複製按鈕事件
+    const copyBtn = $('copyTopicBtn');
+    if (copyBtn) {
+      copyBtn.onclick = function () {
+        const textToCopy = `【${r.title}主題診斷報告】\n年份：${r.year}年（虛歲 ${r.age}）\n問事：${r.question}\n評定：${badgeText}\n結論：${r.verdict}\n\n` +
+          r.palaces.map(p => `【${p.name}】\n` + p.steps.map(s => `${s.layer}：${s.main_stars.join('、') || '空宮'}（四化：${s.hua.join('、') || '無'}）`).join('\n')).join('\n\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(textToCopy).then(() => {
+            copyBtn.textContent = '✅ 已複製到剪貼簿！';
+            setTimeout(() => { copyBtn.textContent = '📋 複製診斷報告'; }, 2000);
+          }).catch(() => { alert(textToCopy); });
+        } else {
+          alert(textToCopy);
+        }
+      };
+    }
+  }
+
+  // ---------------------------------------------------------- 一生大運走勢圖
+  function openFortuneModal() {
+    const { chart, ov } = state;
+    if (!chart || !window.FortuneCurve) return;
+    const report = window.FortuneCurve.evaluate(chart);
+
+    let activeTab = 'decade'; // 'decade' | 'annual'
+    let activeIdx = 0;
+
+    function renderModalContent() {
+      const isDecade = activeTab === 'decade';
+      const points = isDecade ? report.decadePoints : report.annualPoints;
+      const pt = points[activeIdx] || points[0];
+
+      let html = '<h2>📈 一生大運起伏折線走勢圖</h2>' +
+        '<p class="meta">大盤宏觀戰略：精確評估 9 大限與近 10 年流年運勢起伏與黃金高峰。</p>' +
+        '<div class="fc-container">' +
+        '<div class="fc-tabs">' +
+        '<div class="fc-tab ' + (isDecade ? 'active' : '') + '" id="tabDecade">大限總覽（90年）</div>' +
+        '<div class="fc-tab ' + (!isDecade ? 'active' : '') + '" id="tabAnnual">近10年流年走勢</div>' +
+        '</div>' +
+        '<canvas id="fcCanvas" class="fc-canvas"></canvas>' +
+        '<div class="fc-detail-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+        '<div>' +
+        (pt.isPeak ? '<span class="fc-peak-badge">🏆 黃金頂峰</span>' : '') +
+        (pt.isTrough ? '<span class="fc-trough-badge">🛡️ 防守低谷</span>' : '') +
+        '<b style="font-size:14px;">' + pt.label + '</b>' +
+        '</div>' +
+        '<span style="font-size:15px;font-weight:700;color:' + (pt.score >= 70 ? '#2e7d32' : (pt.score <= 48 ? '#c62828' : '#e65100')) + ';">' + pt.score + ' 分</span>' +
+        '</div>' +
+        '<div style="font-size:12px;color:#2c3e50;font-weight:600;margin-bottom:4px;">' + pt.stageName + ' · ' + pt.keyword + '</div>' +
+        (pt.highlights.length ? '<div style="font-size:11px;color:#7f8c8d;margin-bottom:6px;">亮點星曜：' + pt.highlights.join('、') + '</div>' : '') +
+        '<div style="font-size:12px;line-height:1.6;color:#4a453f;background:#faf8f4;padding:8px;border-radius:6px;border-left:3px solid #c49a6c;">' + pt.advice + '</div>' +
+        (!isDecade ? '<button type="button" id="jumpAnnualBtn" style="margin-top:10px;padding:8px;font-size:12px;width:100%;background:#14508c;color:#fff;border:none;border-radius:6px;">在命盤中查看此流年（' + pt.year + '年）</button>' : '') +
+        '</div>' +
+        '<div style="font-size:11px;color:#7a746c;margin-top:10px;line-height:1.6;padding:8px;background:#f3efe7;border-radius:6px;"><b>大盤心法：</b>' + report.lifeStrategySummary + '</div>' +
+        '</div>';
+
+      $('sheetBody').scrollTop = 0;
+      $('sheetContent').innerHTML = html;
+      $('sheet').classList.add('open');
+
+      // 繪製 Canvas
+      setTimeout(() => {
+        const cv = $('fcCanvas');
+        if (cv) {
+          window.FortuneCurve.renderChart(cv, points, activeIdx, (newIdx) => {
+            activeIdx = newIdx;
+            renderModalContent();
+          });
+        }
+      }, 50);
+
+      // 綁定 Tab 切換
+      const tDecade = $('tabDecade');
+      const tAnnual = $('tabAnnual');
+      if (tDecade) tDecade.onclick = () => { activeTab = 'decade'; activeIdx = 0; renderModalContent(); };
+      if (tAnnual) tAnnual.onclick = () => { activeTab = 'annual'; activeIdx = 3; renderModalContent(); };
+
+      // 綁定跳轉流年
+      const jumpBtn = $('jumpAnnualBtn');
+      if (jumpBtn) {
+        jumpBtn.onclick = () => {
+          $('year').value = String(pt.year);
+          closeSheet();
+          submit();
+        };
+      }
+    }
+
+    renderModalContent();
+  }
+
+  // ---------------------------------------------------------- 簡少年紫微占卜（紫卦速斷）
+  function openDivinationModal() {
+    if (!window.Divination) return;
+
+    let selectedTopic = 'career';
+    let selectedNum = Math.floor(Math.random() * 12) + 1;
+    let lastResult = null;
+
+    function renderDivination() {
+      const topics = window.Divination.TOPICS;
+      let html = '<h2>🔮 簡少年紫微占卜（紫卦速斷）</h2>' +
+        '<p class="meta">不需輸入八字！以當下時空盤結合直覺報數（1~12）即時推斷吉凶趨勢。</p>' +
+        '<div style="font-size:12px;font-weight:600;margin-bottom:6px;">① 選擇問事主題：</div>' +
+        '<div class="div-topic-grid">';
+
+      topics.forEach(t => {
+        const isSel = t.id === selectedTopic;
+        html += '<div class="div-topic-btn ' + (isSel ? 'active' : '') + '" data-id="' + t.id + '">' +
+          '<b>' + t.name.split(' ')[1] + '</b><div style="font-size:10px;opacity:0.75;">' + t.palace + '宮立極</div></div>';
+      });
+      html += '</div>';
+
+      html += '<div style="font-size:12px;font-weight:600;margin:10px 0 6px;">② 心中默想問題，並直覺選一個數字 (1~12)：</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">';
+      for (let n = 1; n <= 12; n++) {
+        html += '<button type="button" class="num-btn" data-num="' + n + '" style="flex:1 0 14%;padding:6px 0;font-size:12px;border-radius:6px;border:1px solid ' + (selectedNum === n ? '#9c2b23' : 'var(--line)') + ';background:' + (selectedNum === n ? '#9c2b23' : '#fff') + ';color:' + (selectedNum === n ? '#fff' : 'inherit') + ';">' + n + '</button>';
+      }
+      html += '</div>' +
+        '<div style="display:flex;gap:6px;margin-bottom:14px;">' +
+        '<button type="button" id="divRandBtn" style="flex:1;padding:8px;font-size:12px;background:#f3efe7;border:1px solid var(--line);">🎲 隨機感應數字</button>' +
+        '<button type="button" id="divCastBtn" style="flex:1.5;padding:8px;font-size:13px;font-weight:600;background:#9c2b23;color:#fff;border:none;">✨ 誠心起卦</button>' +
+        '</div>';
+
+      if (lastResult) {
+        const res = lastResult;
+        html += '<div class="div-result-card">' +
+          '<div class="div-verdict-banner" style="background:' + res.verdict.color + ';">' + res.verdict.title + '</div>' +
+          '<div style="font-size:12px;color:#7a746c;margin-bottom:8px;">' +
+          '問事：<b>' + res.question + '</b><br>取數：<b>' + res.numberChosen + '</b>　立極：<b>' + res.focusPalaceName + '宮（' + res.focusPalaceZhi + '）</b>' +
+          '</div>' +
+          '<div style="font-size:12px;line-height:1.7;color:#33302b;white-space:pre-line;margin-bottom:10px;background:#faf8f4;padding:10px;border-radius:6px;">' +
+          res.explanation + '</div>' +
+          '<div style="font-size:12px;font-weight:600;color:#14508c;margin-bottom:4px;">🎯 簡少年與大耕老師避坑行動錦囊：</div>' +
+          res.actionAdvice.map(a => '<div style="font-size:12px;line-height:1.6;color:#5d4037;margin-bottom:3px;">' + a + '</div>').join('') +
+          '</div>';
+      }
+
+      $('sheetBody').scrollTop = 0;
+      $('sheetContent').innerHTML = html;
+      $('sheet').classList.add('open');
+
+      // 綁定主題切換
+      document.querySelectorAll('.div-topic-btn').forEach(b => {
+        b.onclick = () => { selectedTopic = b.dataset.id; renderDivination(); };
+      });
+
+      // 綁定數字選擇
+      document.querySelectorAll('.num-btn').forEach(b => {
+        b.onclick = () => { selectedNum = parseInt(b.dataset.num, 10); renderDivination(); };
+      });
+
+      // 隨機數字按鈕
+      const randBtn = $('divRandBtn');
+      if (randBtn) randBtn.onclick = () => { selectedNum = Math.floor(Math.random() * 12) + 1; renderDivination(); };
+
+      // 起卦按鈕
+      const castBtn = $('divCastBtn');
+      if (castBtn) {
+        castBtn.onclick = () => {
+          lastResult = window.Divination.cast(selectedTopic, null, selectedNum);
+          renderDivination();
+        };
+      }
+    }
+
+    renderDivination();
+  }
+
+  // ---------------------------------------------------------- 神煞雜曜速查與設定
+  function openShenshaModal() {
+    const { chart } = state;
+    if (!chart || !window.Shensha) return;
+    const isShowing = state.showShensha !== false;
+    const byPalace = window.Shensha.shenshaByPalace(chart);
+
+    let html = '<h2>✨ 33 顆神煞雜曜速查</h2>' +
+      '<p class="meta">依《紫微斗數全書》中州派安星法與簡少年講義整理。</p>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f3efe7;border-radius:8px;margin-bottom:12px;">' +
+      '<span style="font-size:13px;font-weight:600;">在命盤各宮顯示神煞雜曜</span>' +
+      '<input type="checkbox" id="toggleShenshaCb" ' + (isShowing ? 'checked' : '') + ' style="width:20px;height:20px;cursor:pointer;">' +
+      '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;">';
+
+    chart.palaces.forEach((p, idx) => {
+      const stars = byPalace[idx] || [];
+      if (!stars.length) return;
+      html += '<div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;">' +
+        '<div style="font-size:13px;font-weight:600;margin-bottom:4px;color:#14508c;">' + p.name + '宮（' + Z.ZHI[idx] + '）</div>' +
+        '<div style="display:flex;flex-direction:column;gap:3px;">' +
+        stars.map(s => {
+          const info = window.Shensha.byName[s] || {};
+          const cls = info.kind === '吉' ? 'ss-good' : (info.kind === '凶' ? 'ss-bad' : 'ss-mid');
+          return '<div style="font-size:12px;line-height:1.5;">' +
+            '<span class="' + cls + '" style="font-weight:600;padding:1px 4px;border-radius:3px;margin-right:4px;">[' + (info.kind || '中') + '] ' + s + '</span>' +
+            '<span style="color:#7a746c;font-size:11px;">(' + (info.basis || '') + ')</span> ' +
+            (info.meaning || '') + '</div>';
+        }).join('') +
+        '</div></div>';
+    });
+    html += '</div>';
+
+    $('sheetBody').scrollTop = 0;
+    $('sheetContent').innerHTML = html;
+    $('sheet').classList.add('open');
+
+    const cb = $('toggleShenshaCb');
+    if (cb) {
+      cb.onchange = () => {
+        state.showShensha = cb.checked;
+        store('ziwei.showShensha', String(cb.checked));
+        draw();
+      };
+    }
   }
 
   // ---------------------------------------------------------- 吳明光課程大綱（第 12–28 節）
@@ -607,6 +893,10 @@
     $('histBtn').onclick = openHistory;
     $('lecBtn').onclick = openLectures;
     $('schoolBtn').onclick = openSchool;
+    if ($('fortuneBtn')) $('fortuneBtn').onclick = openFortuneModal;
+    if ($('divineBtn')) $('divineBtn').onclick = openDivinationModal;
+    if ($('shenshaBtn')) $('shenshaBtn').onclick = openShenshaModal;
+    state.showShensha = store('ziwei.showShensha') !== 'false';
     $('close').onclick = closeSheet;
     $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
     $('share').onclick = shareImage;

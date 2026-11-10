@@ -1,0 +1,172 @@
+// mobile/shensha.js - 33 顆神煞雜曜計算與意涵
+// 安星法依《紫微斗數全書》中州派通行表；與 flutter_app/lib/shensha.dart 完全一致
+
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.Shensha = factory();
+  }
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const SHENSHA_LIST = [
+    // 年支系
+    { name: '孤辰', basis: '年支', kind: '凶', meaning: '孤獨感、人緣疏離，男命較忌；落夫妻宮感情易聚少離多。' },
+    { name: '寡宿', basis: '年支', kind: '凶', meaning: '寡言內向、易感孤單，女命較忌；落夫妻宮宜晚婚。' },
+    { name: '破碎', basis: '年支', kind: '凶', meaning: '耗損、事情易破局或物品損壞，防虎頭蛇尾。' },
+    { name: '華蓋', basis: '年支', kind: '中', meaning: '玄學、天上掉東西（簡少年）；宗教藝術天分，清高孤傲。' },
+    { name: '天哭', basis: '年支', kind: '凶', meaning: '憂愁、悲傷、多淚；與天虛同見更重。' },
+    { name: '天虛', basis: '年支', kind: '凶', meaning: '虛耗、空想、外強中乾。' },
+    { name: '龍池', basis: '年支', kind: '吉', meaning: '才藝、文雅、工藝巧思；利考試。' },
+    { name: '鳳閣', basis: '年支', kind: '吉', meaning: '才華、儀表、喜裝扮；與龍池同主科名。' },
+    { name: '蜚廉', basis: '年支', kind: '凶', meaning: '蟲、八卦（簡少年）；口舌是非、小人。' },
+    { name: '天空', basis: '年支', kind: '凶', meaning: '理想化、空想，易財物落空。' },
+    { name: '大耗', basis: '年支', kind: '凶', meaning: '破耗、花費大；財帛宮見之宜控制開支。' },
+    { name: '天德', basis: '年支', kind: '吉', meaning: '逢凶化吉，得貴人庇蔭。' },
+    { name: '月德', basis: '年支', kind: '吉', meaning: '逢凶化吉，性情溫和。' },
+    { name: '年解', basis: '年支', kind: '吉', meaning: '解除災厄，化解官非糾紛。' },
+    // 年干系
+    { name: '天官', basis: '年干', kind: '吉', meaning: '貴顯、名聲地位，易得長官提拔。' },
+    { name: '天福', basis: '年干', kind: '吉', meaning: '福氣、享受、福壽。' },
+    { name: '天廚', basis: '年干', kind: '吉', meaning: '口福、美食、烹飪天分。' },
+    { name: '截空', basis: '年干', kind: '凶', meaning: '某段時間忽然停止再繼續（簡少年）；該宮事項易中斷。' },
+    { name: '旬空', basis: '年干支', kind: '凶', meaning: '消失一段時間（簡少年）；吉星減力，凶星也減凶。' },
+    // 月系
+    { name: '天巫', basis: '生月', kind: '吉', meaning: '升遷、遺產、宗教靈感。' },
+    { name: '天月', basis: '生月', kind: '凶', meaning: '主病，身體易有小恙。' },
+    { name: '陰煞', basis: '生月', kind: '凶', meaning: '小人暗害、陰邪之事。' },
+    { name: '解神', basis: '生月', kind: '吉', meaning: '解厄，化解糾紛與訴訟。' },
+    // 日系
+    { name: '三台', basis: '生日', kind: '吉', meaning: '地位、排場，利升遷；與八座成對更佳。' },
+    { name: '八座', basis: '生日', kind: '吉', meaning: '地位、排場，利升遷；與三台成對更佳。' },
+    { name: '恩光', basis: '生日', kind: '吉', meaning: '受恩寵、特殊榮譽與提拔。' },
+    { name: '天貴', basis: '生日', kind: '吉', meaning: '貴人、貴氣、受敬重。' },
+    // 時系
+    { name: '台輔', basis: '生時', kind: '吉', meaning: '輔佐助力，地位提升。' },
+    { name: '封誥', basis: '生時', kind: '吉', meaning: '受封賞、名譽、證照。' },
+    // 命身系
+    { name: '天才', basis: '命宮', kind: '吉', meaning: '聰明才智、反應快。' },
+    { name: '天壽', basis: '身宮', kind: '吉', meaning: '長壽、穩重老成。' },
+    { name: '天傷', basis: '交友宮', kind: '凶', meaning: '固定在交友宮，主虛耗損失；大限流年行經須防損。' },
+    { name: '天使', basis: '疾厄宮', kind: '凶', meaning: '固定在疾厄宮，主災病；大限流年行經注意健康。' },
+  ];
+
+  const SHENSHA_BY_NAME = {};
+  SHENSHA_LIST.forEach(s => { SHENSHA_BY_NAME[s.name] = s; });
+
+  function _m(v) { return ((v % 12) + 12) % 12; }
+
+  const TIANGUAN = [7, 4, 5, 2, 3, 9, 11, 9, 10, 6];
+  const TIANFU = [9, 8, 0, 11, 3, 2, 6, 5, 6, 5];
+  const TIANCHU = [5, 6, 0, 5, 6, 8, 2, 6, 9, 11];
+  const FEILIAN = [8, 9, 10, 5, 6, 7, 2, 3, 4, 11, 0, 1];
+  const DAHAO = [7, 6, 9, 8, 11, 10, 1, 0, 3, 2, 5, 4];
+  const TIANYUE = [10, 5, 4, 2, 7, 3, 11, 7, 2, 6, 10, 2];
+
+  // 地支常數：子=0, 丑=1, 寅=2, 卯=3, 辰=4, 巳=5, 午=6, 未=7, 申=8, 酉=9, 戌=10, 亥=11
+  const YIN = 2, CHEN = 4, SI = 5, WU = 6, YOU = 9, XU = 10;
+
+  function jiekong(yg) {
+    const pair = [8, 6, 4, 2, 0][yg % 5];
+    return pair + (yg % 2 === 1 ? 1 : 0);
+  }
+
+  function xunkong(yg, yz) {
+    const start = _m(yz - yg);
+    const a = _m(start + 10);
+    const b = _m(start + 11);
+    return (a % 2 === 0) === (yg % 2 === 0) ? a : b;
+  }
+
+  /**
+   * 計算 33 顆神煞雜曜在 12 地支宮位的位置（0=子, 1=丑, ..., 11=亥）
+   */
+  function shenshaPositions(params) {
+    const yg = params.yearGan;
+    const yz = params.yearZhi;
+    const m = params.month - 1; // 0-based
+    const day = params.day;
+    const hz = params.hourZhi;
+    const mingIndex = params.mingIndex;
+    const shenIndex = params.shenIndex;
+
+    const zuofu = _m(CHEN + m);
+    const youbi = _m(XU - m);
+    const chang = _m(XU - hz);
+    const qu = _m(CHEN + hz);
+    const jiaoyou = _m(mingIndex - 7);
+    const jie = _m(mingIndex - 5);
+
+    return {
+      '孤辰': [2, 5, 8, 11][Math.floor(((yz + 1) / 3)) % 4],
+      '寡宿': [10, 1, 4, 7][Math.floor(((yz + 1) / 3)) % 4],
+      '破碎': [5, 1, 9][yz % 3],
+      '華蓋': [4, 1, 10, 7][yz % 4],
+      '天哭': _m(WU - yz),
+      '天虛': _m(WU + yz),
+      '龍池': _m(CHEN + yz),
+      '鳳閣': _m(XU - yz),
+      '蜚廉': FEILIAN[yz],
+      '天空': _m(yz + 1),
+      '大耗': DAHAO[yz],
+      '天德': _m(YOU + yz),
+      '月德': _m(SI + yz),
+      '年解': _m(XU - yz),
+      '天官': TIANGUAN[yg],
+      '天福': TIANFU[yg],
+      '天廚': TIANCHU[yg],
+      '截空': jiekong(yg),
+      '旬空': xunkong(yg, yz),
+      '天巫': [5, 8, 2, 11][m % 4],
+      '天月': TIANYUE[m],
+      '陰煞': [2, 0, 10, 8, 6, 4][m % 6],
+      '解神': [8, 10, 0, 2, 4, 6][Math.floor(m / 2)],
+      '三台': _m(zuofu + day - 1),
+      '八座': _m(youbi - (day - 1)),
+      '恩光': _m(chang + day - 2),
+      '天貴': _m(qu + day - 2),
+      '台輔': _m(WU + hz),
+      '封誥': _m(YIN + hz),
+      '天才': _m(mingIndex + yz),
+      '天壽': _m(shenIndex + yz),
+      '天傷': jiaoyou,
+      '天使': jie,
+    };
+  }
+
+  /**
+   * 計算命盤中各宮位包含的神煞雜曜清單
+   * @param {Object} chart - 由 ziwei.js 生成的 Chart 物件
+   * @returns {Array<Array<string>>} 長度 12 的陣列，索引 0~11 對應子~亥宮位中的神煞名稱清單
+   */
+  function shenshaByPalace(chart) {
+    const pos = shenshaPositions({
+      yearGan: chart.yearGan,
+      yearZhi: chart.yearZhi,
+      month: chart.month,
+      day: chart.lunar.day,
+      hourZhi: chart.hourZhiIndex !== undefined ? chart.hourZhiIndex : chart.hourZhi,
+      mingIndex: chart.mingIndex,
+      shenIndex: chart.shenIndex,
+    });
+
+    const out = Array.from({ length: 12 }, () => []);
+    SHENSHA_LIST.forEach(s => {
+      const pIdx = pos[s.name];
+      if (pIdx !== undefined && pIdx >= 0 && pIdx < 12) {
+        out[pIdx].push(s.name);
+      }
+    });
+    return out;
+  }
+
+  return {
+    list: SHENSHA_LIST,
+    byName: SHENSHA_BY_NAME,
+    jiekong: jiekong,
+    xunkong: xunkong,
+    shenshaPositions: shenshaPositions,
+    shenshaByPalace: shenshaByPalace,
+  };
+});
