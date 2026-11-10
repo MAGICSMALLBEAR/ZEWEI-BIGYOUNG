@@ -353,17 +353,25 @@
    */
   function chartFromSolar(dt, gender, opts) {
     const school = schoolFrom(opts);
-    const geng = school.geng;
-    const twinOrder = opts && opts.twinOrder === 2 ? 2 : 1;
-    const hour = dt.h, minute = dt.mi || 0;
-    const hz = hourZhi(hour);
     let d = { y: dt.y, m: dt.m, d: dt.d };
-    if (hour === 23 && school.lateZi === '隔日') {   // 晚子時視為隔日
+    if (dt.h === 23 && school.lateZi === '隔日') {   // 晚子時視為隔日
       const next = new Date(Date.UTC(d.y, d.m - 1, d.d));
       next.setUTCDate(next.getUTCDate() + 1);
       d = { y: next.getUTCFullYear(), m: next.getUTCMonth() + 1, d: next.getUTCDate() };
     }
-    const lun = toLunar(d);
+    return chartFromLunar(dt, gender, toLunar(d), opts);
+  }
+
+  /**
+   * 已知農曆日期時直接排盤（反查尋盤逐日掃描用，避免重複換算農曆）。
+   * lun 必須是「排盤日」的農曆：晚子時依門派已換成隔日者，傳隔日的農曆。
+   */
+  function chartFromLunar(dt, gender, lun, opts) {
+    const school = schoolFrom(opts);
+    const geng = school.geng;
+    const twinOrder = opts && opts.twinOrder === 2 ? 2 : 1;
+    const hour = dt.h, minute = dt.mi || 0;
+    const hz = hourZhi(hour);
     const yearGan = (lun.year - 4 + 10) % 10;
     const yearZhi = (lun.year - 4 + 12) % 12;
     const month = effectiveMonth(lun.month, lun.isLeap, lun.day, school.leap);
@@ -977,7 +985,7 @@
     MINOR_STARS, BRIGHTNESS, STAR_WUXING, ZHI_WUXING, INFLUENCE_WEIGHTS,
     opposite, sanhe, sanfangSizheng, flanking, anhe, influence,
     borrowedStars, palaceName, relativePalace,
-    toLunar, chartFromSolar, starPositions, ziweiPosition, hourZhi,
+    toLunar, chartFromSolar, chartFromLunar, labeledMonths, jdFromYmd, starPositions, ziweiPosition, hourZhi,
     decadeOf, yearPeriod, xiaoxian, doujun, overlay,
   };
 

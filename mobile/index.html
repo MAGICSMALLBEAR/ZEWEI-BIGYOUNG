@@ -119,6 +119,18 @@
   .cand { display:block; width:100%; text-align:left; margin:0 0 6px; padding:8px; font-size:12px; line-height:1.6;
     background:#faf8f4; border:1px solid var(--line); border-radius:8px; }
   .cand.cur { border-color:var(--gold); background:#fbf3df; }
+  .trstep { font-size:12px; line-height:1.6; padding:6px 8px; margin:0 0 6px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .trstep.self { border-color:var(--gold); background:#fbf3df; }
+  .trstep i { color:#b3862c; font-style:normal; font-weight:600; }
+  .synform button { width:auto; flex:1 0 auto; }
+  .synform .synform { flex:2 1 60%; margin:0; }
+  button.mini { width:auto; padding:2px 8px; font-size:11px; margin-left:6px; }
+  .synform button.chip { flex:0 0 auto; padding:4px 10px; font-size:12px; border-radius:14px; background:#fff; }
+  button.chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .statrow { display:grid; grid-template-columns:7em 1fr 4em; gap:8px; align-items:center; font-size:12px; margin:0 0 4px; }
+  .statrow .bar { height:8px; background:#eee8dc; border-radius:4px; overflow:hidden; }
+  .statrow .bar i { display:block; height:100%; background:var(--gold); }
+  .statrow span:last-child { text-align:right; color:var(--muted); }
   .cand b { font-size:13px; }
   .schoolform label { display:block; margin:0 0 10px; font-size:12px; }
   .schoolform select { display:block; width:100%; margin-top:4px; padding:8px; font-size:13px; }
@@ -218,6 +230,11 @@
   </select>
   <input id="importFile" type="file" accept="application/json,.json">
 </footer>
+<footer>
+  <button id="traceBtn" type="button">🔁 四化追蹤</button>
+  <button id="searchBtn" type="button">🔍 反查尋盤</button>
+  <button id="statsBtn" type="button">🏷 標籤統計</button>
+</footer>
 <div class="disclaimer">本工具僅供學習與自我覺察，不構成醫療、法律或投資建議。</div>
 
 <div id="sheet">
@@ -238,6 +255,7 @@
 <script src="shensha.js"></script>
 <script src="fortune_curve.js"></script>
 <script src="divination.js"></script>
+<script src="tools.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

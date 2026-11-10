@@ -33,6 +33,9 @@ python -m http.server 8765
 | `index.html` | 介面：日期／時間／性別／流年 + 十二宮 + 解讀面板 |
 | `ziwei.js` | 排盤引擎（曆法、安星、大限／流年／小限／斗君、流月／流日／流時、門派設定、雙胞胎立極）— 與 Python、Flutter 版逐條對應 |
 | `school_flow_test.mjs` | 門派／雙胞胎／流月流日流時對跑（`node school_flow_test.mjs`，對照 `app/fixtures/school_flow.json`） |
+| `tools.js` | 四化追蹤鏈（含白話因果、化解錦囊、祿隨忌走）、反查尋盤（可分段執行）、命盤標籤與統計 — 與 Flutter 版逐條對應 |
+| `tools_test.mjs` | 上面三項對跑（`node tools_test.mjs`，對照 `app/fixtures/tools.json`，由 `flutter_app/tool/export_tools.dart` 產生） |
+| `shensha.js` / `fortune_curve.js` / `divination.js` | 神煞雜曜、一生大運走勢圖、簡少年紫微占卜 |
 | `kb.js` | 知識庫 304 條（`window.KB`，由 `tools/build_kb_js.py` 產生） |
 | `app.js` | 畫面邏輯：排盤、點宮位開解讀、組合比對、分享圖／匯出／匯入 |
 | `share.js` | 分享圖版面（1080×1080 PNG，可下載或走系統分享） |
@@ -40,15 +43,25 @@ python -m http.server 8765
 | `sw.js` | 離線快取 |
 | `icon-180.png` / `icon-512.png` | 主畫面圖示 |
 | `parity.mjs` | JS ↔ Python 對跑（105 張盤） |
-| `dom_test.mjs` | 無瀏覽器 smoke test（12 宮、解讀面板） |
+| `dom_test.mjs` | 無瀏覽器 smoke test（12 宮、解讀面板、各功能面板操作） |
 
 ## 驗證
 
 ```
-node parity.mjs     PASS  0 problems / 105 charts   # 與 Python 版完全一致
-node dom_test.mjs   PASS  0 problems / 304 KB entries
-node share_test.mjs PASS  0 problems / 95 text ops
+node parity.mjs             PASS  0 problems / 105 charts   # 與 Python 版完全一致
+node school_flow_test.mjs   PASS 門派／雙胞胎／流月流日流時／神煞雜曜 21051 項
+node tools_test.mjs         PASS 四化追蹤鏈／反查尋盤／標籤統計 6509 項
+node dom_test.mjs           PASS  0 problems / 304 KB entries
+node share_test.mjs         PASS  0 problems / 137 text ops
 ```
+
+## 進階功能（下方按鈕列）
+
+| 按鈕 | 內容 |
+|---|---|
+| 🔁 四化追蹤 | 選起點宮與祿／權／科／忌，一路追到同宮自化、閉環或第 8 步；附白話因果、受沖宮化解錦囊、祿隨忌走比對；四個生活情境一鍵帶入 |
+| 🔍 反查尋盤 | 星曜落宮、星曜在地支、生年四化、格局、身宮、五行局、空宮等條件同時成立，反查 1900–2100 間的出生日期與時辰；分段掃描並顯示進度，最多 500 筆，點結果即排盤 |
+| 🏷 標籤統計 | 命盤紀錄（本機最多 100 筆）可加多個標籤、依命宮主星建議標籤；依標籤篩選後，統計命宮主星、生年四化落宮、五行局、身宮等分布 |
 
 `parity.mjs` 比對的是：農曆日期、年干支、命宮、身宮、五行局、紫微位置、
 十二宮的宮名／宮干／星曜／四化／大限，以及流年疊宮的年齡、大限、流年、小限、斗君、流月。

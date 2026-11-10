@@ -25,6 +25,9 @@ class El {
   setAttribute() {}
   querySelectorAll() { return []; }
   querySelector() { return null; }
+  // 畫布：所有繪圖呼叫都忽略（大運走勢圖以 setTimeout 延後繪製）
+  getContext() { return new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ width: 0, addColorStop() {} })), set: (t, k, v) => { t[k] = v; return true; } }); }
+  getBoundingClientRect() { return { width: 320, height: 200, left: 0, top: 0 }; }
 }
 
 const ids = ['grid', 'center', 'sheet', 'sheetBody', 'sheetContent', 'close',
@@ -60,6 +63,7 @@ global.Shensha = require('./shensha.js');
 global.FortuneCurve = require('./fortune_curve.js');
 global.Divination = require('./divination.js');
 global.ZiweiExtra = require('./extra.js')(Z);
+global.ZiweiTools = require('./tools.js');
 const KB = window.KB;
 
 const fails = [];
@@ -255,6 +259,69 @@ check(store.sheetContent.innerHTML.includes('誠心起卦'), '占卜面板缺起
 store.shenshaBtn.onclick();
 check(store.sheetContent.innerHTML.includes('33 顆神煞雜曜速查'), '神煞速查面板標題缺');
 check(store.sheetContent.innerHTML.includes('在命盤各宮顯示神煞雜曜'), '神煞速查缺顯示開關');
+
+// 0.21.0：四化追蹤鏈
+const T = window.ZiweiTools;
+const el = (id) => document.getElementById(id);
+store.date.value = '1990-07-12'; store.time.value = '04:56'; store.gender.value = '男'; store.place.value = '';
+store.form.handlers.submit({ preventDefault() {} });
+const trChart = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { geng: store.geng.value });
+el('traceBtn').onclick();
+const tr0 = T.trace(trChart, trChart.mingIndex, '忌');
+check(store.sheetContent.innerHTML.includes('四化追蹤鏈（忌轉忌）') && store.sheetContent.innerHTML.includes('白話因果'), '追蹤面板標題或白話因果缺');
+check((store.sheetContent.innerHTML.match(/class="trstep/g) || []).length === tr0.steps.length, '追蹤步驟數應與引擎一致');
+check(store.sheetContent.innerHTML.includes('祿隨忌走'), '追蹤面板缺祿隨忌走');
+el('trStart').value = '0'; el('trHua').value = '祿';
+el('trHua').onchange();
+check(store.sheetContent.innerHTML.includes('祿轉祿') && store.sheetContent.innerHTML.includes(T.trace(trChart, 0, '祿').storySummary.slice(0, 20)),
+  '切換起點與化神後應重算');
+el('trTopic_wealth').onclick();
+check(store.sheetContent.innerHTML.includes(T.traceTopic(trChart, 'wealth').storySummary.replace(/</g, '&lt;').slice(0, 30)), '「錢財漏哪」應以財帛宮忌轉忌');
+
+// 反查尋盤：加兩個條件，分段搜尋完成後結果與引擎一致；點結果即排出該盤
+store.searchBtn.onclick();
+check(store.sheetContent.innerHTML.includes('反查尋盤') && store.sheetContent.innerHTML.includes('還沒有條件'), '反查面板初始狀態不符');
+el('srchType').value = 'starPalace'; el('srchType').onchange();
+el('srchStar').value = '紫微'; el('srchPalace').value = '命宮';
+el('srchAdd').onclick();
+el('srchType').value = 'hua'; el('srchType').onchange();
+el('srchStar').value = ''; el('srchHua').value = '祿'; el('srchPalace').value = '財帛';
+el('srchAdd').onclick();
+check(store.sheetContent.innerHTML.includes('紫微 在命宮') && store.sheetContent.innerHTML.includes('任一星化祿坐財帛'), '條件清單應顯示兩個條件');
+el('srchFrom').value = '1990'; el('srchTo').value = '1991'; el('srchGender').value = '男';
+el('srchGo').onclick();
+for (let k = 0; k < 400 && !el('srchStatus').textContent.startsWith('完成'); k++) await new Promise((r) => setTimeout(r, 5));
+check(el('srchStatus').textContent.startsWith('完成'), '反查應在時限內完成：' + el('srchStatus').textContent);
+const wantHits = T.runSearch({ criteria: [{ type: 'starPalace', star: '紫微', palace: '命宮' }, { type: 'hua', hua: '祿', palace: '財帛' }],
+  fromYear: 1990, toYear: 1991, gender: '男', school: { geng: store.geng.value, leap: localStorage.getItem('ziwei.leap') || '本月' }, patterns: window.PATTERNS }).hits;
+check(wantHits.length > 0 && el('srchStatus').textContent.includes('共 ' + wantHits.length + ' 筆'), '反查筆數應與引擎一致：' + el('srchStatus').textContent);
+check(el('srchOut').innerHTML.includes(wantHits[0].dateText + '　' + wantHits[0].hourText), '反查結果應列出第一筆');
+el('srchHit0').onclick();
+check(store.date.value === wantHits[0].dateText && store.center.innerHTML.includes('<b>命宮</b>' + Z.ZHI[
+  Z.chartFromSolar({ y: wantHits[0].y, m: wantHits[0].m, d: wantHits[0].d, h: wantHits[0].hour, mi: 30 }, '男').mingIndex]), '點反查結果應排出該盤');
+store.searchBtn.onclick();
+el('srchDel0').onclick();
+check(!store.sheetContent.innerHTML.includes('紫微 在命宮') && store.sheetContent.innerHTML.includes('任一星化祿坐財帛'), '移除條件後應只剩一個');
+
+// 標籤與統計：存標籤、篩選、換維度；重新排盤標籤不會消失
+el('statsBtn').onclick();
+check(store.sheetContent.innerHTML.includes('命盤標籤與統計') && store.sheetContent.innerHTML.includes('＋紫微坐命'), '統計面板應建議「紫微坐命」');
+el('tagInput').value = '客戶，同事 客戶';
+el('tagSave').onclick();
+const histNow = JSON.parse(localStorage.getItem('ziwei.history'));
+const entry = histNow.find((i) => i.date === wantHits[0].dateText);
+check(entry && JSON.stringify(entry.tags) === '["客戶","同事"]', '標籤應整理後存入紀錄：' + JSON.stringify(entry && entry.tags));
+el('tagSug0').onclick();
+check(JSON.parse(localStorage.getItem('ziwei.history')).find((i) => i.date === wantHits[0].dateText).tags.includes('紫微坐命'), '點建議標籤應加入');
+check(store.sheetContent.innerHTML.includes('客戶 1'), '篩選區應列出標籤與數量');
+el('tagF0').onclick();
+check(store.sheetContent.innerHTML.includes('標籤「客戶」共 1 張盤') && store.sheetContent.innerHTML.includes('符合的命盤（1）'), '依標籤篩選應只剩 1 張');
+el('statDim').value = '命宮主星'; el('statDim').onchange();
+check(store.sheetContent.innerHTML.includes('<span>紫微</span>') && store.sheetContent.innerHTML.includes('1／1'), '統計應列出紫微 1／1');
+store.form.handlers.submit({ preventDefault() {} });
+check(JSON.parse(localStorage.getItem('ziwei.history'))[0].tags.includes('客戶'), '重新排盤後標籤應保留');
+store.histBtn.onclick();
+check(store.sheetContent.innerHTML.includes('🏷 客戶、同事'), '紀錄面板應顯示標籤');
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +
             `${KB.entries.length} KB entries`);

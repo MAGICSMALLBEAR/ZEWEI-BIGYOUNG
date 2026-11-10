@@ -702,7 +702,7 @@
       (lectureList(null) || '<p class="mean">尚未載入課程資料。</p>'));
   }
 
-  function closeSheet() { $('sheet').classList.remove('open'); highlight(null); }
+  function closeSheet() { state.searchJob = null; $('sheet').classList.remove('open'); highlight(null); }
 
   const pad = (n) => String(n).padStart(2, '0');
   const hm = (c) => pad(c.h) + ':' + pad(c.mi);
@@ -755,13 +755,16 @@
     }
   }
 
-  // ---------------------------------------------------------- 紀錄（本機，最多 30 筆）
+  // ---------------------------------------------------------- 紀錄（本機，最多 100 筆；可加標籤）
   function history() {
-    try { return JSON.parse(store('ziwei.history') || '[]'); } catch (e) { return []; }
+    try { const v = JSON.parse(store('ziwei.history') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
   }
+  const histKey = (i) => [i.date, i.time, i.gender, i.place || ''].join('|');
   function remember(inp) {
-    const key = (i) => [i.date, i.time, i.gender, i.place || ''].join('|');
-    const list = [{ ...inp, savedAt: new Date().toISOString() }, ...history().filter((i) => key(i) !== key(inp))].slice(0, 30);
+    const old = history();
+    const prev = old.find((i) => histKey(i) === histKey(inp));
+    const tags = T ? T.normalizeTags(T.tagsOf(prev).concat(T.tagsOf(inp))) : [];
+    const list = [{ ...inp, tags, savedAt: new Date().toISOString() }, ...old.filter((i) => histKey(i) !== histKey(inp))].slice(0, 100);
     store('ziwei.history', JSON.stringify(list));
   }
   function applyInput(i) {
@@ -771,6 +774,8 @@
     $('year').value = i.year || '';
     $('place').value = i.place && X.PLACES[i.place] ? i.place : NO_FIX;
     if (i.geng && Z.GENG_VARIANTS[i.geng]) $('geng').value = i.geng;
+    if (i.lateZi && Object.prototype.hasOwnProperty.call(Z.LATE_ZI_OPTIONS, i.lateZi)) store('ziwei.lateZi', i.lateZi);
+    if (i.leap && Object.prototype.hasOwnProperty.call(Z.LEAP_OPTIONS, i.leap)) store('ziwei.leap', i.leap);
     state.twin = i.twin === 2 ? 2 : 1;
     submit();
   }
@@ -781,15 +786,208 @@
   }
   function openHistory() {
     const list = history();
-    let html = '<h2>命盤紀錄</h2><p class="meta">按「排盤」時自動存在本機（最多 30 筆）；點一筆即重新排盤。</p>';
+    let html = '<h2>命盤紀錄</h2><p class="meta">按「排盤」時自動存在本機（最多 100 筆）；點一筆即重新排盤。標籤在「🏷 標籤統計」編輯。</p>';
     if (!list.length) html += '<p class="mean">還沒有紀錄。</p>';
-    html += list.map((i, k) => '<button class="cand" data-h="' + k + '"><b>' + i.date + ' ' + i.time + ' ' + i.gender + '</b>' +
-      (i.place ? '　' + i.place : '') + (i.year ? '　流年 ' + i.year : '') + '</button>').join('');
+    html += list.map((i, k) => '<button class="cand" data-h="' + k + '"><b>' + escHtml(i.date + ' ' + i.time + ' ' + i.gender) + '</b>' +
+      (i.place ? '　' + escHtml(i.place) : '') + (i.year ? '　流年 ' + escHtml(i.year) : '') +
+      (T && T.tagsOf(i).length ? '<br>🏷 ' + escHtml(T.tagsOf(i).join('、')) : '') + '</button>').join('');
     if (list.length) html += '<button class="cand" data-clear="1">清除全部紀錄</button>';
     showSheet(html);
     $('sheetContent').querySelectorAll('[data-h]').forEach((b) => { b.onclick = () => { closeSheet(); applyInput(list[+b.dataset.h]); }; });
     const c = $('sheetContent').querySelector('[data-clear]');
     if (c) c.onclick = () => { store('ziwei.history', '[]'); openHistory(); };
+  }
+
+  // ---------------------------------------------------------- 0.21.0：四化追蹤鏈、反查尋盤、標籤統計
+  const T = window.ZiweiTools;
+  const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const opt = (v, t, sel) => '<option value="' + escHtml(v) + '"' + (sel ? ' selected' : '') + '>' + escHtml(t) + '</option>';
+
+  /** 四化追蹤鏈：起點宮 × 祿權科忌，含白話因果、化解錦囊、祿隨忌走 */
+  function openTrace(start, hua) {
+    const { chart } = state;
+    if (!chart || !T) return;
+    start = start == null || isNaN(start) ? chart.mingIndex : start;
+    hua = T.HUAS.includes(hua) ? hua : '忌';
+    const r = T.trace(chart, start, hua);
+    const P = chart.palaces;
+    let html = '<h2>🔁 四化追蹤鏈（' + r.mode + '）</h2><p class="meta">大耕進階班：由一宮的宮干飛出化祿／權／科／忌，' +
+      '落點宮再以它的宮干飛出同一化，一路追到同宮自化、繞回走過的宮位或第 8 步為止。</p>' +
+      '<div class="synform"><select id="trStart">' + P.map((p) => opt(p.index, '起點 ' + p.name + '（' + p.gan + p.zhi + '）', p.index === start)).join('') +
+      '</select><select id="trHua">' + T.HUAS.map((h) => opt(h, h + '轉' + h, h === hua)).join('') + '</select></div>' +
+      '<div class="synform">' + Object.keys(T.TRACE_TOPICS).map((k) => '<button type="button" id="trTopic_' + k + '">' + T.TRACE_TOPICS[k][0] + '</button>').join('') + '</div>' +
+      '<p class="mean">' + escHtml(r.storySummary) + '</p>';
+    html += r.steps.map((s) => '<div class="trstep' + (s.isSelf ? ' self' : '') + '"><b>第 ' + s.stepIndex + ' 步</b>　' +
+      s.sourceName + '（' + s.sourceGanZhi + '）' + s.star + '化' + s.hua + ' → ' + s.targetName + '（' + s.targetGanZhi + '）' +
+      (s.isSelf ? '　<i>同宮自化</i>' : (s.hua === '忌' ? '　沖' + s.clashName : '')) + '</div>').join('');
+    html += '<h3>白話因果</h3><p class="mean" style="white-space:pre-line">' + escHtml(T.narrative(r)) + '</p>';
+    if (r.hasClashWarning) {
+      html += '<h3>化解錦囊（受沖：' + r.finalClashPalaceName + '）</h3>' +
+        T.remedyTips(r.finalClashPalaceName).map((t) => '<p class="mean">' + escHtml(t) + '</p>').join('');
+    }
+    html += '<h3>祿隨忌走（' + P[start].name + '）</h3><p class="mean">' + escHtml(T.compareLuJi(chart, start)) + '</p>';
+    showSheet(html);
+    const again = () => openTrace(Number($('trStart').value), $('trHua').value);
+    $('trStart').onchange = again;
+    $('trHua').onchange = again;
+    Object.keys(T.TRACE_TOPICS).forEach((k) => {
+      $('trTopic_' + k).onclick = () => { const t = T.traceTopic(chart, k); openTrace(t.initialPalace, t.hua); };
+    });
+  }
+
+  /** 反查尋盤：條件全部成立才算命中；分段掃描，畫面不會卡住 */
+  function searchFields(type) {
+    const stars = (any) => '<select id="srchStar">' + (any ? opt('', '任一星') : '') + T.SEARCH_STARS.map((s) => opt(s, s)).join('') + '</select>';
+    const palaces = (any) => '<select id="srchPalace">' + (any ? opt('', '不限宮位') : '') + Z.PALACE_NAMES.map((n) => opt(n, n)).join('') + '</select>';
+    switch (type) {
+      case 'starPalace': return stars(false) + palaces(false);
+      case 'starZhi': return stars(false) + '<select id="srchZhi">' + Z.ZHI.split('').map((z, i) => opt(i, z + '宮')).join('') + '</select>';
+      case 'hua': return stars(true) + '<select id="srchHua">' + T.HUAS.map((h) => opt(h, '化' + h)).join('') + '</select>' + palaces(true);
+      case 'pattern': return '<select id="srchPat">' + window.PATTERNS.patterns.map((p) => opt(p.id, p.name + '（' + p.kind + '）')).join('') + '</select>' + palaces(true);
+      case 'bureau': return '<select id="srchBureau">' + T.BUREAUS.map((b) => opt(b, b)).join('') + '</select>';
+      default: return palaces(false);   // shen、empty
+    }
+  }
+  function readCriterion(type) {
+    const v = (id) => ($(id) && $(id).value !== '' ? $(id).value : null);
+    switch (type) {
+      case 'starPalace': return v('srchStar') && v('srchPalace') ? { type, star: v('srchStar'), palace: v('srchPalace') } : null;
+      case 'starZhi': return v('srchStar') && v('srchZhi') != null ? { type, star: v('srchStar'), zhi: Number(v('srchZhi')) } : null;
+      case 'hua': return v('srchHua') ? { type, star: v('srchStar'), hua: v('srchHua'), palace: v('srchPalace') } : null;
+      case 'pattern': return v('srchPat') ? { type, patternId: v('srchPat'), palace: v('srchPalace') } : null;
+      case 'bureau': return v('srchBureau') ? { type, value: v('srchBureau') } : null;
+      default: return v('srchPalace') ? { type, palace: v('srchPalace') } : null;
+    }
+  }
+  function openSearch() {
+    if (!T) return;
+    const s = state.search || (state.search = { criteria: [], type: 'starPalace', from: 1920, to: 2040, gender: $('gender').value });
+    const names = {};
+    window.PATTERNS.patterns.forEach((p) => { names[p.id] = p.name; });
+    let html = '<h2>🔍 反查尋盤</h2><p class="meta">指定星曜落宮、生年四化、格局等條件（全部同時成立），反向找出符合的出生日期與時辰。' +
+      '門派（庚干、閏月）沿用目前設定；時刻取時辰中間，子時以 00:30 計。最多列 500 筆。</p>';
+    html += s.criteria.length
+      ? s.criteria.map((c, i) => '<div class="trstep">' + (i + 1) + '. ' + escHtml(T.criterionLabel(c, names)) +
+          ' <button type="button" class="mini" id="srchDel' + i + '">移除</button></div>').join('')
+      : '<p class="mean">還沒有條件，先在下面加入。</p>';
+    html += '<div class="synform"><select id="srchType">' + Object.keys(T.SEARCH_TYPES).map((k) => opt(k, T.SEARCH_TYPES[k], k === s.type)).join('') +
+      '</select><span id="srchFields" class="synform">' + searchFields(s.type) + '</span><button type="button" id="srchAdd">加入條件</button></div>';
+    html += '<div class="synform"><input id="srchFrom" type="number" min="1900" max="2100" value="' + s.from + '">' +
+      '<input id="srchTo" type="number" min="1900" max="2100" value="' + s.to + '">' +
+      '<select id="srchGender">' + opt('男', '男', s.gender === '男') + opt('女', '女', s.gender === '女') + '</select>' +
+      '<button type="button" class="go" id="srchGo">開始搜尋</button></div><p class="meta" id="srchStatus"></p><div id="srchOut"></div>';
+    showSheet(html);
+    $('srchType').onchange = () => { s.type = $('srchType').value; $('srchFields').innerHTML = searchFields(s.type); };
+    $('srchAdd').onclick = () => {
+      const c = readCriterion(s.type);
+      if (!c) return;
+      Object.keys(c).forEach((k) => { if (c[k] == null) delete c[k]; });
+      s.criteria.push(c);
+      openSearch();
+    };
+    s.criteria.forEach((_, i) => { $('srchDel' + i).onclick = () => { s.criteria.splice(i, 1); openSearch(); }; });
+    $('srchGo').onclick = () => runSearchJob(s, names);
+  }
+  function runSearchJob(s, names) {
+    s.from = Number($('srchFrom').value) || 1920;
+    s.to = Number($('srchTo').value) || 2040;
+    s.gender = $('srchGender').value || '男';
+    if (!s.criteria.length) { $('srchStatus').textContent = '請先加入至少一個條件'; return; }
+    if (s.from < 1900 || s.to > 2100 || s.from > s.to) { $('srchStatus').textContent = '年份範圍需在 1900–2100 之間，且起年不大於迄年'; return; }
+    const job = T.makeSearch({ criteria: s.criteria, fromYear: s.from, toYear: s.to, gender: s.gender, limit: 500,
+                               school: schoolOpts(1), patterns: window.PATTERNS });
+    state.searchJob = job;
+    $('srchOut').innerHTML = '';
+    const tick = () => {
+      if (state.searchJob !== job) return;   // 已關閉或重新搜尋
+      const done = job.step(150);
+      const r = job.result();
+      if (!done) {
+        $('srchStatus').textContent = '搜尋中… ' + r.year + ' 年，已找到 ' + r.hits.length + ' 筆';
+        setTimeout(tick, 0);
+        return;
+      }
+      state.searchJob = null;
+      $('srchStatus').textContent = '完成：' + s.criteria.map((c) => T.criterionLabel(c, names)).join('＋') + '，共 ' + r.hits.length + ' 筆' +
+        (r.truncated ? '（已達上限 500，可加條件或縮小年份）' : '') + '，掃描 ' + r.scannedDays + ' 天';
+      $('srchOut').innerHTML = r.hits.map((h, k) => '<button class="cand" type="button" id="srchHit' + k + '"><b>' + h.dateText + '　' + h.hourText + '</b>　' +
+        s.gender + '　農曆 ' + h.lunar.year + '年' + (h.lunar.isLeap ? '閏' : '') + h.lunar.month + '月' + h.lunar.day + '日</button>').join('');
+      r.hits.forEach((h, k) => {
+        $('srchHit' + k).onclick = () => {
+          $('date').value = h.dateText;
+          $('time').value = pad(h.hour) + ':' + pad(h.minute);
+          $('gender').value = s.gender;
+          $('place').value = NO_FIX;
+          state.twin = 1;
+          closeSheet();
+          submit({ preventDefault() {} });
+          $('hint').textContent = '反查結果：' + h.dateText + ' ' + h.hourText;
+        };
+      });
+    };
+    tick();
+  }
+
+  /** 紀錄裡的一筆 → 命盤（含出生地校正與門派） */
+  function chartOfInput(i) {
+    const [y, m, d] = i.date.split('-').map(Number);
+    const [h, mi] = (i.time || '12:00').split(':').map(Number);
+    const bt = birthTime({ y, m, d, h, mi }, i.place && X.PLACES[i.place] ? i.place : NO_FIX);
+    return Z.chartFromSolar(bt.birth, i.gender, { geng: i.geng, lateZi: i.lateZi, leap: i.leap, twinOrder: i.twin === 2 ? 2 : 1 });
+  }
+
+  /** 命盤標籤與同類盤統計 */
+  function openStats() {
+    if (!T || !state.chart) return;
+    const sel = state.statSel || (state.statSel = { tags: [], dim: '命宮主星' });
+    const list = history();
+    const cur = list.find((i) => histKey(i) === histKey(currentInput()));
+    const curTags = T.tagsOf(cur);
+    const sugg = T.suggestTags(state.chart).filter((t) => !curTags.includes(t));
+    const counts = new Map();
+    list.forEach((i) => T.tagsOf(i).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
+    sel.tags = sel.tags.filter((t) => counts.has(t));
+    const allTags = [...counts.keys()];
+    const picked = list.filter((i) => sel.tags.every((t) => T.tagsOf(i).includes(t)));
+    const charts = [];
+    picked.forEach((i) => { try { charts.push(chartOfInput(i)); } catch (e) { /* 舊資料格式不符時略過 */ } });
+    const rows = T.distribution(charts, sel.dim);
+
+    let html = '<h2>🏷 命盤標籤與統計</h2><p class="meta">標籤存在本機紀錄（按「排盤」時自動存，最多 100 筆）。' +
+      '可依標籤篩選，統計同類盤中某星、某化落在哪一宮的案例數。</p>';
+    html += '<h3>目前命盤的標籤</h3><div class="synform"><input id="tagInput" placeholder="以逗號、頓號或空白分隔，例如：客戶 同事" value="' +
+      escHtml(curTags.join('、')) + '"><button type="button" id="tagSave">儲存</button></div>';
+    if (sugg.length) html += '<div class="synform">' + sugg.map((t, k) => '<button type="button" class="chip" id="tagSug' + k + '">＋' + escHtml(t) + '</button>').join('') + '</div>';
+    html += '<h3>依標籤篩選</h3>' + (allTags.length
+      ? '<div class="synform">' + allTags.map((t, k) => '<button type="button" class="chip' + (sel.tags.includes(t) ? ' on' : '') + '" id="tagF' + k + '">' +
+          escHtml(t) + ' ' + counts.get(t) + '</button>').join('') + '</div>'
+      : '<p class="mean">紀錄裡還沒有標籤。</p>');
+    html += '<h3>統計</h3><div class="synform"><select id="statDim">' + Object.keys(T.STAT_DIMENSIONS).map((d) => opt(d, d, d === sel.dim)).join('') +
+      '</select></div><p class="meta">' + (sel.tags.length ? '標籤「' + escHtml(sel.tags.join('＋')) + '」' : '全部紀錄') + '共 ' + charts.length + ' 張盤</p>';
+    html += rows.map((r) => '<div class="statrow"><span>' + escHtml(r.value) + '</span><span class="bar"><i style="width:' + Math.round(r.ratio * 100) + '%"></i></span>' +
+      '<span>' + r.count + '／' + r.total + '</span></div>').join('');
+    html += '<h3>符合的命盤（' + picked.length + '）</h3>' + picked.map((i, k) => '<button class="cand" type="button" id="statRec' + k + '"><b>' +
+      escHtml(i.date + ' ' + i.time + ' ' + i.gender) + '</b>' + (i.place ? '　' + escHtml(i.place) : '') +
+      (T.tagsOf(i).length ? '<br>🏷 ' + escHtml(T.tagsOf(i).join('、')) : '') + '</button>').join('');
+    showSheet(html);
+
+    const saveTags = (tags) => {
+      const inp = currentInput();
+      if (!cur) remember(inp);
+      const all = history().map((i) => (histKey(i) === histKey(inp) ? { ...i, tags: T.normalizeTags(tags) } : i));
+      store('ziwei.history', JSON.stringify(all));
+      openStats();
+    };
+    $('tagSave').onclick = () => saveTags(String($('tagInput').value).split(/[,，、;；\s]+/));
+    sugg.forEach((t, k) => { $('tagSug' + k).onclick = () => saveTags(curTags.concat([t])); });
+    allTags.forEach((t, k) => {
+      $('tagF' + k).onclick = () => {
+        sel.tags = sel.tags.includes(t) ? sel.tags.filter((x) => x !== t) : sel.tags.concat([t]);
+        openStats();
+      };
+    });
+    $('statDim').onchange = () => { sel.dim = $('statDim').value; openStats(); };
+    picked.forEach((i, k) => { $('statRec' + k).onclick = () => { closeSheet(); applyInput(i); }; });
   }
 
   // ---------------------------------------------------------- 定盤
@@ -896,6 +1094,9 @@
     if ($('fortuneBtn')) $('fortuneBtn').onclick = openFortuneModal;
     if ($('divineBtn')) $('divineBtn').onclick = openDivinationModal;
     if ($('shenshaBtn')) $('shenshaBtn').onclick = openShenshaModal;
+    if ($('traceBtn')) $('traceBtn').onclick = () => openTrace();
+    if ($('searchBtn')) $('searchBtn').onclick = openSearch;
+    if ($('statsBtn')) $('statsBtn').onclick = openStats;
     state.showShensha = store('ziwei.showShensha') !== 'false';
     $('close').onclick = closeSheet;
     $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
