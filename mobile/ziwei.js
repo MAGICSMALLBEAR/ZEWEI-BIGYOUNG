@@ -59,7 +59,8 @@
     '下月': '閏月整個月視為下個月',
     '月中': '閏月 1–15 日算本月，16 日起算下個月',
   };
-  const DEFAULT_SCHOOL = { geng: DEFAULT_GENG, lateZi: '隔日', leap: '本月' };
+  // 閏月預設「月中」（0.23.0 起，與 iztro 等多數排盤程式相同；教材未規定）
+  const DEFAULT_SCHOOL = { geng: DEFAULT_GENG, lateZi: '隔日', leap: '月中' };
 
   /** 讀設定；不認得的值退回預設 */
   function schoolFrom(opts) {
@@ -67,7 +68,7 @@
     return {
       geng: GENG_VARIANTS[o.geng] ? o.geng : DEFAULT_GENG,
       lateZi: LATE_ZI_OPTIONS[o.lateZi] ? o.lateZi : '隔日',
-      leap: LEAP_OPTIONS[o.leap] ? o.leap : '本月',
+      leap: LEAP_OPTIONS[o.leap] ? o.leap : '月中',
     };
   }
 
@@ -348,7 +349,7 @@
   }
 
   /**
-   * opts：{ geng, lateZi: '隔日'|'當日', leap: '本月'|'下月'|'月中', twinOrder: 1|2 }
+   * opts：{ geng, lateZi: '隔日'|'當日', leap: '月中'（預設）|'本月'|'下月', twinOrder: 1|2 }
    * twinOrder 2＝同性別雙胞胎次胎，以遷移宮立極當命宮，身宮與紫微位置不變（簡少年 Ch19）。
    */
   function chartFromSolar(dt, gender, opts) {
@@ -563,7 +564,7 @@
   }
 
   function monthPeriod(chart, year, month, leap) {
-    const rule = (chart.school && chart.school.leap) || '本月';
+    const rule = (chart.school && chart.school.leap) || '月中';
     const m = leap ? effectiveMonth(month, true, 1, rule) : month;
     const idx = (doujun(chart, year) + m - 1) % 12;
     const g = (WUHU[((year - 4) % 10 + 10) % 10] + m - 1) % 10;

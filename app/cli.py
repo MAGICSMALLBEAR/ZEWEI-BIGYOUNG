@@ -53,7 +53,7 @@ def main() -> None:
     ap.add_argument("--overlay", help="三盤疊宮 PNG 輸出路徑")
     ap.add_argument("--geng", choices=list(GENG_VARIANTS), default="陽武同相", help="庚干四化")
     ap.add_argument("--late-zi", choices=list(LATE_ZI_OPTIONS), default="隔日", help="晚子時日期")
-    ap.add_argument("--leap", choices=list(LEAP_OPTIONS), default="本月", help="閏月規則")
+    ap.add_argument("--leap", choices=list(LEAP_OPTIONS), default="月中", help="閏月規則（預設月中）")
     ap.add_argument("--twin", type=int, choices=[1, 2], default=1, help="2＝同性別雙胞胎次胎（遷移宮立極）")
     ap.add_argument("--month", type=int, help="流月（農曆月，需搭配 --year）")
     ap.add_argument("--leap-month", action="store_true", help="--month 為閏月")

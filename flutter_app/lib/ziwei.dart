@@ -689,9 +689,10 @@ class Palace {
   bool get isEmptyOfMain => !stars.any(mainStars.contains);
 }
 
-/// 門派設定。預設值＝大耕講義（入門班 p013 晚子視為隔日），排出的盤與先前完全相同。
+/// 門派設定。晚子時預設＝大耕講義（入門班 p013 晚子視為隔日）；
+/// 閏月預設「月中」（0.23.0 起，與 iztro 等多數排盤程式相同；教材未規定）。
 class School {
-  const School({this.geng = defaultGeng, this.lateZi = '隔日', this.leap = '本月'});
+  const School({this.geng = defaultGeng, this.lateZi = '隔日', this.leap = '月中'});
   final String geng; // 庚干四化，見 gengVariants
   final String lateZi; // 晚子時 23:00–24:00：隔日／當日
   final String leap; // 閏月：本月／下月／月中
@@ -723,11 +724,11 @@ class School {
     return School(
       geng: pick('geng', gengVariants.keys, defaultGeng),
       lateZi: pick('lateZi', lateZiOptions.keys, '隔日'),
-      leap: pick('leap', leapOptions.keys, '本月'),
+      leap: pick('leap', leapOptions.keys, '月中'),
     );
   }
 
-  bool get isDefault => geng == defaultGeng && lateZi == '隔日' && leap == '本月';
+  bool get isDefault => geng == defaultGeng && lateZi == '隔日' && leap == '月中';
 }
 
 /// 依閏月設定取「排盤用的月份」

@@ -78,7 +78,7 @@ LEAP_OPTIONS = {
 }
 
 
-def effective_month(month: int, is_leap: bool, day: int, rule: str = "本月") -> int:
+def effective_month(month: int, is_leap: bool, day: int, rule: str = "月中") -> int:
     """依閏月設定取「排盤用的月份」。"""
     if not is_leap:
         return month
@@ -229,7 +229,7 @@ class Chart:
     dayun_direction: int    # +1 順行, -1 逆行
     geng: str = DEFAULT_GENG  # 庚干四化門派
     late_zi: bool = True      # 晚子時算隔日
-    leap: str = "本月"        # 閏月規則，見 LEAP_OPTIONS
+    leap: str = "月中"        # 閏月規則，見 LEAP_OPTIONS（0.23.0 起預設月中，與 iztro 相同）
     twin_order: int = 1       # 1＝長胎或一般盤；2＝同性別次胎（以遷移宮立極）
     month: int = 0            # 排盤用月份（閏月依門派換算後）
 
@@ -309,19 +309,19 @@ def chart_from_solar(
     gender: str = "男",
     late_zi: bool = True,
     *,
-    leap_month_as_this: bool = True,
+    leap_month_as_this: bool | None = None,
     geng: str = DEFAULT_GENG,
     leap: str | None = None,
     twin_order: int = 1,
 ) -> Chart:
     """西曆時間 -> 命盤。gender 為 '男' 或 '女'。
 
-    門派設定（與 Flutter 版相同）：late_zi 晚子時算隔日；leap 閏月規則「本月／下月／月中」
-    （舊參數 leap_month_as_this=False 等同「下月」）；geng 庚干四化。
+    門派設定（與 Flutter 版相同）：late_zi 晚子時算隔日；leap 閏月規則「月中（預設）／本月／下月」
+    （舊參數 leap_month_as_this=True 等同「本月」、False 等同「下月」）；geng 庚干四化。
     twin_order=2：同性別雙胞胎次胎，以遷移宮立極當命宮，身宮與紫微位置不變（簡少年 Ch19）。
     """
     if leap is None:
-        leap = "本月" if leap_month_as_this else "下月"
+        leap = "月中" if leap_month_as_this is None else ("本月" if leap_month_as_this else "下月")
     if leap not in LEAP_OPTIONS:
         raise ValueError(f"不認識的閏月規則：{leap}")
     if geng not in GENG_VARIANTS:

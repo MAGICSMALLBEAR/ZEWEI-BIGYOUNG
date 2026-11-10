@@ -109,9 +109,9 @@ def test_shensha() -> int:
 
 
 def test_defaults_unchanged() -> int:
-    """預設門派與舊參數排出的盤完全相同。"""
+    """預設門派（閏月月中）與明確指定排出的盤完全相同。"""
     dt = datetime(1990, 7, 12, 4, 56)
-    a, b = chart_from_solar(dt, "男"), chart_from_solar(dt, "男", True, leap="本月", twin_order=1)
+    a, b = chart_from_solar(dt, "男"), chart_from_solar(dt, "男", True, leap="月中", twin_order=1)
     check([(p.name, p.stars, p.sihua) for p in a.palaces] == [(p.name, p.stars, p.sihua) for p in b.palaces],
           "預設值改變了排盤")
     leap_birth = datetime(1990, 6, 23, 10, 15)  # 閏五月初一

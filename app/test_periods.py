@@ -15,7 +15,7 @@ def check(cond: bool, msg: str) -> None:
         FAILS.append(msg)
 
 
-chart = chart_from_solar(datetime(1990, 7, 12, 4, 56), "男")   # 庚午年 金四局
+chart = chart_from_solar(datetime(1990, 7, 12, 4, 56), "男", leap="本月")   # 庚午年 金四局
 
 # --- 流年 -------------------------------------------------------------
 y2026 = year_period(chart, 2026)
@@ -40,7 +40,7 @@ check(decade_of(chart, 14).ming_index == (chart.ming_index + 1) % 12, "順行第
 s1 = xiaoxian(chart, 1)
 check(s1.ming_index == 4, f"庚午年男 虛歲1 小限應在辰，實得 {ZHI[s1.ming_index]}")
 check(xiaoxian(chart, 37).ming_index == (4 + 36) % 12, "小限順行")
-girl = chart_from_solar(datetime(1990, 7, 12, 4, 56), "女")
+girl = chart_from_solar(datetime(1990, 7, 12, 4, 56), "女", leap="本月")
 check(xiaoxian(girl, 2).ming_index == (4 - 1) % 12, "女命小限逆行")
 
 # --- 斗君與流月 -------------------------------------------------------

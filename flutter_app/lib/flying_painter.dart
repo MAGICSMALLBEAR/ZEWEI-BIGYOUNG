@@ -28,21 +28,6 @@ class FlyingLinesPainter extends CustomPainter {
     '忌': Color(0xFFD83B01), // 警示深紅
   };
 
-  static const Map<String, double> huaOffsets = {
-    '祿': 30.0,
-    '權': 10.0,
-    '科': -10.0,
-    '忌': -30.0,
-  };
-
-  Offset _getPalaceCenter(int palaceIndex) {
-    final pos = grid[palaceIndex] ?? [0, 0];
-    return Offset(
-      (pos[0] + 0.5) * cellWidth,
-      (pos[1] + 0.5) * cellHeight,
-    );
-  }
-
   Rect _getPalaceRect(int palaceIndex) {
     final pos = grid[palaceIndex] ?? [0, 0];
     return Rect.fromLTWH(
@@ -53,136 +38,226 @@ class FlyingLinesPainter extends CustomPainter {
     );
   }
 
+  /// 宮格面向中宮那一側（角宮取內角），連線從這裡出入，不壓住星名
+  Offset _anchor(int palaceIndex) {
+    final pos = grid[palaceIndex] ?? [0, 0];
+    final r = _getPalaceRect(palaceIndex);
+    final inset = math.min(cellWidth, cellHeight) * 0.12;
+    final x = pos[0] == 0
+        ? r.right - inset
+        : pos[0] == 3
+            ? r.left + inset
+            : r.center.dx;
+    final y = pos[1] == 0
+        ? r.bottom - inset
+        : pos[1] == 3
+            ? r.top + inset
+            : r.center.dy;
+    return Offset(x, y);
+  }
+
+  static Offset _bezier(Offset a, Offset c, Offset b, double t) => Offset(
+        (1 - t) * (1 - t) * a.dx + 2 * (1 - t) * t * c.dx + t * t * b.dx,
+        (1 - t) * (1 - t) * a.dy + 2 * (1 - t) * t * c.dy + t * t * b.dy,
+      );
+
+  /// 在候選位置中找第一個不與已放標籤重疊、且不出畫布的位置
+  static Rect place(List<Offset> candidates, Size box, List<Rect> taken, Size canvas) {
+    Rect at(Offset c) {
+      final r = Rect.fromCenter(center: c, width: box.width, height: box.height);
+      final dx = r.left < 1
+          ? 1 - r.left
+          : (r.right > canvas.width - 1 ? canvas.width - 1 - r.right : 0.0);
+      final dy = r.top < 1
+          ? 1 - r.top
+          : (r.bottom > canvas.height - 1 ? canvas.height - 1 - r.bottom : 0.0);
+      return r.translate(dx, dy);
+    }
+
+    bool hit(Rect r) => taken.any((t) => t.inflate(2).overlaps(r));
+    for (final c in candidates) {
+      final r = at(c);
+      if (!hit(r)) return r;
+    }
+    // 候選點都撞到：從第一個候選點交替往下、往上找空位
+    final first = at(candidates.first);
+    for (var k = 1; k < 40; k++) {
+      for (final sign in const [1.0, -1.0]) {
+        final r = at(first.center + Offset(0, sign * k * (box.height * 0.5 + 2)));
+        if (!hit(r)) return r;
+      }
+    }
+    return first;
+  }
+
+  TextPainter _text(String s, double size) => TextPainter(
+        text: TextSpan(
+            text: s,
+            style: TextStyle(
+                color: Colors.white,
+                fontSize: size,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'PingFang TC')),
+        textDirection: TextDirection.ltr,
+      )..layout();
+
+  (Size, List<TextPainter>) _measure(List<(String, Color)> rows, double font) {
+    final tps = [for (final r in rows) _text(r.$1, font)];
+    final w = tps.fold<double>(0, (m, t) => math.max(m, t.width + 12));
+    final h = tps.fold<double>(0, (m, t) => m + t.height + 5) + 2.0 * (tps.length - 1);
+    return (Size(w, h), tps);
+  }
+
+  /// 一組上下堆疊的膠囊標籤：同一宮收到的多個四化合成一塊，不再互相壓字
+  void _drawStack(Canvas canvas, Rect area, List<(String, Color)> rows,
+      List<TextPainter> tps,
+      {bool selfJi = false}) {
+    if (selfJi) {
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(area.inflate(3), const Radius.circular(12)),
+          Paint()..color = Colors.red.withOpacity(0.35));
+    }
+    var y = area.top;
+    for (var i = 0; i < rows.length; i++) {
+      final tp = tps[i];
+      final h = tp.height + 5;
+      final rect =
+          Rect.fromLTWH(area.center.dx - (tp.width + 12) / 2, y, tp.width + 12, h);
+      final rr = RRect.fromRectAndRadius(rect, const Radius.circular(9));
+      canvas.drawRRect(rr.shift(const Offset(1, 1)), Paint()..color = Colors.black26);
+      canvas.drawRRect(rr, Paint()..color = rows[i].$2);
+      canvas.drawRRect(
+          rr,
+          Paint()
+            ..color = Colors.white.withOpacity(0.7)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1);
+      tp.paint(canvas,
+          Offset(rect.center.dx - tp.width / 2, rect.center.dy - tp.height / 2));
+      y += h + 2;
+    }
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     if (sourceIndex < 0 || sourceIndex >= 12) return;
 
     final marks = flyingFrom(chart, sourceIndex);
-    final pSource = _getPalaceCenter(sourceIndex);
+    final pSource = _anchor(sourceIndex);
     final sourceRect = _getPalaceRect(sourceIndex);
+    final taken = <Rect>[];
 
-    // 1. 繪製發射源宮位的發光邊框
-    final sourceBorderPaint = Paint()
-      ..color = Colors.deepOrange.withOpacity(0.85)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.5;
+    // 1. 發射源宮位的發光邊框
     canvas.drawRRect(
       RRect.fromRectAndRadius(sourceRect.deflate(2), const Radius.circular(4)),
-      sourceBorderPaint,
+      Paint()
+        ..color = Colors.deepOrange.withOpacity(0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5,
     );
 
-    // 2. 依序繪製非自化的飛星連線（祿、權、科、忌）
-    for (final mark in marks) {
-      if (mark.self) continue; // 自化留到後面特別處理
-
-      final color = huaColors[mark.hua] ?? Colors.black87;
-      final pTarget = _getPalaceCenter(mark.target);
-      final offsetDist = huaOffsets[mark.hua] ?? 0.0;
-
-      // 計算貝茲曲線控制點
-      final mid = Offset((pSource.dx + pTarget.dx) / 2, (pSource.dy + pTarget.dy) / 2);
-      final dx = pTarget.dx - pSource.dx;
-      final dy = pTarget.dy - pSource.dy;
+    // 2. 飛出的四化：同一個目標宮合成一組，線條平均錯開，標籤合成一塊
+    const order = ['祿', '權', '科', '忌'];
+    int byHua(FlyingMark a, FlyingMark b) => order.indexOf(a.hua) - order.indexOf(b.hua);
+    final byTarget = <int, List<FlyingMark>>{};
+    for (final m in marks.where((m) => !m.self)) {
+      byTarget.putIfAbsent(m.target, () => []).add(m);
+    }
+    final labels = <(List<Offset>, List<(String, Color)>)>[];
+    for (final entry in byTarget.entries) {
+      final group = entry.value..sort(byHua);
+      final pTarget = _anchor(entry.key);
+      final dx = pTarget.dx - pSource.dx, dy = pTarget.dy - pSource.dy;
       final len = math.sqrt(dx * dx + dy * dy);
-
       if (len < 1.0) continue;
-
-      // 垂直法向量
-      final nx = -dy / len;
-      final ny = dx / len;
-      final controlPoint = Offset(
-        mid.dx + nx * offsetDist,
-        mid.dy + ny * offsetDist,
-      );
-
-      // 起點與終點稍退縮以避免穿透文字
-      final linePath = Path()
-        ..moveTo(pSource.dx, pSource.dy)
-        ..quadraticBezierTo(controlPoint.dx, controlPoint.dy, pTarget.dx, pTarget.dy);
-
-      // 繪製半透明外暈光
-      final haloPaint = Paint()
-        ..color = color.withOpacity(0.3)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5.0
-        ..strokeCap = StrokeCap.round;
-      canvas.drawPath(linePath, haloPaint);
-
-      // 繪製主線條
-      final linePaint = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2
-        ..strokeCap = StrokeCap.round;
-      canvas.drawPath(linePath, linePaint);
-
-      // 計算在靠近終點處的切線角度以繪製箭頭
-      // 二階貝茲在 t 處的一階導數：B'(t) = 2(1-t)(P1-P0) + 2t(P2-P1)
-      const t = 0.92;
-      final dxt = 2 * (1 - t) * (controlPoint.dx - pSource.dx) + 2 * t * (pTarget.dx - controlPoint.dx);
-      final dyt = 2 * (1 - t) * (controlPoint.dy - pSource.dy) + 2 * t * (pTarget.dy - controlPoint.dy);
-      final angle = math.atan2(dyt, dxt);
-
-      _drawArrowHead(canvas, pTarget, angle, color);
-
-      // 在路徑中點偏終點繪製標籤膠囊（如「化祿·破軍」）
-      const tLabel = 0.55;
-      final lx = (1 - tLabel) * (1 - tLabel) * pSource.dx +
-          2 * (1 - tLabel) * tLabel * controlPoint.dx +
-          tLabel * tLabel * pTarget.dx;
-      final ly = (1 - tLabel) * (1 - tLabel) * pSource.dy +
-          2 * (1 - tLabel) * tLabel * controlPoint.dy +
-          tLabel * tLabel * pTarget.dy;
-
-      _drawBadge(
-        canvas,
-        Offset(lx, ly),
-        '${mark.hua}・${mark.star}',
-        color,
-      );
+      final nx = -dy / len, ny = dx / len;
+      final mid = Offset((pSource.dx + pTarget.dx) / 2, (pSource.dy + pTarget.dy) / 2);
+      final spread = math.min(22.0, len / 6);
+      for (var i = 0; i < group.length; i++) {
+        final mark = group[i];
+        final color = huaColors[mark.hua] ?? Colors.black87;
+        final off = (i - (group.length - 1) / 2) * spread * 2;
+        final cp = Offset(mid.dx + nx * off, mid.dy + ny * off);
+        final path = Path()
+          ..moveTo(pSource.dx, pSource.dy)
+          ..quadraticBezierTo(cp.dx, cp.dy, pTarget.dx, pTarget.dy);
+        canvas.drawPath(
+            path,
+            Paint()
+              ..color = color.withOpacity(0.3)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 5.0
+              ..strokeCap = StrokeCap.round);
+        canvas.drawPath(
+            path,
+            Paint()
+              ..color = color
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2.2
+              ..strokeCap = StrokeCap.round);
+        const t = 0.92;
+        final dxt = 2 * (1 - t) * (cp.dx - pSource.dx) + 2 * t * (pTarget.dx - cp.dx);
+        final dyt = 2 * (1 - t) * (cp.dy - pSource.dy) + 2 * t * (pTarget.dy - cp.dy);
+        _drawArrowHead(canvas, pTarget, math.atan2(dyt, dxt), color);
+      }
+      // 標籤候選位置：沿中線由中段往兩端找，再往法線兩側偏
+      final normal = Offset(nx, ny) * (spread * 2 + 14);
+      final onLine = [
+        for (final t in const [0.55, 0.45, 0.65, 0.35, 0.75])
+          _bezier(pSource, mid, pTarget, t),
+      ];
+      final beside = [
+        for (final t in const [0.55, 0.4, 0.7])
+          for (final side in const [1.0, -1.0])
+            _bezier(pSource, mid, pTarget, t) + normal * side,
+      ];
+      // 相鄰宮位的短線：標籤放線旁，免得蓋住箭頭
+      final short = len < math.min(cellWidth, cellHeight) * 1.2;
+      final candidates = short ? [...beside, ...onLine] : [...onLine, ...beside];
+      labels.add((
+        candidates,
+        [
+          for (final m in group)
+            ('${m.hua}・${m.star}', huaColors[m.hua] ?? Colors.black87)
+        ]
+      ));
     }
 
-    // 3. 處理「自化」（特別是自化忌）
-    for (final mark in marks.where((m) => m.self)) {
-      final isJi = mark.hua == '忌';
-      final color = isJi ? const Color(0xFFD83B01) : (huaColors[mark.hua] ?? Colors.purple);
-      final palaceRect = _getPalaceRect(mark.target);
-
-      // 自化忌：在該宮格外框繪製醒目紅色虛線/波紋警示
-      final selfPaint = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = isJi ? 3.0 : 2.0;
-
-      // 宮格外圍醒目標記
+    // 3. 自化：同宮多顆自化堆成一塊放宮格中段（不蓋主星），外框只畫一次（有自化忌時用紅框）
+    final selfByTarget = <int, List<FlyingMark>>{};
+    for (final m in marks.where((m) => m.self).toList()..sort(byHua)) {
+      selfByTarget.putIfAbsent(m.target, () => []).add(m);
+    }
+    for (final entry in selfByTarget.entries) {
+      final rect = _getPalaceRect(entry.key);
+      final hasJi = entry.value.any((m) => m.hua == '忌');
+      final color = hasJi
+          ? const Color(0xFFD83B01)
+          : (huaColors[entry.value.first.hua] ?? Colors.purple);
       canvas.drawRRect(
-        RRect.fromRectAndRadius(palaceRect.deflate(4), const Radius.circular(6)),
-        selfPaint,
+        RRect.fromRectAndRadius(rect.deflate(4), const Radius.circular(6)),
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = hasJi ? 3.0 : 2.0,
       );
+      final rows = [
+        for (final m in entry.value)
+          ('⟲ 自化${m.hua}（${m.star}）', huaColors[m.hua] ?? Colors.purple)
+      ];
+      final (box, tps) = _measure(rows, 10);
+      final area =
+          place([rect.center, rect.center + Offset(0, box.height)], box, taken, size);
+      taken.add(area);
+      _drawStack(canvas, area, rows, tps, selfJi: hasJi);
+    }
 
-      // 繪製自化迴旋弧線
-      final center = _getPalaceCenter(mark.target);
-      final arcRect = Rect.fromCircle(
-        center: Offset(center.dx, palaceRect.top + 28),
-        radius: 14,
-      );
-      final arcPaint = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5;
-      canvas.drawArc(arcRect, 0.4, 4.8, false, arcPaint);
-
-      // 自化標籤徽章
-      final label = isJi
-          ? '⟲ 自化忌（${mark.star}）'
-          : '⟲ 自化${mark.hua}（${mark.star}）';
-      _drawSelfBadge(
-        canvas,
-        Offset(center.dx, palaceRect.top + 28),
-        label,
-        color,
-        isJi,
-      );
+    // 4. 飛出標籤最後畫，避開自化標籤與彼此
+    for (final (candidates, rows) in labels) {
+      final (box, tps) = _measure(rows, 10);
+      final area = place(candidates, box, taken, size);
+      taken.add(area);
+      _drawStack(canvas, area, rows, tps);
     }
   }
 
@@ -208,113 +283,6 @@ class FlyingLinesPainter extends CustomPainter {
       ..color = color
       ..style = PaintingStyle.fill;
     canvas.drawPath(path, arrowPaint);
-  }
-
-  void _drawBadge(Canvas canvas, Offset center, String text, Color color) {
-    final textSpan = TextSpan(
-      text: text,
-      style: const TextStyle(
-        color: Colors.white,
-        fontSize: 10,
-        fontWeight: FontWeight.bold,
-      ),
-    );
-    final textPainter = TextPainter(
-      text: textSpan,
-      textDirection: TextDirection.ltr,
-    )..layout();
-
-    final paddingH = 6.0;
-    final paddingV = 2.5;
-    final rect = Rect.fromCenter(
-      center: center,
-      width: textPainter.width + paddingH * 2,
-      height: textPainter.height + paddingV * 2,
-    );
-
-    // 陰影
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect.translate(1, 1), const Radius.circular(10)),
-      Paint()..color = Colors.black26,
-    );
-
-    // 膠囊本體
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(10)),
-      Paint()..color = color,
-    );
-
-    // 白色細邊
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(10)),
-      Paint()
-        ..color = Colors.white.withOpacity(0.6)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-
-    textPainter.paint(
-      canvas,
-      Offset(center.dx - textPainter.width / 2, center.dy - textPainter.height / 2),
-    );
-  }
-
-  void _drawSelfBadge(
-      Canvas canvas, Offset center, String text, Color color, bool isJi) {
-    final textSpan = TextSpan(
-      text: text,
-      style: TextStyle(
-        color: Colors.white,
-        fontSize: isJi ? 11 : 10,
-        fontWeight: FontWeight.bold,
-      ),
-    );
-    final textPainter = TextPainter(
-      text: textSpan,
-      textDirection: TextDirection.ltr,
-    )..layout();
-
-    final paddingH = isJi ? 8.0 : 6.0;
-    final paddingV = isJi ? 4.0 : 3.0;
-    final rect = Rect.fromCenter(
-      center: center,
-      width: textPainter.width + paddingH * 2,
-      height: textPainter.height + paddingV * 2,
-    );
-
-    // 自化忌多一層高亮光暈
-    if (isJi) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rect.inflate(3), const Radius.circular(12)),
-        Paint()..color = Colors.red.withOpacity(0.35),
-      );
-    }
-
-    // 陰影
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect.translate(1, 1), const Radius.circular(10)),
-      Paint()..color = Colors.black38,
-    );
-
-    // 膠囊本體
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(10)),
-      Paint()..color = color,
-    );
-
-    // 金邊或白邊
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(10)),
-      Paint()
-        ..color = isJi ? Colors.yellowAccent : Colors.white70
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = isJi ? 1.5 : 1.0,
-    );
-
-    textPainter.paint(
-      canvas,
-      Offset(center.dx - textPainter.width / 2, center.dy - textPainter.height / 2),
-    );
   }
 
   @override

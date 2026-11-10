@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'ui_helpers.dart';
 import 'package:ziwei/chart_search.dart';
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/main.dart';
@@ -56,7 +58,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
     rootBundle.clear();
-    memoryData = LibraryData();
+    memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2});
     ttsCalls.clear();
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     m.setMockMethodCallHandler(pathProvider, (call) async => '.');
@@ -73,7 +75,7 @@ void main() {
   });
 
   test('神煞雜曜：每顆都有位置與說明，旬空截空依陰陽取一支', () {
-    final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
+    final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男', school: const zw.School(leap: '本月'));
     final pos = shenshaOf(c);
     expect(pos.length, shenshaList.length);
     expect(shenshaByPalace(c).expand((e) => e).length, shenshaList.length);
@@ -110,7 +112,7 @@ void main() {
     expect(tagsOf({'date': '1990-07-12'}), isEmpty);
     expect(() => LibraryData.record({'date': '1990-07-12', 'time': '04:56', 'gender': '男', 'tags': 'x'}),
         throwsFormatException);
-    final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
+    final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男', school: const zw.School(leap: '本月'));
     expect(suggestTags(c), contains('七殺坐命'));
     expect(suggestTags(c), contains('殺破狼'));
     final rows = distribution([c, c], '命宮主星');
@@ -161,7 +163,7 @@ void main() {
 
   testWidgets('命盤可加多個標籤、依標籤篩選並開啟同類盤統計', (tester) async {
     await start(tester);
-    await tap(tester, find.textContaining('命盤庫（'));
+    await openTool(tester, '命盤庫（');
     await tap(tester, find.text('儲存目前命盤'));
     await tester.enterText(field('姓名／稱呼 *'), '標籤案例');
     await tester.enterText(field('新增標籤'), '客戶, 研究');
@@ -179,7 +181,7 @@ void main() {
 
   testWidgets('反查尋盤頁：套用範例後縮小年份可得到結果並帶回主盤', (tester) async {
     await start(tester);
-    await tap(tester, find.text('反查尋盤'));
+    await openTool(tester, '反查尋盤');
     await tap(tester, find.text('紫微天府在寅'));
     expect(find.text('紫微 在寅宮'), findsOneWidget);
     await tester.enterText(field('起始年'), '1990');

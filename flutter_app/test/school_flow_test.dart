@@ -23,6 +23,17 @@ void main() {
       expect(early.lunar.day, zw.chartFromSolar(2026, 3, 1, 0, 30, '男').lunar.day);
     });
 
+    test('閏月預設「月中」（與 iztro 相同）：1990-07-12 閏五月二十日算六月，命宮在巳', () {
+      expect(const zw.School().leap, '月中');
+      final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
+      expect([c.month, zw.zhiChars[c.mingIndex], c.bureau], [6, '巳', '金四局']);
+      final old = zw.chartFromSolar(1990, 7, 12, 4, 56, '男', school: const zw.School(leap: '本月'));
+      expect([old.month, zw.zhiChars[old.mingIndex]], [5, '辰']);
+      // 舊設定檔沒有 leap 欄位 → 月中；明確寫本月 → 本月
+      expect(zw.School.fromJson({}).leap, '月中');
+      expect(zw.School.fromJson({'leap': '本月'}).leap, '本月');
+    });
+
     test('閏月：2023 閏二月（3/22 起）三種算法', () {
       final lun = zw.toLunar(2023, 4, 10);
       expect([lun.month, lun.isLeap, lun.day], [2, true, 20]);
@@ -36,7 +47,7 @@ void main() {
       // 非閏月不受影響
       expect(m(2023, 5, 10, '下月'), zw.toLunar(2023, 5, 10).month);
       // 月份不同，命宮跟著移一格
-      final a = zw.chartFromSolar(2023, 4, 10, 10, 0, '女');
+      final a = zw.chartFromSolar(2023, 4, 10, 10, 0, '女', school: const zw.School(leap: '本月'));
       final b = zw.chartFromSolar(2023, 4, 10, 10, 0, '女', school: const zw.School(leap: '下月'));
       expect((b.mingIndex - a.mingIndex) % 12, 1);
     });
@@ -51,7 +62,7 @@ void main() {
   });
 
   group('流月／流日／流時（大耕入門班 p021–022）', () {
-    final chart = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
+    final chart = zw.chartFromSolar(1990, 7, 12, 4, 56, '男', school: const zw.School(leap: '本月'));
 
     test('流月：斗君起正月順行，月干五虎遁', () {
       final dj = zw.doujun(chart, 2026);

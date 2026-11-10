@@ -76,7 +76,9 @@ extension _PlaceFeatures on _ChartPageState {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           TextField(
               decoration: const InputDecoration(
-                  labelText: '城市名稱（可加國家）', prefixIcon: Icon(Icons.search)),
+                  labelText: '城市名稱（中文或英文，可加國家）',
+                  hintText: '例如 台北、Taipei、Los Angeles',
+                  prefixIcon: Icon(Icons.search)),
               onChanged: (v) => update(() => query = v)),
           Wrap(spacing: 8, children: [
             FilledButton(
@@ -102,7 +104,7 @@ extension _PlaceFeatures on _ChartPageState {
                 },
                 child: const Text('手動新增出生地')),
           ]),
-          const Text('線上搜尋只查城市名稱；時區請在儲存前核對。離線時仍可使用既有清單與自訂經度。',
+          const Text('下方離線清單可用中文或英文（含 Kaohsiung、Hsinchu 等舊式拼法）篩選；清單沒有的城市按「線上城市搜尋」，中英文都能查，時區請在儲存前核對。',
               style: TextStyle(fontSize: 12)),
           for (final p in results)
             ListTile(
@@ -113,8 +115,9 @@ extension _PlaceFeatures on _ChartPageState {
                   if (ctx.mounted) update(() {});
                 }),
           const Divider(),
-          for (final p in _library.places.where((p) =>
-              '${p['name']}'.toLowerCase().contains(query.toLowerCase())))
+          for (final p in _library.places.where((p) => ex.placeMatches(
+              '${p['name']}', query,
+              extra: ['${p['zone'] ?? ''}'.split('/').last.replaceAll('_', ' ')])))
             ListTile(
                 title: Text(p['name']),
                 subtitle: Text('${p['longitude']}° · ${p['zone']}'),
@@ -131,7 +134,7 @@ extension _PlaceFeatures on _ChartPageState {
                       if (ctx.mounted) update(() {});
                     })),
           for (final p in ex.places.entries
-              .where((p) => p.key.toLowerCase().contains(query.toLowerCase())))
+              .where((p) => ex.placeMatches(p.key, query)))
             ListTile(
                 title: Text(p.key),
                 subtitle: Text('經度 ${p.value.$1}°'),

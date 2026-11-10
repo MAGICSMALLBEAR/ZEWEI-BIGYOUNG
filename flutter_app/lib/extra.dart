@@ -70,6 +70,73 @@ const Map<String, (double, String)> places = {
   '吉隆坡': (101.69, ''),
 };
 
+/// 出生地英文（含威妥瑪、舊式拼法）別名，供搜尋英文地名
+const Map<String, List<String>> placeAliases = {
+  '基隆': ['Keelung', 'Jilong'],
+  '台北': ['Taipei'],
+  '新北': ['New Taipei'],
+  '桃園': ['Taoyuan'],
+  '新竹': ['Hsinchu', 'Xinzhu'],
+  '苗栗': ['Miaoli'],
+  '台中': ['Taichung', 'Taizhong'],
+  '彰化': ['Changhua', 'Zhanghua'],
+  '南投': ['Nantou'],
+  '雲林': ['Yunlin'],
+  '嘉義': ['Chiayi', 'Jiayi'],
+  '台南': ['Tainan'],
+  '高雄': ['Kaohsiung', 'Gaoxiong'],
+  '屏東': ['Pingtung', 'Pingdong'],
+  '宜蘭': ['Yilan', 'Ilan'],
+  '花蓮': ['Hualien', 'Hualian'],
+  '台東': ['Taitung', 'Taidong'],
+  '澎湖': ['Penghu', 'Pescadores'],
+  '金門': ['Kinmen', 'Quemoy', 'Jinmen'],
+  '馬祖': ['Matsu', 'Mazu'],
+  '香港': ['Hong Kong', 'HK'],
+  '澳門': ['Macau', 'Macao'],
+  '北京': ['Beijing', 'Peking'],
+  '上海': ['Shanghai'],
+  '廣州': ['Guangzhou', 'Canton'],
+  '深圳': ['Shenzhen'],
+  '廈門': ['Xiamen', 'Amoy'],
+  '福州': ['Fuzhou', 'Foochow'],
+  '成都': ['Chengdu'],
+  '重慶': ['Chongqing', 'Chungking'],
+  '武漢': ['Wuhan'],
+  '西安': ["Xi'an", 'Xian'],
+  '烏魯木齊': ['Urumqi', 'Wulumuqi'],
+  '新加坡': ['Singapore'],
+  '吉隆坡': ['Kuala Lumpur', 'KL'],
+};
+
+/// 地區英文名：輸入 Taiwan、China 可列出該地區城市
+const Map<String, List<String>> regionAliases = {
+  '台灣': ['Taiwan', 'ROC'],
+  '中國': ['China', 'PRC'],
+};
+
+String _placeKey(String s) =>
+    s.toLowerCase().replaceAll(RegExp(r"[\s\-'’·.]"), '');
+
+/// 出生地是否符合搜尋字：中文名、英文別名、地區英文名皆可，忽略大小寫、空白與連字號；
+/// 「Taipei, Taiwan」只要逗號前後任一段符合即可
+bool placeMatches(String name, String query, {List<String> extra = const []}) {
+  final parts = query
+      .split(RegExp(r'[,，、/]'))
+      .map(_placeKey)
+      .where((p) => p.isNotEmpty)
+      .toList();
+  if (parts.isEmpty) return true;
+  final p = places[name];
+  final keys = [
+    name,
+    ...?placeAliases[name],
+    if (p != null) ...?regionAliases[p.$2],
+    ...extra,
+  ].map(_placeKey).toList();
+  return parts.any((q) => keys.any((k) => k.contains(q)));
+}
+
 int _cmp(Ymd a, Ymd b) =>
     a.$1 != b.$1 ? a.$1 - b.$1 : (a.$2 != b.$2 ? a.$2 - b.$2 : a.$3 - b.$3);
 double _rad(double d) => d * math.pi / 180;

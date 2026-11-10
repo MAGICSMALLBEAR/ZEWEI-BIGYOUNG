@@ -1,13 +1,17 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'divination_engine.dart';
+import 'divination_records.dart';
 import 'ziwei.dart' as zw;
 
 /// 簡少年紫微占卜（紫卦速斷）頁面
 class DivinationPage extends StatefulWidget {
   final zw.Chart? chart;
 
-  const DivinationPage({super.key, this.chart});
+  /// 占卦紀錄庫；未提供時不顯示存檔與紀錄功能
+  final DivinationStore? store;
+
+  const DivinationPage({super.key, this.chart, this.store});
 
   @override
   State<DivinationPage> createState() => _DivinationPageState();
@@ -19,6 +23,7 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
   int _chosenNumber = 7;
   bool _isCasting = false;
   DivinationResult? _result;
+  Map<String, dynamic>? _savedResult;
   late AnimationController _animController;
 
   final List<Map<String, dynamic>> _topicList = [
@@ -63,6 +68,7 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
       if (mounted) {
         setState(() {
           _result = res;
+          _savedResult = null;
           _isCasting = false;
         });
       }
@@ -93,6 +99,20 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
       appBar: AppBar(
         title: const Text('簡少年 · 紫微占卜（紫卦）'),
         actions: [
+          if (widget.store != null)
+            IconButton(
+              tooltip: '占卦紀錄庫',
+              icon: Badge(
+                isLabelVisible: widget.store!.records.isNotEmpty,
+                label: Text('${widget.store!.records.length}'),
+                child: const Icon(Icons.history_edu),
+              ),
+              onPressed: () async {
+                await Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => DivinationRecordsPage(store: widget.store!)));
+                if (mounted) setState(() {});
+              },
+            ),
           IconButton(
             tooltip: '占卜心法說明',
             icon: const Icon(Icons.help_outline),
@@ -254,6 +274,28 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
             // 4. 占卜結果呈現卡片
             if (_result != null) ...[
               _buildResultCard(_result!, isDark),
+              if (widget.store != null) ...[
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  icon: Icon(_savedResult == null ? Icons.bookmark_add_outlined : Icons.bookmark),
+                  label: Text(_savedResult == null ? '存入占卦紀錄（分類、組別、標籤）' : '已存入占卦紀錄（點此修改）'),
+                  onPressed: () async {
+                    final base = _savedResult ??
+                        divinationToJson(_result!,
+                            topicLabel: _topicList.firstWhere(
+                                (t) => t['topic'] == _result!.topic)['label'] as String);
+                    final r = await DivinationSaveDialog.show(context, widget.store!, base,
+                        isEdit: _savedResult != null);
+                    if (r == null) return;
+                    await widget.store!.upsert(r);
+                    if (!mounted) return;
+                    setState(() => _savedResult = r);
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text('已存入占卦紀錄：${r['category']}'
+                            '${(r['group'] as String? ?? '').isEmpty ? '' : '／${r['group']}'}')));
+                  },
+                ),
+              ],
             ],
           ],
         ),

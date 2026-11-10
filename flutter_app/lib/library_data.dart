@@ -10,16 +10,21 @@ class LibraryData {
       List<Map<String, dynamic>>? events,
       List<Map<String, dynamic>>? partners,
       List<Map<String, dynamic>>? places,
-      List<Map<String, dynamic>>? assessments})
+      List<Map<String, dynamic>>? assessments,
+      List<Map<String, dynamic>>? divinations})
       : records = records ?? [],
         settings = settings ?? {},
         learning = learning ?? {},
         events = events ?? [],
         partners = partners ?? [],
         places = places ?? [],
-        assessments = assessments ?? [];
+        assessments = assessments ?? [],
+        divinations = divinations ?? [];
 
   List<Map<String, dynamic>> records, events, partners, places, assessments;
+
+  /// 紫微占卦紀錄（分類、組別、標籤、備註）
+  List<Map<String, dynamic>> divinations;
   Map<String, dynamic> settings, learning;
   String? recoveryNotice;
   static final Map<String, Future<void>> _writes = {};
@@ -31,7 +36,8 @@ class LibraryData {
         'events': events,
         'partners': partners,
         'places': places,
-        'assessments': assessments
+        'assessments': assessments,
+        'divinations': divinations
       };
 
   static String identity(Map<String, dynamic> r) =>
@@ -185,7 +191,18 @@ class LibraryData {
         events: events,
         partners: _maps(raw['partners'], '合盤對象').map(record).toList(),
         places: places,
-        assessments: _maps(raw['assessments'], '定盤判讀'));
+        assessments: _maps(raw['assessments'], '定盤判讀'),
+        divinations: _divinations(raw['divinations']));
+  }
+
+  static List<Map<String, dynamic>> _divinations(Object? raw) {
+    final list = _maps(raw, '占卦紀錄');
+    for (final d in list) {
+      if (d['id'] is! String || d['time'] is! String || d['question'] is! String) {
+        throw const FormatException('占卦紀錄格式不正確');
+      }
+    }
+    return list;
   }
 
   String backup() => const JsonEncoder.withIndent('  ').convert({
@@ -241,7 +258,9 @@ class LibraryData {
         places:
             combine(places, incoming.places, (r) => '${r['id'] ?? r['name']}'),
         assessments:
-            combine(assessments, incoming.assessments, (r) => '${r['id']}'));
+            combine(assessments, incoming.assessments, (r) => '${r['id']}'),
+        divinations:
+            combine(divinations, incoming.divinations, (r) => '${r['id']}'));
   }
 
   static Future<LibraryData> load(String directory) async {

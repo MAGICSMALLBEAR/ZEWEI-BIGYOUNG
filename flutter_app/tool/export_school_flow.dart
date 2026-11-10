@@ -45,7 +45,7 @@ void main() {
     School(),
     School(lateZi: '當日'),
     School(leap: '下月'),
-    School(leap: '月中'),
+    School(leap: '本月'),
     School(geng: '陽武陰同'),
     School(geng: '陽武陰同', lateZi: '當日', leap: '月中'),
   ];
@@ -89,7 +89,7 @@ void main() {
   // 流月／流日／流時：取幾張盤、幾個流年（含閏月年）
   final flows = <Map<String, Object?>>[];
   for (final b in births.take(4)) {
-    for (final school in [const School(), const School(leap: '下月'), const School(leap: '月中', geng: '陽武陰同')]) {
+    for (final school in [const School(), const School(leap: '下月'), const School(leap: '本月', geng: '陽武陰同')]) {
       final c = chartFromSolar(b[0] as int, b[1] as int, b[2] as int,
           b[3] as int, b[4] as int, b[5] as String,
           school: school);

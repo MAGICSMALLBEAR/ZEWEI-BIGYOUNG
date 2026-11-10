@@ -3,8 +3,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'ui_helpers.dart';
 import 'package:ziwei/main.dart';
 import 'package:ziwei/library_data.dart';
+import 'package:ziwei/extra.dart' as ex;
 
 const device = MethodChannel('tw.dageng.ziwei/device');
 const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
@@ -54,7 +57,7 @@ void main() {
   setUp(() async {
     rootBundle.clear();
     calls.clear();
-    memoryData = LibraryData();
+    memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2});
     directory = await Directory.systemTemp.createTemp('ziwei-feature-ui-');
     backupText = LibraryData(records: [
       {
@@ -107,7 +110,7 @@ void main() {
 
   testWidgets('命盤姓名分類備註、搜尋、備份與合併還原可操作', (tester) async {
     await start(tester);
-    await tap(tester, find.textContaining('命盤庫（'));
+    await openTool(tester, '命盤庫（');
     await tap(tester, find.text('儲存目前命盤'));
     await tester.enterText(field('姓名／稱呼 *'), '甲同學');
     await tester.enterText(field('關係（選填）'), '朋友');
@@ -144,6 +147,7 @@ void main() {
 
   testWidgets('農曆輸入可選閏月並對應正確國曆', (tester) async {
     await start(tester);
+    await openBirthForm(tester);
     await tap(tester, find.text('農曆輸入'));
     await tester.enterText(field('農曆年（1899–2100）'), '2023');
     await settle(tester);
@@ -185,7 +189,7 @@ void main() {
 
   testWidgets('事件式定盤可儲存事件並列出候選證據', (tester) async {
     await start(tester);
-    await tap(tester, find.text('定盤'));
+    await openTool(tester, '定盤');
     await tap(tester, find.text('以人生事件驗證時辰'));
     await tap(tester, find.text('新增事件'));
     await tester.enterText(field('事件名稱'), '工作轉換');
@@ -208,7 +212,7 @@ void main() {
     await settle(tester);
     Navigator.of(tester.element(find.text('定盤：人生事件驗證'))).pop();
     await settle(tester);
-    await tap(tester, find.textContaining('命盤庫（'));
+    await openTool(tester, '命盤庫（');
     await tap(tester, find.text('儲存目前命盤'));
     await tester.enterText(field('姓名／稱呼 *'), '事件案例');
     await tap(tester, find.text('確定儲存'));
@@ -222,18 +226,18 @@ void main() {
 
   testWidgets('雙向合盤、飛星與轉宮介面可操作', (tester) async {
     await start(tester);
-    await tap(tester, find.text('合盤'));
+    await openTool(tester, '合盤');
     await tap(tester, find.text('帶入我的盤'));
     expect(find.text('雙盤並排（可左右滑動）'), findsOneWidget);
     expect(find.text('反向：我在對方盤中的位置'), findsOneWidget);
     expect(find.textContaining('對方年柱 己巳'), findsOneWidget);
     Navigator.of(tester.element(find.text('合盤（太歲入卦）'))).pop();
     await settle(tester);
-    await tap(tester, find.text('飛星'));
+    await openTool(tester, '飛星');
     expect(find.text('飛出：本宮起的四化'), findsOneWidget);
     expect(find.text('化祿：太陽 → 兄弟'), findsOneWidget);
     await tap(tester, find.text('清除飛星與自化高亮'));
-    await tap(tester, find.text('轉宮'));
+    await openTool(tester, '轉宮');
     expect(find.textContaining('父母之疾厄'), findsOneWidget);
     await tap(tester, find.text('在盤面標示位置'));
     expect(find.textContaining('標示：'), findsOneWidget);
@@ -242,6 +246,7 @@ void main() {
 
   testWidgets('自訂出生地可保存並校正，報告匯出會傳完整內容', (tester) async {
     await start(tester);
+    await openBirthForm(tester);
     await tap(tester, find.text('搜尋／自訂出生地'));
     await tap(tester, find.text('手動新增出生地'));
     await tester.enterText(field('名稱'), '紐約');
@@ -266,6 +271,84 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await settle(tester);
+  });
+
+  testWidgets('摘要列有儲存鈕，分類可自建並記住', (tester) async {
+    await start(tester);
+    expect(find.text('儲存'), findsOneWidget);
+    await tap(tester, find.text('儲存'));
+    await tester.enterText(field('姓名／稱呼 *'), '乙');
+    await tap(tester, find.text('新增分類'));
+    await tester.enterText(find.byType(TextField).last, '讀書會');
+    await tap(tester, find.text('建立'));
+    await tap(tester, find.text('確定儲存'));
+    final saved = await stored();
+    expect(saved.records.single['category'], '讀書會');
+    expect(saved.settings['customCategories'], ['讀書會']);
+    expect(find.text('已存'), findsOneWidget);
+    // 已存過再按：編輯同一筆，不會多一筆
+    await tap(tester, find.text('已存'));
+    expect(find.text('讀書會'), findsWidgets);
+    expect(find.text('伴侶'), findsOneWidget);
+    await tap(tester, find.text('確定儲存'));
+    expect((await stored()).records.length, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('占卦紀錄可存分類、組別、標籤並篩選', (tester) async {
+    await start(tester);
+    await openTool(tester, '紫微占卦');
+    await tap(tester, find.ancestor(of: find.byType(RotationTransition), matching: find.byType(InkWell)).first);
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    await tap(tester, find.text('存入占卦紀錄（分類、組別、標籤）'));
+    await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('投資求財')));
+    await tap(tester, find.text('新增組別'));
+    await tester.enterText(find.byType(TextField).last, '2026 換工作');
+    await tap(tester, find.text('建立'));
+    await tester.enterText(field('新增標籤'), '面試, 重要');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+    await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('應驗')));
+    await tap(tester, find.text('確定儲存'));
+    final d = (await stored()).divinations.single;
+    expect(d['category'], '投資求財');
+    expect(d['group'], '2026 換工作');
+    expect(d['tags'], ['面試', '重要']);
+    expect(d['outcome'], '應驗');
+    expect((await stored()).settings['divinationGroups'], ['2026 換工作']);
+    expect(find.text('已存入占卦紀錄（點此修改）'), findsOneWidget);
+    await tap(tester, find.byTooltip('占卦紀錄庫'));
+    expect(find.text('占卦紀錄庫（1）'), findsOneWidget);
+    expect(find.text('2026 換工作（1）'), findsOneWidget);
+    expect(find.textContaining('應驗率 100%'), findsOneWidget);
+    await tap(tester, find.text('#面試'));
+    expect(find.text('共 1 筆・已回饋 1 筆，應驗率 100%'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, '找不到的字');
+    await settle(tester);
+    expect(find.text('沒有符合條件的紀錄'), findsOneWidget);
+    expect(LibraryData.parseBackup((await stored()).backup()).divinations.length, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('出生地搜尋可輸入英文地名', (tester) async {
+    expect(ex.placeMatches('高雄', 'Kaohsiung'), isTrue);
+    expect(ex.placeMatches('台北', 'TAI PEI'), isTrue);
+    expect(ex.placeMatches('西安', "Xi'an"), isTrue);
+    expect(ex.placeMatches('香港', 'Hong Kong, China'), isTrue);
+    expect(ex.placeMatches('台中', 'Taiwan'), isTrue);
+    expect(ex.placeMatches('北京', 'Taiwan'), isFalse);
+    await start(tester);
+    await openBirthForm(tester);
+    await tap(tester, find.text('搜尋／自訂出生地'));
+    await tester.enterText(field('城市名稱（中文或英文，可加國家）'), 'kaohsiung');
+    await settle(tester);
+    final tiles = find.byType(ListTile);
+    expect(find.descendant(of: tiles, matching: find.text('高雄')), findsOneWidget);
+    expect(find.descendant(of: tiles, matching: find.text('台北')), findsNothing);
+    await tap(tester, find.descendant(of: tiles, matching: find.text('高雄')));
+    expect(find.textContaining('高雄'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('載入自訂時區的命盤會取得出生當日時差後重新排盤', (tester) async {
@@ -296,7 +379,7 @@ void main() {
       ],
     });
     await start(tester);
-    await tap(tester, find.textContaining('命盤庫（'));
+    await openTool(tester, '命盤庫（');
     await tap(tester, find.text('紐約案例'));
     final request =
         calls.lastWhere((c) => c.method == 'timeZoneOffset').arguments as Map;

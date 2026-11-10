@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'ui_helpers.dart';
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/main.dart';
 import 'package:ziwei/palace_tools.dart';
@@ -56,7 +58,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
     rootBundle.clear();
-    memoryData = LibraryData();
+    memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2});
     ttsCalls.clear();
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     m.setMockMethodCallHandler(pathProvider, (call) async => '.');
@@ -72,7 +74,7 @@ void main() {
     await TtsService.instance.stop();
   });
 
-  final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
+  final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男', school: const zw.School(leap: '本月'));
 
   test('十二神每組 12 宮各一、來因宮宮干等於生年干、擇日分數等於理由加總', () {
     final g = twelveGodsOf(c);
@@ -86,9 +88,14 @@ void main() {
 
   testWidgets('盤心顯示命主身主與來因宮；開啟十二神後宮格顯示，宮位詳情列出意涵', (tester) async {
     await start(tester);
+    expect(find.text('${mingZhu(c)}　身主 ${shenZhu(c)}'), findsNothing);
+    await tap(tester, find.text('紫微斗數命盤'));
+    expect(find.text('命盤資料'), findsOneWidget);
     expect(find.text('${mingZhu(c)}　身主 ${shenZhu(c)}'), findsOneWidget);
     final lp = c.palaces[laiyinIndex(c)];
     expect(find.text('${lp.name} ${lp.gan}${lp.zhi}'), findsOneWidget);
+    Navigator.of(tester.element(find.text('命盤資料'))).pop();
+    await settle(tester);
     final line = [for (final grp in twelveGodGroups) twelveGodsOf(c)[grp.key]![c.mingIndex]].join(' ');
     expect(find.text(line), findsNothing);
     await tap(tester, find.byTooltip('門派設定'));
@@ -113,7 +120,7 @@ void main() {
 
   testWidgets('擇日：列出最適合的日子，點「看這天的流日盤」切到該流日', (tester) async {
     await start(tester);
-    await tap(tester, find.widgetWithText(ActionChip, '擇日'));
+    await openTool(tester, '擇日');
     expect(find.textContaining('最適合的日子'), findsOneWidget);
     final now = DateTime.now();
     final best = zeriBest(zeriRange(c, 'contract', now.year, now.month, now.day, 30), 10);

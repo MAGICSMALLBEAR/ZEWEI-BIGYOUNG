@@ -27,6 +27,55 @@
     '成都': [104.07, '中國'], '重慶': [106.55, '中國'], '武漢': [114.31, '中國'], '西安': [108.94, '中國'],
     '烏魯木齊': [87.62, '中國'], '新加坡': [103.82, ''], '吉隆坡': [101.69, ''],
   };
+
+  /** 出生地英文（含威妥瑪、舊式拼法）別名，供搜尋英文地名（與 App extra.dart 相同） */
+  const PLACE_ALIASES = {
+    '基隆': ['Keelung', 'Jilong'],
+    '台北': ['Taipei'],
+    '新北': ['New Taipei'],
+    '桃園': ['Taoyuan'],
+    '新竹': ['Hsinchu', 'Xinzhu'],
+    '苗栗': ['Miaoli'],
+    '台中': ['Taichung', 'Taizhong'],
+    '彰化': ['Changhua', 'Zhanghua'],
+    '南投': ['Nantou'],
+    '雲林': ['Yunlin'],
+    '嘉義': ['Chiayi', 'Jiayi'],
+    '台南': ['Tainan'],
+    '高雄': ['Kaohsiung', 'Gaoxiong'],
+    '屏東': ['Pingtung', 'Pingdong'],
+    '宜蘭': ['Yilan', 'Ilan'],
+    '花蓮': ['Hualien', 'Hualian'],
+    '台東': ['Taitung', 'Taidong'],
+    '澎湖': ['Penghu', 'Pescadores'],
+    '金門': ['Kinmen', 'Quemoy', 'Jinmen'],
+    '馬祖': ['Matsu', 'Mazu'],
+    '香港': ['Hong Kong', 'HK'],
+    '澳門': ['Macau', 'Macao'],
+    '北京': ['Beijing', 'Peking'],
+    '上海': ['Shanghai'],
+    '廣州': ['Guangzhou', 'Canton'],
+    '深圳': ['Shenzhen'],
+    '廈門': ['Xiamen', 'Amoy'],
+    '福州': ['Fuzhou', 'Foochow'],
+    '成都': ['Chengdu'],
+    '重慶': ['Chongqing', 'Chungking'],
+    '武漢': ['Wuhan'],
+    '西安': ["Xi'an", 'Xian'],
+    '烏魯木齊': ['Urumqi', 'Wulumuqi'],
+    '新加坡': ['Singapore'],
+    '吉隆坡': ['Kuala Lumpur', 'KL'],
+  };
+  const REGION_ALIASES = { '台灣': ['Taiwan', 'ROC'], '中國': ['China', 'PRC'] };
+  const placeKey = (s) => String(s).toLowerCase().replace(/[\s\-'’·.]/g, '');
+  /** 出生地是否符合搜尋字：中文名、英文別名、地區英文名皆可；「Taipei, Taiwan」任一段符合即可 */
+  function placeMatches(name, query) {
+    const parts = String(query || '').split(/[,，、/]/).map(placeKey).filter(Boolean);
+    if (!parts.length) return true;
+    const p = PLACES[name];
+    const keys = [name, ...(PLACE_ALIASES[name] || []), ...((p && REGION_ALIASES[p[1]]) || [])].map(placeKey);
+    return parts.some((q) => keys.some((k) => k.includes(q)));
+  }
   const rad = (d) => d * Math.PI / 180;
   const cmp = (a, b) => (a[0] - b[0]) || (a[1] - b[1]) || (a[2] - b[2]);
 
@@ -122,7 +171,7 @@
       return out;
     }
 
-    return { DST, PLACES, equationOfTime, trueSolar, nearHourBoundary, pillars, synastry, rectify };
+    return { DST, PLACES, PLACE_ALIASES, placeMatches, equationOfTime, trueSolar, nearHourBoundary, pillars, synastry, rectify };
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = make;

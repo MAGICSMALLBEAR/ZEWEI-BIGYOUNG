@@ -79,6 +79,7 @@ extension _WideLayout on _ChartPageState {
               child: SingleChildScrollView(
                 child: Column(children: [
                   _buildForm(kb),
+                  _hintText(),
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -86,6 +87,9 @@ extension _WideLayout on _ChartPageState {
                     ),
                   _buildPeriodBar(),
                   _toolsStatus(),
+                  _traceStepsPanel(),
+                  const Divider(height: 16),
+                  _buildToolGroupsInline(kb),
                 ]),
               ),
             ),

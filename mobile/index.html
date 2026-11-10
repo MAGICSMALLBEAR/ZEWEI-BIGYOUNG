@@ -18,18 +18,60 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; background:var(--bg); color:var(--ink);
     font-family:"PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif; }
-  body { padding-bottom: env(safe-area-inset-bottom); }
-  header { position:sticky; top:0; z-index:10; background:rgba(250,248,244,.96);
-    backdrop-filter:saturate(1.2) blur(8px); border-bottom:1px solid var(--line);
-    padding:10px 14px 8px; padding-top:calc(10px + env(safe-area-inset-top)); }
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  header { background:var(--bg); padding:10px 12px 4px; padding-top:calc(10px + env(safe-area-inset-top)); }
   h1 { font-size:16px; margin:0 0 8px; font-weight:600; letter-spacing:.04em; }
-  form { display:grid; grid-template-columns:1.15fr .95fr .75fr .8fr auto; gap:6px; }
+  /* 0.23.0：生辰收成一行摘要，點「修改」才展開表單 */
+  #summary { display:flex; align-items:center; gap:8px; width:100%; text-align:left; padding:8px 10px;
+    background:#f6f1e9; border:0; border-radius:10px; cursor:pointer; }
+  #summary .sm-main { font-size:15px; font-weight:600; }
+  #summary .sm-sub { font-size:11px; color:var(--muted); flex:1; }
+  #summary .sm-edit { font-size:13px; color:var(--accent); white-space:nowrap; }
+  #sumRow { display:flex; gap:6px; align-items:stretch; }
+  #sumRow #summary { flex:1; min-width:0; }
+  #saveBtn { width:auto; flex:0 0 auto; padding:6px 10px; font-size:13px; color:var(--accent); background:#f6f1e9; border:0; border-radius:10px; white-space:nowrap; }
+  .chipwrap { display:inline-flex; align-items:center; gap:0; }
+  .synform button.chipx { flex:0 0 auto; width:auto; padding:2px 6px; font-size:11px; border:0; background:transparent; color:var(--muted); }
+  form { display:none; grid-template-columns:1.2fr 1fr .8fr auto; gap:6px; margin-top:8px; }
+  body.form-open form { display:grid; }
   input, select, button { font-size:14px; padding:8px 6px; border:1px solid var(--line);
     border-radius:8px; background:#fff; color:var(--ink); min-width:0; width:100%; }
   button.go { background:var(--ink); color:#fff; border-color:var(--ink); font-weight:600; padding:8px 12px; }
   #hint { color:var(--accent); font-size:12px; margin-top:6px; min-height:14px; }
   #place { grid-column:1 / -2; }
+  #placeQ { grid-column:1 / -1; }
   @media (max-width:380px) { form { grid-template-columns:1fr 1fr 1fr; } #place { grid-column:1 / -1; } }
+
+  /* 運限列：上排分頁顯示目前所選，下排只列這一層的選項 */
+  #periodBar { padding:2px 10px 0; }
+  .ptabs { display:flex; gap:4px; }
+  .ptab { flex:1; display:flex; flex-direction:column; align-items:center; padding:3px 2px; background:#fff;
+    border:1px solid var(--line); border-radius:8px; line-height:1.25; cursor:pointer; }
+  .ptab small { font-size:10px; color:var(--muted); font-weight:600; }
+  .ptab.d small { color:var(--blue); } .ptab.a small { color:var(--accent); } .ptab.f small { color:#7d3c98; }
+  .ptab b { font-size:13px; }
+  .ptab.on { background:#fbe9c4; border-color:#c8962e; }
+  .ptab:disabled { opacity:.4; }
+  .popts { position:relative; display:flex; gap:4px; align-items:center; overflow-x:auto; padding:6px 0 2px;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .popts::-webkit-scrollbar { display:none; }
+  #year { flex:0 0 74px; width:74px; padding:5px 6px; font-size:13px; }
+  #pchips { display:flex; gap:4px; }
+  .pchip { width:auto; flex:0 0 auto; padding:4px 9px; font-size:12px; border-radius:14px; white-space:nowrap; }
+  .pchip.on { background:#fbe9c4; border-color:#c8962e; font-weight:600; }
+
+  /* 底部功能導覽列 */
+  #dock { position:fixed; left:0; right:0; bottom:0; z-index:15; display:flex; background:rgba(251,248,243,.97);
+    border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); backdrop-filter:blur(8px); }
+  #dock button { flex:1; width:auto; border:0; border-radius:0; background:transparent; padding:6px 0 7px;
+    display:flex; flex-direction:column; align-items:center; gap:1px; font-size:11px; color:#5d574f; }
+  #dock button span { font-size:19px; line-height:1.2; }
+  .tool { display:flex; flex-direction:column; width:100%; text-align:left; margin:0 0 6px; padding:10px 12px;
+    background:#faf8f4; border:1px solid var(--line); border-radius:10px; }
+  .tool b { font-size:14px; } .tool small { font-size:12px; color:var(--muted); margin-top:2px; }
+  #toolStore { display:none; }
+  .cmore { font-size:9px; color:#b0a99f; text-align:center; margin-top:2px; }
+  #center { cursor:pointer; }
 
   #grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
     gap:1px; background:var(--line); border:1px solid var(--line);
@@ -106,9 +148,10 @@
   .yd.凶 .k { color:#b3121b; } .yd.吉 .k { color:#0a7d32; }
   .yd .r { display:block; font-size:12px; line-height:1.6; color:#8a8378; }
   .yd .r.ok { color:#33302b; }
-  #topics { display:flex; flex-wrap:wrap; gap:6px; padding:0 12px 12px; }
-  #topics button { flex:1 0 22%; padding:8px 4px; font-size:13px; }
-  #topics .tlabel { flex-basis:100%; font-size:11px; color:#8a8378; }
+  #topics { display:flex; gap:6px; padding:0 12px 10px; overflow-x:auto; align-items:center; scrollbar-width:none; }
+  #topics::-webkit-scrollbar { display:none; }
+  #topics button { flex:0 0 auto; width:auto; padding:7px 14px; font-size:13px; border-radius:16px; }
+  #topics .tlabel { flex:0 0 auto; font-size:11px; color:#8a8378; }
   .verdict { font-size:14px; font-weight:600; line-height:1.6; margin:4px 0 10px; }
   .step { margin:6px 0 10px; padding-left:8px; border-left:2px solid #d8d2c6; }
   .step .k { display:block; font-size:13px; font-weight:600; }
@@ -204,16 +247,23 @@
 <body>
 <header>
   <h1>紫微斗數</h1>
+  <div id="sumRow"><button id="summary" type="button" aria-label="修改生辰"></button><button id="saveBtn" type="button" title="儲存命盤（取名、分類、標籤）">☆ 儲存</button></div>
   <form id="form">
     <input id="date" type="date" value="1990-07-12" required>
     <input id="time" type="time" value="04:56" required>
     <select id="gender"><option>男</option><option>女</option></select>
-    <input id="year" type="number" inputmode="numeric" placeholder="流年">
+    <input id="placeQ" type="search" placeholder="搜尋出生地（中文或英文，如 Taipei）" autocomplete="off" title="輸入中文或英文地名篩選下方出生地">
     <select id="place" title="出生地（真太陽時）"></select>
     <button class="go" type="submit">排盤</button>
   </form>
   <div id="hint"></div>
 </header>
+
+<!-- 運限列：分頁與選項由 JS 產生 -->
+<div id="periodBar">
+  <div class="ptabs" id="ptabs"></div>
+  <div class="popts" id="popts"><input id="year" type="number" inputmode="numeric" placeholder="流年" aria-label="流年"><span id="pchips"></span></div>
+</div>
 
 <div id="grid">
   <!-- 12 宮 + 中央由 JS 產生 -->
@@ -223,6 +273,8 @@
 <!-- 主題報告：有流年時顯示（由 JS 產生按鈕） -->
 <div id="topics"></div>
 
+<!-- 各功能的入口按鈕（不顯示）：底部導覽列的清單會呼叫它們 -->
+<div id="toolStore">
 <footer>
   <button id="share" type="button">分享圖</button>
   <button id="exportBtn" type="button">匯出</button>
@@ -249,7 +301,11 @@
   <button id="statsBtn" type="button">🏷 標籤統計</button>
   <button id="zeriBtn" type="button">📅 擇日</button>
 </footer>
+</div>
 <div class="disclaimer">本工具僅供學習與自我覺察，不構成醫療、法律或投資建議。</div>
+
+<!-- 底部功能導覽列：運勢、分析、占卜、學習、我的（由 JS 產生） -->
+<nav id="dock"></nav>
 
 <div id="sheet">
   <div id="sheetBody">

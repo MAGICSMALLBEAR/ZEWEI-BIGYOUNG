@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'ui_helpers.dart';
 import 'package:ziwei/main.dart';
 
 final _screenKey = GlobalKey();
@@ -56,9 +58,7 @@ void main() {
 
   testWidgets('課程清單可展開摘要、時間及最後一課', (tester) async {
     await loadApp(tester);
-    await tester.ensureVisible(find.text('課程'));
-    await tester.tap(find.text('課程'));
-    await tester.pumpAndSettle();
+    await openTool(tester, '課程');
     expect(find.byType(ExpansionTile), findsNWidgets(17));
     final first = find.textContaining('第 12 節');
     await tester.ensureVisible(first);

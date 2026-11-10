@@ -4,6 +4,8 @@ class SaveChartDialog extends StatefulWidget {
   final Map<String, dynamic> initialData;
   final List<String> existingCategories;
   final List<String> existingTags;
+  final List<String> customCategories;
+  final ValueChanged<List<String>>? onCustomCategoriesChanged;
   final bool isEdit;
 
   const SaveChartDialog({
@@ -11,6 +13,8 @@ class SaveChartDialog extends StatefulWidget {
     required this.initialData,
     required this.existingCategories,
     this.existingTags = const [],
+    this.customCategories = const [],
+    this.onCustomCategoriesChanged,
     this.isEdit = false,
   });
 
@@ -19,6 +23,8 @@ class SaveChartDialog extends StatefulWidget {
     required Map<String, dynamic> initialData,
     required List<String> existingCategories,
     List<String> existingTags = const [],
+    List<String> customCategories = const [],
+    ValueChanged<List<String>>? onCustomCategoriesChanged,
     bool isEdit = false,
   }) {
     return showDialog<Map<String, dynamic>>(
@@ -27,6 +33,8 @@ class SaveChartDialog extends StatefulWidget {
         initialData: initialData,
         existingCategories: existingCategories,
         existingTags: existingTags,
+        customCategories: customCategories,
+        onCustomCategoriesChanged: onCustomCategoriesChanged,
         isEdit: isEdit,
       ),
     );
@@ -43,16 +51,27 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
   late final TextEditingController _notesCtrl;
   final _tagCtrl = TextEditingController();
   late List<String> _tags;
+  late List<String> _custom;
   List<String> _suggested = const [];
 
-  static const List<String> _presetCategories = [
+  /// 內建分類（自建分類存在設定 customCategories）
+  static const List<String> presetCategories = [
     '自己',
+    '伴侶',
     '家人',
+    '子女',
+    '親戚',
+    '長輩',
     '朋友',
-    '客戶',
-    '同事',
     '同學',
+    '同事',
+    '主管',
+    '客戶',
+    '合作夥伴',
+    '名人',
     '研究案例',
+    '練習盤',
+    '其他',
   ];
 
   @override
@@ -63,6 +82,7 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
     _relationCtrl = TextEditingController(text: widget.initialData['relationship'] as String? ?? '');
     _notesCtrl = TextEditingController(text: widget.initialData['notes'] as String? ?? '');
     _tags = List.of(tagsOf(widget.initialData));
+    _custom = List.of(widget.customCategories);
     try {
       final i = widget.initialData;
       final d = DateTime.parse(i['date'] as String);
@@ -83,6 +103,36 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
     });
   }
 
+  void _setCustom(List<String> next) {
+    setState(() => _custom = next);
+    widget.onCustomCategoriesChanged?.call(next);
+  }
+
+  Future<void> _newCategory() async {
+    final ctrl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('建立新分類'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLength: 20,
+          decoration: const InputDecoration(labelText: '分類名稱', hintText: '例如：讀書會、2026 諮詢'),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: const Text('建立')),
+        ],
+      ),
+    );
+    final v = name?.trim() ?? '';
+    if (v.isEmpty) return;
+    if (!presetCategories.contains(v) && !_custom.contains(v)) _setCustom([..._custom, v]);
+    setState(() => _categoryCtrl.text = v);
+  }
+
   @override
   void dispose() {
     _nameCtrl.dispose();
@@ -98,6 +148,9 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
     final category = _categoryCtrl.text.trim().isEmpty ? '未分類' : _categoryCtrl.text.trim();
     final relation = _relationCtrl.text.trim();
     final notes = _notesCtrl.text.trim();
+    if (category != '未分類' && !presetCategories.contains(category) && !_custom.contains(category)) {
+      widget.onCustomCategoriesChanged?.call([..._custom, category]);
+    }
 
     final result = LibraryData.record({
       ...widget.initialData,
@@ -116,7 +169,7 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final allCats = <String>{..._presetCategories, ...widget.existingCategories}.toList();
+    final allCats = <String>{...presetCategories, ..._custom, ...widget.existingCategories}.toList();
     final curCat = _categoryCtrl.text.trim();
     final bDate = widget.initialData['date'] ?? '';
     final bTime = widget.initialData['time'] ?? '';
@@ -160,24 +213,50 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text('快速選擇分類標籤（或在下方自訂）：',
+              const Text('分類（可按「＋ 新增分類」自建，長按自建分類可刪除）：',
                   style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
-                children: allCats.map((cat) {
-                  final sel = curCat == cat;
-                  return ChoiceChip(
-                    label: Text(cat, style: const TextStyle(fontSize: 11)),
-                    selected: sel,
-                    onSelected: (val) {
-                      if (val) {
-                        setState(() => _categoryCtrl.text = cat);
-                      }
-                    },
-                  );
-                }).toList(),
+                children: [
+                  ...allCats.map((cat) {
+                    final sel = curCat == cat;
+                    final chip = ChoiceChip(
+                      avatar: _custom.contains(cat) ? const Icon(Icons.person_pin, size: 14) : null,
+                      label: Text(cat, style: const TextStyle(fontSize: 11)),
+                      selected: sel,
+                      onSelected: (val) {
+                        if (val) {
+                          setState(() => _categoryCtrl.text = cat);
+                        }
+                      },
+                    );
+                    if (!_custom.contains(cat)) return chip;
+                    return GestureDetector(
+                      onLongPress: () async {
+                        final ok = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: Text('刪除分類「$cat」？'),
+                            content: const Text('只會從快速選單移除；已存在這個分類的命盤不受影響。'),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+                              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('刪除')),
+                            ],
+                          ),
+                        );
+                        if (ok == true) _setCustom(_custom.where((c) => c != cat).toList());
+                      },
+                      child: chip,
+                    );
+                  }),
+                  ActionChip(
+                    avatar: const Icon(Icons.add, size: 14),
+                    label: const Text('新增分類', style: TextStyle(fontSize: 11)),
+                    onPressed: _newCategory,
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
               TextField(
@@ -396,34 +475,59 @@ extension _RecordFeatures on _ChartPageState {
     return n.keys.toList()..sort((a, b) => n[b]! - n[a]!);
   }
 
+  /// 自建分類（設定 customCategories）
+  List<String> get _customCategories => (_library.settings['customCategories'] is List)
+      ? (_library.settings['customCategories'] as List).map((e) => '$e').toList()
+      : const [];
+  void _setCustomCategories(List<String> v) {
+    _library.settings['customCategories'] = v;
+    _persistLibrary();
+  }
+
+  List<String> get _existingCategories => _history
+      .map((r) => r['category'] as String? ?? '')
+      .where((s) => s.isNotEmpty)
+      .toSet()
+      .toList();
+
+  /// 目前生辰已存在命盤庫的那一筆（同生日、時間、性別、出生地）
+  Map<String, dynamic>? get _savedCurrent {
+    final i = _currentInput();
+    String k(Map r) => '${r['date']}|${r['time']}|${r['gender']}|${r['place'] ?? ''}';
+    final id = _activeRecord['id'];
+    return _history.where((r) => id != null && r['id'] == id && k(r) == k(i)).firstOrNull ??
+        _history.where((r) => k(r) == k(i)).firstOrNull;
+  }
+
   Future<Map<String, dynamic>?> _editRecord(Map<String, dynamic> input,
       {bool create = false}) async {
-    final existingCats = _history
-        .map((r) => r['category'] as String? ?? '')
-        .where((s) => s.isNotEmpty)
-        .toSet()
-        .toList();
     return await SaveChartDialog.show(
       context,
       initialData: input,
-      existingCategories: existingCats,
+      existingCategories: _existingCategories,
       existingTags: _allTags,
+      customCategories: _customCategories,
+      onCustomCategoriesChanged: _setCustomCategories,
       isEdit: !create,
     );
   }
 
   Future<void> _saveCurrentChart() async {
-    final existingCats = _history
-        .map((r) => r['category'] as String? ?? '')
-        .where((s) => s.isNotEmpty)
-        .toSet()
-        .toList();
+    final saved = _savedCurrent;
     final r = await SaveChartDialog.show(
       context,
-      initialData: _currentInput(),
-      existingCategories: existingCats,
+      initialData: saved == null
+          ? _currentInput()
+          : {
+              ..._currentInput(),
+              for (final k in ['id', 'name', 'category', 'relationship', 'notes', 'tags'])
+                if (saved[k] != null) k: saved[k],
+            },
+      existingCategories: _existingCategories,
       existingTags: _allTags,
-      isEdit: false,
+      customCategories: _customCategories,
+      onCustomCategoriesChanged: _setCustomCategories,
+      isEdit: saved != null,
     );
     if (r != null) {
       final next = [

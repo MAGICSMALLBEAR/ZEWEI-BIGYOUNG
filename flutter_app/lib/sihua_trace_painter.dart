@@ -41,12 +41,22 @@ class SihuaTracePainter extends CustomPainter {
     return stepPalette[idx];
   }
 
-  Offset _getPalaceCenter(int palaceIndex) {
+  /// 連線端點：宮格朝向中宮那一側（角宮取內角），線不壓到星曜名稱
+  Offset _anchor(int palaceIndex) {
     final pos = grid[palaceIndex] ?? [0, 0];
-    return Offset(
-      (pos[0] + 0.5) * cellWidth,
-      (pos[1] + 0.5) * cellHeight,
-    );
+    final r = _getPalaceRect(palaceIndex);
+    final inset = math.min(cellWidth, cellHeight) * 0.12;
+    final x = pos[0] == 0
+        ? r.right - inset
+        : pos[0] == 3
+            ? r.left + inset
+            : r.center.dx;
+    final y = pos[1] == 0
+        ? r.bottom - inset
+        : pos[1] == 3
+            ? r.top + inset
+            : r.center.dy;
+    return Offset(x, y);
   }
 
   Rect _getPalaceRect(int palaceIndex) {
@@ -81,8 +91,8 @@ class SihuaTracePainter extends CustomPainter {
       final baseColor = getStepColor(step.stepIndex);
       final stepColor = baseColor.withOpacity(opacity);
 
-      final pSource = _getPalaceCenter(step.sourcePalace);
-      final pTarget = _getPalaceCenter(step.targetPalace);
+      final pSource = _anchor(step.sourcePalace);
+      final pTarget = _anchor(step.targetPalace);
 
       if (step.isSelf) {
         // 同宮自化
@@ -99,7 +109,7 @@ class SihuaTracePainter extends CustomPainter {
 
         _drawStepCircle(
           canvas,
-          Offset(pTarget.dx, targetRect.top + 24),
+          Offset(targetRect.right - 14, targetRect.bottom - 14),
           step.stepIndex,
           stepColor,
           isCurrent,
@@ -162,11 +172,10 @@ class SihuaTracePainter extends CustomPainter {
           2 * (1 - tLabel) * tLabel * controlPoint.dy +
           tLabel * tLabel * pTarget.dy;
 
-      _drawStepBadge(
+      _drawStepCircle(
         canvas,
         Offset(lx, ly),
         step.stepIndex,
-        '${step.hua}・${step.star}',
         stepColor,
         isCurrent,
       );
@@ -176,8 +185,8 @@ class SihuaTracePainter extends CustomPainter {
     if (traceResult.hasClashWarning) {
       final isLastActive = (activeStep == 0) || (activeStep == traceResult.steps.length);
       if (isLastActive) {
-        final pTarget = _getPalaceCenter(traceResult.finalPalace);
-        final pClash = _getPalaceCenter(traceResult.finalClashPalace);
+        final pTarget = _anchor(traceResult.finalPalace);
+        final pClash = _anchor(traceResult.finalClashPalace);
         _drawClashLine(canvas, pTarget, pClash);
       }
     }
@@ -207,62 +216,6 @@ class SihuaTracePainter extends CustomPainter {
     canvas.drawPath(path, paint);
   }
 
-  void _drawStepBadge(
-    Canvas canvas,
-    Offset center,
-    int stepNumber,
-    String text,
-    Color color,
-    bool isCurrent,
-  ) {
-    final label = '⓪①②③④⑤⑥⑦⑧⑨'[stepNumber.clamp(0, 9)] + ' ' + text;
-    final textSpan = TextSpan(
-      text: label,
-      style: TextStyle(
-        color: Colors.white,
-        fontSize: isCurrent ? 10.5 : 9.0,
-        fontWeight: FontWeight.bold,
-      ),
-    );
-    final textPainter = TextPainter(
-      text: textSpan,
-      textDirection: TextDirection.ltr,
-    )..layout();
-
-    final rect = Rect.fromCenter(
-      center: center,
-      width: textPainter.width + 12,
-      height: textPainter.height + 6,
-    );
-
-    // 陰影
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect.translate(1, 1), const Radius.circular(10)),
-      Paint()..color = Colors.black38,
-    );
-
-    // 本體
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(10)),
-      Paint()..color = color,
-    );
-
-    if (isCurrent) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, const Radius.circular(10)),
-        Paint()
-          ..color = Colors.white
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2,
-      );
-    }
-
-    textPainter.paint(
-      canvas,
-      Offset(center.dx - textPainter.width / 2, center.dy - textPainter.height / 2),
-    );
-  }
-
   void _drawStepCircle(
     Canvas canvas,
     Offset center,
@@ -270,18 +223,30 @@ class SihuaTracePainter extends CustomPainter {
     Color color,
     bool isCurrent,
   ) {
-    final radius = isCurrent ? 12.0 : 9.0;
+    final radius = isCurrent ? 10.0 : 7.5;
+    canvas.drawCircle(center.translate(0.8, 0.8), radius, Paint()..color = Colors.black26);
     canvas.drawCircle(center, radius, Paint()..color = color);
-    if (isCurrent) {
-      canvas.drawCircle(
-        center,
-        radius,
-        Paint()
-          ..color = Colors.white
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
-      );
-    }
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = isCurrent ? 1.6 : 1.0,
+    );
+    final tp = TextPainter(
+      text: TextSpan(
+        text: '$stepNumber',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: isCurrent ? 11 : 9,
+          fontWeight: FontWeight.w800,
+          fontFamily: 'PingFang TC',
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
   }
 
   void _drawClashLine(Canvas canvas, Offset pStart, Offset pClash) {

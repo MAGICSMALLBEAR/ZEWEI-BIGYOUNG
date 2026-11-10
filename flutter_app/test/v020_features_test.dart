@@ -17,7 +17,7 @@ void main() {
   late Kb kb;
 
   setUpAll(() async {
-    testChart = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
+    testChart = zw.chartFromSolar(1990, 7, 12, 4, 56, '男', school: const zw.School(leap: '本月'));
     final topicsJson = await rootBundle.loadString('assets/topics.json');
     topicsData = jsonDecode(topicsJson) as Map<String, dynamic>;
     final patternsJson = await rootBundle.loadString('assets/patterns.json');

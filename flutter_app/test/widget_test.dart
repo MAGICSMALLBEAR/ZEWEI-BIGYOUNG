@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'ui_helpers.dart';
+
 import 'package:ziwei/main.dart';
+import 'package:ziwei/library_data.dart';
 
 void main() {
   // 資產會被 rootBundle 快取；前一個測試留下的快取 Future 在下一個測試的 fake-async 裡不會觸發回呼，
@@ -13,7 +16,7 @@ void main() {
 
   testWidgets('點宮位顯示三代判斷式與格局', (WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(430, 1400));
-    await tester.pumpWidget(const ZiweiApp());
+    await tester.pumpWidget(ZiweiApp(loadLibrary: () async => LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2})));
     // 等知識庫與格局定義（assets）載入
     for (var i = 0; i < 20 && find.text('命宮').evaluate().isEmpty; i++) {
       await tester.runAsync(
@@ -38,7 +41,7 @@ void main() {
 
   testWidgets('主題按鈕開出財運報告', (WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(430, 1400));
-    await tester.pumpWidget(const ZiweiApp());
+    await tester.pumpWidget(ZiweiApp(loadLibrary: () async => LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2})));
     for (var i = 0; i < 50 && find.text('財運').evaluate().isEmpty; i++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)));
@@ -75,7 +78,7 @@ void main() {
 
   testWidgets('盤面三色四化標籤與點宮位高亮', (WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(430, 1400));
-    await tester.pumpWidget(const ZiweiApp());
+    await tester.pumpWidget(ZiweiApp(loadLibrary: () async => LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2})));
     for (var i = 0; i < 50 && find.text('財運').evaluate().isEmpty; i++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)));
@@ -111,25 +114,24 @@ void main() {
 
   testWidgets('階段 8：定盤十二時辰、合盤、出生地選單', (WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(430, 1400));
-    await tester.pumpWidget(const ZiweiApp());
-    for (var i = 0; i < 50 && find.text('定盤').evaluate().isEmpty; i++) {
+    await tester.pumpWidget(ZiweiApp(loadLibrary: () async => LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2})));
+    for (var i = 0; i < 50 && find.text('財運').evaluate().isEmpty; i++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();
     }
+    await openBirthForm(tester);
     expect(find.text('出生地：不校正'), findsOneWidget);
     // 04:56 距卯時交界 4 分：提示時辰交界
     expect(find.textContaining('時辰交界附近'), findsOneWidget);
 
-    await tester.tap(find.text('定盤'));
-    await tester.pumpAndSettle();
+    await openTool(tester, '定盤');
     expect(find.textContaining('定盤：十二時辰比對'), findsOneWidget);
     expect(find.textContaining('寅時（03:00–05:00）'), findsOneWidget);
     Navigator.of(tester.element(find.textContaining('定盤：十二時辰比對'))).pop();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('合盤'));
-    await tester.pumpAndSettle();
+    await openTool(tester, '合盤');
     await tester.tap(find.text('帶入我的盤'));
     await tester.pumpAndSettle();
     // 預設對象 1990-01-01（己巳年，與命主庚午年不同）→ 年柱
@@ -137,9 +139,13 @@ void main() {
     expect(find.textContaining('己干化祿：武曲'), findsOneWidget);
   });
 
-  Future<void> boot(WidgetTester tester) async {
+  Future<void> boot(WidgetTester tester,
+      {Map<String, dynamic>? settings, Future<void> Function(LibraryData)? save}) async {
     await tester.binding.setSurfaceSize(const Size(430, 1600));
-    await tester.pumpWidget(const ZiweiApp());
+    await tester.pumpWidget(ZiweiApp(
+        loadLibrary: () async =>
+            LibraryData(settings: settings ?? {'leap': '本月', 'leapRuleVersion': 2}),
+        saveLibrary: save));
     for (var i = 0; i < 50 && find.text('財運').evaluate().isEmpty; i++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)));
@@ -156,7 +162,8 @@ void main() {
       await tester.pump();
     }
 
-    // 1990 庚午年生、金四局男命：44-53 歲大限在申宮（甲申）
+    // 1990 庚午年生、金四局男命：44-53 歲大限在申宮（甲申）；選大限後自動跳到流年分頁
+    await periodTab(tester, '大限');
     await tapChip('44-53 甲申');
     expect(find.text('2033 癸丑'), findsOneWidget); // 1990 + 44 − 1
     expect(find.text('2042 壬戌'), findsOneWidget); // 十年最後一年
@@ -174,7 +181,9 @@ void main() {
       await tester.pump();
     }
 
+    await periodTab(tester, '大限');
     await tapChip('44-53 甲申');
+    await periodTab(tester, '流月');
     await tapChip('3月');
     expect(find.textContaining('流月 '), findsNWidgets(12)); // 十二宮各一個流月宮名
     expect(find.textContaining('盤面：大限／流年／流月'), findsOneWidget);
@@ -186,13 +195,32 @@ void main() {
     expect(find.textContaining('流時 '), findsNWidgets(12));
     expect(find.textContaining('盤面：流月／流日／流時'), findsOneWidget);
     // 再點一次流月＝取消，盤面回到大限／流年
+    await periodTab(tester, '流月');
     await tapChip('3月');
     expect(find.textContaining('流月 '), findsNothing);
     expect(find.textContaining('流年 '), findsNWidgets(12));
   });
 
+  testWidgets('舊版設定的閏月「本月」會轉成「月中」一次，之後手動改回會保留', (WidgetTester tester) async {
+    LibraryData? saved;
+    await boot(tester, settings: {'geng': '陽武陰同', 'lateZi': '隔日', 'leap': '本月'},
+        save: (d) async => saved = d);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pump();
+    expect(find.textContaining('閏月規則已改為「月中」'), findsOneWidget);
+    expect(saved?.settings['leap'], '月中');
+    expect(saved?.settings['leapRuleVersion'], 2);
+    // 1990-07-12 閏五月二十日：月中 → 命宮在巳
+    expect(find.text('巳　身宮 酉'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    // 已是版本 2：明確的「本月」不再轉換
+    await boot(tester, settings: {'leap': '本月', 'leapRuleVersion': 2});
+    expect(find.textContaining('閏月規則已改為'), findsNothing);
+    expect(find.text('辰　身宮 申'), findsOneWidget);
+  });
+
   testWidgets('門派設定頁：改晚子時並可恢復預設', (WidgetTester tester) async {
-    await boot(tester);
+    await boot(tester, settings: {});
     await tester.tap(find.byTooltip('門派設定'));
     await tester.pumpAndSettle();
     expect(find.text('門派設定'), findsOneWidget);

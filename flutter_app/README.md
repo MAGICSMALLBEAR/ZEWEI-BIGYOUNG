@@ -1,6 +1,6 @@
 # Flutter 版（Android / iOS 可安裝）
 
-同一套排盤引擎的 Dart 實作，加上原生介面。**目前版本 0.22.0：Android APK 與 iOS 未簽名 .ipa（GitHub Actions 產出）皆已產出。**
+同一套排盤引擎的 Dart 實作，加上原生介面。**目前版本 0.23.0：Android APK 與 iOS 未簽名 .ipa（GitHub Actions 產出）皆已產出。**
 
 ## 現況
 
@@ -9,7 +9,7 @@
 | 引擎 `lib/ziwei.dart` | ✅ 完成，與 Python／JS 版 **105 張盤完全一致** |
 | 知識庫 `assets/kb.json` | ✅ 304 條 |
 | 介面 `lib/main.dart` | ✅ 十二宮、點擊解讀、分享圖、主題報告、三師並列（簡少年／吳明光＋逐字稿） |
-| 運限選擇／門派 `lib/ziwei.dart` | ✅ 點大限、流年切換；流月→流日→流時（大耕入門班 p021–022，盤面取最內三層）；門派設定：庚干、晚子時、閏月；`test/school_flow_test.dart` |
+| 運限選擇／門派 `lib/ziwei.dart` | ✅ 點大限、流年切換；流月→流日→流時（大耕入門班 p021–022，盤面取最內三層）；門派設定：庚干、晚子時、閏月（0.23.0 起預設「月中」：閏月 16 日起算下個月，與 iztro 等多數排盤程式相同；舊版設定的「本月」啟動時轉換一次）；`test/school_flow_test.dart` |
 | 使用者資料 `lib/library_data.dart` | ✅ `library.json` 保存命盤、設定、學習、事件、定盤判讀、合盤對象與出生地；沿用舊 `history.json`／`settings.json`，支援完整備份與合併還原 |
 | 0.11.0 功能 | ✅ 姓名分類備註、農曆輸入、教材搜尋、收藏／已讀／筆記、影片時間跳播、事件定盤、雙向合盤、飛星／自化、轉宮、TXT／PDF、自訂歷史時區；原生功能待實機確認 |
 | 0.12.0–0.13.0 功能 | ✅ 雙胞胎立極、大耕 70 張紫微牌卡、流日日曆與 12 時辰流時、AI 解讀助教（本地三師＋Gemini BYOK）、隱私遮罩、深色模式、多款分享版型、簡少年全息健康圖、WebDAV 同步、Windows 桌面版 |
@@ -19,12 +19,14 @@
 | 0.20.0 功能 | ✅ 一鍵主題式診斷報告（綜合燈號、三步推論、判斷式、化解錦囊、延伸觀看）；PWA 補齊神煞雜曜、大運走勢、紫微占卜；Python 神煞雜曜 |
 | 0.21.0 功能 | ✅ PWA 補齊四化追蹤鏈、反查尋盤、命盤標籤與統計（與 Flutter 版對跑 6509 項 0 差異）；修正四化追蹤白話詞庫「交友宮」查不到的問題 |
 | 0.22.0 功能 | ✅ 命主、身主；長生、博士、歲前、將前十二神（盤面可開關、宮位意涵、流年歲前將前）；來因宮；向心／離心自化；擇日（九種事項、流日＋流時評分）。十二神與命主身主和 iztro 300 張盤對照一致；三語言對跑 |
+| 0.23.0 版面 | ✅ 命盤優先：生辰收成一行摘要（點「修改」展開）；功能收進底部五組導覽列（運勢、分析、占卜、學習、我的），寬螢幕左欄分組列出；運限列改成大限／流年／流月／流日／流時五個分頁，選好一層自動跳下一層；宮格運限宮名預設只顯示最內一層（設定可選兩層或不顯示）；中宮只留基本資料，點一下看命主身主、來因、斗君；四化追蹤時其他宮變淡、連線從宮格內側出發只標序號，完整步驟列在命盤下方 |
+| 0.23.0 儲存與紀錄 | ✅ 生辰摘要列有「儲存／已存」鈕；命盤分類 16 個內建＋自建（設定 `customCategories`，長按刪除）；紫微占卦紀錄庫 `lib/divination_records.dart`：分類、組別、標籤、應驗結果、備註，依組別分段、篩選、應驗率，存在 `LibraryData.divinations` 並隨備份匯出；出生地搜尋可輸入英文（`placeAliases`）；飛星連線同宮合併標籤、自動避讓、從宮格內側出發 |
 | 課程 `assets/lectures.json` | ✅ 第 12–28 節共 17 課、61 分節，含摘要、重點、回看時間 |
 | 引擎對跑 | ✅ `dart run tool/parity.dart` → PASS 105 charts；`dart run tool/stage8.dart` → PASS 6 solar / 15 synastry |
-| **Android APK** | ✅ **[`release/ziwei-0.22.0.apk`](release/ziwei-0.22.0.apk)**（0.1.0 起各版皆保留於 `release/`）；debug keystore 簽章，各版同憑證 |
+| **Android APK** | ✅ **[`release/ziwei-0.23.0.apk`](release/ziwei-0.23.0.apk)**（0.1.0 起各版皆保留於 `release/`）；debug keystore 簽章，各版同憑證 |
 | iOS `.ipa` | ✅ GitHub Actions `build-mobile` 的 `ios` job（macos-latest）產出**未簽名** `release/ziwei-ios.ipa`；需 Sideloadly／AltStore 安裝。0.19.0 起最低 iOS 14；原生橋接在 `ios/Runner/AppDelegate.swift` |
 
-版本：`pubspec.yaml` → `0.22.0+23`；package `tw.dageng.ziwei`，minSdk 21、targetSdk 34。
+版本：`pubspec.yaml` → `0.23.0+24`；package `tw.dageng.ziwei`，minSdk 21、targetSdk 34。
 
 安裝方式：把 `release/` 裡最新的 `ziwei-x.y.z.apk` 傳到 Android 手機（USB、雲端硬碟、LINE 都可以），
 點開後允許「安裝不明來源應用程式」即可。**不需要上架、不需要開發者帳號。**
@@ -33,7 +35,7 @@
 
 0.9.0 已確認與 0.8.0 使用相同簽章。驗收與測試畫面見 [打包驗收](../docs/android_0.9.0_check/驗收結果.md)，課程修正見 [原始影片抽查](../docs/原始影片抽查_0.9.0.md)。
 
-最新功能與驗收界線見 [功能追蹤](../docs/功能實作追蹤.md)、[未來功能待辦](../docs/未來功能待辦.md)及[工作日誌 2026-11-07](../docs/工作日誌_2026-11-07.md)（0.14.0–0.17.0）、[工作日誌 2026-11-09](../docs/工作日誌_2026-11-09.md)（0.18.0–0.19.0）、[工作日誌 2026-11-10](../docs/工作日誌_2026-11-10.md)（0.20.0–0.22.0）。
+最新功能與驗收界線見 [功能追蹤](../docs/功能實作追蹤.md)、[未來功能待辦](../docs/未來功能待辦.md)及[工作日誌 2026-11-07](../docs/工作日誌_2026-11-07.md)（0.14.0–0.17.0）、[工作日誌 2026-11-09](../docs/工作日誌_2026-11-09.md)（0.18.0–0.19.0）、[工作日誌 2026-11-10](../docs/工作日誌_2026-11-10.md)（0.20.0–0.23.0）。
 
 ## 在你自己電腦上重新建置
 
@@ -86,7 +88,7 @@ flutter_app/
 ├── android/               # 已產生並調整過建置設定
 ├── ios/                   # AppDelegate.swift 原生橋接；需 macOS（或 GitHub Actions）編譯
 ├── release/
-│   ├── ziwei-0.22.0.apk   # 最新 Android 安裝檔
+│   ├── ziwei-0.23.0.apk   # 最新 Android 安裝檔
 │   └── ziwei-ios.ipa      # 未簽名 iOS 安裝檔（CI 產出）
 ├── assets/
 │   ├── kb.json            # 304 條知識庫

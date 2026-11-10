@@ -47,7 +47,7 @@ void main() {
         inInclusiveRange(-61, -59));
   });
   test('庚辰宮干飛星對既有命盤錨點，庚干門派切換會改科忌', () {
-    final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
+    final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男', school: const zw.School(leap: '本月'));
     expect(c.palaces[4].gan, '庚');
     expect(flyingFrom(c, 4).map((m) => [m.hua, m.star, m.target]).toList(), [
       ['祿', '太陽', 3],
@@ -56,14 +56,14 @@ void main() {
       ['忌', '天相', 2],
     ]);
     final alt = zw.chartFromSolar(1990, 7, 12, 4, 56, '男',
-        school: const zw.School(geng: '陽武陰同'));
+        school: const zw.School(geng: '陽武陰同', leap: '本月'));
     expect(flyingFrom(alt, 4).map((m) => m.star).toList(),
         ['太陽', '武曲', '太陰', '天同']);
     expect(flyingInto(c, 4).every((m) => m.target == 4), isTrue);
     expect(zw.relativePalace(c, '父母', '疾厄').index, (5 - 5) % 12);
   });
   test('雙向合盤各取另一方四柱，晚子日柱遵守當日／隔日設定', () {
-    final a = zw.chartFromSolar(1990, 7, 12, 4, 56, '男'),
+    final a = zw.chartFromSolar(1990, 7, 12, 4, 56, '男', school: const zw.School(leap: '本月')),
         b = zw.chartFromSolar(1992, 3, 1, 10, 0, '女');
     expect('${ex.synastry(a, b).gan}${ex.synastry(a, b).zhi}', '壬申');
     expect('${ex.synastry(b, a).gan}${ex.synastry(b, a).zhi}', '庚午');
@@ -103,7 +103,7 @@ void main() {
     final patterns =
         jsonDecode(await rootBundle.loadString('assets/patterns.json'))
             as Map<String, dynamic>;
-    final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
+    final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男', school: const zw.School(leap: '本月'));
     final report = tp.topicReport(c, 2026, 'wealth', data, patterns);
     final text = topicReportText(report, Kb.fromJsonString(await rootBundle.loadString('assets/kb.json')), c, {
       'name': '測試命盤',

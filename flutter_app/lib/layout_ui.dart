@@ -1,0 +1,472 @@
+part of 'main.dart';
+
+/// 0.23.0 版面：命盤優先。
+/// - 生辰輸入收成一行摘要，點「修改」才展開
+/// - 功能依用途分五組（運勢、分析、占卜、學習、我的），手機放底部導覽列、寬螢幕列在左欄
+/// - 四化追蹤時盤上只標步驟序號，完整說明列在命盤下方
+
+class _ToolItem {
+  const _ToolItem(this.icon, this.label, this.desc, this.onTap, {this.needChart = true});
+  final IconData icon;
+  final String label;
+  final String desc;
+  final VoidCallback onTap;
+  final bool needChart;
+}
+
+class _ToolGroup {
+  const _ToolGroup(this.label, this.icon, this.items);
+  final String label;
+  final IconData icon;
+  final List<_ToolItem> items;
+}
+
+const List<String> _lunarMonthNames = [
+  '正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'
+];
+
+String _lunarDayName(int d) {
+  const n = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+  if (d <= 10) return '初${n[d]}';
+  if (d < 20) return '十${n[d - 10]}';
+  if (d == 20) return '二十';
+  if (d < 30) return '廿${n[d - 20]}';
+  return '三十';
+}
+
+extension _LayoutUi on _ChartPageState {
+  // ------------------------------------------------------------ 生辰摘要列
+  String get _placeName {
+    if (_place.isEmpty) return '不校正';
+    if (ex.places.containsKey(_place)) return _place;
+    for (final p in _library.places) {
+      if (p['id'] == _place) return p['name'] as String;
+    }
+    return '不校正';
+  }
+
+  Widget _hintText() => _hint.isEmpty
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+          child: SizedBox(
+            width: double.infinity,
+            child: Text(_hint,
+                style: TextStyle(
+                    fontSize: 11,
+                    color: _hint.contains('⚠') || _hint.startsWith('時辰交界')
+                        ? const Color(0xFFB3121B)
+                        : const Color(0xFF8A8378))),
+          ),
+        );
+
+  /// 手機版頂端：收合時一行摘要，展開時是完整輸入表單
+  /// 儲存按鈕：未存過顯示「儲存」，已存過顯示「已存」（點了可改姓名、分類、標籤）
+  Widget _saveButton({bool icon = false}) {
+    final saved = _savedCurrent != null;
+    final enabled = _userDataReady && _chart != null;
+    final ic = Icon(saved ? Icons.bookmark : Icons.bookmark_add_outlined, size: icon ? null : 16);
+    if (icon) {
+      return IconButton(
+          tooltip: saved ? '已存入命盤庫（點此編輯）' : '儲存命盤',
+          icon: ic,
+          onPressed: enabled ? _saveCurrentChart : null);
+    }
+    return TextButton.icon(
+      icon: ic,
+      label: Text(saved ? '已存' : '儲存'),
+      onPressed: enabled ? _saveCurrentChart : null,
+    );
+  }
+
+  Widget _buildBirthSummary(Kb kb) {
+    if (_formOpen) {
+      return Column(children: [
+        _buildForm(kb),
+        _hintText(),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: TextButton.icon(
+              icon: const Icon(Icons.expand_less, size: 18),
+              label: const Text('收合'),
+              onPressed: () => _refresh(() => _formOpen = false),
+            ),
+          ),
+        ),
+      ]);
+    }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    String two(int v) => v.toString().padLeft(2, '0');
+    final date = _privacyMode
+        ? '****-**-**'
+        : '${_birthDate.year}-${two(_birthDate.month)}-${two(_birthDate.day)}';
+    final time = '${two(_birthTime.hour)}:${two(_birthTime.minute)}';
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        child: Material(
+          color: isDark ? const Color(0xFF22222A) : const Color(0xFFF6F1E9),
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => _refresh(() => _formOpen = true),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+              child: Row(children: [
+                const Icon(Icons.person_outline, size: 20, color: Color(0xFF8A6D3B)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    DefaultTextStyle.merge(
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                      child: Wrap(spacing: 10, children: [
+                        Text(date),
+                        Text(time),
+                        Text('$_gender${_twinOrder == 2 ? '（次胎）' : ''}'),
+                      ]),
+                    ),
+                    Text('出生地 $_placeName',
+                        style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+                  ]),
+                ),
+                _saveButton(),
+                TextButton.icon(
+                  icon: const Icon(Icons.edit, size: 16),
+                  label: const Text('修改'),
+                  onPressed: () => _refresh(() => _formOpen = true),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+      _hintText(),
+    ]);
+  }
+
+  // ------------------------------------------------------------ 功能分組
+  void _cycleTheme() {
+    final mode = themeNotifier.value;
+    themeNotifier.value = mode == ThemeMode.system
+        ? ThemeMode.light
+        : mode == ThemeMode.light
+            ? ThemeMode.dark
+            : ThemeMode.system;
+  }
+
+  List<_ToolGroup> _toolGroups(Kb kb) {
+    final mode = themeNotifier.value;
+    return [
+      _ToolGroup('運勢', Icons.trending_up, [
+        _ToolItem(Icons.calendar_month, '運勢日曆', '每天、每個時辰的吉凶一覽', _openFortuneCalendar),
+        _ToolItem(Icons.event_available, '擇日', '依命盤替簽約、搬家、求職等事挑日子與時辰', _openZeri),
+        _ToolItem(Icons.show_chart, '大運走勢', '一生大限與流年起伏走勢圖', _openFortuneCurve),
+        _ToolItem(Icons.hub, '四化追蹤鏈', '祿轉祿、忌轉忌，一步步看因果',
+            () => _openSihuaTrace(_chart!.mingIndex)),
+      ]),
+      _ToolGroup('分析', Icons.insights, [
+        _ToolItem(Icons.alt_route, '飛星', '宮干四化飛入哪一宮', () => _openFlying(_chart!.mingIndex)),
+        _ToolItem(Icons.swap_horiz, '轉宮', '以任一宮為命宮重排，看六親', () => _openRelativePalace()),
+        _ToolItem(Icons.star_outline, '神煞雜曜與十二神', '每宮神煞、長生博士歲前將前一覽', _openShenshaTable),
+        _ToolItem(Icons.health_and_safety, '全息健康', '疾厄與身體部位對照', _openHealthMap),
+        _ToolItem(Icons.manage_history, '定盤', '時辰不確定時，用十二時辰與人生事件比對', _openRectify),
+        _ToolItem(Icons.people_outline, '合盤', '兩人命盤互看（太歲入卦）', _openSynastry),
+        _ToolItem(Icons.manage_search, '反查尋盤', '依星曜、四化或格局反查出生時間', _openChartSearch,
+            needChart: false),
+      ]),
+      _ToolGroup('占卜', Icons.auto_awesome, [
+        _ToolItem(Icons.auto_awesome, '紫微占卦', '簡少年紫卦速斷，即問即斷', _openDivination,
+            needChart: false),
+        _ToolItem(Icons.style, '紫微牌卡', '抽牌看星曜與宮位的提示', _openCards, needChart: false),
+      ]),
+      _ToolGroup('學習', Icons.school, [
+        _ToolItem(Icons.video_library, '課程', '大耕老師課程與筆記', _openLectures, needChart: false),
+        _ToolItem(Icons.smart_toy, 'AI 助教', '用目前命盤問問題', () => _openAiAssistant(kb)),
+        _ToolItem(Icons.search, '教材全文搜尋', '在所有教材裡找關鍵字', _openSearch, needChart: false),
+      ]),
+      _ToolGroup('我的', Icons.person, [
+        _ToolItem(Icons.bookmark_add, '儲存命盤', '存進命盤庫並設定分類', _saveCurrentChart),
+        _ToolItem(Icons.folder_shared, '命盤庫（${_history.length}）', '已存的命盤、分類與同步', _openHistory,
+            needChart: false),
+        _ToolItem(Icons.ios_share, '分享命盤圖', '輸出命盤圖片', _share),
+        _ToolItem(_privacyMode ? Icons.visibility_off : Icons.visibility,
+            _privacyMode ? '關閉隱私遮罩' : '開啟隱私遮罩', '隱藏出生年月日，方便截圖分享',
+            () => _refresh(() => _privacyMode = !_privacyMode),
+            needChart: false),
+        _ToolItem(
+            mode == ThemeMode.dark
+                ? Icons.dark_mode
+                : mode == ThemeMode.light
+                    ? Icons.light_mode
+                    : Icons.brightness_auto,
+            '切換深淺色',
+            '目前：${mode == ThemeMode.dark ? '深色' : mode == ThemeMode.light ? '淺色' : '跟隨系統'}',
+            _cycleTheme,
+            needChart: false),
+        _ToolItem(Icons.tune, '門派與盤面設定', '晚子時、閏月、四化版本、盤面顯示項目', _openSettings,
+            needChart: false),
+      ]),
+    ];
+  }
+
+  void _openToolGroup(Kb kb, _ToolGroup g) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+              child: Text(g.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            ),
+            for (final t in g.items)
+              ListTile(
+                leading: Icon(t.icon, color: const Color(0xFF8A6D3B)),
+                title: Text(t.label),
+                subtitle: Text(t.desc, style: const TextStyle(fontSize: 12)),
+                enabled: !t.needChart || _chart != null,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  t.onTap();
+                },
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// 手機底部導覽列：每組點開是一張功能清單
+  Widget _buildDock(Kb kb) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: isDark ? const Color(0xFF18181D) : const Color(0xFFFBF8F3),
+      child: SafeArea(
+        top: false,
+        child: Container(
+          height: 56,
+          decoration: BoxDecoration(
+              border: Border(
+                  top: BorderSide(color: isDark ? const Color(0xFF2A2A30) : const Color(0xFFE6E1D8)))),
+          child: Row(children: [
+            for (final g in _toolGroups(kb))
+              Expanded(
+                child: InkWell(
+                  onTap: () => _openToolGroup(kb, g),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(g.icon, size: 22, color: const Color(0xFF8A6D3B)),
+                    const SizedBox(height: 2),
+                    Text(g.label, style: const TextStyle(fontSize: 11)),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// 寬螢幕左欄：五組功能直接列出
+  Widget _buildToolGroupsInline(Kb kb) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final g in _toolGroups(kb)) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: Text(g.label,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF8A6D3B))),
+            ),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final t in g.items)
+                ActionChip(
+                  avatar: Icon(t.icon, size: 16),
+                  label: Text(t.label),
+                  tooltip: t.desc,
+                  onPressed: t.needChart && _chart == null ? null : t.onTap,
+                ),
+            ]),
+          ],
+        ]),
+      );
+
+  // ------------------------------------------------------------ 中宮詳細資料
+  void _openChartInfo() {
+    final chart = _chart;
+    if (chart == null) return;
+    final sv = _overlay;
+    final rows = <(String, String)>[
+      ('命局', '${chart.yearGz}年　${chart.gender}命　${chart.bureau}'),
+      ('西曆',
+          _privacyMode ? '****-**-**  ${chart.birthTime}' : '${chart.birthY}-${chart.birthM}-${chart.birthD}  ${chart.birthTime}'),
+      (
+        '農曆',
+        _privacyMode
+            ? '${chart.yearGz}年〔生辰隱匿〕'
+            : '${chart.lunar.year}年${chart.lunar.isLeap ? '閏' : ''}${chart.lunar.month}月${chart.lunar.day}日'
+      ),
+      ('命宮', '${zw.zhiChars[chart.mingIndex]}　身宮 ${zw.zhiChars[chart.shenIndex]}'),
+      ('命主', '${ss.mingZhu(chart)}　身主 ${ss.shenZhu(chart)}'),
+      (
+        '來因',
+        () {
+          final p = chart.palaces[laiyinIndex(chart)];
+          return '${p.name} ${p.gan}${p.zhi}';
+        }()
+      ),
+      if (sv != null) ...[
+        ('流年', '${sv.year}　${sv.annual.gz}年　虛歲 ${sv.age}'),
+        ('大限', '${sv.decade.label}　${sv.decade.gz}'),
+        ('斗君', zw.zhiChars[sv.doujunIndex]),
+        if (_monthP != null) ('流月', _monthP!.label),
+        if (_dayP != null) ('流日', '${_dayP!.label.split(' ').last}（國曆 $_daySolar）'),
+        if (_hourP != null) ('流時', _hourP!.label.split(' ').last),
+      ],
+    ];
+    _sheet<void>((ctx, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('命盤資料', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          for (final (k, v) in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(
+                    width: 44,
+                    child: Text(k, style: const TextStyle(fontSize: 13, color: Color(0xFF8A8378)))),
+                Expanded(child: Text(v, style: const TextStyle(fontSize: 14))),
+              ]),
+            ),
+          if (sv != null) ...[
+            const SizedBox(height: 8),
+            Text('盤面三層：${_layers.map((e) => e.$1).join('／')}',
+                style: const TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+          ],
+        ]));
+  }
+
+  // ------------------------------------------------------------ 四化追蹤步驟清單
+  /// 追蹤中要保持清楚的宮位（其他宮格變淡）
+  Set<int> get _traceFocus {
+    final t = _activeTrace;
+    if (t == null) return const {};
+    final steps = _activeTraceStep == 0
+        ? t.steps
+        : t.steps.where((s) => s.stepIndex == _activeTraceStep);
+    final out = <int>{t.initialPalace};
+    for (final s in steps) {
+      out
+        ..add(s.sourcePalace)
+        ..add(s.targetPalace);
+    }
+    if (t.hasClashWarning &&
+        (_activeTraceStep == 0 || _activeTraceStep == t.steps.length)) {
+      out.add(t.finalClashPalace);
+    }
+    return out;
+  }
+
+  Widget _traceStepsPanel() {
+    final t = _activeTrace;
+    if (t == null) return const SizedBox.shrink();
+    final n = t.steps.length;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    Widget dot(int i, Color c) => Container(
+          width: 20,
+          height: 20,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+          child: Text('$i',
+              style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w700)),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Container(
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1C1C22) : const Color(0xFFFBF8F3),
+          border: Border.all(color: isDark ? const Color(0xFF2A2A30) : const Color(0xFFE6E1D8)),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        padding: const EdgeInsets.fromLTRB(4, 0, 8, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            IconButton(
+              tooltip: '上一步',
+              icon: const Icon(Icons.chevron_left),
+              onPressed: _activeTraceStep > 0 ? () => _refresh(() => _activeTraceStep--) : null,
+            ),
+            Expanded(
+              child: Text(
+                  _activeTraceStep == 0
+                      ? '${t.mode}：全部 $n 步（點步驟逐步看）'
+                      : '${t.mode}：第 $_activeTraceStep / $n 步',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            ),
+            IconButton(
+              tooltip: '下一步',
+              icon: const Icon(Icons.chevron_right),
+              onPressed: _activeTraceStep < n ? () => _refresh(() => _activeTraceStep++) : null,
+            ),
+            if (_activeTraceStep != 0)
+              TextButton(onPressed: () => _refresh(() => _activeTraceStep = 0), child: const Text('全部')),
+          ]),
+          for (final s in t.steps)
+            InkWell(
+              onTap: () => _refresh(
+                  () => _activeTraceStep = _activeTraceStep == s.stepIndex ? 0 : s.stepIndex),
+              child: Opacity(
+                opacity: _activeTraceStep == 0 || _activeTraceStep == s.stepIndex ? 1 : 0.4,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+                  child: Row(children: [
+                    dot(s.stepIndex, SihuaTracePainter.getStepColor(s.stepIndex)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                          '${s.sourceName}（${s.sourceGanZhi}）${s.star}化${s.hua} → ${s.targetName}'
+                          '${s.isSelf ? '（自化，停）' : ''}',
+                          style: const TextStyle(fontSize: 12.5)),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          if (t.hasClashWarning)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
+              child: Text('⚠ 最後化忌入${t.finalPalaceName}，沖${t.finalClashPalaceName}（盤上紅色虛線）',
+                  style: const TextStyle(fontSize: 12, color: Color(0xFFB3121B))),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// 掛上後把自己捲到所在水平列的中間（只動最近的那一層捲動）
+class _AutoReveal extends StatefulWidget {
+  const _AutoReveal({super.key, required this.child});
+  final Widget child;
+  @override
+  State<_AutoReveal> createState() => _AutoRevealState();
+}
+
+class _AutoRevealState extends State<_AutoReveal> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final box = context.findRenderObject();
+      final scroll = Scrollable.maybeOf(context);
+      if (box == null || scroll == null || scroll.position.axis != Axis.horizontal) return;
+      scroll.position.ensureVisible(box, alignment: 0.5, duration: const Duration(milliseconds: 200));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

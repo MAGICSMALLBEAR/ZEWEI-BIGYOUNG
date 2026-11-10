@@ -94,8 +94,12 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
     _notifyParent();
   }
 
+  // 面板建構途中（initState）不能直接觸發主畫面 setState：排到這一幀畫完之後
   void _notifyParent() {
-    widget.onTraceChanged(_currentResult, _activeStep);
+    final result = _currentResult, step = _activeStep;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onTraceChanged(result, step);
+    });
   }
 
   void _applyTopic(String topicKey) {
@@ -233,8 +237,11 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
           ),
           const SizedBox(height: 8),
 
-          // 手動自訂起點宮位與模式
-          Row(
+          // 手動自訂起點宮位與模式（窄螢幕自動換行）
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Text('起點：', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
               DropdownButton<int>(
@@ -254,8 +261,9 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                   }
                 },
               ),
-              const Spacer(),
               SegmentedButton<String>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
                 segments: const [
                   ButtonSegment(value: '忌', label: Text('追忌')),
                   ButtonSegment(value: '祿', label: Text('追祿')),

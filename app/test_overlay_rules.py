@@ -15,7 +15,7 @@ def check(cond: bool, msg: str) -> None:
         FAILS.append(msg)
 
 
-chart = chart_from_solar(datetime(1990, 7, 12, 4, 56), "男")
+chart = chart_from_solar(datetime(1990, 7, 12, 4, 56), "男", leap="本月")
 rules = orl.load_rules()
 
 # --- 規則資料本身 -----------------------------------------------------

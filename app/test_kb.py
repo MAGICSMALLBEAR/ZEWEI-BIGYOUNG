@@ -80,7 +80,7 @@ for dt, gender in cases:
 
 # --- 4. 組合接得對不對 -------------------------------------------------
 # 命宮七殺（辰）對宮廉貞天府 → 應命中「七殺獨坐對宮廉貞天府」
-chart = chart_from_solar(datetime(1990, 7, 12, 4, 56), "男")
+chart = chart_from_solar(datetime(1990, 7, 12, 4, 56), "男", leap="本月")
 rows = {r["palace"]: r for r in kb.reading_for_chart(chart)}
 titles = [c["title"] for c in rows["命宮"]["combos"]]
 check("七殺獨坐對宮廉貞天府" in titles, f"命宮組合接錯：{titles}")

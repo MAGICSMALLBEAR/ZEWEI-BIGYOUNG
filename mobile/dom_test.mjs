@@ -33,7 +33,7 @@ class El {
 const ids = ['grid', 'center', 'sheet', 'sheetBody', 'sheetContent', 'close',
              'share', 'exportBtn', 'importBtn', 'importFile',
              'form', 'date', 'time', 'gender', 'year', 'hint', 'geng', 'topics',
-             'place', 'rectifyBtn', 'synBtn', 'histBtn', 'lecBtn', 'schoolBtn',
+             'place', 'placeQ', 'rectifyBtn', 'synBtn', 'histBtn', 'lecBtn', 'schoolBtn',
              'fortuneBtn', 'divineBtn', 'shenshaBtn'];
 const store = {};
 ids.forEach((id) => { store[id] = new El('div', id); });
@@ -75,6 +75,8 @@ store.time.value = '04:56';
 store.gender.value = '男';
 store.year.value = '2026';
 
+// 下列預期值以示範盤 1990-07-12（農曆閏五月）在「閏月算本月」下寫成，啟動前明確指定
+globalThis.localStorage = { _d: { 'ziwei.leap': '本月', 'ziwei.leapRuleVersion': '2' }, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = String(v); } };
 require('./app.js');
 
 const grid = store.grid;
@@ -83,7 +85,7 @@ const cells = grid.children.filter((c) => c.className === 'cell' || c._class.has
 check(cells.length === 12, `宮格數 ${cells.length}`);
 const all = cells.map((c) => c.innerHTML).join('');
 check(all.includes('命宮') && all.includes('七殺'), '宮格內容缺命宮或七殺');
-check(all.includes('流年') && all.includes('大限'), '未顯示流年／大限層');
+check(all.includes('流年 ') && !all.includes('大限 '), '宮格預設只顯示一層（流年）宮名');
 check(store.center.innerHTML.includes('金四局'), '中央資訊缺五行局');
 check(store.center.innerHTML.includes('虛歲 37'), '中央資訊缺虛歲');
 
@@ -101,7 +103,7 @@ check(sheet.includes('吳明光・七殺在命宮') && sheet.includes('第 6 集
 check(store.sheet._class.has('open'), '面板未開啟');
 
 // 格局：逐宮打開，面板中的格局應與引擎結果一致（有流年 2026 時用三層疊盤，含流年才出現的格局）
-const ch0 = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男');
+const ch0 = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '本月' });
 const want = Z.findPatterns(ch0, window.PATTERNS, Z.boardTokens(Z.layerItems(Z.overlay(ch0, 2026))));
 let shown = 0, flowShown = 0, ydShown = 0;
 cells.forEach((c) => {
@@ -129,11 +131,27 @@ store.year.value = '2026';
 store.form.handlers.submit({ preventDefault() {} });
 const tbtns = store.topics.children.filter((c) => c.tagName === 'button' && c.textContent !== '流月流日');
 check(tbtns.length === 7, `主題按鈕應 7 個，實得 ${tbtns.length}`);
-check(store.topics.children.some((c) => c.textContent === '流月流日'), '有流年時應有「流月流日」按鈕');
+// 0.23.0：流月流日移到運限列；運限列有大限、流年分頁與十年流年選項
+check(store.ptabs.innerHTML.includes('data-pt="flow"') && store.ptabs.innerHTML.includes('<b>2026</b>'), '運限列應有流年分頁與流月入口');
+check(store.pchips.innerHTML.includes('class="pchip on" data-y="2026"'), '運限列應標出目前流年');
+check(store.summary.innerHTML.includes('1990-07-12　04:56　男'), '摘要列應顯示生辰');
+const click = (attrs) => ({ target: { closest: () => ({ dataset: attrs }) } });
+store.periodBar.onclick(click({ pt: '大限' }));
+check(store.pchips.innerHTML.includes('data-k="d"') && store.pchips.innerHTML.includes('44-53'), '大限分頁應列出各大限');
+store.periodBar.onclick(click({ y: '2033', k: 'd' }));
+check(store.year.value === '2033' && store.ptabs.innerHTML.includes('<b>2033</b>') && store.pchips.innerHTML.includes('2042 壬戌'), '選大限後跳到流年分頁並列出十年');
+store.year.value = '2026';
+store.form.handlers.submit({ preventDefault() {} });
+// 底部導覽列：五組；多項的組開清單，單項的組直接開功能
+check(store.dock.innerHTML.includes('運勢') && store.dock.innerHTML.includes('我的'), '底部導覽列缺分組');
+store.dock.onclick(click({ g: '0' }));
+check(store.sheetContent.innerHTML.includes('data-tool="zeriBtn"') && store.sheetContent.innerHTML.includes('data-tool="flow"'), '運勢組應列出擇日與流月');
+store.dock.onclick(click({ g: '2' }));
+check(store.sheetContent.innerHTML.includes('簡少年紫微占卜'), '占卜組只有一項，應直接開啟占卜');
 const wealth = tbtns.find((b) => b.textContent === '財運');
 wealth.onclick();
 const rep = store.sheetContent.innerHTML;
-const wantRep = Z.topicReport(Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男'), 2026, 'wealth',
+const wantRep = Z.topicReport(Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '本月' }), 2026, 'wealth',
   window.TOPICS, window.PATTERNS);
 check(rep.includes(wantRep.verdict), '財運報告缺結論');
 check(rep.includes('流年財帛') && rep.includes('大限財帛') && rep.includes('本命財帛'), '財運報告缺三步驟');
@@ -146,7 +164,7 @@ check(rep.includes('吳明光延伸觀看') && rep.includes('第 24 節'), '財�
 // 盤面：三層四化標籤、空宮借星、點宮位高亮
 const cells2 = store.grid.children.filter((c) => c._class.has('cell') || c.className === 'cell');
 const gridHtml = cells2.map((c) => c.innerHTML).join('');
-const ov26 = Z.overlay(Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男'), 2026);
+const ov26 = Z.overlay(Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '本月' }), 2026);
 check((gridHtml.match(/class="hua n"/g) || []).length === 4, '本命四化標籤應 4 個');
 check((gridHtml.match(/class="hua d"/g) || []).length === 4, '大限四化標籤應 4 個');
 check((gridHtml.match(/class="hua a"/g) || []).length === 4, '流年四化標籤應 4 個');
@@ -177,7 +195,18 @@ check(/天相(<small[^>]*>.<\/small>)?<i class=\\"hua n\\">忌<\/i>/.test(sihuaD
 store.place.value = '台北';
 store.form.handlers.submit({ preventDefault() {} });
 check(store.hint.textContent.startsWith('真太陽時 04:'), `選台北應顯示真太陽時：${store.hint.textContent}`);
-check(store.place.innerHTML.includes('<option>高雄</option>'), '出生地選單應列出城市');
+check(store.place.innerHTML.includes('<option value="高雄">高雄　Kaohsiung</option>'), '出生地選單應列出城市與英文名');
+// 出生地可用英文搜尋：Kaohsiung → 只剩高雄並自動選取；Taiwan 列出台灣城市、不含北京
+store.placeQ.value = 'kaohsiung'; store.placeQ.handlers.input();
+check(store.place.value === '高雄' && !store.place.innerHTML.includes('台中'), '英文 Kaohsiung 應篩出並選取高雄');
+store.placeQ.value = 'Taiwan'; store.placeQ.handlers.input();
+check(store.place.innerHTML.includes('台中') && !store.place.innerHTML.includes('北京'), 'Taiwan 應列出台灣城市');
+store.placeQ.value = 'Hong Kong, China'; store.placeQ.handlers.input();
+check(store.place.innerHTML.includes('香港') && store.place.innerHTML.includes('上海'), '「城市, 國家」任一段符合即列出');
+store.placeQ.value = 'Atlantis'; store.placeQ.handlers.input();
+check(store.place.innerHTML.includes('沒有符合'), '查無城市應提示');
+check(ZiweiExtra.placeMatches('西安', "Xi'an") && ZiweiExtra.placeMatches('台北', 'TAI PEI'), '別名比對應忽略大小寫、空白與撇號');
+store.placeQ.value = ''; store.placeQ.handlers.input();
 store.place.value = '';
 store.form.handlers.submit({ preventDefault() {} });
 check(!store.hint.textContent.startsWith('真太陽時') && store.hint.textContent.startsWith('時辰交界'),
@@ -190,7 +219,7 @@ check((rect.match(/class="cand/g) || []).length === 12, '定盤應列 12 個時�
 check(/class="cand cur" data-z="2"/.test(rect), '定盤應標示目前的寅時');
 
 // 合盤：先存一位對象，開面板即自動帶入
-globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = String(v); } };
+globalThis.localStorage = { _d: { ...globalThis.localStorage._d }, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = String(v); } };
 localStorage.setItem('ziwei.partner', JSON.stringify({ date: '1992-03-01', time: '10:00', gender: '女', place: '' }));
 store.synBtn.onclick();
 const syn = store.synOut.innerHTML;
@@ -216,8 +245,8 @@ firstEpisode.summary = originalSummary;
 store.year.value = '2026';
 store.place.value = '';
 store.form.handlers.submit({ preventDefault() {} });
-store.topics.children.find((c) => c.textContent === '流月流日').onclick();
-const flowChart = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男');
+store.periodBar.onclick({ target: { closest: () => ({ dataset: { pt: 'flow' } }) } });
+const flowChart = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '本月' });
 const m1 = Z.monthPeriod(flowChart, 2026, 1, false);
 check(store.sheetContent.innerHTML.includes(m1.label) && store.sheetContent.innerHTML.includes('流時'), '流月面板應列出正月與流時');
 store.flowMonth.value = '0'; store.flowDay.value = '15'; store.flowHour.value = '3';
@@ -237,9 +266,14 @@ const twinChart = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男'
 const nextMonth = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '下月' });
 check(twinChart.mingIndex === (nextMonth.mingIndex + 6) % 12 && twinChart.month === 6, '次胎命宮應在原遷移宮');
 check(store.center.innerHTML.includes('<b>命宮</b>' + Z.ZHI[twinChart.mingIndex]), '盤面應改用次胎命宮');
-store.schLeap.value = '本月'; store.schTwin.value = '1';
+store.schLeap.value = '月中'; store.schTwin.value = '1';
 store.schTwin.handlers.change();
-check(!store.center.innerHTML.includes('<b>門派</b>'), '回到預設門派後不顯示門派列');
+check(!store.center.innerHTML.includes('<b>門派</b>'), '回到預設門派（閏月月中）後不顯示門派列');
+store.schLeap.value = '本月'; store.schLeap.handlers.change();
+check(store.center.innerHTML.includes('閏月本月'), '閏月改本月時盤中央應標示');
+store.schLabels.value = '2'; store.schLabels.handlers.change();
+check(store.grid.children.map((c) => c.innerHTML).join('').includes('大限 '), '設成兩層後宮格應顯示大限宮名');
+store.schLabels.value = '1'; store.schLabels.handlers.change();
 
 // 紀錄：按排盤會存
 store.form.handlers.submit({ preventDefault() {} });
@@ -264,18 +298,21 @@ check(store.sheetContent.innerHTML.includes('神煞雜曜與十二神速查'), '
 {
   // 命主身主、十二神
   const S = global.Shensha;
-  const gc = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { geng: store.geng.value });
+  const gc = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { geng: store.geng.value, leap: '本月' });
   const g = S.twelveGodsOf(gc);
   const gridHtml = () => store.grid.children.map((c) => c.innerHTML).join('');
   check(store.sheetContent.innerHTML.includes('十二神：' + S.TWELVE_GOD_GROUPS.map((x) => g[x.key][0]).join('、')), '速查面板缺子宮十二神');
-  check(store.center.innerHTML.includes('<b>命主</b>' + S.mingZhu(gc) + '　<b>身主</b>' + S.shenZhu(gc)), '盤心缺命主身主');
+  check(!store.center.innerHTML.includes('<b>命主</b>'), '盤心精簡後不放命主身主');
+  store.center.onclick();
+  check(store.sheetContent.innerHTML.includes('<b>命主</b>' + S.mingZhu(gc) + '　<b>身主</b>' + S.shenZhu(gc)), '點盤心應列出命主身主');
   check(!gridHtml().includes('class="gods"'), '十二神預設不應顯示在宮格');
   store.toggleGodsCb.checked = true; store.toggleGodsCb.onchange();
   check(gridHtml().includes('<span class="gods">' + S.TWELVE_GOD_GROUPS.map((x) => g[x.key][gc.mingIndex]).join(' ')), '開啟後宮格應顯示十二神');
   store.toggleGodsCb.checked = false; store.toggleGodsCb.onchange();
   const T = global.ZiweiTools;
   const lp = gc.palaces[T.laiyinIndex(gc)];
-  check(store.center.innerHTML.includes('<b>來因</b>' + lp.name + '（' + lp.gan + lp.zhi + '）'), '盤心缺來因宮');
+  check(store.sheetContent.innerHTML.includes('<b>來因</b>' + lp.name + '（' + lp.gan + lp.zhi + '）'), '命盤資料缺來因宮');
+  store.shenshaBtn.onclick();
   check(gridHtml().includes('<i class="laiyin">因</i>'), '宮格缺來因標記');
   const sh = T.selfHuaOf(gc);
   check(!gridHtml().includes('class="selfhua"'), '自化標記預設不顯示');
@@ -302,7 +339,7 @@ const T = window.ZiweiTools;
 const el = (id) => document.getElementById(id);
 store.date.value = '1990-07-12'; store.time.value = '04:56'; store.gender.value = '男'; store.place.value = '';
 store.form.handlers.submit({ preventDefault() {} });
-const trChart = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { geng: store.geng.value });
+const trChart = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { geng: store.geng.value, leap: '本月' });
 el('traceBtn').onclick();
 const tr0 = T.trace(trChart, trChart.mingIndex, '忌');
 check(store.sheetContent.innerHTML.includes('四化追蹤鏈（忌轉忌）') && store.sheetContent.innerHTML.includes('白話因果'), '追蹤面板標題或白話因果缺');
@@ -335,7 +372,7 @@ check(wantHits.length > 0 && el('srchStatus').textContent.includes('共 ' + want
 check(el('srchOut').innerHTML.includes(wantHits[0].dateText + '　' + wantHits[0].hourText), '反查結果應列出第一筆');
 el('srchHit0').onclick();
 check(store.date.value === wantHits[0].dateText && store.center.innerHTML.includes('<b>命宮</b>' + Z.ZHI[
-  Z.chartFromSolar({ y: wantHits[0].y, m: wantHits[0].m, d: wantHits[0].d, h: wantHits[0].hour, mi: 30 }, '男').mingIndex]), '點反查結果應排出該盤');
+  Z.chartFromSolar({ y: wantHits[0].y, m: wantHits[0].m, d: wantHits[0].d, h: wantHits[0].hour, mi: 30 }, '男', { leap: '本月' }).mingIndex]), '點反查結果應排出該盤');
 store.searchBtn.onclick();
 el('srchDel0').onclick();
 check(!store.sheetContent.innerHTML.includes('紫微 在命宮') && store.sheetContent.innerHTML.includes('任一星化祿坐財帛'), '移除條件後應只剩一個');
@@ -359,6 +396,72 @@ store.form.handlers.submit({ preventDefault() {} });
 check(JSON.parse(localStorage.getItem('ziwei.history'))[0].tags.includes('客戶'), '重新排盤後標籤應保留');
 store.histBtn.onclick();
 check(store.sheetContent.innerHTML.includes('🏷 客戶、同事'), '紀錄面板應顯示標籤');
+
+// 儲存命盤、自建分類
+const act = (d) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-act]' ? { dataset: d } : null) } });
+check(store.saveBtn.textContent === '☆ 儲存', '未儲存時摘要列應顯示「☆ 儲存」：' + store.saveBtn.textContent);
+store.saveBtn.onclick();
+check(store.sheetContent.innerHTML.includes('儲存命盤') && store.sheetContent.innerHTML.includes('合作夥伴'), '儲存面板應列出內建分類');
+el('svName').value = '甲';
+el('new_cat').value = '讀書會';
+act({ act: 'addcustom', kind: 'cat' });
+check(JSON.parse(localStorage.getItem('ziwei.categories')).includes('讀書會') && store.sheetContent.innerHTML.includes('data-v="讀書會">讀書會</button><button type="button" class="chipx"'), '自建分類應記住並可刪除');
+check(el('svName').value === '甲', '重繪後姓名應保留');
+act({ act: 'svSave' });
+const savedH = JSON.parse(localStorage.getItem('ziwei.history')).find((i) => i.saved);
+check(savedH && savedH.name === '甲' && savedH.category === '讀書會' && savedH.tags.includes('客戶'), '儲存應寫入姓名與分類並保留標籤');
+check(store.saveBtn.textContent === '★ 已存', '儲存後應顯示「★ 已存」');
+store.form.handlers.submit({ preventDefault() {} });
+check(JSON.parse(localStorage.getItem('ziwei.history'))[0].name === '甲', '重新排盤後姓名、分類應保留');
+store.histBtn.onclick();
+check(store.sheetContent.innerHTML.includes('★ <b>甲</b>') && store.sheetContent.innerHTML.includes('data-act="hcat" data-v="讀書會"'), '紀錄應顯示姓名與分類篩選');
+act({ act: 'hcat', v: '同事' });
+check(store.sheetContent.innerHTML.includes('還沒有紀錄'), '分類篩選應生效');
+act({ act: 'hcat', v: '' });
+store.saveBtn.onclick();
+act({ act: 'delcustom', kind: 'cat', v: '讀書會' });
+check(!JSON.parse(localStorage.getItem('ziwei.categories')).includes('讀書會'), '自建分類可刪除');
+check(store.sheetContent.innerHTML.includes('讀書會'), '已有命盤使用的分類仍列出');
+
+// 占卦紀錄庫
+store.divineBtn.onclick();
+store.divCastBtn.onclick();
+check(store.sheetContent.innerHTML.includes('存入占卦紀錄（分類、組別、標籤）'), '起卦後應有存檔按鈕');
+store.divSaveBtn.onclick();
+check(store.sheetContent.innerHTML.includes('官司訴訟') && store.sheetContent.innerHTML.includes('不分組'), '占卦存檔應列出分類與組別');
+act({ act: 'pick', kind: 'cat', v: '財富求財' });
+el('new_grp').value = '2026 換工作';
+act({ act: 'addcustom', kind: 'grp' });
+el('dsTags').value = '面試, 重要';
+act({ act: 'pick', kind: 'out', v: '應驗' });
+act({ act: 'dsSave' });
+const dv = JSON.parse(localStorage.getItem('ziwei.divinations'));
+check(dv.length === 1 && dv[0].category === '財富求財' && dv[0].group === '2026 換工作' && dv[0].outcome === '應驗' &&
+  dv[0].tags.join() === '面試,重要' && dv[0].verdictTitle, '占卦紀錄應存分類、組別、標籤、應驗：' + JSON.stringify(dv[0]).slice(0, 200));
+check(store.sheetContent.innerHTML.includes('已存入占卦紀錄（點此修改）'), '存檔後回到占卦並標示已存');
+store.divRecBtn.onclick();
+check(store.sheetContent.innerHTML.includes('占卦紀錄庫（1）') && store.sheetContent.innerHTML.includes('2026 換工作（1）') &&
+  store.sheetContent.innerHTML.includes('應驗率 100%'), '紀錄庫應依組別分段並算應驗率');
+act({ act: 'dvGrp', v: '' });
+check(store.sheetContent.innerHTML.includes('沒有符合條件'), '組別篩選應生效');
+act({ act: 'dvGrp', v: '*' });
+act({ act: 'dvTag', v: '面試' });
+check(store.sheetContent.innerHTML.includes('共 1 筆'), '標籤篩選應生效');
+act({ act: 'dvOpen', v: dv[0].id });
+check(store.sheetContent.innerHTML.includes('組別 2026 換工作') && store.sheetContent.innerHTML.includes('🗑 刪除'), '應顯示占卦詳細內容');
+act({ act: 'dvEdit' });
+act({ act: 'pick', kind: 'grp', v: '' });
+act({ act: 'dsSave' });
+check(JSON.parse(localStorage.getItem('ziwei.divinations'))[0].group === '' && JSON.parse(localStorage.getItem('ziwei.divinations')).length === 1, '編輯應更新同一筆');
+act({ act: 'dvOpen', v: dv[0].id });
+act({ act: 'dvDel' });
+check(JSON.parse(localStorage.getItem('ziwei.divinations')).length === 1 && store.sheetContent.innerHTML.includes('再按一次確認刪除'), '刪除需再確認');
+act({ act: 'dvDel' });
+check(JSON.parse(localStorage.getItem('ziwei.divinations')).length === 0, '確認後應刪除');
+
+// 閏月預設「月中」：1990-07-12 為閏五月二十日 → 算六月，命宮在巳（與 iztro 預設相同）
+check(Z.DEFAULT_SCHOOL.leap === '月中' && Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', {}).mingIndex] === '巳', '閏月預設應為月中');
+check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '本月' }).mingIndex] === '辰', '閏月算本月時命宮在辰');
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +
             `${KB.entries.length} KB entries`);
