@@ -375,10 +375,43 @@
     return out;
   }
 
+  // ------------------------------------------------------------ 來因宮、向心／離心自化
+  /** 來因宮：宮干與生年天干相同的宮；子、丑不作來因（壬年取寅、辛年取卯） */
+  function laiyinIndex(chart) {
+    const g = Z.GAN[chart.yearGan];
+    for (let i = 2; i < 12; i++) if (chart.palaces[i].gan === g) return i;
+    throw new Error('找不到來因宮');
+  }
+  const LAIYIN_MEANING = {
+    "命宮": "此生為自己而來：凡事靠自己，自我意識強，一生課題在修身立己。",
+    "兄弟": "為兄弟、母親與合作夥伴而來：手足、母親緣深，也重視同儕與現金周轉。",
+    "夫妻": "為感情與配偶而來：一生多為伴侶操心，婚姻是重要課題。",
+    "子女": "為子女與晚輩而來：重視子女、學生，也與合夥、性生活、外出有關。",
+    "財帛": "為錢財而來：一生重視賺錢與理財，以財為用。",
+    "疾厄": "為身體與自身狀態而來：重視健康，也代表凡事親力親為。",
+    "遷移": "為外出與人際舞台而來：適合往外發展，在外的表現決定成就。",
+    "交友": "為朋友、眾生而來：一生人際往來多，受朋友影響大。",
+    "官祿": "為事業而來：工作與成就是人生重心，以事業為用。",
+    "田宅": "為家庭與家業而來：重視家、不動產與家族責任。",
+    "福德": "為精神享受與福報而來：重視興趣、心靈與因果，有祖蔭。",
+    "父母": "為父母長輩而來：與父母、長官、讀書、文書緣深。"
+  };
+
+  /** 全盤自化：離心＝本宮宮干化本宮星；向心＝對宮宮干化本宮星。依宮位、離心在前 */
+  function selfHuaOf(chart) {
+    const out = [];
+    for (let i = 0; i < 12; i++) {
+      flyingFrom(chart, i).filter((m) => m.self).forEach((m) => out.push({ palace: i, hua: m.hua, star: m.star, centripetal: false, kind: '離心' }));
+      flyingFrom(chart, (i + 6) % 12).filter((m) => m.target === i).forEach((m) => out.push({ palace: i, hua: m.hua, star: m.star, centripetal: true, kind: '向心' }));
+    }
+    return out;
+  }
+
   const api = {
     HUAS, flyingFrom, trace, traceTopic, TRACE_TOPICS, compareLuJi, narrative, remedyTips, clashImpact, stepAction,
     SEARCH_STARS, SEARCH_TYPES, BUREAUS, criterionLabel, matchCriterion, matchAll, makeSearch, runSearch, hourText,
     suggestTags, STAT_DIMENSIONS, distribution, tagsOf, normalizeTags,
+    laiyinIndex, LAIYIN_MEANING, selfHuaOf,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ZiweiTools = api;

@@ -60,6 +60,19 @@
   .cell { min-width:0; overflow-wrap:anywhere; }
   .cell .empty { font-size:10px; color:#b0a99f; }
   .cell .gz { position:absolute; bottom:5px; right:6px; font-size:9px; color:#b0a99f; }
+  .cell .gods { position:absolute; bottom:5px; left:4px; right:34px; font-size:8px; color:#8a6d3b; white-space:nowrap; overflow:hidden; text-align:left; }
+  .gd { color:#8a6d3b; }
+  .zeri { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:6px 0; background:#fff; font-size:12.5px; }
+  .zeri.bad { background:#fff6f6; }
+  .zeri .r { line-height:1.55; }
+  .zeri .g { font-weight:700; }
+  .zeri .g大吉, .zeri .g吉 { color:#107c41; }
+  .zeri .g平 { color:#8a8378; }
+  .zeri .g凶, h3.bad { color:#b3121b; }
+  .cell .laiyin { font-style:normal; font-size:9px; color:#fff; background:#8e44ad; border-radius:3px; padding:0 2px; margin-left:3px; vertical-align:1px; }
+  .cell .selfhua { display:flex; flex-wrap:wrap; gap:2px; font-size:9px; margin-top:1px; }
+  .cell .selfhua i { font-style:normal; color:#8e44ad; }
+  .cell .selfhua i.ji { color:#d83b01; font-weight:600; }
   #center { grid-column:2 / span 2; grid-row:2 / span 2; background:#fff;
     padding:10px 12px; display:flex; flex-direction:column; justify-content:center; gap:4px; }
   .ctitle { font-size:15px; font-weight:700; text-align:center; }
@@ -234,6 +247,7 @@
   <button id="traceBtn" type="button">🔁 四化追蹤</button>
   <button id="searchBtn" type="button">🔍 反查尋盤</button>
   <button id="statsBtn" type="button">🏷 標籤統計</button>
+  <button id="zeriBtn" type="button">📅 擇日</button>
 </footer>
 <div class="disclaimer">本工具僅供學習與自我覺察，不構成醫療、法律或投資建議。</div>
 
@@ -256,6 +270,7 @@
 <script src="fortune_curve.js"></script>
 <script src="divination.js"></script>
 <script src="tools.js"></script>
+<script src="zeri.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

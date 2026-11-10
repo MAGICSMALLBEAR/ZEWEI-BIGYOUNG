@@ -44,6 +44,7 @@ import 'sihua_trace_ui.dart';
 import 'divination_ui.dart';
 import 'fortune_curve_ui.dart';
 import 'shensha.dart' as ss;
+import 'zeri.dart' as zr;
 import 'chart_search_ui.dart';
 import 'tts_service.dart';
 import 'record_stats.dart';
@@ -60,6 +61,7 @@ part 'places_ui.dart';
 part 'shensha_ui.dart';
 part 'wide_layout.dart';
 part 'record_stats_ui.dart';
+part 'zeri_ui.dart';
 
 const Map<int, List<int>> _grid = {
   5: [0, 0],
@@ -224,6 +226,17 @@ class _ChartPageState extends State<ChartPage> {
 
   /// 盤面是否顯示神煞雜曜（存在 library.json 的 settings）
   bool get _showShensha => _library.settings['showShensha'] == true;
+
+  /// 盤面是否顯示十二神（長生、博士、歲前、將前）
+  bool get _showTwelveGods => _library.settings['showTwelveGods'] == true;
+
+  Future<void> _setShowTwelveGods(bool v) async {
+    setState(() =>
+        _library.settings = {..._library.settings, 'showTwelveGods': v});
+    try {
+      await _persistLibrary();
+    } catch (_) {/* 寫不進去不影響排盤 */}
+  }
 
   Future<void> _setShowShensha(bool v) async {
     setState(() => _library.settings = {..._library.settings, 'showShensha': v});
@@ -849,6 +862,11 @@ class _ChartPageState extends State<ChartPage> {
               label: const Text('運勢日曆'),
               onPressed: _chart == null ? null : _openFortuneCalendar),
           ActionChip(
+              avatar: const Icon(Icons.event_available, size: 16),
+              label: const Text('擇日'),
+              tooltip: '依命盤替簽約、搬家、求職等事項挑流日與時辰',
+              onPressed: _chart == null ? null : _openZeri),
+          ActionChip(
               avatar: const Icon(Icons.smart_toy, size: 16),
               label: const Text('AI 助教'),
               onPressed: _chart == null ? null : () => _openAiAssistant(kb)),
@@ -1227,6 +1245,18 @@ class _ChartPageState extends State<ChartPage> {
           subtitle: const Text('孤辰、寡宿、華蓋、旬空、截空等 33 顆，以小字列在宮格；點宮位看意涵',
               style: TextStyle(fontSize: 11)),
         ),
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          value: _showTwelveGods,
+          onChanged: (v) {
+            _setShowTwelveGods(v);
+            setSheet(() {});
+          },
+          title: const Text('顯示十二神'),
+          subtitle: const Text('長生、博士、歲前、將前四組，以小字列在宮格底部；點宮位看意涵',
+              style: TextStyle(fontSize: 11)),
+        ),
         Row(children: [
           const Text('朗讀語速', style: TextStyle(fontSize: 13)),
           const SizedBox(width: 12),
@@ -1252,7 +1282,7 @@ class _ChartPageState extends State<ChartPage> {
                     _openShenshaTable();
                   },
             icon: const Icon(Icons.table_rows_outlined, size: 18),
-            label: const Text('神煞雜曜落宮一覽')),
+            label: const Text('神煞雜曜與十二神一覽')),
         const SizedBox(height: 8),
         const Text('斗君：講義法（本命寅宮宮名找流年同名宮）與古法（流年命宮逆數生月、順數生時）結果必定相同，不需設定。',
             style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
@@ -1635,6 +1665,7 @@ class _ChartPageState extends State<ChartPage> {
     final aux = p.stars.where((s) => !kb.isMain(s)).toList();
     final shensha =
         _showShensha ? ss.shenshaByPalace(_chart!)[p.index] : const <String>[];
+    final gods = _showTwelveGods ? ss.twelveGodsOf(_chart!) : null;
     final borrowed = stars.isNotEmpty
         ? const <String>[]
         : _chart!.palaces[zw.opposite(p.index)].stars.where(kb.isMain).toList();
@@ -1840,6 +1871,18 @@ class _ChartPageState extends State<ChartPage> {
                   ),
                 ),
               ),
+              if (gods != null)
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    [for (final g in ss.twelveGodGroups) gods[g.key]![p.index]]
+                        .join(' '),
+                    maxLines: 1,
+                    style: const TextStyle(
+                        fontSize: 6.5, height: 1.15, color: Color(0xFF8A6D3B)),
+                  ),
+                ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -1972,6 +2015,11 @@ class _ChartPageState extends State<ChartPage> {
                             '${chart.lunar.month}月${chart.lunar.day}日'),
                 _row('命宮',
                     '${zw.zhiChars[chart.mingIndex]}　身宮 ${zw.zhiChars[chart.shenIndex]}'),
+                _row('命主', '${ss.mingZhu(chart)}　身主 ${ss.shenZhu(chart)}'),
+                _row('來因', () {
+                  final p = chart.palaces[laiyinIndex(chart)];
+                  return '${p.name} ${p.gan}${p.zhi}';
+                }()),
                 if (sv != null) ...[
                   _row('流年', '${sv.year}　${sv.annual.gz}年　虛歲 ${sv.age}'),
                   _row('大限', '${sv.decade.label}　${sv.decade.gz}'),
@@ -2206,6 +2254,8 @@ class _ChartPageState extends State<ChartPage> {
     if (sha.isNotEmpty) {
       b.writeln('雜曜：${[for (final n in sha) '$n，${ss.shenshaByName[n]!.meaning}'].join('')}');
     }
+    final gods = ss.twelveGodsOf(_chart!);
+    b.writeln('十二神：${[for (final g in ss.twelveGodGroups) gods[g.key]![p.index]].join('、')}。');
     for (final (h, flow) in _patternsAt(p.index)) {
       b.writeln('${flow ? '流年格局' : '格局'}${h.name}。${h.reading}');
     }
@@ -2345,6 +2395,8 @@ class _ChartPageState extends State<ChartPage> {
                   style: const TextStyle(
                       fontSize: 10, color: Color(0xFFBBBBBB))),
             ],
+            ..._selfHuaAt(p),
+            ..._twelveGodsAt(p),
     ];
   }
 

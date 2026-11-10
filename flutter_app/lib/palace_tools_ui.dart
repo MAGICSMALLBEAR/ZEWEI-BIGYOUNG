@@ -41,9 +41,18 @@ extension _PalaceTools on _ChartPageState {
         for (final m in incoming)
           Text(
               '${chart.palaces[m.source].name} → ${m.star}化${m.hua}${m.self ? '（自化）' : ''}'),
+        const Divider(),
+        const Text('向心自化／離心自化', style: TextStyle(fontWeight: FontWeight.bold)),
+        const Text('離心（↻）：本宮宮干化本宮星，力量往外洩；向心（向）：對宮宮干化本宮星，力量灌入本宮。',
+            style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+        for (final h in selfHuaOf(chart).where((h) => h.palace == source))
+          Text('${h.kind}自化${h.hua}：${h.star}'
+              '${h.centripetal ? '（${chart.palaces[zw.opposite(source)].name}宮干化入）' : ''}'),
+        if (!selfHuaOf(chart).any((h) => h.palace == source))
+          const Text('本宮沒有向心或離心自化。', style: TextStyle(color: Color(0xFFAAAAAA))),
         SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('在盤面顯示自化標記'),
+            title: const Text('在盤面顯示自化標記（↻離心、向＝向心）'),
             value: _showSelfHua,
             onChanged: (v) {
               _refresh(() => _showSelfHua = v);
@@ -113,9 +122,10 @@ extension _PalaceTools on _ChartPageState {
   List<InlineSpan> _extraStarMarks(zw.Palace p, String star, double size) {
     final marks = <String>[];
     if (_showSelfHua) {
-      marks.addAll(flyingFrom(_chart!, p.index)
-          .where((m) => m.self && m.star == star)
-          .map((m) => '↻${m.hua}'));
+      for (final h in selfHuaOf(_chart!)
+          .where((h) => h.palace == p.index && h.star == star)) {
+        marks.add('${h.centripetal ? '向' : '↻'}${h.hua}');
+      }
     }
     if (_flyingSource != null) {
       marks.addAll(flyingFrom(_chart!, _flyingSource!)
@@ -130,6 +140,35 @@ extension _PalaceTools on _ChartPageState {
                 fontSize: size,
                 color: const Color(0xFF8E44AD),
                 fontWeight: FontWeight.bold))
+    ];
+  }
+
+  /// 宮位面板：來因宮與本宮的向心／離心自化
+  List<Widget> _selfHuaAt(zw.Palace p) {
+    final chart = _chart!;
+    final isLaiyin = laiyinIndex(chart) == p.index;
+    final here = selfHuaOf(chart).where((h) => h.palace == p.index).toList();
+    if (!isLaiyin && here.isEmpty) return const [];
+    const style = TextStyle(fontSize: 12.5, height: 1.6);
+    return [
+      const Divider(),
+      if (isLaiyin) ...[
+        Text('來因宮（生年干 ${zw.ganChars[chart.yearGan]} 所在）',
+            style: const TextStyle(
+                fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF8E44AD))),
+        Text(laiyinMeaning[p.name] ?? '', style: style),
+        const SizedBox(height: 4),
+      ],
+      if (here.isNotEmpty) ...[
+        const Text('向心／離心自化',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        for (final h in here)
+          Text(
+              '${h.kind}自化${h.hua}：${h.star}'
+              '${h.centripetal ? '（${chart.palaces[zw.opposite(p.index)].name}宮干化入，力量灌入本宮）' : '（本宮宮干自化，力量往外洩）'}',
+              style: style),
+        const SizedBox(height: 4),
+      ],
     ];
   }
 

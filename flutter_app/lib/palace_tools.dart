@@ -25,3 +25,50 @@ List<FlyingMark> flyingInto(zw.Chart chart, int target) => [
       for (var i = 0; i < 12; i++)
         ...flyingFrom(chart, i).where((m) => m.target == target),
     ];
+
+// ------------------------------------------------------------ 來因宮
+/// 來因宮：宮干與生年天干相同的宮位。子、丑兩宮不作來因宮
+/// （壬年寅、子同為壬，取寅；辛年卯、丑同為辛，取卯）。
+int laiyinIndex(zw.Chart chart) {
+  final g = zw.ganChars[chart.yearGan];
+  for (var i = 2; i < 12; i++) {
+    if (chart.palaces[i].gan == g) return i;
+  }
+  throw StateError('找不到來因宮');
+}
+
+/// 來因宮落在各宮的白話（依宮名）
+const Map<String, String> laiyinMeaning = {
+  '命宮': '此生為自己而來：凡事靠自己，自我意識強，一生課題在修身立己。',
+  '兄弟': '為兄弟、母親與合作夥伴而來：手足、母親緣深，也重視同儕與現金周轉。',
+  '夫妻': '為感情與配偶而來：一生多為伴侶操心，婚姻是重要課題。',
+  '子女': '為子女與晚輩而來：重視子女、學生，也與合夥、性生活、外出有關。',
+  '財帛': '為錢財而來：一生重視賺錢與理財，以財為用。',
+  '疾厄': '為身體與自身狀態而來：重視健康，也代表凡事親力親為。',
+  '遷移': '為外出與人際舞台而來：適合往外發展，在外的表現決定成就。',
+  '交友': '為朋友、眾生而來：一生人際往來多，受朋友影響大。',
+  '官祿': '為事業而來：工作與成就是人生重心，以事業為用。',
+  '田宅': '為家庭與家業而來：重視家、不動產與家族責任。',
+  '福德': '為精神享受與福報而來：重視興趣、心靈與因果，有祖蔭。',
+  '父母': '為父母長輩而來：與父母、長官、讀書、文書緣深。',
+};
+
+// ------------------------------------------------------------ 向心自化、離心自化
+/// 自化標記：離心＝本宮宮干化本宮星（力量往外洩）；向心＝對宮宮干化本宮星（力量灌入本宮）
+class SelfHua {
+  const SelfHua(this.palace, this.hua, this.star, {required this.centripetal});
+  final int palace; // 星曜所在宮
+  final String hua, star;
+  final bool centripetal; // true＝向心、false＝離心
+  String get kind => centripetal ? '向心' : '離心';
+}
+
+/// 全盤自化，依宮位地支序、再依祿權科忌排序（離心在前）
+List<SelfHua> selfHuaOf(zw.Chart chart) => [
+      for (var i = 0; i < 12; i++) ...[
+        for (final m in flyingFrom(chart, i).where((m) => m.self))
+          SelfHua(i, m.hua, m.star, centripetal: false),
+        for (final m in flyingFrom(chart, zw.opposite(i)).where((m) => m.target == i))
+          SelfHua(i, m.hua, m.star, centripetal: true),
+      ],
+    ];

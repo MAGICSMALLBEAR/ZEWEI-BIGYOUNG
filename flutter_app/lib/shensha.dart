@@ -163,3 +163,141 @@ List<List<String>> shenshaByPalace(zw.Chart c) {
   }
   return out;
 }
+
+// ------------------------------------------------------------ 命主、身主、十二神
+// 安星法依《紫微斗數全書》中州派通行表，與 iztro 對照一致（tool/test_shensha.dart）。
+
+/// 命主：依命宮地支（子貪狼，丑亥巨門，寅戌祿存，卯酉文曲，辰申廉貞，巳未武曲，午破軍）
+const List<String> mingZhuByZhi = [
+  '貪狼', '巨門', '祿存', '文曲', '廉貞', '武曲', //
+  '破軍', '武曲', '廉貞', '文曲', '祿存', '巨門',
+];
+
+/// 身主：依生年地支（子午火星，丑未天相，寅申天梁，卯酉天同，辰戌文昌，巳亥天機）
+const List<String> shenZhuByZhi = [
+  '火星', '天相', '天梁', '天同', '文昌', '天機', //
+  '火星', '天相', '天梁', '天同', '文昌', '天機',
+];
+
+String mingZhu(zw.Chart c) => mingZhuByZhi[c.mingIndex];
+String shenZhu(zw.Chart c) => shenZhuByZhi[c.yearZhi];
+
+class TwelveGodGroup {
+  const TwelveGodGroup(this.key, this.label, this.rule, this.names, this.meanings);
+  final String key;
+  final String label;
+  final String rule;
+  final List<String> names;
+  final List<String> meanings;
+}
+
+const List<TwelveGodGroup> twelveGodGroups = [
+  TwelveGodGroup('changsheng', '長生十二神', '依五行局起長生（水土申、木亥、金巳、火寅），陽男陰女順行、陰男陽女逆行', [
+    '長生', '沐浴', '冠帶', '臨官', '帝旺', '衰', '病', '死', '墓', '絕', '胎', '養',
+  ], [
+    '生機萌發，該宮事項有開始、有成長。',
+    '如嬰孩洗浴，主桃花、喜打扮，也主不穩定。',
+    '漸成形象，重儀表、名聲，事有雛形。',
+    '自立當家，能力發揮，事業漸成。',
+    '氣勢最盛，主強旺；過剛易折。',
+    '盛極轉衰，力量減退，宜守成。',
+    '氣弱，該宮事項力不從心，注意健康。',
+    '氣盡，事情停滯，宜沉潛等待。',
+    '收藏、儲蓄；財宮見之主守財。',
+    '斷絕，人事緣分易斷，須另起爐灶。',
+    '孕育新機，事在醞釀，未成形。',
+    '休養生息，受照顧、培養。',
+  ]),
+  TwelveGodGroup('boshi', '博士十二神', '由祿存起博士，陽男陰女順行、陰男陽女逆行', [
+    '博士', '力士', '青龍', '小耗', '將軍', '奏書', '飛廉', '喜神', '病符', '大耗', '伏兵', '官府',
+  ], [
+    '聰明、學識，利文書考試。',
+    '權勢、有力量，主擔當。',
+    '喜氣、進財，事有好消息。',
+    '小破財、小耗損。',
+    '威猛、衝勁，也主急躁。',
+    '文書、奏章，利申請與發表。',
+    '孤立、小人、是非。',
+    '吉慶、喜事。',
+    '小病、拖延不順。',
+    '破財、耗損較大。',
+    '暗中阻礙、被扯後腿。',
+    '官非、口舌、文書糾紛。',
+  ]),
+  TwelveGodGroup('suiqian', '歲前十二星', '由太歲地支起歲建，一律順行（本命看生年支，流年看流年支）', [
+    '歲建', '晦氣', '喪門', '貫索', '官符', '小耗', '大耗', '龍德', '白虎', '天德', '弔客', '病符',
+  ], [
+    '太歲所在，一年主事之宮，吉凶皆加重。',
+    '晦暗不明，運勢阻滯、心情鬱悶。',
+    '喪服、孝事，注意長輩健康。',
+    '牽連、束縛、被綁住。',
+    '官司、口舌、文書是非。',
+    '小破財、小損失。',
+    '破財、耗損較大。',
+    '貴人、逢凶化吉。',
+    '血光、意外、官災，宜謹慎。',
+    '福德庇蔭，逢凶化吉。',
+    '弔喪、悲傷、遠方消息。',
+    '疾病、身體小恙。',
+  ]),
+  TwelveGodGroup('jiangqian', '將前十二星', '依太歲三合局起將星（寅午戌午、申子辰子、巳酉丑酉、亥卯未卯），一律順行', [
+    '將星', '攀鞍', '歲驛', '息神', '華蓋', '劫煞', '災煞', '天煞', '指背', '咸池', '月煞', '亡神',
+  ], [
+    '權威、領導，有掌權之象。',
+    '功名、升遷，得助力。',
+    '遷移、出行、變動。',
+    '消沉、意志不振，宜休養。',
+    '孤高、玄學藝術天分。',
+    '劫奪、破財、被侵佔。',
+    '災禍、意外，宜防範。',
+    '刑剋長上、壓力大。',
+    '背後議論、被中傷。',
+    '桃花、酒色。',
+    '陰暗、小人、不順。',
+    '失落、遺失、耗損。',
+  ]),
+];
+
+final Map<String, TwelveGodGroup> twelveGodGroupByKey = {
+  for (final g in twelveGodGroups) g.key: g
+};
+
+/// 長生起點：水二局、土五局申，木三局亥，金四局巳，火六局寅
+const Map<String, int> changshengStart = {
+  '水二局': zw.shen, '木三局': zw.hai, '金四局': zw.si, '土五局': zw.shen, '火六局': zw.yin,
+};
+
+/// 將星：寅午戌在午、申子辰在子、巳酉丑在酉、亥卯未在卯
+int jiangxingOf(int zhi) => const [zw.zi, zw.you, zw.wu, zw.mao][zhi % 4];
+
+List<String> _ring(List<String> names, int start, int dir) {
+  final out = List.filled(12, '');
+  for (var k = 0; k < 12; k++) {
+    out[_m(start + dir * k)] = names[k];
+  }
+  return out;
+}
+
+/// 歲前十二星（[taisui] 為太歲地支：本命用生年支，流年用流年支），回傳依地支序
+List<String> suiqianOf(int taisui) =>
+    _ring(twelveGodGroups[2].names, taisui, 1);
+
+/// 將前十二星，回傳依地支序
+List<String> jiangqianOf(int taisui) =>
+    _ring(twelveGodGroups[3].names, jiangxingOf(taisui), 1);
+
+/// 本命十二神：key → 依地支序的 12 個名稱
+Map<String, List<String>> twelveGodsOf(zw.Chart c) => {
+      'changsheng': _ring(
+          twelveGodGroups[0].names, changshengStart[c.bureau]!, c.dayunDirection),
+      'boshi': _ring(twelveGodGroups[1].names,
+          c.palaces.indexWhere((p) => p.stars.contains('祿存')), c.dayunDirection),
+      'suiqian': suiqianOf(c.yearZhi),
+      'jiangqian': jiangqianOf(c.yearZhi),
+    };
+
+/// 某十二神的意涵
+String twelveGodMeaning(String groupKey, String name) {
+  final g = twelveGodGroupByKey[groupKey]!;
+  return g.meanings[g.names.indexOf(name)];
+}

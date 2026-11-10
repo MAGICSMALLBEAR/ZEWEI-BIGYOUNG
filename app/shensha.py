@@ -137,6 +137,131 @@ def shensha_by_palace(chart: Chart) -> list[list[str]]:
     return out
 
 
+# ------------------------------------------------------------ 命主、身主、十二神
+# 與 Flutter 版 lib/shensha.dart 同一套表；與 iztro 300 張盤對照（test_gods.py）
+MING_ZHU = ["貪狼", "巨門", "祿存", "文曲", "廉貞", "武曲", "破軍", "武曲", "廉貞", "文曲", "祿存", "巨門"]
+SHEN_ZHU = ["火星", "天相", "天梁", "天同", "文昌", "天機", "火星", "天相", "天梁", "天同", "文昌", "天機"]
+
+
+def ming_zhu(chart: Chart) -> str:
+    """命主：依命宮地支。"""
+    return MING_ZHU[chart.ming_index]
+
+
+def shen_zhu(chart: Chart) -> str:
+    """身主：依生年地支。"""
+    return SHEN_ZHU[chart.year_zhi]
+
+
+TWELVE_GOD_GROUPS: list[dict] = [
+    {"key": "changsheng", "label": "長生十二神", "rule": "依五行局起長生（水土申、木亥、金巳、火寅），陽男陰女順行、陰男陽女逆行",
+     "names": ["長生", "沐浴", "冠帶", "臨官", "帝旺", "衰", "病", "死", "墓", "絕", "胎", "養"],
+     "meanings": [
+         "生機萌發，該宮事項有開始、有成長。",
+         "如嬰孩洗浴，主桃花、喜打扮，也主不穩定。",
+         "漸成形象，重儀表、名聲，事有雛形。",
+         "自立當家，能力發揮，事業漸成。",
+         "氣勢最盛，主強旺；過剛易折。",
+         "盛極轉衰，力量減退，宜守成。",
+         "氣弱，該宮事項力不從心，注意健康。",
+         "氣盡，事情停滯，宜沉潛等待。",
+         "收藏、儲蓄；財宮見之主守財。",
+         "斷絕，人事緣分易斷，須另起爐灶。",
+         "孕育新機，事在醞釀，未成形。",
+         "休養生息，受照顧、培養。"
+     ]},
+    {"key": "boshi", "label": "博士十二神", "rule": "由祿存起博士，陽男陰女順行、陰男陽女逆行",
+     "names": ["博士", "力士", "青龍", "小耗", "將軍", "奏書", "飛廉", "喜神", "病符", "大耗", "伏兵", "官府"],
+     "meanings": [
+         "聰明、學識，利文書考試。",
+         "權勢、有力量，主擔當。",
+         "喜氣、進財，事有好消息。",
+         "小破財、小耗損。",
+         "威猛、衝勁，也主急躁。",
+         "文書、奏章，利申請與發表。",
+         "孤立、小人、是非。",
+         "吉慶、喜事。",
+         "小病、拖延不順。",
+         "破財、耗損較大。",
+         "暗中阻礙、被扯後腿。",
+         "官非、口舌、文書糾紛。"
+     ]},
+    {"key": "suiqian", "label": "歲前十二星", "rule": "由太歲地支起歲建，一律順行（本命看生年支，流年看流年支）",
+     "names": ["歲建", "晦氣", "喪門", "貫索", "官符", "小耗", "大耗", "龍德", "白虎", "天德", "弔客", "病符"],
+     "meanings": [
+         "太歲所在，一年主事之宮，吉凶皆加重。",
+         "晦暗不明，運勢阻滯、心情鬱悶。",
+         "喪服、孝事，注意長輩健康。",
+         "牽連、束縛、被綁住。",
+         "官司、口舌、文書是非。",
+         "小破財、小損失。",
+         "破財、耗損較大。",
+         "貴人、逢凶化吉。",
+         "血光、意外、官災，宜謹慎。",
+         "福德庇蔭，逢凶化吉。",
+         "弔喪、悲傷、遠方消息。",
+         "疾病、身體小恙。"
+     ]},
+    {"key": "jiangqian", "label": "將前十二星", "rule": "依太歲三合局起將星（寅午戌午、申子辰子、巳酉丑酉、亥卯未卯），一律順行",
+     "names": ["將星", "攀鞍", "歲驛", "息神", "華蓋", "劫煞", "災煞", "天煞", "指背", "咸池", "月煞", "亡神"],
+     "meanings": [
+         "權威、領導，有掌權之象。",
+         "功名、升遷，得助力。",
+         "遷移、出行、變動。",
+         "消沉、意志不振，宜休養。",
+         "孤高、玄學藝術天分。",
+         "劫奪、破財、被侵佔。",
+         "災禍、意外，宜防範。",
+         "刑剋長上、壓力大。",
+         "背後議論、被中傷。",
+         "桃花、酒色。",
+         "陰暗、小人、不順。",
+         "失落、遺失、耗損。"
+     ]}
+]
+GROUP_BY_KEY = {g["key"]: g for g in TWELVE_GOD_GROUPS}
+# 長生起點：水二局、土五局申，木三局亥，金四局巳，火六局寅
+CHANGSHENG_START = {"水二局": 8, "木三局": 11, "金四局": 5, "土五局": 8, "火六局": 2}
+
+
+def jiangxing_of(zhi: int) -> int:
+    """將星：寅午戌在午、申子辰在子、巳酉丑在酉、亥卯未在卯。"""
+    return [0, 9, 6, 3][zhi % 4]
+
+
+def _ring(names: list[str], start: int, direction: int) -> list[str]:
+    out = [""] * 12
+    for k in range(12):
+        out[(start + direction * k) % 12] = names[k]
+    return out
+
+
+def suiqian_of(taisui: int) -> list[str]:
+    """歲前十二星（太歲地支：本命用生年支，流年用流年支），依地支序。"""
+    return _ring(TWELVE_GOD_GROUPS[2]["names"], taisui, 1)
+
+
+def jiangqian_of(taisui: int) -> list[str]:
+    """將前十二星，依地支序。"""
+    return _ring(TWELVE_GOD_GROUPS[3]["names"], jiangxing_of(taisui), 1)
+
+
+def twelve_gods_of(chart: Chart) -> dict[str, list[str]]:
+    """本命十二神：key -> 依地支序的 12 個名稱。"""
+    lucun = next(i for i, p in enumerate(chart.palaces) if "祿存" in p.stars)
+    return {
+        "changsheng": _ring(TWELVE_GOD_GROUPS[0]["names"], CHANGSHENG_START[chart.bureau], chart.dayun_direction),
+        "boshi": _ring(TWELVE_GOD_GROUPS[1]["names"], lucun, chart.dayun_direction),
+        "suiqian": suiqian_of(chart.year_zhi),
+        "jiangqian": jiangqian_of(chart.year_zhi),
+    }
+
+
+def twelve_god_meaning(key: str, name: str) -> str:
+    g = GROUP_BY_KEY[key]
+    return g["meanings"][g["names"].index(name)]
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 4:
         print(__doc__)
@@ -146,3 +271,7 @@ if __name__ == "__main__":
     for i, names in enumerate(shensha_by_palace(c)):
         p = c.palaces[i]
         print(f"{p.name}（{ZHI[i]}）　" + "、".join(f"{n}{SHENSHA_BY_NAME[n][2]}" for n in names))
+    gods = twelve_gods_of(c)
+    print(f"命主 {ming_zhu(c)}　身主 {shen_zhu(c)}")
+    for i in range(12):
+        print(f"{c.palaces[i].name}（{ZHI[i]}）　十二神：" + "、".join(gods[g['key']][i] for g in TWELVE_GOD_GROUPS))

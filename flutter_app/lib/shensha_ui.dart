@@ -42,18 +42,59 @@ extension _ShenshaUi on _ChartPageState {
         ),
       );
 
+  /// 宮位面板中的十二神段落（本命四組；選了流年再加流年歲前、將前）
+  List<Widget> _twelveGodsAt(zw.Palace p) {
+    final gods = ss.twelveGodsOf(_chart!);
+    final sv = _overlay;
+    Widget line(String label, String name, String meaning) => Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(
+                  text: '$label  ',
+                  style: const TextStyle(color: Color(0xFF888888))),
+              TextSpan(
+                  text: name,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, color: Color(0xFF8A6D3B))),
+              TextSpan(text: ' $meaning'),
+            ]),
+            style: const TextStyle(fontSize: 12.5, height: 1.6),
+          ),
+        );
+    return [
+      const Divider(),
+      const Text('十二神',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 4),
+      for (final g in ss.twelveGodGroups)
+        line(g.label, gods[g.key]![p.index],
+            ss.twelveGodMeaning(g.key, gods[g.key]![p.index])),
+      if (sv != null) ...[
+        line('${sv.year}流年歲前', ss.suiqianOf(sv.annual.zhi)[p.index],
+            ss.twelveGodMeaning('suiqian', ss.suiqianOf(sv.annual.zhi)[p.index])),
+        line('${sv.year}流年將前', ss.jiangqianOf(sv.annual.zhi)[p.index],
+            ss.twelveGodMeaning('jiangqian', ss.jiangqianOf(sv.annual.zhi)[p.index])),
+      ],
+      const Text('十二神力量輕，輔助判斷，以主星四化為主。',
+          style: TextStyle(fontSize: 10, color: Color(0xFFBBBBBB))),
+      const SizedBox(height: 4),
+    ];
+  }
+
   /// 全盤雜曜落宮一覽：依宮位或依星曜檢視
   void _openShenshaTable() {
     final chart = _chart!;
     final pos = ss.shenshaOf(chart);
+    final gods = ss.twelveGodsOf(chart);
     var byStar = false;
     _sheet<void>((context, setSheet) {
       final byPalace = ss.shenshaByPalace(chart);
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('神煞雜曜落宮一覽',
+        const Text('神煞雜曜與十二神一覽',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         Text(
-            '${chart.yearGz}年 農曆${chart.month}月${chart.lunar.day}日 ${zw.zhiChars[chart.hourZhiIndex]}時；依《紫微斗數全書》安星法',
+            '${chart.yearGz}年 農曆${chart.month}月${chart.lunar.day}日 ${zw.zhiChars[chart.hourZhiIndex]}時；命主${ss.mingZhu(chart)}、身主${ss.shenZhu(chart)}；依《紫微斗數全書》安星法',
             style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
         const SizedBox(height: 8),
         SegmentedButton<bool>(
@@ -79,6 +120,10 @@ extension _ShenshaUi on _ChartPageState {
                           style: const TextStyle(
                               fontSize: 14, fontWeight: FontWeight.w700)),
                     ),
+                    Text(
+                        '十二神：${[for (final g in ss.twelveGodGroups) gods[g.key]![i]].join('、')}',
+                        style: const TextStyle(
+                            fontSize: 12, color: Color(0xFF8A6D3B))),
                     if (byPalace[i].isEmpty)
                       const Text('（無）',
                           style: TextStyle(

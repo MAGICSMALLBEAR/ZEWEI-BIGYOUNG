@@ -60,6 +60,7 @@ require('./teachers.js');
 require('./lectures.js');
 require('./share.js');
 global.Shensha = require('./shensha.js');
+global.Zeri = require('./zeri.js');
 global.FortuneCurve = require('./fortune_curve.js');
 global.Divination = require('./divination.js');
 global.ZiweiExtra = require('./extra.js')(Z);
@@ -256,9 +257,45 @@ check(store.sheetContent.innerHTML.includes('簡少年紫微占卜'), '占卜面
 check(store.sheetContent.innerHTML.includes('誠心起卦'), '占卜面板缺起卦按鈕');
 
 // 神煞速查測試
+store.date.value = '1990-07-12'; store.time.value = '04:56'; store.gender.value = '男'; store.place.value = '';
+store.form.handlers.submit({ preventDefault() {} });
 store.shenshaBtn.onclick();
-check(store.sheetContent.innerHTML.includes('33 顆神煞雜曜速查'), '神煞速查面板標題缺');
-check(store.sheetContent.innerHTML.includes('在命盤各宮顯示神煞雜曜'), '神煞速查缺顯示開關');
+check(store.sheetContent.innerHTML.includes('神煞雜曜與十二神速查'), '神煞速查面板標題缺');
+{
+  // 命主身主、十二神
+  const S = global.Shensha;
+  const gc = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { geng: store.geng.value });
+  const g = S.twelveGodsOf(gc);
+  const gridHtml = () => store.grid.children.map((c) => c.innerHTML).join('');
+  check(store.sheetContent.innerHTML.includes('十二神：' + S.TWELVE_GOD_GROUPS.map((x) => g[x.key][0]).join('、')), '速查面板缺子宮十二神');
+  check(store.center.innerHTML.includes('<b>命主</b>' + S.mingZhu(gc) + '　<b>身主</b>' + S.shenZhu(gc)), '盤心缺命主身主');
+  check(!gridHtml().includes('class="gods"'), '十二神預設不應顯示在宮格');
+  store.toggleGodsCb.checked = true; store.toggleGodsCb.onchange();
+  check(gridHtml().includes('<span class="gods">' + S.TWELVE_GOD_GROUPS.map((x) => g[x.key][gc.mingIndex]).join(' ')), '開啟後宮格應顯示十二神');
+  store.toggleGodsCb.checked = false; store.toggleGodsCb.onchange();
+  const T = global.ZiweiTools;
+  const lp = gc.palaces[T.laiyinIndex(gc)];
+  check(store.center.innerHTML.includes('<b>來因</b>' + lp.name + '（' + lp.gan + lp.zhi + '）'), '盤心缺來因宮');
+  check(gridHtml().includes('<i class="laiyin">因</i>'), '宮格缺來因標記');
+  const sh = T.selfHuaOf(gc);
+  check(!gridHtml().includes('class="selfhua"'), '自化標記預設不顯示');
+  store.toggleSelfHuaCb.checked = true; store.toggleSelfHuaCb.onchange();
+  check(sh.length > 0 && sh.every((h) => gridHtml().includes(h.star + (h.centripetal ? '向' : '↻') + h.hua)), '開啟後宮格應標示全部自化');
+  store.toggleSelfHuaCb.checked = false; store.toggleSelfHuaCb.onchange();
+  check(store.sheetContent.innerHTML.includes('在命盤各宮顯示神煞雜曜'), '神煞速查缺顯示開關');
+  // 擇日：面板結果與引擎一致，點選切到該日流日盤
+  const R = global.Zeri;
+  store.zeriBtn.onclick();
+  const now = new Date();
+  const zd = R.range(gc, 'contract', now.getFullYear(), now.getMonth() + 1, now.getDate(), 30);
+  const zb = R.best(zd, 10);
+  check(store.sheetContent.innerHTML.includes('📅 擇日') && store.sheetContent.innerHTML.includes('<b>' + zb[0].dateText + '</b>'), '擇日面板應列出最佳日');
+  store.zeriEvent.value = 'move'; store.zeriEvent.handlers.change();
+  const zm = R.best(R.range(gc, 'move', now.getFullYear(), now.getMonth() + 1, now.getDate(), 30), 10);
+  check(store.sheetContent.innerHTML.includes('田宅、命宮、疾厄') && store.sheetContent.innerHTML.includes('<b>' + zm[0].dateText + '</b>'), '換事項應重算');
+  store.zeriGo0.onclick();
+  check(store.sheetContent.innerHTML.includes('流月／流日／流時') && store.sheetContent.innerHTML.includes(zm[0].dateText), '點擇日結果應開該日流日盤');
+}
 
 // 0.21.0：四化追蹤鏈
 const T = window.ZiweiTools;

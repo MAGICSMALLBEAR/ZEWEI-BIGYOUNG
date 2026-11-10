@@ -35,6 +35,9 @@ python -m http.server 8765
 | `school_flow_test.mjs` | 門派／雙胞胎／流月流日流時對跑（`node school_flow_test.mjs`，對照 `app/fixtures/school_flow.json`） |
 | `tools.js` | 四化追蹤鏈（含白話因果、化解錦囊、祿隨忌走）、反查尋盤（可分段執行）、命盤標籤與統計 — 與 Flutter 版逐條對應 |
 | `tools_test.mjs` | 上面三項對跑（`node tools_test.mjs`，對照 `app/fixtures/tools.json`，由 `flutter_app/tool/export_tools.dart` 產生） |
+| `zeri.js` | 擇日：九種事項，依流日、流時四化落宮評分 — 與 Flutter 版 `zeri.dart` 逐條對應 |
+| `zeri_test.mjs` | 擇日對跑（對照 `app/fixtures/zeri.json`，由 `flutter_app/tool/export_zeri.dart` 產生） |
+| `gods_test.mjs` | 命主身主、十二神（`shensha.js`）、來因宮與向心／離心自化（`tools.js`）：對照 Flutter 版 `app/fixtures/gods.json` 與 iztro 300 張盤 `app/fixtures/iztro_gods.json` |
 | `shensha.js` / `fortune_curve.js` / `divination.js` | 神煞雜曜、一生大運走勢圖、簡少年紫微占卜 |
 | `kb.js` | 知識庫 304 條（`window.KB`，由 `tools/build_kb_js.py` 產生） |
 | `app.js` | 畫面邏輯：排盤、點宮位開解讀、組合比對、分享圖／匯出／匯入 |
@@ -51,6 +54,8 @@ python -m http.server 8765
 node parity.mjs             PASS  0 problems / 105 charts   # 與 Python 版完全一致
 node school_flow_test.mjs   PASS 門派／雙胞胎／流月流日流時／神煞雜曜 21051 項
 node tools_test.mjs         PASS 四化追蹤鏈／反查尋盤／標籤統計 6509 項
+node gods_test.mjs          PASS 命主身主／十二神／來因宮／向心離心自化 3615 項
+node zeri_test.mjs          PASS 擇日 20306 項
 node dom_test.mjs           PASS  0 problems / 304 KB entries
 node share_test.mjs         PASS  0 problems / 137 text ops
 ```
@@ -62,6 +67,8 @@ node share_test.mjs         PASS  0 problems / 137 text ops
 | 🔁 四化追蹤 | 選起點宮與祿／權／科／忌，一路追到同宮自化、閉環或第 8 步；附白話因果、受沖宮化解錦囊、祿隨忌走比對；四個生活情境一鍵帶入 |
 | 🔍 反查尋盤 | 星曜落宮、星曜在地支、生年四化、格局、身宮、五行局、空宮等條件同時成立，反查 1900–2100 間的出生日期與時辰；分段掃描並顯示進度，最多 500 筆，點結果即排盤 |
 | 🏷 標籤統計 | 命盤紀錄（本機最多 100 筆）可加多個標籤、依命宮主星建議標籤；依標籤篩選後，統計命宮主星、生年四化落宮、五行局、身宮等分布 |
+| 📅 擇日 | 選事項（簽約、求職、考試、求財、開業、搬家、感情、出行、就醫）與 30／60／90 天，列出最適合與該避開的日子、每天最好的三個時辰與評分理由；點一天即開該日流日、流時盤 |
+| ✨ 神煞 | 神煞雜曜與十二神速查；可開關宮格顯示神煞、十二神（長生／博士／歲前／將前）、向心／離心自化標記。盤心顯示命主、身主、來因宮，宮格以「因」標出來因宮 |
 
 `parity.mjs` 比對的是：農曆日期、年干支、命宮、身宮、五行局、紫微位置、
 十二宮的宮名／宮干／星曜／四化／大限，以及流年疊宮的年齡、大限、流年、小限、斗君、流月。

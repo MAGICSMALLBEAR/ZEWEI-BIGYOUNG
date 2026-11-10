@@ -1,5 +1,6 @@
 import 'topics.dart' as tp;
 import 'kb.dart';
+import 'shensha.dart' as ss;
 import 'ziwei.dart' as zw;
 
 String sourceText(Map raw) {
@@ -22,8 +23,8 @@ String topicReportText(
       ? '輸入生日：****-**-** ${input['time']} ${input['gender']}〔隱私遮罩〕　出生地：${input['placeName'] ?? input['place'] ?? '不校正'}'
       : '輸入生日：${input['date']} ${input['time']} ${input['gender']}　出生地：${input['placeName'] ?? input['place'] ?? '不校正'}';
   final lunarStr = privacy
-      ? '排盤農曆：${chart.yearGz}年〔生辰隱匿〕　${chart.bureau}'
-      : '排盤農曆：${chart.lunar}　${chart.bureau}';
+      ? '排盤農曆：${chart.yearGz}年〔生辰隱匿〕　${chart.bureau}　命主${ss.mingZhu(chart)}　身主${ss.shenZhu(chart)}'
+      : '排盤農曆：${chart.lunar}　${chart.bureau}　命主${ss.mingZhu(chart)}　身主${ss.shenZhu(chart)}';
 
   final lines = <String>[
     '紫微斗數｜${report.title} ${report.year}',

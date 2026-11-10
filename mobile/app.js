@@ -122,6 +122,11 @@
     // 計算 33 顆神煞雜曜
     const shenshaByP = (window.Shensha && state.showShensha !== false)
       ? window.Shensha.shenshaByPalace(chart) : null;
+    // 十二神（長生、博士、歲前、將前），預設不顯示
+    const godsByP = (window.Shensha && state.showGods) ? window.Shensha.twelveGodsOf(chart) : null;
+    // 自化標記：↻＝離心（本宮干化本宮星）、向＝向心（對宮干化入）
+    const selfHua = (window.ZiweiTools && state.showSelfHua) ? window.ZiweiTools.selfHuaOf(chart) : [];
+    const laiyin = window.ZiweiTools ? window.ZiweiTools.laiyinIndex(chart) : -1;
 
     chart.palaces.forEach((p, i) => {
       const [c, r] = GRID[i];
@@ -154,11 +159,15 @@
 
       cell.innerHTML =
         '<span class="decade">' + (p.decade ? p.decade[0] + '-' + p.decade[1] : '') + '</span>' +
-        '<span class="name">' + p.name + '</span>' +
+        '<span class="name">' + p.name + (i === laiyin ? '<i class="laiyin">因</i>' : '') + '</span>' +
         (ov ? '<span class="annual">流年 ' + ov.annual.names[i] + '</span>' +
               '<span class="dlimit">大限 ' + ov.decade.names[i] + '</span>' : '') +
         '<span class="stars">' + (mains.length ? '' : '<span class="empty">空宮' +
-          (borrowed.length ? '（借 ' + borrowed.join('、') + '）' : '') + '</span>') + starHtml + ssHtml + '</span>' +
+          (borrowed.length ? '（借 ' + borrowed.join('、') + '）' : '') + '</span>') + starHtml +
+          (selfHua.some((h) => h.palace === i) ? '<span class="selfhua">' + selfHua.filter((h) => h.palace === i)
+            .map((h) => '<i class="' + (h.hua === '忌' ? 'ji' : '') + '">' + h.star + (h.centripetal ? '向' : '↻') + h.hua + '</i>').join('') + '</span>' : '') +
+          ssHtml + '</span>' +
+        (godsByP ? '<span class="gods">' + window.Shensha.TWELVE_GOD_GROUPS.map((g) => godsByP[g.key][i]).join(' ') + '</span>' : '') +
         '<span class="gz">' + p.gan + p.zhi + '</span>';
       cell.onclick = () => openSheet(i);
       cellsByIdx[i] = cell;
@@ -200,6 +209,12 @@
       (chart.lunar.isLeap ? '閏' : '') + chart.lunar.month + '月' + chart.lunar.day + '日</div>' +
       '<div class="crow"><b>命宮</b>' + Z.ZHI[chart.mingIndex] + '　<b>身宮</b>' +
       Z.ZHI[chart.shenIndex] + '</div>' +
+      (window.Shensha ? '<div class="crow"><b>命主</b>' + window.Shensha.mingZhu(chart) + '　<b>身主</b>' +
+        window.Shensha.shenZhu(chart) + '</div>' : '') +
+      (window.ZiweiTools ? (() => {
+        const lp = chart.palaces[window.ZiweiTools.laiyinIndex(chart)];
+        return '<div class="crow"><b>來因</b>' + lp.name + '（' + lp.gan + lp.zhi + '）</div>';
+      })() : '') +
       (ov ? '<div class="crow"><b>流年</b>' + ov.year + '　' + ov.annual.gz + '年　虛歲 ' + ov.age + '</div>' +
             '<div class="crow"><b>大限</b>' + ov.decade.label + '　' + ov.decade.gz + '</div>' +
             '<div class="crow"><b>斗君</b>' + Z.ZHI[ov.doujunIndex] + '</div>' : '') +
@@ -368,6 +383,33 @@
         });
         html += '</div>';
       }
+    }
+    // 來因宮與向心／離心自化
+    if (window.ZiweiTools) {
+      const T = window.ZiweiTools;
+      const here = T.selfHuaOf(chart).filter((h) => h.palace === idx);
+      const isLaiyin = T.laiyinIndex(chart) === idx;
+      if (isLaiyin) {
+        html += '<div class="item"><span class="k">來因宮（生年干 ' + Z.GAN[chart.yearGan] + ' 所在）</span><span class="v">' +
+          (T.LAIYIN_MEANING[chart.palaces[idx].name] || '') + '</span></div>';
+      }
+      if (here.length) {
+        html += '<div class="item"><span class="k">向心／離心自化</span>' + here.map((h) => '<span class="v"><b>' + h.kind +
+          '自化' + h.hua + '</b>：' + h.star + (h.centripetal ? '（' + chart.palaces[(idx + 6) % 12].name +
+          '宮干化入，力量灌入本宮）' : '（本宮宮干自化，力量往外洩）') + '</span>').join('') + '</div>';
+      }
+    }
+    // 十二神：本命四組；有流年再加流年歲前、將前
+    if (window.Shensha) {
+      const S = window.Shensha;
+      const gods = S.twelveGodsOf(chart);
+      const line = (label, key, name) => '<span class="v"><b class="gd">' + label + '　' + name + '</b>：' +
+        S.twelveGodMeaning(key, name) + '</span>';
+      html += '<div class="item"><span class="k">十二神</span>' +
+        S.TWELVE_GOD_GROUPS.map((g) => line(g.label, g.key, gods[g.key][idx])).join('') +
+        (ov ? line(ov.year + ' 流年歲前', 'suiqian', S.suiqianOf(ov.annual.zhi)[idx]) +
+              line(ov.year + ' 流年將前', 'jiangqian', S.jiangqianOf(ov.annual.zhi)[idx]) : '') +
+        '</div>';
     }
     if (r.empty) html += '<p class="meta">空宮：借對宮（' + chart.palaces[(idx + 6) % 12].name + '）看。</p>';
     $('sheetBody').scrollTop = 0;
@@ -646,20 +688,32 @@
     if (!chart || !window.Shensha) return;
     const isShowing = state.showShensha !== false;
     const byPalace = window.Shensha.shenshaByPalace(chart);
+    const gods = window.Shensha.twelveGodsOf(chart);
+    const G = window.Shensha.TWELVE_GOD_GROUPS;
 
-    let html = '<h2>✨ 33 顆神煞雜曜速查</h2>' +
-      '<p class="meta">依《紫微斗數全書》中州派安星法與簡少年講義整理。</p>' +
+    let html = '<h2>✨ 神煞雜曜與十二神速查</h2>' +
+      '<p class="meta">依《紫微斗數全書》中州派安星法與簡少年講義整理。命主 ' + window.Shensha.mingZhu(chart) +
+      '、身主 ' + window.Shensha.shenZhu(chart) + '。</p>' +
       '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f3efe7;border-radius:8px;margin-bottom:12px;">' +
       '<span style="font-size:13px;font-weight:600;">在命盤各宮顯示神煞雜曜</span>' +
       '<input type="checkbox" id="toggleShenshaCb" ' + (isShowing ? 'checked' : '') + ' style="width:20px;height:20px;cursor:pointer;">' +
       '</div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f3efe7;border-radius:8px;margin-bottom:12px;">' +
+      '<span style="font-size:13px;font-weight:600;">在命盤各宮底部顯示十二神</span>' +
+      '<input type="checkbox" id="toggleGodsCb" ' + (state.showGods ? 'checked' : '') + ' style="width:20px;height:20px;cursor:pointer;">' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f3efe7;border-radius:8px;margin-bottom:12px;">' +
+      '<span style="font-size:13px;font-weight:600;">在宮格標示向心／離心自化（↻離心、向＝向心）</span>' +
+      '<input type="checkbox" id="toggleSelfHuaCb" ' + (state.showSelfHua ? 'checked' : '') + ' style="width:20px;height:20px;cursor:pointer;">' +
+      '</div>' +
+      '<p class="meta">' + G.map((g) => '<b>' + g.label + '</b>：' + g.rule).join('<br>') + '</p>' +
       '<div style="display:flex;flex-direction:column;gap:8px;">';
 
     chart.palaces.forEach((p, idx) => {
       const stars = byPalace[idx] || [];
-      if (!stars.length) return;
       html += '<div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;">' +
         '<div style="font-size:13px;font-weight:600;margin-bottom:4px;color:#14508c;">' + p.name + '宮（' + Z.ZHI[idx] + '）</div>' +
+        '<div class="gd" style="font-size:12px;margin-bottom:3px;">十二神：' + G.map((g) => gods[g.key][idx]).join('、') + '</div>' +
         '<div style="display:flex;flex-direction:column;gap:3px;">' +
         stars.map(s => {
           const info = window.Shensha.byName[s] || {};
@@ -682,6 +736,22 @@
       cb.onchange = () => {
         state.showShensha = cb.checked;
         store('ziwei.showShensha', String(cb.checked));
+        draw();
+      };
+    }
+    const hcb = $('toggleSelfHuaCb');
+    if (hcb) {
+      hcb.onchange = () => {
+        state.showSelfHua = hcb.checked;
+        store('ziwei.showSelfHua', String(hcb.checked));
+        draw();
+      };
+    }
+    const gcb = $('toggleGodsCb');
+    if (gcb) {
+      gcb.onchange = () => {
+        state.showGods = gcb.checked;
+        store('ziwei.showGods', String(gcb.checked));
         draw();
       };
     }
@@ -937,6 +1007,47 @@
   }
 
   /** 命盤標籤與同類盤統計 */
+  // ---------------------------------------------------------- 擇日
+  function openZeri() {
+    const R = window.Zeri;
+    const { chart } = state;
+    if (!chart || !R) return;
+    const sel = state.zeri || (state.zeri = { event: 'contract', span: 30 });
+    const now = new Date();
+    const days = R.range(chart, sel.event, now.getFullYear(), now.getMonth() + 1, now.getDate(), sel.span);
+    const ev = R.EVENT_BY_KEY[sel.event];
+    const all = days;
+    const opt = (v, label, on) => '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + label + '</option>';
+    const card = (d, k) => '<div class="zeri ' + (d.score < 0 ? 'bad' : '') + '"><div class="zh"><b>' + d.dateText + '</b>　<span class="g g' +
+      d.grade + '">' + d.grade + ' ' + (d.score > 0 ? '+' : '') + d.score + '</span></div>' +
+      '<div class="meta">農曆' + (d.lunar.isLeap ? '閏' : '') + d.lunar.month + '月' + d.lunar.day + '日 ' + d.period.gz + '日' +
+      (d.bestHours.length ? '　宜 ' + d.bestHours.map((h) => h.hourText).join('、') : '') + '</div>' +
+      (d.reasons.length ? d.reasons.map((r) => '<div class="r">・' + escHtml(r) + '</div>').join('') : '<div class="r">流日四化沒有進入相關宮位（平日）。</div>') +
+      d.bestHours.map((h) => '<div class="r"><b>' + h.hourText + ' +' + h.score + '</b>：' + h.reasons.map(escHtml).join('；') + '</div>').join('') +
+      '<button type="button" class="mini" id="zeriGo' + k + '">看這天的流日盤</button></div>';
+    const best = R.best(all, 10), worst = R.worst(all, 5);
+    const html = '<h2>📅 擇日</h2>' +
+      '<div class="synform"><select id="zeriEvent">' + R.EVENTS.map((e) => opt(e.key, e.label, e.key === sel.event)).join('') + '</select>' +
+      '<select id="zeriSpan">' + [30, 60, 90].map((n) => opt(n, n + ' 天', n === sel.span)).join('') + '</select></div>' +
+      '<p class="meta">' + ev.note + '相關宮位：' + ev.palaces.join('、') + '（' + ev.palaces[0] + '為主宮，分數加倍）。</p>' +
+      '<p class="meta">評分：流日（流時）化祿入 +3、化權／化科入 +2、化忌入 −4、化忌沖 −3、日祿 +1、羊陀 −1。子時依門派設定：晚子時算隔日者，' +
+      '前一晚 23 點起即屬當日子時。僅供參考，重大決定請配合本命、大限、流年整體判斷。</p>' +
+      '<h3>最適合的日子（' + (now.getMonth() + 1) + '/' + now.getDate() + ' 起 ' + sel.span + ' 天）</h3>' +
+      best.map((d, k) => card(d, k)).join('') +
+      (worst.length ? '<h3 class="bad">盡量避開</h3>' + worst.map((d, k) => card(d, 100 + k)).join('') : '');
+    showSheet(html);
+    $('zeriEvent').addEventListener('change', () => { sel.event = $('zeriEvent').value; openZeri(); });
+    $('zeriSpan').addEventListener('change', () => { sel.span = +$('zeriSpan').value; openZeri(); });
+    const go = (d) => () => {
+      // 流月流日面板以流年（農曆年）為準：先切到該農曆年，再開流日、流時
+      $('year').value = String(d.lunar.year);
+      submit();
+      openFlow({ month: d.lunar.month, leap: d.lunar.isLeap, day: d.lunar.day, hour: d.bestHours.length ? d.bestHours[0].hourZhi : 0 });
+    };
+    best.forEach((d, k) => { $('zeriGo' + k).onclick = go(d); });
+    worst.forEach((d, k) => { $('zeriGo' + (100 + k)).onclick = go(d); });
+  }
+
   function openStats() {
     if (!T || !state.chart) return;
     const sel = state.statSel || (state.statSel = { tags: [], dim: '命宮主星' });
@@ -1097,7 +1208,10 @@
     if ($('traceBtn')) $('traceBtn').onclick = () => openTrace();
     if ($('searchBtn')) $('searchBtn').onclick = openSearch;
     if ($('statsBtn')) $('statsBtn').onclick = openStats;
+    if ($('zeriBtn')) $('zeriBtn').onclick = openZeri;
     state.showShensha = store('ziwei.showShensha') !== 'false';
+    state.showGods = store('ziwei.showGods') === 'true';
+    state.showSelfHua = store('ziwei.showSelfHua') === 'true';
     $('close').onclick = closeSheet;
     $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
     $('share').onclick = shareImage;

@@ -23,6 +23,10 @@ python test_ziwei.py ; python test_periods.py ; python test_kb.py ; python test_
 | `lunar.py` | 西曆↔農曆。Meeus 朔望＋太陽視黃經＋ΔT，定朔定氣、無中氣置閏 |
 | `ziwei.py` | 安星：命身宮、五行局、起紫微、十四主星、六吉六煞、天馬、紅鸞天喜、天刑天姚咸池、廟旺、星曜五行、生年四化、大限；宮位關係（三方四正、對宮、夾宮、暗合、影響權重、借對宮、宮位轉換） |
 | `periods.py` | 運限：大限盤、流年盤、小限、斗君、流月、三盤疊宮、暗合宮（地支六合）；流月／流日／流時盤、農曆轉國曆（與 Flutter 版相同） |
+| `palace_tools.py` | 來因宮、向心／離心自化（`python palace_tools.py 1990-07-12 04:56 男`） |
+| `zeri.py` | 擇日：九種事項，依流日、流時四化落宮評分（`python zeri.py 1990-07-12 04:56 男 money 2026-11-10 30`） |
+| `test_gods.py` | 命主身主、十二神（`shensha.py`）、來因宮與自化：對照 Flutter 版 `fixtures/gods.json` 與 iztro 300 張盤 `fixtures/iztro_gods.json` |
+| `test_zeri.py` | 擇日：與 Flutter 版對跑（`fixtures/zeri.json`） |
 | `test_school_flow.py` | 門派設定（庚干、晚子時、閏月）、雙胞胎立極、流月／流日／流時：與 Flutter 版對跑（`fixtures/school_flow.json`） |
 | `kb.py` | 知識庫查詢：命盤十二宮 → 條目（宮位意義＋星×宮＋星性＋雙星組合） |
 | `patterns.py` | 格局判斷式：讀 `knowledge/patterns.json`，找出命中的格局（`python patterns.py 1992-04-06 07:34 男`） |
@@ -57,6 +61,8 @@ test_patterns.py        PASS  0 problems / 34 patterns
 test_yindong.py         PASS  0 problems / 2 cases
 test_topics.py          PASS  0 problems / 7 topics
 test_stage8.py          PASS  0 problems / 5 solar / 15 synastry pairs
+test_gods.py            PASS 命主身主／十二神／來因宮／向心離心自化 3615 項
+test_zeri.py            PASS 擇日 20306 項
 ```
 
 - 春節 19 組、閏月初一 9 組全中
