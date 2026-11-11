@@ -1,6 +1,7 @@
-// 0.24.x 新功能：四柱與節氣、十二宮飛化總表
+// 0.24.x 新功能：四柱與節氣、十二宮飛化總表、流年快捷鍵
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -119,6 +120,37 @@ void main() {
     await tester.tap(find.text('命宮').last);
     await settle(tester);
     expect(find.text('宮干飛星／自化'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('流年以農曆年為準：春節前仍算前一年', () {
+    expect(zw.lunarYearOf(DateTime(2027, 1, 20)), 2026); // 2027 春節為 2/6
+    expect(zw.lunarYearOf(DateTime(2027, 2, 5)), 2026);
+    expect(zw.lunarYearOf(DateTime(2027, 2, 6)), 2027);
+    expect(zw.lunarYearOf(DateTime(2026, 11, 11)), 2026);
+  });
+
+  testWidgets('流年分頁有去年／今年／明年與不疊快捷鍵', (tester) async {
+    await start(tester);
+    await periodTab(tester, '流年');
+    final y = zw.lunarYearOf(DateTime.now());
+    String gz(int y) => '${zw.ganChars[(y - 4) % 10]}${zw.zhiChars[(y - 4) % 12]}';
+    final header = find.descendant(
+        of: find.byKey(const ValueKey('periodTab-流年')), matching: find.byType(Text));
+    String headerText() => tester.widgetList<Text>(header).map((t) => t.data).join(' ');
+
+    expect(headerText(), contains('$y'));
+    for (final (label, want) in [('明年', y + 1), ('去年', y - 1), ('今年', y)]) {
+      final chip = find.text('$label ${gz(want)}');
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
+      await settle(tester);
+      expect(headerText(), contains('$want'), reason: label);
+    }
+    await tester.ensureVisible(find.text('不疊').last);
+    await tester.tap(find.text('不疊').last);
+    await settle(tester);
+    expect(headerText(), contains('不疊'));
     expect(tester.takeException(), isNull);
   });
 }

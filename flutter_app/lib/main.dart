@@ -149,7 +149,7 @@ class _ChartPageState extends State<ChartPage> {
   String _gender = '男';
   int _twinOrder = 1; // 1 = 長胎（或正常盤），2 = 次胎（遷移宮立極）
   bool _privacyMode = false; // 隱私遮罩模式（隱藏姓名與出生年月日）
-  int? _year = DateTime.now().year;
+  int? _year = zw.lunarYearOf(DateTime.now()); // 流年以農曆年為準
   zw.School _school = const zw.School(); // 門派設定（App 文件夾 settings.json）
   String get _geng => _school.geng;
   // 流月／流日／流時選擇（null＝不看）；流時為時辰地支序 0–11
@@ -265,6 +265,19 @@ class _ChartPageState extends State<ChartPage> {
       await _persistLibrary();
     } catch (_) {}
   }
+
+  /// 今天的農曆年，每天只算一次（toLunar 要跑天文計算）
+  int get _thisLunarYear {
+    final now = DateTime.now();
+    final key = now.year * 10000 + now.month * 100 + now.day;
+    if (_thisLunarYearKey != key) {
+      _thisLunarYearKey = key;
+      _thisLunarYearValue = zw.lunarYearOf(now);
+    }
+    return _thisLunarYearValue;
+  }
+
+  static int _thisLunarYearKey = 0, _thisLunarYearValue = 0;
 
   void _setYear(int? y) {
     _year = y;
@@ -896,6 +909,7 @@ class _ChartPageState extends State<ChartPage> {
     String gz(int y) =>
         '${zw.ganChars[(y - 4) % 10]}${zw.zhiChars[(y - 4) % 12]}';
 
+    final thisYear = _thisLunarYear;
     final leapM = _year == null ? null : zw.leapMonthOf(_year!);
     final days = _fm == null || _year == null
         ? 0
@@ -948,10 +962,16 @@ class _ChartPageState extends State<ChartPage> {
             ),
           ),
           const SizedBox(width: 6),
-          if (cur != null)
+          // 快捷鍵：今年依農曆年（春節前仍是前一年），可跳出目前大限
+          for (final (label, y) in [('去年', thisYear - 1), ('今年', thisYear), ('明年', thisYear + 1)])
+            chip('$label ${gz(y)}', y == _year, () => _setYear(y)),
+          if (cur != null) ...[
+            const SizedBox(height: 22, child: VerticalDivider(width: 10)),
             for (var a = cur.decade![0]; a <= cur.decade![1]; a++)
               chip('${c.lunar.year + a - 1} ${gz(c.lunar.year + a - 1)}',
                   c.lunar.year + a - 1 == _year, () => _setYear(c.lunar.year + a - 1)),
+          ],
+          chip('不疊', _year == null, () => _setYear(null)),
         ],
       '流月' => [
           for (var m = 1; m <= 12; m++) ...[

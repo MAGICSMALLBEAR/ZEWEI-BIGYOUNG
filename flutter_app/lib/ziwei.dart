@@ -634,6 +634,9 @@ LunarDate toLunar(int y, int m, int d) {
   throw StateError('無法轉換日期 $y-$m-$d');
 }
 
+/// 某天所在的農曆年（流年以農曆年為準：元旦到春節前仍算前一年）
+int lunarYearOf(DateTime d) => toLunar(d.year, d.month, d.day).year;
+
 // ------------------------------------------------------------------ 安星
 int sexagenary(int g, int z) {
   for (var i = 0; i < 60; i++) {
