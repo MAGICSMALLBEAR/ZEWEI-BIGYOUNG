@@ -205,11 +205,36 @@ class LibraryData {
     return list;
   }
 
+  /// 只存在本機、不進備份檔的設定：Gemini API Key、WebDAV 密碼。
+  /// 備份檔會被分享或上傳到雲端，帶著金鑰等於外洩。
+  static const geminiKeySetting = 'gemini_api_key';
+  static const webdavSetting = 'webdav';
+
+  static Map<String, dynamic> shareableSettings(Map<String, dynamic> s) {
+    final out = Map<String, dynamic>.from(s)..remove(geminiKeySetting);
+    final dav = out[webdavSetting];
+    if (dav is Map) {
+      out[webdavSetting] = Map<String, dynamic>.from(dav)..remove('pass');
+    }
+    return out;
+  }
+
+  /// 以備份的設定為主，但本機已有的金鑰與 WebDAV 帳密保留不動，
+  /// 避免還原一份（已去除金鑰的）備份後把本機金鑰洗掉。
+  static Map<String, dynamic> _withLocalSecrets(
+      Map<String, dynamic> incoming, Map<String, dynamic> local) {
+    final out = Map<String, dynamic>.from(incoming);
+    final key = local[geminiKeySetting];
+    if (key is String && key.isNotEmpty) out[geminiKeySetting] = key;
+    if (local[webdavSetting] is Map) out[webdavSetting] = local[webdavSetting];
+    return out;
+  }
+
   String backup() => const JsonEncoder.withIndent('  ').convert({
         'format': 'tw.dageng.ziwei.backup',
         'schema': 1,
         'createdAt': DateTime.now().toUtc().toIso8601String(),
-        'data': toJson(),
+        'data': {...toJson(), 'settings': shareableSettings(settings)},
       });
 
   static LibraryData parseBackup(String text) {
@@ -247,7 +272,7 @@ class LibraryData {
     return LibraryData(
         records: combine(records, incoming.records, identity),
         settings: restoreSettings && incoming.settings.isNotEmpty
-            ? incoming.settings
+            ? _withLocalSecrets(incoming.settings, settings)
             : settings,
         learning: overwrite
             ? {...learning, ...incoming.learning}

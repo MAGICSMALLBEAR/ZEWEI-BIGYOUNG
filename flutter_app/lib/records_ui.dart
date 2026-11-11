@@ -381,7 +381,10 @@ extension _RecordFeatures on _ChartPageState {
       final ok = await DeviceServices.saveText(
           'ziwei-backup-${DateTime.now().toIso8601String().substring(0, 10)}.json',
           _library.backup());
-      if (ok) _message('備份已儲存，包含 ${_history.length} 筆命盤與學習紀錄');
+      if (ok) {
+        _message('備份已儲存，包含 ${_history.length} 筆命盤與學習紀錄'
+            '（不含 Gemini API Key 與 WebDAV 密碼，換機後需重新填寫）');
+      }
     } on MissingPluginException {
       final dir = await getTemporaryDirectory();
       final f = await File('${dir.path}/ziwei-backup.json')
@@ -932,8 +935,18 @@ extension _RecordFeatures on _ChartPageState {
                                 if (res.$1 != null) {
                                   try {
                                     final incoming = LibraryData.parseBackup(res.$1!);
-                                    _library.merge(incoming, overwrite: false, restoreSettings: true);
-                                    await _persistLibrary();
+                                    // merge 回傳新物件，不會改動 _library；要拿回傳值去存
+                                    final next = _library.merge(incoming,
+                                        overwrite: false, restoreSettings: true);
+                                    if (!await _persistLibrary(next)) {
+                                      setDlgState(() {
+                                        isLoading = false;
+                                        statusMsg = '已下載，但寫入本機失敗，原有資料保留。';
+                                      });
+                                      return;
+                                    }
+                                    _school = zw.School.fromJson(next.settings);
+                                    _rebuild();
                                     setDlgState(() {
                                       isLoading = false;
                                       statusMsg = '下載成功！已合併雲端命盤與紀錄。';
