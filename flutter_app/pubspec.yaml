@@ -1,7 +1,7 @@
 name: ziwei
 description: 紫微斗數排盤與解讀（離線）
 publish_to: 'none'
-version: 0.24.1+26
+version: 0.24.2+27
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -25,3 +25,4 @@ flutter:
     - assets/topics.json
     - assets/teachers.json
     - assets/lectures.json
+    - assets/lecture_pages.json

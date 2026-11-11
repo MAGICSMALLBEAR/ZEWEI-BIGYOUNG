@@ -16,6 +16,7 @@ import 'package:share_plus/share_plus.dart';
 import 'bazi.dart' as bz;
 import 'extra.dart' as ex;
 import 'kb.dart';
+import 'lecture_pages.dart';
 import 'patterns.dart' as pt;
 import 'topics.dart' as tp;
 import 'yindong.dart' as yd;
@@ -2188,10 +2189,6 @@ class _ChartPageState extends State<ChartPage> {
     return out;
   }
 
-  String _sourceLabel(Map<String, dynamic> s) => s['book'] != null
-      ? '${s['teacher']} ${s['book']} p${s['page']}'
-      : '${s['teacher']} 第 ${s['video']} 集';
-
   // 各老師條目索引：類型｜星（排序）｜宮或欄位（對應 mobile/app.js teach()）
   static String _teachKey(Map<String, dynamic> e) {
     final stars = (e['stars'] as List?)?.cast<String>().toList() ??
@@ -2205,12 +2202,6 @@ class _ChartPageState extends State<ChartPage> {
     final s = [...stars]..sort();
     return _teach['$type|${s.join('+')}|$palace'] ?? const [];
   }
-
-  static String _srcLabel(Map<String, dynamic> s) => s['book'] != null
-      ? '${s['teacher']} ${s['book']} p${((s['pages'] as List?) ?? [
-            s['page']
-          ]).join('、')}'
-      : '${s['teacher']} 第 ${s['video']} 集${s['time'] != null ? ' ${s['time']}' : ''}';
 
   /// 本宮各老師說法：主星、雙星組合、輔星、四化在宮；星性與宮位規則可展開
   List<Widget> _teacherWidgets(zw.Palace p) {
@@ -2247,7 +2238,6 @@ class _ChartPageState extends State<ChartPage> {
         .where((e) => e['type'] == 'palace_rule' && e['palace'] == p.name)
         .toList();
     const body = TextStyle(fontSize: 13, height: 1.7);
-    const src = TextStyle(fontSize: 10, color: Color(0xFFBBBBBB));
     return [
       for (final (title, e) in items) ...[
         const SizedBox(height: 6),
@@ -2255,7 +2245,7 @@ class _ChartPageState extends State<ChartPage> {
             style: const TextStyle(
                 fontSize: 12, fontWeight: FontWeight.w600, color: purple)),
         Text((e['text'] as List).join('；'), style: body),
-        Text(_srcLabel(e['source'] as Map<String, dynamic>), style: src),
+        SourceLinks(source: e['source'] as Map, onPlayVideo: _playCourseVideo),
         if (e['detail'] != null)
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
@@ -2395,6 +2385,8 @@ class _ChartPageState extends State<ChartPage> {
                     ),
                     Text(kb.starPalace(s, p.name)?.summary ?? '',
                         style: const TextStyle(fontSize: 13, height: 1.7)),
+                    if (kb.starPalace(s, p.name)?.raw['source'] case final Map src)
+                      SourceLinks(source: src, teacher: '大耕'),
                   ],
                 ),
               ),
@@ -2410,9 +2402,7 @@ class _ChartPageState extends State<ChartPage> {
               const SizedBox(height: 4),
               Text(h.reading,
                   style: const TextStyle(fontSize: 13, height: 1.7)),
-              Text(_sourceLabel(h.source),
-                  style: const TextStyle(
-                      fontSize: 10, color: Color(0xFFBBBBBB))),
+              SourceLinks(source: h.source, onPlayVideo: _playCourseVideo),
             ],
             ..._teacherWidgets(p),
             for (final c in combos) ...[

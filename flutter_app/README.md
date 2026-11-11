@@ -1,6 +1,6 @@
 # Flutter 版（Android / iOS 可安裝）
 
-同一套排盤引擎的 Dart 實作，加上原生介面。**目前版本 0.24.1：Android APK 與 iOS 未簽名 .ipa（GitHub Actions 產出）皆已產出。**
+同一套排盤引擎的 Dart 實作，加上原生介面。**目前版本 0.24.2：Android APK 與 iOS 未簽名 .ipa（GitHub Actions 產出）皆已產出。**
 
 ## 現況
 
@@ -23,10 +23,10 @@
 | 0.23.0 儲存與紀錄 | ✅ 生辰摘要列有「儲存／已存」鈕；命盤分類 16 個內建＋自建（設定 `customCategories`，長按刪除）；紫微占卦紀錄庫 `lib/divination_records.dart`：分類、組別、標籤、應驗結果、備註，依組別分段、篩選、應驗率，存在 `LibraryData.divinations` 並隨備份匯出；出生地搜尋可輸入英文（`placeAliases`）；飛星連線同宮合併標籤、自動避讓、從宮格內側出發 |
 | 課程 `assets/lectures.json` | ✅ 第 12–28 節共 17 課、61 分節，含摘要、重點、回看時間 |
 | 引擎對跑 | ✅ `dart run tool/parity.dart` → PASS 105 charts；`dart run tool/stage8.dart` → PASS 6 solar / 15 synastry |
-| **Android APK** | ✅ **[`release/ziwei-0.24.1.apk`](release/ziwei-0.24.1.apk)**（0.1.0 起各版皆保留於 `release/`）；0.24.0 起 release 版讀 `android/key.properties` 的正式金鑰（沿用本機 debug keystore，SHA-256 `f6bea6…`，與 0.13–0.23 本機版同憑證，可直接覆蓋安裝）；沒有該檔時退回 debug 簽章 |
+| **Android APK** | ✅ **[`release/ziwei-0.24.2.apk`](release/ziwei-0.24.2.apk)**（0.1.0 起各版皆保留於 `release/`）；0.24.0 起 release 版讀 `android/key.properties` 的正式金鑰（沿用本機 debug keystore，SHA-256 `f6bea6…`，與 0.13–0.23 本機版同憑證，可直接覆蓋安裝）；沒有該檔時退回 debug 簽章 |
 | iOS `.ipa` | ✅ GitHub Actions `build-mobile` 的 `ios` job（macos-latest）產出**未簽名** `release/ziwei-ios.ipa`；需 Sideloadly／AltStore 安裝。0.19.0 起最低 iOS 14；原生橋接在 `ios/Runner/AppDelegate.swift` |
 
-版本：`pubspec.yaml` → `0.24.1+26`；package `tw.dageng.ziwei`，minSdk 21、targetSdk 34。
+版本：`pubspec.yaml` → `0.24.2+27`；package `tw.dageng.ziwei`，minSdk 21、targetSdk 34。
 
 安裝方式：把 `release/` 裡最新的 `ziwei-x.y.z.apk` 傳到 Android 手機（USB、雲端硬碟、LINE 都可以），
 點開後允許「安裝不明來源應用程式」即可。**不需要上架、不需要開發者帳號。**
