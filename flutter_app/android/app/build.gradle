@@ -23,6 +23,17 @@ if (flutterVersionName == null) {
     flutterVersionName = "1.0"
 }
 
+// 正式簽章：android/key.properties（不進版控）。本機手動建立，CI 由 secrets 產生。
+// 檔案不存在時退回 debug 簽章，並在建置時印出警告。
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("key.properties")
+def hasReleaseKey = keystorePropertiesFile.exists()
+if (hasReleaseKey) {
+    keystorePropertiesFile.withReader("UTF-8") { reader ->
+        keystoreProperties.load(reader)
+    }
+}
+
 android {
     namespace = "tw.dageng.ziwei"
     compileSdk = flutter.compileSdkVersion
@@ -48,11 +59,25 @@ android {
         versionName = flutterVersionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                keyAlias = keystoreProperties["keyAlias"]
+                keyPassword = keystoreProperties["keyPassword"]
+                storeFile = rootProject.file(keystoreProperties["storeFile"])
+                storePassword = keystoreProperties["storePassword"]
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.debug
+            if (hasReleaseKey) {
+                signingConfig = signingConfigs.release
+            } else {
+                logger.warn("⚠ 找不到 android/key.properties，release 版改用 debug 簽章（無法覆蓋安裝正式簽章的版本）")
+                signingConfig = signingConfigs.debug
+            }
         }
     }
 }

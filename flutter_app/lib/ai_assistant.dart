@@ -55,18 +55,42 @@ class AiAssistantEngine {
     };
   }
 
+  /// 預設模型：Google 維護的別名，會自動指向目前的 Flash 版本，
+  /// 避免像 gemini-1.5-flash 那樣寫死後被退役。
+  static const String defaultModel = 'gemini-flash-latest';
+
+  /// 設定值正規化：空白回預設，容許使用者貼上 "models/xxx"。
+  static String normalizeModel(String? raw) {
+    var m = (raw ?? '').trim();
+    if (m.startsWith('models/')) m = m.substring('models/'.length);
+    return m.isEmpty ? defaultModel : m;
+  }
+
+  /// 從 API 錯誤回應取出 error.message，取不到就回原文。
+  static String extractApiError(String body) {
+    try {
+      final j = jsonDecode(body);
+      if (j is Map && j['error'] is Map && j['error']['message'] is String) {
+        return j['error']['message'] as String;
+      }
+    } catch (_) {}
+    return body;
+  }
+
   /// 呼叫 Google Gemini API 進行深度論命
   static Future<String> askGemini({
     required String apiKey,
     required String userPrompt,
     required zw.Chart chart,
+    String? model,
   }) async {
     final client = HttpClient();
     client.connectionTimeout = const Duration(seconds: 15);
+    final modelName = normalizeModel(model);
 
     try {
       final url = Uri.parse(
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$apiKey');
+          'https://generativelanguage.googleapis.com/v1beta/models/${Uri.encodeComponent(modelName)}:generateContent');
 
       final ming = chart.ming;
       final mainStars = ming.stars.where(zw.mainStars.contains).toList();
@@ -102,29 +126,44 @@ $userPrompt
         ],
         'generationConfig': {
           'temperature': 0.7,
-          'maxOutputTokens': 1500,
+          // 2.5 以後的 Flash 會先「思考」再回答，思考也算輸出額度，給寬一點以免被截斷
+          'maxOutputTokens': 8192,
         }
       });
 
       final req = await client.postUrl(url);
       req.headers.set('Content-Type', 'application/json; charset=utf-8');
-      req.write(requestBody);
-      final resp = await req.close();
+      // 金鑰放 header 而非網址，避免出現在錯誤訊息或記錄裡
+      req.headers.set('x-goog-api-key', apiKey);
+      req.add(utf8.encode(requestBody));
+      final resp = await req.close().timeout(const Duration(seconds: 90));
 
       final respBody = await resp.transform(utf8.decoder).join();
       if (resp.statusCode != 200) {
-        return 'API 呼叫失敗（狀態碼 ${resp.statusCode}）：$respBody';
+        final msg = extractApiError(respBody);
+        final hint = resp.statusCode == 404
+            ? '\n\n模型「$modelName」不存在或已退役，請在上方「模型」欄改填其他名稱（留空則用預設 $defaultModel）。'
+            : '';
+        return 'API 呼叫失敗（狀態碼 ${resp.statusCode}，模型 $modelName）：$msg$hint';
       }
 
       final json = jsonDecode(respBody) as Map<String, dynamic>;
       final candidates = json['candidates'] as List?;
       if (candidates != null && candidates.isNotEmpty) {
-        final content = candidates[0]['content'];
-        final parts = content['parts'] as List?;
-        if (parts != null && parts.isNotEmpty) {
-          return parts[0]['text'] as String;
+        final cand = candidates[0] as Map<String, dynamic>;
+        final parts = (cand['content'] as Map?)?['parts'] as List?;
+        final text = [
+          for (final p in parts ?? const [])
+            if (p is Map && p['text'] is String && p['thought'] != true) p['text'] as String
+        ].join();
+        if (text.isNotEmpty) {
+          return cand['finishReason'] == 'MAX_TOKENS' ? '$text\n\n（回答過長，已被截斷）' : text;
         }
+        final reason = cand['finishReason'];
+        if (reason != null) return '未能取得有效回答（結束原因：$reason），請換個問法再試。';
       }
+      final block = (json['promptFeedback'] as Map?)?['blockReason'];
+      if (block != null) return '提問被 Gemini 安全過濾擋下（$block），請換個問法再試。';
 
       return '未能取得有效回答，請稍後重試。';
     } catch (e) {

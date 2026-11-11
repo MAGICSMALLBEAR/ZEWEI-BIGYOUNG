@@ -40,18 +40,14 @@ class DeviceServices {
         'hour': clock.hour,
         'minute': clock.minute
       }))!;
+  /// 回傳辨識文字；使用者取消時回空字串。
+  /// 裝置沒有語音服務或其他錯誤會丟出 PlatformException，由介面顯示原因。
   static Future<String?> recognizeSpeech({
     String language = 'zh-TW',
     String prompt = '請說出您的出生年、月、日、時間與性別...',
-  }) async {
-    try {
-      final res = await channel.invokeMethod<String>('recognizeSpeech', {
+  }) =>
+      channel.invokeMethod<String>('recognizeSpeech', {
         'language': language,
         'prompt': prompt,
       });
-      return res;
-    } catch (_) {
-      return null;
-    }
-  }
 }

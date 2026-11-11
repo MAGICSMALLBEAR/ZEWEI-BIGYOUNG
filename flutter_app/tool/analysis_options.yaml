@@ -1,0 +1,7 @@
+# tool/ 是開發用的命令列腳本（產生 fixtures、對跑），print 與相對路徑 import 是刻意的。
+include: ../analysis_options.yaml
+
+linter:
+  rules:
+    avoid_print: false
+    avoid_relative_lib_imports: false

@@ -288,7 +288,7 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
                         isEdit: _savedResult != null);
                     if (r == null) return;
                     await widget.store!.upsert(r);
-                    if (!mounted) return;
+                    if (!context.mounted) return;
                     setState(() => _savedResult = r);
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                         content: Text('已存入占卦紀錄：${r['category']}'

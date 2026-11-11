@@ -9,8 +9,13 @@ on:
       - '.github/workflows/mobile.yml'
 
 jobs:
+  test:
+    name: 測試
+    uses: ./.github/workflows/test.yml
+
   android:
     name: Android APK
+    needs: test
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -30,6 +35,28 @@ jobs:
           cache: true
 
       - run: flutter pub get
+
+      # 正式簽章：由 repo secrets 還原 keystore 與 key.properties。
+      # 沒設 secrets 時跳過，build.gradle 會退回 debug 簽章並警告。
+      - name: Restore release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::未設定 ANDROID_KEYSTORE_BASE64，APK 將使用 debug 簽章"
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+          {
+            echo "storeFile=app/release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+
       - run: flutter build apk --release
 
       - uses: actions/upload-artifact@v7
@@ -40,6 +67,7 @@ jobs:
 
   ios:
     name: iOS unsigned app
+    needs: test
     runs-on: macos-latest
     defaults:
       run:

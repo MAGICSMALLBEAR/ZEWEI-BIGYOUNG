@@ -39,7 +39,7 @@ void main() {
       final pos = shenshaOf(cc);
       expect(pos.length == shenshaList.length, '$y 星數 ${pos.length}');
       expect(pos.values.every((v) => v >= 0 && v < 12), '$y 位置越界');
-      final names = zw.palaceNames;
+      const names = zw.palaceNames;
       expect(names[(cc.mingIndex - pos['天傷']!) % 12] == '交友', '$y 天傷不在交友');
       expect(names[(cc.mingIndex - pos['天使']!) % 12] == '疾厄', '$y 天使不在疾厄');
     }

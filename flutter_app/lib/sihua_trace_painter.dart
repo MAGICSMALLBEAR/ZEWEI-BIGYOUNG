@@ -261,8 +261,8 @@ class SihuaTracePainter extends CustomPainter {
     final dist = math.sqrt(dx * dx + dy * dy);
     if (dist < 10) return;
 
-    final dashLength = 6.0;
-    final spaceLength = 4.0;
+    const dashLength = 6.0;
+    const spaceLength = 4.0;
     var curDist = 0.0;
     while (curDist < dist) {
       final x1 = pStart.dx + (dx / dist) * curDist;
@@ -275,7 +275,7 @@ class SihuaTracePainter extends CustomPainter {
     }
 
     // 在受沖宮中心繪製受沖警示圖章
-    final textSpan = const TextSpan(
+    const textSpan = TextSpan(
       text: '💥 沖',
       style: TextStyle(
         color: Colors.white,

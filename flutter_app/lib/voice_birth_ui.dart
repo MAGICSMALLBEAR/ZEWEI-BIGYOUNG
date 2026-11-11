@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'device_services.dart';
 import 'voice_birth_parser.dart';
 
@@ -116,6 +117,10 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
         _textController.text = text;
         _onTextChange(text);
       }
+    } on MissingPluginException {
+      _showError('此平台不支援語音輸入，請直接在下方輸入文字。');
+    } on PlatformException catch (e) {
+      _showError(e.message ?? '語音辨識失敗（${e.code}）');
     } finally {
       if (mounted) {
         setState(() {
@@ -123,6 +128,11 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
         });
       }
     }
+  }
+
+  void _showError(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   void _applySample(String text) {

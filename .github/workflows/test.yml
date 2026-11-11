@@ -1,0 +1,50 @@
+name: test
+
+# 三套對跑測試：Python 引擎（app/）、PWA（mobile/）、Flutter（flutter_app/）。
+# flutter_app 的變動由 mobile.yml 透過 workflow_call 呼叫本流程，這裡就不重複監看。
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    paths:
+      - 'app/**'
+      - 'mobile/**'
+      - 'knowledge/**'
+      - 'tools/run_tests.py'
+      - '.github/workflows/test.yml'
+
+jobs:
+  python-node:
+    name: Python + Node 對跑
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - run: python tools/run_tests.py
+
+  flutter:
+    name: Flutter analyze + test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22.1'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test

@@ -136,7 +136,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
                     final tid = t['id'] as String;
                     final isSel = tid == _activeTopicId;
                     return ChoiceChip(
-                      label: Text(_topicEmoji(tid) + ' ' + (t['title'] as String)),
+                      label: Text('${_topicEmoji(tid)} ${t['title'] as String}'),
                       selected: isSel,
                       selectedColor: isDark ? const Color(0xFFC49A6C) : const Color(0xFF2C3E50),
                       labelStyle: TextStyle(
@@ -546,7 +546,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF332B1A) : const Color(0xFFFFF8E1),
-        border: Border(left: BorderSide(color: const Color(0xFFFFB300), width: 4)),
+        border: const Border(left: BorderSide(color: Color(0xFFFFB300), width: 4)),
         borderRadius: const BorderRadius.horizontal(right: Radius.circular(10)),
       ),
       child: Column(

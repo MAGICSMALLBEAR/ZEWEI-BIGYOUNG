@@ -16,9 +16,6 @@ flutter_app/.dart_tool/
 flutter_app/release/*.apk
 *.apk
 *.ipa
-native/node_modules/
-native/android/
-native/ios/
 __pycache__/
 *.pyc
 node_modules/

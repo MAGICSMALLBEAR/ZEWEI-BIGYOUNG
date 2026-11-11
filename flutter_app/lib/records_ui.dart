@@ -712,10 +712,7 @@ extension _RecordFeatures on _ChartPageState {
                         '${[
                       r['relationship'],
                       r['placeName'] ?? r['place']
-                    ].where((s) => s != null && s != '').isNotEmpty ? ' · ' + [
-                      r['relationship'],
-                      r['placeName'] ?? r['place']
-                    ].where((s) => s != null && s != '').join(' · ') : ''}'
+                    ].where((s) => s != null && s != '').map((s) => ' · $s').join()}'
                         '${tagsOf(r).isEmpty ? '' : '\n標籤：${tagsOf(r).join('、')}'}'
                         '${(r['notes'] ?? '') == '' ? '' : '\n備註：${r['notes']}'}'),
                     onTap: () {

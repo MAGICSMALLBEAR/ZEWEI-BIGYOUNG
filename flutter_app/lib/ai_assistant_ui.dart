@@ -29,6 +29,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _apiKeyController = TextEditingController();
+  final TextEditingController _modelController = TextEditingController();
   final TextEditingController _promptController = TextEditingController();
 
   bool _isLoading = false;
@@ -47,24 +48,34 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     _tabController = TabController(length: 2, vsync: this);
     final savedKey = widget.libraryData.settings['gemini_api_key'] ?? '';
     _apiKeyController.text = savedKey;
+    _modelController.text = widget.libraryData.settings['gemini_model'] ?? '';
   }
 
   @override
   void dispose() {
     _tabController.dispose();
     _apiKeyController.dispose();
+    _modelController.dispose();
     _promptController.dispose();
     super.dispose();
   }
 
   void _saveApiKey(String key) async {
     widget.libraryData.settings['gemini_api_key'] = key.trim();
+    final model = _modelController.text.trim();
+    if (model.isEmpty) {
+      widget.libraryData.settings.remove('gemini_model');
+    } else {
+      widget.libraryData.settings['gemini_model'] = model;
+    }
     if (widget.onSaveLibrary != null) {
       await widget.onSaveLibrary!(widget.libraryData);
     }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('已保存 Gemini API Key')),
+      SnackBar(
+          content: Text(
+              '已保存 Gemini 設定（模型：${AiAssistantEngine.normalizeModel(model)}）')),
     );
   }
 
@@ -86,6 +97,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       apiKey: key,
       userPrompt: prompt,
       chart: widget.chart,
+      model: _modelController.text,
     );
 
     if (!mounted) return;
@@ -244,6 +256,19 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                       child: const Text('保存'),
                     ),
                   ],
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _modelController,
+                  decoration: const InputDecoration(
+                    labelText: '模型（留空用預設 ${AiAssistantEngine.defaultModel}）',
+                    labelStyle: TextStyle(fontSize: 12),
+                    hintText: '例如 gemini-2.5-flash、gemini-flash-latest',
+                    hintStyle: TextStyle(fontSize: 12),
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    border: OutlineInputBorder(),
+                  ),
                 ),
                 const SizedBox(height: 4),
                 const Text(

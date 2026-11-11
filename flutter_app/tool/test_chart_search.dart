@@ -18,7 +18,7 @@ void main() {
       as Map<String, dynamic>;
   final sw = Stopwatch()..start();
   // 1. 紫微天府在寅，限 1990–1991
-  final q1 = SearchQuery(criteria: const [
+  const q1 = SearchQuery(criteria: [
     SearchCriterion(type: 'starZhi', star: '紫微', zhi: zw.yin),
     SearchCriterion(type: 'starZhi', star: '天府', zhi: zw.yin),
   ], fromYear: 1990, toYear: 1991, limit: 100000);
@@ -43,14 +43,14 @@ void main() {
       if (c.palaces[zw.yin].stars.contains('紫微')) brute++;
     }
   }
-  final r1b = runSearch(SearchQuery(criteria: const [
+  final r1b = runSearch(const SearchQuery(criteria: [
     SearchCriterion(type: 'starZhi', star: '紫微', zhi: zw.yin),
   ], fromYear: 1990, toYear: 1990, limit: 100000));
   expect(brute == r1b.hits.length, '1990 紫微在寅：暴力 $brute vs 搜尋 ${r1b.hits.length}');
   print('1990 紫微在寅：暴力 $brute／搜尋 ${r1b.hits.length}');
 
   // 2. 武曲化忌坐夫妻宮
-  final r2 = runSearch(SearchQuery(criteria: const [
+  final r2 = runSearch(const SearchQuery(criteria: [
     SearchCriterion(type: 'hua', star: '武曲', hua: '忌', palace: '夫妻'),
   ], fromYear: 1980, toYear: 2000, limit: 20));
   print('武曲化忌坐夫妻：${r2.hits.length} 筆（上限 20，truncated=${r2.truncated}）');
@@ -75,7 +75,7 @@ void main() {
   }
 
   // 4. 不可能的條件：紫微與天府同時在子（紫府只同宮於寅申）
-  final r4 = runSearch(SearchQuery(criteria: const [
+  final r4 = runSearch(const SearchQuery(criteria: [
     SearchCriterion(type: 'starZhi', star: '紫微', zhi: zw.zi),
     SearchCriterion(type: 'starZhi', star: '天府', zhi: zw.zi),
   ], fromYear: 2000, toYear: 2001));
@@ -85,7 +85,7 @@ void main() {
   print('全部 ${sw.elapsedMilliseconds}ms');
   // 全範圍效能
   final sw2 = Stopwatch()..start();
-  final r5 = runSearch(SearchQuery(criteria: const [
+  final r5 = runSearch(const SearchQuery(criteria: [
     SearchCriterion(type: 'starPalace', star: '七殺', palace: '命宮'),
     SearchCriterion(type: 'shen', palace: '官祿'),
   ], fromYear: 1920, toYear: 2040, limit: 1000000));

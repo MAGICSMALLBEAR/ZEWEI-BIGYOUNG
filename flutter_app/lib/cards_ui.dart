@@ -316,7 +316,7 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
       final auxC = cards[1];
       final lifeC = cards[2];
       summary = '【大耕三牌占合論】：\n'
-          '・內在主心骨：${mainC.card.name}（${mainC.orientationLabel}），反映您對${_selectedTopic}的本質心態。\n'
+          '・內在主心骨：${mainC.card.name}（${mainC.orientationLabel}），反映您對$_selectedTopic的本質心態。\n'
           '・外在推動力：${auxC.card.name}（${auxC.orientationLabel}），外力給予${auxC.isUpright ? '正面助力或催化' : '干擾或需克服之考驗'}。\n'
           '・運勢時空與應期：${lifeC.card.name}（${lifeC.orientationLabel}，數值 ${lifeC.card.number ?? '-'}），象徵事件發展目前處於${lifeC.card.keywords}階段，推估應期週期與數字指引為 ${lifeC.card.number ?? '1'}。';
     } else if (cards.length == 3 && _spreadMode == 2) {
