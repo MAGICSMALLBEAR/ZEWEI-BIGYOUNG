@@ -13,6 +13,7 @@ import 'package:flutter/services.dart'
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'bazi.dart' as bz;
 import 'extra.dart' as ex;
 import 'kb.dart';
 import 'patterns.dart' as pt;
@@ -2045,6 +2046,7 @@ class _ChartPageState extends State<ChartPage> {
                         ? '${chart.yearGz}年〔生辰隱匿〕'
                         : '${chart.lunar.year}年${chart.lunar.isLeap ? '閏' : ''}'
                             '${chart.lunar.month}月${chart.lunar.day}日'),
+                if (!_privacyMode) _row('四柱', bz.pillarsText(ex.pillars(chart))),
                 _row('命宮',
                     '${zw.zhiChars[chart.mingIndex]}　身宮 ${zw.zhiChars[chart.shenIndex]}'),
                 if (sv != null) ...[
@@ -2067,7 +2069,7 @@ class _ChartPageState extends State<ChartPage> {
                     ),
                 ]),
                 const SizedBox(height: 2),
-                const Text('點此看命主、身主、來因、斗君',
+                const Text('點此看節氣、命主身主、來因、斗君',
                     style: TextStyle(fontSize: 8, color: Color(0xFFAAAAAA))),
               ],
             ),

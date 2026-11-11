@@ -299,6 +299,10 @@ extension _LayoutUi on _ChartPageState {
     final chart = _chart;
     if (chart == null) return;
     final sv = _overlay;
+    final ziweiPillars = ex.pillars(chart);
+    final baziPillars = bz.baziPillars(chart);
+    final baziDiffers = bz.pillarsText(baziPillars) != bz.pillarsText(ziweiPillars);
+    final term = bz.birthTerm(chart);
     final rows = <(String, String)>[
       ('命局', '${chart.yearGz}年　${chart.gender}命　${chart.bureau}'),
       ('西曆',
@@ -309,6 +313,20 @@ extension _LayoutUi on _ChartPageState {
             ? '${chart.yearGz}年〔生辰隱匿〕'
             : '${chart.lunar.year}年${chart.lunar.isLeap ? '閏' : ''}${chart.lunar.month}月${chart.lunar.day}日'
       ),
+      if (_privacyMode)
+        ('四柱', '${bz.gz(ziweiPillars.first)}年〔生辰隱匿〕')
+      else ...[
+        ('四柱', bz.pillarsText(ziweiPillars)),
+        ('納音', bz.nayinText(ziweiPillars)),
+        if (baziDiffers) ('八字', '${bz.pillarsText(baziPillars)}（節氣）'),
+        (
+          '節氣',
+          bz.birthTermText(term) +
+              (term.nearJie
+                  ? '\n⚠ 出生在交節前後 ${bz.nearTermHours} 小時內，八字月柱可能有誤差，請以萬年曆核對。'
+                  : '')
+        ),
+      ],
       ('命宮', '${zw.zhiChars[chart.mingIndex]}　身宮 ${zw.zhiChars[chart.shenIndex]}'),
       ('命主', '${ss.mingZhu(chart)}　身主 ${ss.shenZhu(chart)}'),
       (
@@ -339,6 +357,15 @@ extension _LayoutUi on _ChartPageState {
                     child: Text(k, style: const TextStyle(fontSize: 13, color: Color(0xFF8A8378)))),
                 Expanded(child: Text(v, style: const TextStyle(fontSize: 14))),
               ]),
+            ),
+          if (!_privacyMode)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                  baziDiffers
+                      ? '四柱年月依農曆，與排盤一致；八字年以立春、月以節氣交接，所以兩者不同。日柱、時柱相同。'
+                      : '四柱年月依農曆，與排盤一致；此盤依節氣排的八字四柱也相同。',
+                  style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
             ),
           if (sv != null) ...[
             const SizedBox(height: 8),
