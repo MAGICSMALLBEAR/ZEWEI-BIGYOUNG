@@ -1,6 +1,16 @@
 part of 'main.dart';
 
 extension _PalaceTools on _ChartPageState {
+  void _openFlyingTable() {
+    _sheet<void>((ctx, _) => FlyingTableView(
+          chart: _chart!,
+          onPalaceTap: (i) {
+            Navigator.pop(ctx);
+            _openFlying(i);
+          },
+        ));
+  }
+
   void _openFlying(int initial) {
     var source = initial;
     _refresh(() => _flyingSource = source);

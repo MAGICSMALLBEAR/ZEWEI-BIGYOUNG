@@ -39,6 +39,7 @@ import 'health_map_ui.dart';
 import 'webdav_sync.dart';
 import 'voice_birth_ui.dart';
 import 'flying_painter.dart';
+import 'flying_table_ui.dart';
 import 'sihua_trace.dart';
 import 'topic_diagnostic_ui.dart';
 import 'sihua_trace_painter.dart';

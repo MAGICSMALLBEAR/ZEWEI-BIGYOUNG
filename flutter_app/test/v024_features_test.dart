@@ -1,4 +1,4 @@
-// 0.24.x 新功能：四柱與節氣
+// 0.24.x 新功能：四柱與節氣、十二宮飛化總表
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -8,7 +8,10 @@ import 'package:ziwei/bazi.dart' as bz;
 import 'package:ziwei/extra.dart' as ex;
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/main.dart';
+import 'package:ziwei/palace_tools.dart';
 import 'package:ziwei/ziwei.dart' as zw;
+
+import 'ui_helpers.dart';
 
 const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
 LibraryData memoryData = LibraryData();
@@ -70,6 +73,52 @@ void main() {
   testWidgets('窄螢幕（360×640）盤心多一行四柱不溢出', (tester) async {
     await start(tester, size: const Size(360, 640));
     expect(find.text(bz.pillarsText(ex.pillars(c))), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('飛化總表：每種化合計 12 次，飛入與飛星、自化一致', () {
+    for (final chart in [c, zw.chartFromSolar(1983, 11, 24, 15, 50, '女')]) {
+      final t = FlyingTable(chart);
+      expect(t.order.toSet().length, 12);
+      expect(t.order.first, chart.mingIndex);
+      for (final h in huaOrder) {
+        expect([for (var i = 0; i < 12; i++) t.count(i, h)].reduce((a, b) => a + b), 12);
+      }
+      for (var i = 0; i < 12; i++) {
+        expect(t.into(i).length, flyingInto(chart, i).length);
+        final self = [for (final m in t.out[i]) if (m.self) '${m.hua}${m.star}'];
+        final lixin = [
+          for (final h in selfHuaOf(chart))
+            if (h.palace == i && !h.centripetal) '${h.hua}${h.star}'
+        ];
+        expect(self, lixin, reason: chart.palaces[i].name);
+      }
+      final ji = t.mostHit('忌');
+      expect(ji, isNotEmpty);
+      final top = t.count(ji.first, '忌');
+      expect([for (var i = 0; i < 12; i++) t.count(i, '忌')].every((n) => n <= top), isTrue);
+      // 生年四化：四個化各落一宮
+      expect([for (var i = 0; i < 12; i++) ...t.birthHua(i)]..sort(), ['忌', '權', '祿', '科']..sort());
+    }
+  });
+
+  testWidgets('飛化總表可切換飛入／飛出，點宮名開飛星細節', (tester) async {
+    await start(tester);
+    await openTool(tester, '飛化總表');
+    expect(find.text('十二宮飛化總表'), findsOneWidget);
+    final t = FlyingTable(c);
+    final ji = t.mostHit('忌');
+    expect(find.textContaining('忌入最多：${c.palaces[ji.first].name}'), findsOneWidget);
+    expect(find.text('化忌'), findsOneWidget);
+
+    await tester.tap(find.text('飛出去向'));
+    await settle(tester);
+    final out = t.out[c.mingIndex];
+    expect(find.text(out.first.star), findsWidgets);
+
+    await tester.tap(find.text('命宮').last);
+    await settle(tester);
+    expect(find.text('宮干飛星／自化'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

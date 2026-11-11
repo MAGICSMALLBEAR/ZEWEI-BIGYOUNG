@@ -168,6 +168,7 @@ extension _LayoutUi on _ChartPageState {
       ]),
       _ToolGroup('分析', Icons.insights, [
         _ToolItem(Icons.alt_route, '飛星', '宮干四化飛入哪一宮', () => _openFlying(_chart!.mingIndex)),
+        _ToolItem(Icons.grid_on, '飛化總表', '12 宮祿權科忌飛入飛出一覽，看哪宮被忌打最多', _openFlyingTable),
         _ToolItem(Icons.swap_horiz, '轉宮', '以任一宮為命宮重排，看六親', () => _openRelativePalace()),
         _ToolItem(Icons.star_outline, '神煞雜曜與十二神', '每宮神煞、長生博士歲前將前一覽', _openShenshaTable),
         _ToolItem(Icons.health_and_safety, '全息健康', '疾厄與身體部位對照', _openHealthMap),

@@ -26,6 +26,43 @@ List<FlyingMark> flyingInto(zw.Chart chart, int target) => [
         ...flyingFrom(chart, i).where((m) => m.target == target),
     ];
 
+// ------------------------------------------------------------ 十二宮飛化總表
+const huaOrder = ['祿', '權', '科', '忌'];
+
+/// 全盤 12 宮宮干四化：每宮飛出到哪裡、每宮被飛入幾次（含自化）。
+class FlyingTable {
+  FlyingTable(this.chart) : out = [for (var i = 0; i < 12; i++) flyingFrom(chart, i)];
+  final zw.Chart chart;
+
+  /// out[來源宮地支序] = 祿權科忌四筆
+  final List<List<FlyingMark>> out;
+
+  /// 命宮起逆排（命、兄、夫、子…）的地支序，表格列順序
+  List<int> get order => [for (var k = 0; k < 12; k++) (chart.mingIndex - k) % 12];
+
+  /// 飛入 target 的某化（hua 為 null 時四化都算）
+  List<FlyingMark> into(int target, [String? hua]) => [
+        for (final row in out)
+          for (final m in row)
+            if (m.target == target && (hua == null || m.hua == hua)) m
+      ];
+
+  int count(int target, String hua) => into(target, hua).length;
+
+  /// 生年四化落在此宮的化（依祿權科忌排序）
+  List<String> birthHua(int palace) {
+    final marks = chart.palaces[palace].sihuaMarks.values.toSet();
+    return [for (final h in huaOrder) if (marks.contains(h)) h];
+  }
+
+  /// 被某化飛入最多次的宮（可能並列）；最多 0 次時回空
+  List<int> mostHit(String hua) {
+    final n = [for (var i = 0; i < 12; i++) count(i, hua)];
+    final top = n.reduce((a, b) => a > b ? a : b);
+    return top == 0 ? [] : [for (final i in order) if (n[i] == top) i];
+  }
+}
+
 // ------------------------------------------------------------ 來因宮
 /// 來因宮：宮干與生年天干相同的宮位。子、丑兩宮不作來因宮
 /// （壬年寅、子同為壬，取寅；辛年卯、丑同為辛，取卯）。
