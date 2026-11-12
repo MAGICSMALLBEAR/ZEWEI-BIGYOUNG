@@ -72,11 +72,19 @@ global.Divination = require('./divination.js');
 global.ZiweiExtra = require('./extra.js')(Z);
 global.ZiweiTools = require('./tools.js');
 global.ZiweiFlying = require('./flying.js');
+global.ZiweiLecturePages = JSON.parse(require('node:fs').readFileSync(new URL('./lecture_pages.json', import.meta.url), 'utf8'));
+globalThis.URL.createObjectURL = () => 'blob:test';
+globalThis.URL.revokeObjectURL = () => {};
 global.Bazi = require('./bazi.js')(Z);
 {
   const P = require('./prefs.js');
   P.center = P.make({ Z, B: global.Bazi, Shensha: global.Shensha, Tools: global.ZiweiTools });
   global.ZiweiPrefs = P;
+}
+{
+  const L = require('./learn.js');
+  L.ai = L.make({ Z, pn: global.ZiweiPrefs.pn, palaceText: global.ZiweiPrefs.palaceText });
+  global.ZiweiLearn = L;
 }
 const KB = window.KB;
 
@@ -634,6 +642,106 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   const c23 = Z.chartFromSolar({ y: 1995, m: 12, d: 7, h: 23, mi: 30 }, '女', { lateZi: '當日' });
   const p23 = window.ZiweiExtra.pillars(c23, { y: 1995, m: 12, d: 7, h: 23, mi: 30 });
   check(JSON.stringify(p23) === JSON.stringify(window.Bazi.ziweiPillars(c23)), '合盤四柱應依晚子時門派');
+}
+
+// ---------------------------------------------------------- 第 3 批：講義原文、影片跳播、課程收藏筆記、全文搜尋、AI 助教
+{
+  const tool = (id) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: id } } : null) } });
+  const link = (ds) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-lec],[data-vid]' ? { dataset: ds } : null) } });
+  const lp = (v) => store.modal.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-lp]' ? { dataset: { lp: v }, disabled: false } : null) } });
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  localStorage.setItem('ziwei.prefs', '{}');
+  store.date.value = '1990-07-12';
+  store.time.value = '04:56';
+  store.gender.value = '男';
+  store.year.value = '2026';
+  store.form.handlers.submit({ preventDefault() {} });
+
+  // 宮位解讀：講義頁碼與影片連結
+  const press = (c) => c.oncontextmenu({ preventDefault() {} });
+  const cells = store.grid.children.filter((c) => c.className === 'cell');
+  let lecLinks = 0, vidLinks = 0;
+  cells.forEach((c) => { press(c); const h = store.sheetContent.innerHTML; lecLinks += (h.match(/data-lec="/g) || []).length; vidLinks += (h.match(/data-vid="/g) || []).length; });
+  check(lecLinks > 20 && vidLinks > 5, '宮位解讀應有講義頁碼與影片連結（' + lecLinks + '／' + vidLinks + '）');
+
+  // 講義原文：開頁、下一頁、關閉
+  link({ lec: 'ch9-10|104' });
+  await wait(5);
+  check(store.modal._class.has('open') && store.modalBody.innerHTML.includes('簡少年講義 ch9-10　第 104 頁') && store.modalBody.innerHTML.includes('田宅宮代表家運變動'), '講義原文應開在第 104 頁');
+  lp('105');
+  await wait(5);
+  check(store.modalBody.innerHTML.includes('第 105 頁'), '下一頁');
+  lp('close');
+  check(!store.modal._class.has('open'), '關閉講義');
+
+  // 影片：沒選過檔案先請使用者選；選到對的集數就播放並跳秒
+  link({ vid: '6|07:36' });
+  check(store.modalBody.innerHTML.includes('選取影片') && store.modalBody.innerHTML.includes('id="vidPick"'), '未選影片時應請使用者選檔');
+  document.getElementById('vidPick').handlers.change({ target: { files: [{ name: '05_第5节.mp4' }] } });
+  check(store.modalBody.innerHTML.includes('已選的影片裡沒有第 6 集'), '選錯集數應提示');
+  document.getElementById('vidPick').handlers.change({ target: { files: [{ name: '06_第6节 紫微斗数主星杀破狼入十二宮_17816.mp4' }] } });
+  const player = document.getElementById('vidPlayer');
+  check(store.modalBody.innerHTML.includes('<video id="vidPlayer"'), '選到第 6 集應開播放器');
+  player.duration = 3600;
+  player.play = () => Promise.resolve();
+  player.handlers.loadedmetadata();
+  check(player.currentTime === 456, '應跳到 07:36（456 秒），實得 ' + player.currentTime);
+  lp('close');
+
+  // 課程：收藏、已讀、筆記；篩選
+  store.lecBtn.onclick();
+  const ep = window.LECTURES.episodes[0], sec = ep.sections[0];
+  const key = 'section:' + ep.video + ':' + sec.time;
+  check(store.sheetContent.innerHTML.includes('data-act="lcRead"') && store.sheetContent.innerHTML.includes('▶ 播放 ' + sec.time), '課程應有已讀、播放');
+  act({ act: 'lcRead', k: key, ep: String(ep.video) });
+  act({ act: 'lcFav', k: key, ep: String(ep.video) });
+  document.getElementById('note-' + ep.video + '-0').value = '命財官三方要合看';
+  act({ act: 'lcNote', k: key, ep: String(ep.video), id: 'note-' + ep.video + '-0' });
+  const ln = JSON.parse(localStorage.getItem('ziwei.learning'))[key];
+  check(ln.read === true && ln.favorite === true && ln.note === '命財官三方要合看', '已讀、收藏、筆記應存檔（鍵與 App 相同）');
+  check(store.sheetContent.innerHTML.includes('已讀 1/' + ep.sections.length) && store.sheetContent.innerHTML.includes('我的筆記：命財官三方要合看'), '課程應顯示已讀數與筆記');
+  act({ act: 'lcFilter', v: '收藏' });
+  check((store.sheetContent.innerHTML.match(/<details class="notes"/g) || []).length === 1, '收藏篩選只剩一集');
+  act({ act: 'lcFilter', v: '全部' });
+
+  // 全文搜尋
+  tool('kbSearchBtn');
+  document.getElementById('ksQ').value = '七殺 命宮';
+  document.getElementById('ksQ').handlers.input();
+  check(store.ksOut.innerHTML.includes('找到 8 筆'), '搜尋「七殺 命宮」應 8 筆（與 App 相同）：' + store.ksOut.innerHTML.slice(0, 40));
+  act({ act: 'ksKind', v: '逐字稿' });
+  check(store.ksOut.innerHTML.includes('找到 '), '分類篩選');
+  const firstHit = /data-v="(\d+)"/.exec(store.ksOut.innerHTML);
+  act({ act: 'ksOpen', v: firstHit[1] });
+  check(store.sheetContent.innerHTML.includes('<!--raw-->') && store.sheetContent.innerHTML.includes('回搜尋結果'), '搜尋結果應開詳細內容（原文不換宮名）');
+  act({ act: 'ksBack' });
+  act({ act: 'ksKind', v: '課程' });
+  document.getElementById('ksQ').value = '本命盤';
+  document.getElementById('ksQ').handlers.input();
+  const courseHit = /data-v="(\d+)"/.exec(store.ksOut.innerHTML);
+  act({ act: 'ksOpen', v: courseHit[1] });
+  check(store.sheetContent.innerHTML.includes('吳明光課程大綱') && store.sheetContent.innerHTML.includes('lsec focus'), '課程結果應開課程並定位分節');
+  act({ act: 'lcFilter', v: '全部' });
+
+  // AI 助教
+  tool('aiBtn');
+  check(store.sheetContent.innerHTML.includes('核心格局') && store.sheetContent.innerHTML.includes('化忌解厄'), 'AI 本地論斷');
+  act({ act: 'aiTab', v: 'gemini' });
+  document.getElementById('aiKey').value = '';
+  document.getElementById('aiQ').value = '我適合創業嗎';
+  act({ act: 'aiAsk' });
+  check(store.aiOut.innerHTML.includes('請先在上方填寫 Gemini API Key'), '沒有金鑰應提示');
+  document.getElementById('aiKey').value = 'KEY123';
+  document.getElementById('aiModel').value = '';
+  act({ act: 'aiSaveKey' });
+  check(JSON.parse(localStorage.getItem('ziwei.gemini')).key === 'KEY123', '金鑰應存在本機');
+  let sent;
+  globalThis.fetch = async (url, init) => { sent = [url, init.headers['x-goog-api-key']]; return { status: 200, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: '建議先兼職試水溫' }] } }] }) }; };
+  act({ act: 'aiQuick', v: '0' });
+  await wait(10);
+  check(sent && sent[0].includes('gemini-flash-latest:generateContent') && sent[1] === 'KEY123', 'Gemini 請求網址與金鑰');
+  check(store.aiOut.innerHTML.includes('建議先兼職試水溫'), 'Gemini 回答應顯示');
+  delete globalThis.fetch;
 }
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +

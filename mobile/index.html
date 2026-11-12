@@ -131,6 +131,23 @@
   .dslabel { min-width:3em; align-self:center; font-size:calc(12px * var(--fs, 1)); }
   .swatch { flex:0 0 auto; width:24px; height:24px; padding:0; border-radius:50%; border:2.5px solid transparent; }
   .swatch.on { border-color:var(--ink); }
+  /* 教材出處連結、講義原文與影片視窗 */
+  a.lec { color:#6b3fa0; font-weight:600; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  html.dark a.lec { color:#b99be0; }
+  .src a.lec { font-size:inherit; margin-left:2px; }
+  #modal { position:fixed; inset:0; background:rgba(28,26,23,.55); display:none; align-items:center; justify-content:center; z-index:30; padding:12px; }
+  #modal.open { display:flex; }
+  #modalBody { background:#fff; width:100%; max-width:640px; max-height:88vh; overflow:auto; border-radius:14px; padding:14px 16px; }
+  html.dark #modalBody { background:#1e1e24; }
+  #modalBody h2 { font-size:calc(16px * var(--fs, 1)); margin:0 0 8px; }
+  .lectext { white-space:pre-wrap; font-family:inherit; font-size:calc(14px * var(--fs, 1)); line-height:1.6; margin:0 0 8px; }
+  .lecbtns { display:flex; gap:6px; margin-top:8px; } .lecbtns button { flex:1; }
+  #modalBody video { width:100%; max-height:60vh; background:#000; border-radius:8px; }
+  /* 課程：分節、筆記 */
+  .lsec { margin:8px 0 12px; padding-left:8px; border-left:2px solid #c9b8e0; font-size:calc(12px * var(--fs, 1)); line-height:1.6; }
+  .lsec.focus { background:#fdf4df; } html.dark .lsec.focus { background:#2c2618; }
+  .lsec textarea { font-size:calc(13px * var(--fs, 1)); }
+  .mynote { color:var(--blue); margin:2px 0; }
   /* 顯示設定面板 */
   .dsrow { display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 8px; }
   .dsitem { display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:calc(13px * var(--fs, 1)); padding:3px 0; border-bottom:1px solid var(--line); }
@@ -373,6 +390,8 @@
 <!-- 底部功能導覽列：運勢、分析、占卜、學習、我的（由 JS 產生） -->
 <nav id="dock"></nav>
 
+<!-- 講義原文、影片播放（疊在面板之上） -->
+<div id="modal"><div id="modalBody"></div></div>
 <div id="sheet">
   <div id="sheetBody">
     <button id="close" type="button">×</button>
@@ -396,6 +415,7 @@
 <script src="bazi.js"></script>
 <script src="prefs.js"></script>
 <script src="flying.js"></script>
+<script src="learn.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

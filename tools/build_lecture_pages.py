@@ -3,8 +3,9 @@
 來源（皆已在版控）：
     ocr/簡少年_pages.json                       簡少年 ch1-6、ch7-8、ch9-10、ch11-26
     ocr/txt/紫微斗数课程讲义{入门,初阶,进阶}班/pNNN.txt   大耕 入門班、初階班、進階班
-輸出：
+輸出（內容相同）：
     flutter_app/assets/lecture_pages.json
+    mobile/lecture_pages.json（PWA 第一次點「講義 pN」時才下載）
     {"meta": {...}, "books": {"ch9-10": {"teacher": "簡少年", "pages": {"104": "…", …}}, "入門班": {…}}}
 
 書名鍵與 teachers.json／kb.json／patterns.json 的 source.book 相同。
@@ -22,6 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "flutter_app" / "assets" / "lecture_pages.json"
+OUT_PWA = ROOT / "mobile" / "lecture_pages.json"
 
 DAGENG = {"入門班": "入门班", "初階班": "初阶班", "進階班": "进阶班"}
 
@@ -61,7 +63,9 @@ def main() -> int:
         },
         "books": books,
     }
-    OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    OUT.write_text(text, encoding="utf-8")
+    OUT_PWA.write_text(text, encoding="utf-8")
 
     # 檢查：教材條目引用到的頁都找得到
     assets = ROOT / "flutter_app" / "assets"

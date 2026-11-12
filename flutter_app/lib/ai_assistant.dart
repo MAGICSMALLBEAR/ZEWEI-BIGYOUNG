@@ -78,24 +78,11 @@ class AiAssistantEngine {
     return body;
   }
 
-  /// 呼叫 Google Gemini API 進行深度論命
-  static Future<String> askGemini({
-    required String apiKey,
-    required String userPrompt,
-    required zw.Chart chart,
-    String? model,
-  }) async {
-    final client = HttpClient();
-    client.connectionTimeout = const Duration(seconds: 15);
-    final modelName = normalizeModel(model);
-
-    try {
-      final url = Uri.parse(
-          'https://generativelanguage.googleapis.com/v1beta/models/${Uri.encodeComponent(modelName)}:generateContent');
-
-      final ming = chart.ming;
-      final mainStars = ming.stars.where(zw.mainStars.contains).toList();
-      final contextPrompt = zw.PalaceNaming.text('''
+  /// 送給 Gemini 的完整提問（命盤摘要＋使用者問題）；PWA 的 learn.js 與此對跑
+  static String buildPrompt(zw.Chart chart, String userPrompt) {
+    final ming = chart.ming;
+    final mainStars = ming.stars.where(zw.mainStars.contains).toList();
+    return zw.PalaceNaming.text('''
 你是一位精通紫微斗數的資深命理助教，融合了大耕老師、簡少年、吳明光三位老師的推論體系：
 1. 大耕老師：注重宮位互涉、格局邏輯、三層運限與易經因果變卦。
 2. 簡少年：注重生活問題導向、三段論（定義時間 -> 先看壞再看好 -> 提出可落實的解方）。
@@ -116,6 +103,46 @@ $userPrompt
 
 請給出溫暖、具體、富有智慧且可落實的繁體中文解答。
 ''');
+  }
+
+  /// 解析 Gemini 回應：合併非思考段落；截斷、無回答、被安全過濾時給說明
+  static String responseText(Map<String, dynamic> json) {
+    final candidates = json['candidates'] as List?;
+    if (candidates != null && candidates.isNotEmpty) {
+      final cand = candidates[0] as Map<String, dynamic>;
+      final parts = (cand['content'] as Map?)?['parts'] as List?;
+      final text = [
+        for (final p in parts ?? const [])
+          if (p is Map && p['text'] is String && p['thought'] != true) p['text'] as String
+      ].join();
+      if (text.isNotEmpty) {
+        return cand['finishReason'] == 'MAX_TOKENS' ? '$text\n\n（回答過長，已被截斷）' : text;
+      }
+      final reason = cand['finishReason'];
+      if (reason != null) return '未能取得有效回答（結束原因：$reason），請換個問法再試。';
+    }
+    final block = (json['promptFeedback'] as Map?)?['blockReason'];
+    if (block != null) return '提問被 Gemini 安全過濾擋下（$block），請換個問法再試。';
+
+    return '未能取得有效回答，請稍後重試。';
+  }
+
+  /// 呼叫 Google Gemini API 進行深度論命
+  static Future<String> askGemini({
+    required String apiKey,
+    required String userPrompt,
+    required zw.Chart chart,
+    String? model,
+  }) async {
+    final client = HttpClient();
+    client.connectionTimeout = const Duration(seconds: 15);
+    final modelName = normalizeModel(model);
+
+    try {
+      final url = Uri.parse(
+          'https://generativelanguage.googleapis.com/v1beta/models/${Uri.encodeComponent(modelName)}:generateContent');
+
+      final contextPrompt = buildPrompt(chart, userPrompt);
 
       final requestBody = jsonEncode({
         'contents': [
@@ -148,25 +175,7 @@ $userPrompt
         return 'API 呼叫失敗（狀態碼 ${resp.statusCode}，模型 $modelName）：$msg$hint';
       }
 
-      final json = jsonDecode(respBody) as Map<String, dynamic>;
-      final candidates = json['candidates'] as List?;
-      if (candidates != null && candidates.isNotEmpty) {
-        final cand = candidates[0] as Map<String, dynamic>;
-        final parts = (cand['content'] as Map?)?['parts'] as List?;
-        final text = [
-          for (final p in parts ?? const [])
-            if (p is Map && p['text'] is String && p['thought'] != true) p['text'] as String
-        ].join();
-        if (text.isNotEmpty) {
-          return cand['finishReason'] == 'MAX_TOKENS' ? '$text\n\n（回答過長，已被截斷）' : text;
-        }
-        final reason = cand['finishReason'];
-        if (reason != null) return '未能取得有效回答（結束原因：$reason），請換個問法再試。';
-      }
-      final block = (json['promptFeedback'] as Map?)?['blockReason'];
-      if (block != null) return '提問被 Gemini 安全過濾擋下（$block），請換個問法再試。';
-
-      return '未能取得有效回答，請稍後重試。';
+      return responseText(jsonDecode(respBody) as Map<String, dynamic>);
     } catch (e) {
       return '請求發生例外：$e';
     } finally {
