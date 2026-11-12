@@ -14,6 +14,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'bazi.dart' as bz;
+import 'center_panel.dart';
+import 'center_settings_ui.dart';
 import 'extra.dart' as ex;
 import 'kb.dart';
 import 'lecture_pages.dart';
@@ -337,7 +339,10 @@ class _ChartPageState extends State<ChartPage> {
     await _sheet<void>((ctx, setSheet) => DisplaySettingsView(
           fontDir: dir,
           onSave: save,
-          extraSections: [ArrowSettingsSection(onSave: save)],
+          extraSections: [
+            ArrowSettingsSection(onSave: save),
+            CenterSettingsSection(settings: () => _library.settings, onSave: save),
+          ],
         ));
   }
 
@@ -2115,7 +2120,6 @@ class _ChartPageState extends State<ChartPage> {
 
   Widget _centerTile(zw.Chart chart, double cw, double ch) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final sv = _overlay;
     return Positioned(
       left: cw,
       top: ch,
@@ -2132,7 +2136,7 @@ class _ChartPageState extends State<ChartPage> {
         padding: const EdgeInsets.all(8),
         // 選了流月／流日／流時會多幾行，放不下就整塊縮小；四化追蹤時變淡，讓連線清楚
         child: Opacity(
-          opacity: _activeTrace != null ? 0.3 : 1,
+          opacity: _shownTrace ? 0.3 : 1,
           child: FittedBox(
           fit: BoxFit.scaleDown,
           child: SizedBox(
@@ -2140,53 +2144,49 @@ class _ChartPageState extends State<ChartPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('紫微斗數命盤',
-                    style:
-                        TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
-                Text(
-                    '${chart.yearGz}年　${chart.gender}命　${chart.bureau}${chart.isTwinSecond ? '（次胎・遷移立極）' : ''}',
-                    style: const TextStyle(
-                        fontSize: 10, color: Color(0xFF666666))),
-                const SizedBox(height: 6),
-                _row(
-                    '西曆',
-                    _privacyMode
-                        ? '****-**-**  ${chart.birthTime}'
-                        : '${chart.birthY}-'
-                            '${chart.birthM.toString().padLeft(2, '0')}-'
-                            '${chart.birthD.toString().padLeft(2, '0')}  ${chart.birthTime}'),
-                _row(
-                    '農曆',
-                    _privacyMode
-                        ? '${chart.yearGz}年〔生辰隱匿〕'
-                        : '${chart.lunar.year}年${chart.lunar.isLeap ? '閏' : ''}'
-                            '${chart.lunar.month}月${chart.lunar.day}日'),
-                if (!_privacyMode) _row('四柱', bz.pillarsText(ex.pillars(chart))),
-                _row('命宮',
-                    '${zw.zhiChars[chart.mingIndex]}　身宮 ${zw.zhiChars[chart.shenIndex]}'),
-                if (sv != null) ...[
-                  _row('流年', '${sv.year}　${sv.annual.gz}年　虛歲 ${sv.age}'),
-                  _row('大限', '${sv.decade.label}　${sv.decade.gz}'),
-                ],
-                const SizedBox(height: 4),
-                Wrap(spacing: 4, children: [
-                  for (final (layer, _) in _layers)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                          color: Color(zw.layerColor[layer]!),
-                          borderRadius: BorderRadius.circular(2)),
-                      child: Text(layer,
-                          style: const TextStyle(
-                              fontSize: 9,
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700)),
-                    ),
-                ]),
-                const SizedBox(height: 2),
-                const Text('點此看節氣、命主身主、來因、斗君',
-                    style: TextStyle(fontSize: 8, color: Color(0xFFAAAAAA))),
+                for (final line in _centerLines(chart))
+                  switch (line.kind) {
+                    CenterLineKind.title => Padding(
+                        padding: const EdgeInsets.only(bottom: 2),
+                        child: Text(line.value,
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                      ),
+                    CenterLineKind.summary => Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(line.value,
+                            style: const TextStyle(fontSize: 10, color: Color(0xFF666666))),
+                      ),
+                    CenterLineKind.row => _row(line.label, line.value),
+                    CenterLineKind.text => Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(line.value,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: 10,
+                                height: 1.35,
+                                color: isDark ? const Color(0xFFDDD6C8) : const Color(0xFF5B4A2E))),
+                      ),
+                    CenterLineKind.layers => Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Wrap(spacing: 4, children: [
+                          for (final (layer, _) in _layers)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              decoration: BoxDecoration(
+                                  color: Color(zw.layerColor[layer]!),
+                                  borderRadius: BorderRadius.circular(2)),
+                              child: Text(layer,
+                                  style: const TextStyle(
+                                      fontSize: 9, color: Colors.white, fontWeight: FontWeight.w700)),
+                            ),
+                        ]),
+                      ),
+                    CenterLineKind.hint => Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(line.value,
+                            style: const TextStyle(fontSize: 8, color: Color(0xFFAAAAAA))),
+                      ),
+                  },
               ],
             ),
           ),
@@ -2195,6 +2195,21 @@ class _ChartPageState extends State<ChartPage> {
       ),
     );
   }
+
+  /// 中宮各行（顯示設定的「中宮顯示」決定項目與順序）
+  List<CenterLine> _centerLines(zw.Chart chart) => centerLines(
+        CenterContext(
+          chart: chart,
+          overlay: _overlay,
+          privacy: _privacyMode,
+          record: _activeRecord,
+          sharedText: _library.settings['centerText'] as String? ?? '',
+          monthLabel: _monthP?.label,
+          dayLabel: _dayP == null ? null : '${_dayP!.label.split(' ').last}（國曆 $_daySolar）',
+          hourLabel: _hourP?.label.split(' ').last,
+        ),
+        centerLayoutOf(_library.settings),
+      );
 
   Widget _row(String k, String v) {
     return Padding(

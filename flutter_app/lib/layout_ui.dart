@@ -306,6 +306,7 @@ extension _LayoutUi on _ChartPageState {
     final baziPillars = bz.baziPillars(chart);
     final baziDiffers = bz.pillarsText(baziPillars) != bz.pillarsText(ziweiPillars);
     final term = bz.birthTerm(chart);
+    final noteCtrl = TextEditingController(text: _activeRecord['centerNote'] as String? ?? '');
     final rows = <(String, String)>[
       ('命局', '${chart.yearGz}年　${chart.gender}命　${chart.bureau}'),
       ('西曆',
@@ -375,7 +376,53 @@ extension _LayoutUi on _ChartPageState {
             Text('盤面三層：${_layers.map((e) => e.$1).join('／')}',
                 style: const TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
           ],
+          const Divider(height: 24),
+          const Text('這張盤的中宮文字', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          if (_activeRecord.isEmpty) ...[
+            const Text('命盤儲存後才能寫這張盤自己的中宮文字。',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+            TextButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _saveCurrentChart();
+                },
+                child: const Text('儲存命盤')),
+          ] else ...[
+            const SizedBox(height: 4),
+            TextField(
+              key: const ValueKey('center-note'),
+              controller: noteCtrl,
+              minLines: 1,
+              maxLines: 4,
+              maxLength: 200,
+              decoration: const InputDecoration(
+                isDense: true,
+                border: OutlineInputBorder(),
+                hintText: '例如：{姓名}　問：今年換工作',
+              ),
+            ),
+            Row(children: [
+              const Expanded(
+                  child: Text('可用 {姓名}{虛歲}{流年} 等代碼；要在顯示設定勾選「自訂文字」。',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF8A8378)))),
+              FilledButton(
+                  onPressed: () async {
+                    await _setCenterNote(noteCtrl.text);
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  child: const Text('儲存')),
+            ]),
+          ],
         ]));
+  }
+
+  /// 這張盤的中宮文字存進命盤紀錄（隨備份匯出）
+  Future<void> _setCenterNote(String text) async {
+    if (_activeRecord.isEmpty) return;
+    final r = {..._activeRecord, 'centerNote': text.trim()};
+    final id = LibraryData.identity(r);
+    await _saveHistory([for (final x in _history) LibraryData.identity(x) == id ? r : x]);
+    _refresh(() {});
   }
 
   // ------------------------------------------------------------ 四化追蹤步驟清單

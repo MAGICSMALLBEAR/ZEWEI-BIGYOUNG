@@ -77,7 +77,8 @@ class LibraryData {
       'notes',
       'place',
       'placeName',
-      'savedAt'
+      'savedAt',
+      'centerNote'
     ]) {
       if (r[k] != null && r[k] is! String) throw FormatException('$k 必須是文字');
       if ((r[k] as String? ?? '').length > 20000) {
