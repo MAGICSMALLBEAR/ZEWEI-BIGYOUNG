@@ -29,14 +29,14 @@ final Map<String, List<String> Function(zw.Chart)> statDimensions = {
   '生年化科落宮': (c) => [_huaPalace(c, '科')],
   '生年化忌落宮': (c) => [_huaPalace(c, '忌')],
   '五行局': (c) => [c.bureau],
-  '身宮落宮': (c) => [c.shen.name],
+  '身宮落宮': (c) => [zw.pn(c.shen.name)],
   '命宮地支': (c) => ['${c.ming.zhi}宮'],
   '生年干': (c) => ['${zw.ganChars[c.yearGan]}年'],
 };
 
 String _huaPalace(zw.Chart c, String hua) {
   for (final p in c.palaces) {
-    if (p.sihuaMarks.values.contains(hua)) return p.name;
+    if (p.sihuaMarks.values.contains(hua)) return zw.pn(p.name);
   }
   return '（不在盤上）';
 }

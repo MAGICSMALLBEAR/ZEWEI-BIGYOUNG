@@ -228,6 +228,9 @@ void main() {
     await tester.tap(find.text('當日'));
     await tester.pumpAndSettle();
     expect(find.text('恢復大耕預設'), findsOneWidget);
+    // 設定面板較長，按鈕可能在畫面外，先捲進來
+    await tester.ensureVisible(find.text('恢復大耕預設'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('恢復大耕預設'));
     await tester.pumpAndSettle();
     expect(find.text('恢復大耕預設'), findsNothing);

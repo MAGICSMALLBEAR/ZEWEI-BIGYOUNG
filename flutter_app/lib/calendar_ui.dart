@@ -106,7 +106,7 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
         );
 
         final mingIdx = dayP.mingIndex;
-        final natalName = widget.chart.palaces[mingIdx].name;
+        final natalName = zw.pn(widget.chart.palaces[mingIdx].name);
 
         final sihua = dayP.sihuaMap;
         final lu = sihua['祿'] ?? '';
@@ -482,7 +482,7 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
       '15:00-17:00', '17:00-19:00', '19:00-21:00', '21:00-23:00',
     ];
     final hp = zw.hourPeriod(widget.chart, d.dayPeriod, hz);
-    final hourMing = widget.chart.palaces[hp.mingIndex].name;
+    final hourMing = zw.pn(widget.chart.palaces[hp.mingIndex].name);
     final lu = hp.sihuaMap['祿'] ?? '';
     final ji = hp.sihuaMap['忌'] ?? '';
 

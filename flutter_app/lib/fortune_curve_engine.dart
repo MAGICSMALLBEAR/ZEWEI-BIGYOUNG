@@ -92,18 +92,18 @@ class FortuneCurveEngine {
         // 本命四化
         if (curP.sihuaMarks.values.contains('祿')) {
           rawScore += (isMing ? 6 : 4);
-          highlights.add('${curP.name}生年祿');
+          highlights.add('${zw.pn(curP.name)}生年祿');
         }
         if (curP.sihuaMarks.values.contains('權')) {
           rawScore += (isMing ? 4 : 3);
-          highlights.add('${curP.name}生年權');
+          highlights.add('${zw.pn(curP.name)}生年權');
         }
         if (curP.sihuaMarks.values.contains('科')) {
           rawScore += (isMing ? 4 : 2);
         }
         if (curP.sihuaMarks.values.contains('忌')) {
           rawScore -= (isMing ? 8 : (isQian ? 7 : 4));
-          highlights.add('${curP.name}生年忌');
+          highlights.add('${zw.pn(curP.name)}生年忌');
         }
 
         // 大限四化落宮
@@ -142,7 +142,7 @@ class FortuneCurveEngine {
       final clampedScore = rawScore.clamp(30.0, 95.0);
 
       final mainNames = p.stars.where(zw.mainStars.contains).toList();
-      final stageName = '大限【${p.name}】${mainNames.isEmpty ? '借星' : mainNames.join()}';
+      final stageName = '大限【${zw.pn(p.name)}】${mainNames.isEmpty ? '借星' : mainNames.join()}';
 
       final (keyword, advice) = _getDecadeKeywordAndAdvice(clampedScore, p.name);
 
@@ -236,7 +236,7 @@ class FortuneCurveEngine {
         year: yr,
         label: '$yr年 ($gzStr)',
         score: clampedAScore,
-        stageName: '流年太歲落【${taiSuiPalace.name}】',
+        stageName: '流年太歲落【${zw.pn(taiSuiPalace.name)}】',
         keyword: clampedAScore >= 65 ? '乘風破浪' : (clampedAScore <= 48 ? '沉潛蓄力' : '穩步前行'),
         highlights: aHighlights,
         advice: clampedAScore >= 65

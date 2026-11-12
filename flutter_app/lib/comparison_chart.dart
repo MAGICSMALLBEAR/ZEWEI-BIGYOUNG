@@ -43,7 +43,7 @@ class ComparisonChart extends StatelessWidget {
                         decoration: BoxDecoration(
                             border: Border.all(color: Colors.grey, width: .5)),
                         child: Column(children: [
-                          Text(p.name,
+                          Text(zw.pn(p.name),
                               style: const TextStyle(
                                   fontSize: 11, fontWeight: FontWeight.bold)),
                           Expanded(

@@ -36,7 +36,7 @@ extension _ShenshaUi on _ChartPageState {
                 style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: _shenshaColor[info.kind])),
-            TextSpan(text: ' ${info.meaning}'),
+            TextSpan(text: ' ${zw.PalaceNaming.text(info.meaning)}'),
           ]),
           style: const TextStyle(fontSize: 12.5, height: 1.6),
         ),
@@ -57,7 +57,7 @@ extension _ShenshaUi on _ChartPageState {
                   text: name,
                   style: const TextStyle(
                       fontWeight: FontWeight.w600, color: Color(0xFF8A6D3B))),
-              TextSpan(text: ' $meaning'),
+              TextSpan(text: ' ${zw.PalaceNaming.text(meaning)}'),
             ]),
             style: const TextStyle(fontSize: 12.5, height: 1.6),
           ),
@@ -116,7 +116,7 @@ extension _ShenshaUi on _ChartPageState {
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(top: 8, bottom: 2),
-                      child: Text('${p.name}（${p.gan}${p.zhi}）',
+                      child: Text('${zw.pn(p.name)}（${p.gan}${p.zhi}）',
                           style: const TextStyle(
                               fontSize: 14, fontWeight: FontWeight.w700)),
                     ),
@@ -137,7 +137,7 @@ extension _ShenshaUi on _ChartPageState {
           for (final info in ss.shenshaList)
             _shenshaLine(info,
                 prefix:
-                    '${chart.palaces[pos[info.name]!].name}・${zw.zhiChars[pos[info.name]!]}'),
+                    '${zw.pn(chart.palaces[pos[info.name]!].name)}・${zw.zhiChars[pos[info.name]!]}'),
       ]);
     });
   }

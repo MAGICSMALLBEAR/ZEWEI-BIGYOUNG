@@ -1,4 +1,5 @@
 import 'sihua_trace.dart';
+import 'ziwei.dart' show PalaceNaming, pn;
 
 /// 大耕白話因果轉譯與避坑錦囊詞庫
 class SihuaTraceMeanings {
@@ -61,6 +62,9 @@ class SihuaTraceMeanings {
     required String hua,
     required String star,
   }) {
+    // 參數是內部宮名（也用來查表），顯示時換成設定的宮名
+    sourceName = pn(sourceName);
+    targetName = pn(targetName);
     if (hua == '忌') {
       return '由【$sourceName】的壓力和執念，轉移化為對【$targetName】的過度干預與投入（以 $star 星具體體現），導致資源在此處受困或焦灼。';
     } else if (hua == '祿') {
@@ -73,7 +77,10 @@ class SihuaTraceMeanings {
   }
 
   /// 忌轉忌最終受沖宮位之衝擊解讀
-  static String getClashImpact(String clashPalaceName) {
+  static String getClashImpact(String clashPalaceName) =>
+      PalaceNaming.text(_clashImpact(clashPalaceName));
+
+  static String _clashImpact(String clashPalaceName) {
     switch (clashPalaceName) {
       case '命宮':
         return '💥【反沖命宮·重大自傷】：這一切糾葛最終反傷到自己！不僅心情受創、健康耗損，連帶全盤運勢都會受到衝擊，典型「自己搬石頭砸自己腳」。';
@@ -162,7 +169,7 @@ class SihuaTraceMeanings {
 
     // 起因
     final motive = palaceMotives[first.sourceName]?[result.hua] ??
-        '因對【${first.sourceName}】的強烈期待與關注。';
+        '因對【${pn(first.sourceName)}】的強烈期待與關注。';
     sb.writeln('【① 起心動念】$motive\n');
 
     // 過程
@@ -180,16 +187,16 @@ class SihuaTraceMeanings {
 
     // 結局
     if (result.endReason == TraceEndReason.selfHua) {
-      sb.writeln('【③ 最終落幕】最終在【${last.targetName}】同宮自化！代表此事件最終由本宮自我吸收或自行消化，雖然有情緒波折，但未進一步擴大牽連其他宮位。');
+      sb.writeln('【③ 最終落幕】最終在【${pn(last.targetName)}】同宮自化！代表此事件最終由本宮自我吸收或自行消化，雖然有情緒波折，但未進一步擴大牽連其他宮位。');
     } else if (result.endReason == TraceEndReason.cycle) {
       sb.writeln('【③ 最終落幕】最終回到第 ${result.cycleBackToStep} 步形成「閉環死結」！這代表你在此問題上容易陷入反覆打轉、難以自拔的盲點循環中。');
     } else {
-      sb.writeln('【③ 最終落幕】最終落入【${last.targetName}】！');
+      sb.writeln('【③ 最終落幕】最終落入【${pn(last.targetName)}】！');
       if (result.hasClashWarning) {
         sb.writeln(getClashImpact(result.finalClashPalaceName));
       }
     }
 
-    return sb.toString().trim();
+    return PalaceNaming.text(sb.toString().trim());
   }
 }

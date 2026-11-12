@@ -39,7 +39,10 @@ class SearchCriterion {
     'empty': '空宮',
   };
 
-  String label([Map<String, String> patternNames = const {}]) => switch (type) {
+  /// 條件說明（顯示用，宮名依設定）
+  String label([Map<String, String> patternNames = const {}]) {
+    final palace = this.palace == null ? null : zw.pn(this.palace!);
+    return switch (type) {
         'starPalace' => '$star 在$palace',
         'starZhi' => '$star 在${zw.zhiChars[zhi!]}宮',
         'hua' => '${star ?? '任一星'}化$hua${palace == null ? '' : '坐$palace'}',
@@ -50,6 +53,7 @@ class SearchCriterion {
         'empty' => '$palace空宮',
         _ => type,
       };
+  }
 
   Map<String, dynamic> toJson() => {
         'type': type,

@@ -25,24 +25,24 @@ class AiAssistantEngine {
     for (final p in chart.palaces) {
       if (p.sihuaMarks.containsValue('忌')) {
         final jiStar = p.sihuaMarks.entries.firstWhere((e) => e.value == '忌').key;
-        jiLocation = '${p.name}（$jiStar化忌）';
+        jiLocation = '${zw.pn(p.name)}（$jiStar化忌）';
         break;
       }
     }
 
-    return {
+    final readings = {
       '核心格局': '【命格總體特質】：命宮坐${zw.zhiChars[chart.mingIndex]}宮，主星為$mainStarsStr，輔曜有$auxStarsStr。\n'
-          '身宮在${zw.zhiChars[chart.shenIndex]}（${shen.name}），五行局為${chart.bureau}。\n'
+          '身宮在${zw.zhiChars[chart.shenIndex]}（${zw.pn(shen.name)}），五行局為${chart.bureau}。\n'
           '・大耕老師心法：命宮為一生核心樞紐與價值觀取向，${mainStars.isNotEmpty ? '${mainStars.first}代表生來帶有的天賦與使命' : '空宮借對宮星曜，代表後天適應環境能力極強，借力使力'}。\n'
-          '・簡少年觀點：身宮在${shen.name}，代表後半生乃至30歲後行事的落腳點與自我認同重心在於${shen.name}之事。',
+          '・簡少年觀點：身宮在${zw.pn(shen.name)}，代表後半生乃至30歲後行事的落腳點與自我認同重心在於${zw.pn(shen.name)}之事。',
 
       '事業職場': '【職場與事業開展】：官祿宮坐${zw.zhiChars[guanlu.index]}，主星為${guanlu.stars.where(zw.mainStars.contains).join('、').ifEmpty('借星曜')}。\n'
-          '・吳明光判斷式：事業方向看命宮與官祿宮連動，若官祿有祿權或吉星拱照，宜爭取核心掌權或開創舞台；若見煞忌，宜走專業技術或冷門門檻行業。\n'
+          '・吳明光判斷式：事業方向看命宮與官祿宮連動，若${zw.pn('官祿')}有祿權或吉星拱照，宜爭取核心掌權或開創舞台；若見煞忌，宜走專業技術或冷門門檻行業。\n'
           '・行動指南：強化自身不可替代之專業技能，勿隨波逐流，凡事按部就班建立 SOP。',
 
       '感情桃花': '【感情與人際緣分】：夫妻宮坐${zw.zhiChars[fuqi.index]}，主星為${fuqi.stars.where(zw.mainStars.contains).join('、').ifEmpty('借星曜')}。\n'
           '・簡少年要訣：感情看夫妻宮三方四正與引動。重視雙方精神契合度與日常溝通。\n'
-          '・大耕老師提醒：夫妻宮也是事業的隱藏對宮（官祿對照），感情與工作常相互牽動，心定則家和、家和則業興。',
+          '・大耕老師提醒：夫妻宮也是事業的隱藏對宮（${zw.pn('官祿')}對照），感情與工作常相互牽動，心定則家和、家和則業興。',
 
       '財運理財': '【財帛與資產守成】：財帛宮坐${zw.zhiChars[caibo.index]}，主星為${caibo.stars.where(zw.mainStars.contains).join('、').ifEmpty('借星曜')}。\n'
           '・財富心法：正財看財帛、庫運看田宅。見祿存化祿宜穩健滾雪球，見空劫羊陀宜設定停損機制，嚴防衝動投機。',
@@ -53,6 +53,7 @@ class AiAssistantEngine {
       '化忌解厄': '【化忌轉化指南】：本命生年忌落在 $jiLocation。\n'
           '・簡少年十天干化忌解方：化忌是靈魂的渴望與空缺，越在乎之處越容易患得患失。只要「先看壞、認清現實盲點」，進而採取「具體行為調整」，化忌之處便能轉化為人生最強大的修煉成就！',
     };
+    return {for (final e in readings.entries) e.key: zw.PalaceNaming.text(e.value)};
   }
 
   /// 預設模型：Google 維護的別名，會自動指向目前的 Flash 版本，
@@ -94,7 +95,7 @@ class AiAssistantEngine {
 
       final ming = chart.ming;
       final mainStars = ming.stars.where(zw.mainStars.contains).toList();
-      final contextPrompt = '''
+      final contextPrompt = zw.PalaceNaming.text('''
 你是一位精通紫微斗數的資深命理助教，融合了大耕老師、簡少年、吳明光三位老師的推論體系：
 1. 大耕老師：注重宮位互涉、格局邏輯、三層運限與易經因果變卦。
 2. 簡少年：注重生活問題導向、三段論（定義時間 -> 先看壞再看好 -> 提出可落實的解方）。
@@ -107,14 +108,14 @@ class AiAssistantEngine {
 - 五行局：${chart.bureau}
 - 命宮地支：${zw.zhiChars[chart.mingIndex]}宮
 - 命宮主星：${mainStars.isEmpty ? '空宮（借對宮）' : mainStars.join('、')}
-- 身宮地支：${zw.zhiChars[chart.shenIndex]}宮（${chart.shen.name}）
+- 身宮地支：${zw.zhiChars[chart.shenIndex]}宮（${zw.pn(chart.shen.name)}）
 - 生年天干四化：祿:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '祿', orElse: () => const MapEntry('', '')).key}、權:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '權', orElse: () => const MapEntry('', '')).key}、科:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '科', orElse: () => const MapEntry('', '')).key}、忌:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '忌', orElse: () => const MapEntry('', '')).key}
 
 【使用者提問】：
 $userPrompt
 
 請給出溫暖、具體、富有智慧且可落實的繁體中文解答。
-''';
+''');
 
       final requestBody = jsonEncode({
         'contents': [

@@ -27,6 +27,46 @@ const List<String> palaceNames = [
   '父母',
 ];
 
+/// 顯示用宮名（設定可選「交友／僕役」「官祿／事業」）。
+///
+/// 內部一律用 [palaceNames]：知識庫、教材索引、格局、門派計算都以內部名稱為鍵，不受影響。
+/// 只有給人看的文字要經過 [pn]（單一宮名）或 [text]（程式組出的句子）。
+/// 講義逐頁原文與影片逐字稿是引用，保留原樣、不要套用。
+class PalaceNaming {
+  static const friendOptions = ['交友', '僕役'];
+  static const careerOptions = ['官祿', '事業'];
+  static String friend = '交友';
+  static String career = '官祿';
+
+  static void apply(Map<String, dynamic> settings) {
+    final f = settings['palaceFriend'], c = settings['palaceCareer'];
+    friend = friendOptions.contains(f) ? f as String : '交友';
+    career = careerOptions.contains(c) ? c as String : '官祿';
+  }
+
+  static String of(String internal) => switch (internal) {
+        '交友' || '僕役' || '奴僕' => friend,
+        '官祿' || '事業' => career,
+        _ => internal,
+      };
+
+  static final _friendPalace = RegExp('(?:交友|僕役|奴僕)宮');
+  static final _careerPalace = RegExp('(?:官祿|事業)宮');
+  static final _guanlu = RegExp('官祿(?!主)');
+
+  /// 句子裡的宮名換成顯示名稱：
+  /// - 帶「宮」字的一律換（交友宮、僕役宮、官祿宮、事業宮）。
+  /// - 選「事業」時，不帶「宮」的「官祿」也換；只有「官祿主」（星的別稱）不動。
+  /// - 不帶「宮」的「交友」常是一般用語（交友廣闊），不動；要換的宮名在產生的地方用 [pn]。
+  static String text(String s) {
+    s = s.replaceAll(_friendPalace, '$friend宮').replaceAll(_careerPalace, '$career宮');
+    return career == '官祿' ? s : s.replaceAll(_guanlu, career);
+  }
+}
+
+/// 單一宮名的顯示名稱
+String pn(String internal) => PalaceNaming.of(internal);
+
 const List<String> mainStars = [
   '紫微',
   '天機',

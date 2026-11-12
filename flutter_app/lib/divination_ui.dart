@@ -363,7 +363,7 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
           ),
           const SizedBox(height: 6),
           Text(
-            '時空立極：${res.focusPalaceName}宮（${res.focusPalaceGan}${res.focusPalaceZhi}） · 取數第 ${res.numberChosen} 卦',
+            '時空立極：${zw.pn(res.focusPalaceName)}宮（${res.focusPalaceGan}${res.focusPalaceZhi}） · 取數第 ${res.numberChosen} 卦',
             style: const TextStyle(fontSize: 11, color: Colors.black54),
           ),
           const SizedBox(height: 10),

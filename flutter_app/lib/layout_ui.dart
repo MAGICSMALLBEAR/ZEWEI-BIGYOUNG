@@ -334,7 +334,7 @@ extension _LayoutUi on _ChartPageState {
         '來因',
         () {
           final p = chart.palaces[laiyinIndex(chart)];
-          return '${p.name} ${p.gan}${p.zhi}';
+          return '${zw.pn(p.name)} ${p.gan}${p.zhi}';
         }()
       ),
       if (sv != null) ...[
@@ -454,7 +454,7 @@ extension _LayoutUi on _ChartPageState {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                          '${s.sourceName}（${s.sourceGanZhi}）${s.star}化${s.hua} → ${s.targetName}'
+                          '${zw.pn(s.sourceName)}（${s.sourceGanZhi}）${s.star}化${s.hua} → ${zw.pn(s.targetName)}'
                           '${s.isSelf ? '（自化，停）' : ''}',
                           style: const TextStyle(fontSize: 12.5)),
                     ),

@@ -279,12 +279,12 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
           ),
           const SizedBox(height: 6),
           Text(
-            '${r.year}年（虛歲 ${r.age}）｜${r.question}',
+            zw.PalaceNaming.text('${r.year}年（虛歲 ${r.age}）｜${r.question}'),
             style: const TextStyle(fontSize: 12, color: Colors.white70),
           ),
           const SizedBox(height: 10),
           Text(
-            r.verdict,
+            zw.PalaceNaming.text(r.verdict),
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -409,7 +409,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
               ),
               const SizedBox(width: 8),
               Text(
-                '${s.layer}$palaceName（${s.zhi}）',
+                '${s.layer}${zw.pn(palaceName)}（${s.zhi}）',
                 style: TextStyle(fontSize: 12, color: isDark ? Colors.white60 : Colors.black54),
               ),
             ],
@@ -448,7 +448,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
             if (widget.kb.starPalace(m, palaceName) case final e?)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text('$m：${e.summary}',
+                child: Text(zw.PalaceNaming.text('$m：${e.summary}'),
                     style: TextStyle(fontSize: 11, height: 1.5, color: isDark ? Colors.white60 : const Color(0xFF5D574F))),
               ),
         ],
@@ -465,14 +465,14 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
         const Text('各宮評分與聯動', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
         for (final p in r.palaces) ...[
-          Text('${p.name}　凶 ${p.bad.score}/4${r.directions.contains('吉') ? '　吉 ${p.good.score}/4' : ''}',
+          Text('${zw.pn(p.name)}　凶 ${p.bad.score}/4${r.directions.contains('吉') ? '　吉 ${p.good.score}/4' : ''}',
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           for (final f in p.factors.where((f) => f.found.isNotEmpty))
             Text('${f.label}：${f.found.join('、')}', style: muted),
         ],
         for (final x in r.related)
           Text(
-              '聯動 流年${x.name}（${zw.zhiChars[x.index]}）凶 ${x.bad}/4 吉 ${x.good}/4'
+              '聯動 流年${zw.pn(x.name)}（${zw.zhiChars[x.index]}）凶 ${x.bad}/4 吉 ${x.good}/4'
               '${x.found != null && x.found!.isNotEmpty ? '　${x.found!.join('、')}' : ''}',
               style: muted),
       ],
@@ -602,7 +602,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final n in r.notes)
-            Text(n, style: const TextStyle(fontSize: 12, height: 1.6)),
+            Text(zw.PalaceNaming.text(n), style: const TextStyle(fontSize: 12, height: 1.6)),
         ],
       ),
     );
@@ -616,7 +616,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
     sb.writeln('結論：${r.verdict}\n');
 
     for (final p in r.palaces) {
-      sb.writeln('【${p.name}】');
+      sb.writeln('【${zw.pn(p.name)}】');
       for (final s in p.steps) {
         final stars = s.mainStars.isNotEmpty ? s.mainStars.join('、') : '空宮';
         sb.writeln('${s.layer}：$stars（四化：${s.hua.isEmpty ? '無' : s.hua.join('、')}）');
@@ -624,7 +624,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
       sb.writeln();
     }
 
-    Clipboard.setData(ClipboardData(text: sb.toString()));
+    Clipboard.setData(ClipboardData(text: zw.PalaceNaming.text(sb.toString())));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('已複製診斷報告至剪貼簿！'), duration: Duration(seconds: 2)),
     );

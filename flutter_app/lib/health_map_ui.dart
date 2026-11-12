@@ -150,7 +150,7 @@ class HealthMapPage extends StatelessWidget {
                         child: const Text('生年化忌重點臟腑', style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
                       ),
                       const SizedBox(width: 8),
-                      Text('落【${zw.zhiChars[jiPalaceIdx]}宮・${chart.palaces[jiPalaceIdx].name}】', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFFB71C1C))),
+                      Text('落【${zw.zhiChars[jiPalaceIdx]}宮・${zw.pn(chart.palaces[jiPalaceIdx].name)}】', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFFB71C1C))),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -250,7 +250,7 @@ class HealthMapPage extends StatelessWidget {
           Row(
             children: [
               Text(
-                '【${zw.zhiChars[zhi]}宮・${palace.name}】',
+                '【${zw.zhiChars[zhi]}宮・${zw.pn(palace.name)}】',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,

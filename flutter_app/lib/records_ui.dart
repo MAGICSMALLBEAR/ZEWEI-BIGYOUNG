@@ -366,6 +366,7 @@ extension _RecordFeatures on _ChartPageState {
       _refresh(() {
         _library = next;
         _history = next.records;
+        zw.PalaceNaming.apply(next.settings); // 還原備份、雲端同步後跟著換
       });
       _libraryRevision.value++;
       return true;

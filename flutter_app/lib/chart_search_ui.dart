@@ -306,7 +306,7 @@ class CriterionDialogState extends State<CriterionDialog> {
         onChanged: (v) => setState(() => onChanged(v)),
       );
 
-  List<(String, String)> get _palaceItems => [for (final p in zw.palaceNames) (p, p)];
+  List<(String, String)> get _palaceItems => [for (final p in zw.palaceNames) (p, zw.pn(p))];
 
   SearchCriterion? _build() => switch (_type) {
         'starPalace' => SearchCriterion(type: _type, star: _star, palace: _palace),

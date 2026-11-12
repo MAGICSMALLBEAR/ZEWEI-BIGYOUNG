@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'divination_engine.dart';
+import 'ziwei.dart' as zw;
 
 /// 占卦紀錄庫：資料放在 LibraryData.divinations，自建分類與組別放在設定
 class DivinationStore {
@@ -420,7 +421,7 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
             const SizedBox(height: 6),
             Text('問事：${r['question']}', style: const TextStyle(fontWeight: FontWeight.bold)),
             Text('${_fmtTime(r['time'] as String)}　${r['topic'] ?? ''}　'
-                '${r['palace'] ?? ''}　第 ${r['number'] ?? '-'} 卦',
+                '${zw.pn(r['palace'] as String? ?? '')}　第 ${r['number'] ?? '-'} 卦',
                 style: const TextStyle(fontSize: 12, color: Colors.black54)),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 4, children: [

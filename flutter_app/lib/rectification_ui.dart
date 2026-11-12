@@ -99,7 +99,7 @@ extension _RectificationFeatures on _ChartPageState {
                                   title: Text(
                                       '${e['year']} ${e['title']}（${e['direction']}）'),
                                   subtitle: Text(
-                                      '${e['palace']} · ${e['notes'] ?? ''}'),
+                                      '${zw.pn(e['palace'] as String? ?? '')} · ${e['notes'] ?? ''}'),
                                   onTap: () async {
                                     final edited = await eventDialog(e);
                                     if (edited == null) return;

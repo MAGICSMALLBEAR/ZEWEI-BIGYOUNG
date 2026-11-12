@@ -95,7 +95,7 @@ extension _ZeriUi on _ChartPageState {
           onSelectionChanged: (v) => update(() => span = v.first),
         ),
         const SizedBox(height: 6),
-        Text('${ev.note}相關宮位：${ev.palaces.join('、')}（${ev.palaces.first}為主宮，分數加倍）。',
+        Text('${zw.PalaceNaming.text(ev.note)}相關宮位：${ev.palaces.map(zw.pn).join('、')}（${zw.pn(ev.palaces.first)}為主宮，分數加倍）。',
             style: const TextStyle(fontSize: 12)),
         const Text(
             '評分：流日（流時）化祿入 +3、化權／化科入 +2、化忌入 −4、化忌沖 −3、日祿 +1、羊陀 −1。'

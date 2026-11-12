@@ -39,10 +39,10 @@ String topicReportText(
   ];
   for (final palace in report.palaces) {
     lines.addAll(
-        ['【${palace.name}】凶 ${palace.bad.score}/4　吉 ${palace.good.score}/4']);
+        ['【${zw.pn(palace.name)}】凶 ${palace.bad.score}/4　吉 ${palace.good.score}/4']);
     for (final step in palace.steps) {
       lines.add(
-          '${step.layer}${palace.name}（${step.zhi}）：${step.mainStars.isEmpty ? '空宮借 ${step.borrowed.join('、')}' : step.mainStars.map((s) => '$s${step.brightness[s] ?? ''}').join('、')}');
+          '${step.layer}${zw.pn(palace.name)}（${step.zhi}）：${step.mainStars.isEmpty ? '空宮借 ${step.borrowed.join('、')}' : step.mainStars.map((s) => '$s${step.brightness[s] ?? ''}').join('、')}');
       if (step.hua.isNotEmpty) lines.add('四化：${step.hua.join('、')}');
       lines.add('吉：${step.good.join('、')}　凶：${step.bad.join('、')}');
       if (step.patterns.isNotEmpty) {
@@ -76,7 +76,7 @@ String topicReportText(
   }
   for (final related in report.related) {
     lines.add(
-        '聯動：流年${related.name}（${zw.zhiChars[related.index]}）凶 ${related.bad}/4 吉 ${related.good}/4');
+        '聯動：流年${zw.pn(related.name)}（${zw.zhiChars[related.index]}）凶 ${related.bad}/4 吉 ${related.good}/4');
   }
   lines.addAll([
     '',
@@ -84,5 +84,5 @@ String topicReportText(
     report.teaching,
     '來源：${sourceText(report.source)}'
   ]);
-  return lines.join('\n');
+  return zw.PalaceNaming.text(lines.join('\n'));
 }

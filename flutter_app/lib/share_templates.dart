@@ -161,7 +161,7 @@ class ShareCardTemplate extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '身宮坐【${shenPalace.name}】：後半生重在${shenPalace.name}之修為與追求',
+                  '身宮坐【${zw.pn(shenPalace.name)}】：後半生重在${zw.pn(shenPalace.name)}之修為與追求',
                   style: const TextStyle(fontSize: 11, color: Color(0xFFAAAAAA)),
                 ),
               ],
@@ -311,7 +311,7 @@ class ShareCardTemplate extends StatelessWidget {
           Row(
             children: [
               Text(
-                '【${palace.name}】（${zw.zhiChars[palace.index]}）',
+                '【${zw.pn(palace.name)}】（${zw.zhiChars[palace.index]}）',
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFFFE082)),
               ),
               const Spacer(),

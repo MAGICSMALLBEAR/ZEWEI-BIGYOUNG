@@ -192,6 +192,7 @@ int _indexOfName(Map<int, String> names, String name) =>
 /// 主題判斷式：topic 宮名、direction 凶／吉
 TopicCheck topicCheck(Chart chart, int year, String topic, [String direction = '凶']) {
   topic = palaceName(topic);
+  final shown = pn(topic); // 顯示用宮名；比對一律用內部名稱 topic
   final ov = overlay(chart, year);
   final natalNames = {for (final p in chart.palaces) p.index: p.name};
   final names = {'本命': natalNames, '大限': ov.decade.names, '流年': ov.annual.names};
@@ -227,7 +228,7 @@ TopicCheck topicCheck(Chart chart, int year, String topic, [String direction = '
       if (zl.contains(ov.annual.mingIndex)) '流年命宮',
       for (final x in annualHua)
         if (x.$1 == z) x.$2,
-      if (zl.contains(aIdx) || zl.contains(opposite(aIdx))) '流年$topic線',
+      if (zl.contains(aIdx) || zl.contains(opposite(aIdx))) '流年$shown線',
     ];
     if (why.isNotEmpty) zaiHit.add((z, why));
   }
@@ -235,11 +236,11 @@ TopicCheck topicCheck(Chart chart, int year, String topic, [String direction = '
   final zaiName = direction == '凶' ? '災宮' : '祿宮';
   final rules = [
     Rule('三代論', layers.every((x) => x.ok),
-        layers.map((x) => '${x.layer}$topic${x.ok ? '✓' : '✗'}').join('、')),
+        layers.map((x) => '${x.layer}$shown${x.ok ? '✓' : '✗'}').join('、')),
     Rule('命踩關鍵宮位', ov.annual.mingIndex == dIdx,
-        '流年命宮在${zhiChars[ov.annual.mingIndex]}，大限$topic在${zhiChars[dIdx]}'),
+        '流年命宮在${zhiChars[ov.annual.mingIndex]}，大限$shown在${zhiChars[dIdx]}'),
     Rule('流年四化引動', huaIn.isNotEmpty,
-        huaIn.isEmpty ? '流年四化未入大限或本命$topic線' : huaIn.join('、')),
+        huaIn.isEmpty ? '流年四化未入大限或本命$shown線' : huaIn.join('、')),
     Rule(
         direction == '凶' ? '引動災宮' : '引動祿宮',
         zaiHit.isNotEmpty,

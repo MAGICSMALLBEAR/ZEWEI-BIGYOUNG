@@ -253,7 +253,7 @@ class DivinationEngine {
     final sb = StringBuffer();
     final starNames = mains.isEmpty ? '空宮（引借對宮氣場）' : mains.join('、');
 
-    sb.writeln('【卦象核心】以【$palaceName】為太極立極，宮內坐守星曜為：$starNames。');
+    sb.writeln('【卦象核心】以【${zw.pn(palaceName)}】為太極立極，宮內坐守星曜為：$starNames。');
 
     if (hasLu) {
       sb.writeln('• 吉兆顯現：宮內帶有「化祿」，代表機遇已然成熟，外在有源源不絕的助力與資源主動靠近！');

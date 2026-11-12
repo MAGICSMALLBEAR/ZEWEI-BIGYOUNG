@@ -85,7 +85,7 @@ int _starIndex(zw.Chart c, String star) =>
     final name = ev.palaces[k];
     final w = k == 0 ? 2 : 1;
     final i = p.names.entries.firstWhere((e) => e.value == name).key;
-    final where = '${p.kind}$name（本命${chart.palaces[i].name}）';
+    final where = '${p.kind}${zw.pn(name)}（本命${zw.pn(chart.palaces[i].name)}）';
     for (final hua in const ['祿', '權', '科', '忌']) {
       final star = p.sihuaMap[hua]!;
       final at = _starIndex(chart, star);

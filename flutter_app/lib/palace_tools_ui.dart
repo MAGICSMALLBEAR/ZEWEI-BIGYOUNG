@@ -26,20 +26,20 @@ extension _PalaceTools on _ChartPageState {
             items: [
               for (final p in chart.palaces)
                 DropdownMenuItem(
-                    value: p.index, child: Text('${p.name}（${p.gan}${p.zhi}）'))
+                    value: p.index, child: Text('${zw.pn(p.name)}（${p.gan}${p.zhi}）'))
             ],
             onChanged: (v) {
               _refresh(() => _flyingSource = v!);
               update(() => source = v!);
             }),
-        Text('以${chart.palaces[source].name}宮干起四化；庚干版本：${chart.geng}。'),
+        Text('以${zw.pn(chart.palaces[source].name)}宮干起四化；庚干版本：${chart.geng}。'),
         const Divider(),
         const Text('飛出：本宮起的四化', style: TextStyle(fontWeight: FontWeight.bold)),
         for (final m in from)
           ListTile(
               dense: true,
               title:
-                  Text('化${m.hua}：${m.star} → ${chart.palaces[m.target].name}'),
+                  Text('化${m.hua}：${m.star} → ${zw.pn(chart.palaces[m.target].name)}'),
               subtitle: m.self ? const Text('同宮自化') : null,
               onTap: () {
                 _refresh(() => _relativeTarget = m.target);
@@ -50,14 +50,14 @@ extension _PalaceTools on _ChartPageState {
             style: TextStyle(fontWeight: FontWeight.bold)),
         for (final m in incoming)
           Text(
-              '${chart.palaces[m.source].name} → ${m.star}化${m.hua}${m.self ? '（自化）' : ''}'),
+              '${zw.pn(chart.palaces[m.source].name)} → ${m.star}化${m.hua}${m.self ? '（自化）' : ''}'),
         const Divider(),
         const Text('向心自化／離心自化', style: TextStyle(fontWeight: FontWeight.bold)),
         const Text('離心（↻）：本宮宮干化本宮星，力量往外洩；向心（向）：對宮宮干化本宮星，力量灌入本宮。',
             style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
         for (final h in selfHuaOf(chart).where((h) => h.palace == source))
           Text('${h.kind}自化${h.hua}：${h.star}'
-              '${h.centripetal ? '（${chart.palaces[zw.opposite(source)].name}宮干化入）' : ''}'),
+              '${h.centripetal ? '（${zw.pn(chart.palaces[zw.opposite(source)].name)}宮干化入）' : ''}'),
         if (!selfHuaOf(chart).any((h) => h.palace == source))
           const Text('本宮沒有向心或離心自化。', style: TextStyle(color: Color(0xFFAAAAAA))),
         SwitchListTile(
@@ -99,7 +99,7 @@ extension _PalaceTools on _ChartPageState {
             isExpanded: true,
             items: [
               for (final p in zw.palaceNames)
-                DropdownMenuItem(value: p, child: Text('基準：$p'))
+                DropdownMenuItem(value: p, child: Text('基準：${zw.pn(p)}'))
             ],
             onChanged: (v) => update(() => base = v!)),
         DropdownButton<String>(
@@ -107,10 +107,10 @@ extension _PalaceTools on _ChartPageState {
             isExpanded: true,
             items: [
               for (final p in zw.palaceNames)
-                DropdownMenuItem(value: p, child: Text('相對：$p'))
+                DropdownMenuItem(value: p, child: Text('相對：${zw.pn(p)}'))
             ],
             onChanged: (v) => update(() => target = v!)),
-        Text('$base之$target → 本命${result.name}（${result.gan}${result.zhi}）',
+        Text('${zw.pn(base)}之${zw.pn(target)} → 本命${zw.pn(result.name)}（${result.gan}${result.zhi}）',
             style: const TextStyle(fontWeight: FontWeight.bold)),
         Text('主星：${result.stars.where(zw.mainStars.contains).join('、')}'),
         FilledButton(
@@ -166,7 +166,7 @@ extension _PalaceTools on _ChartPageState {
         Text('來因宮（生年干 ${zw.ganChars[chart.yearGan]} 所在）',
             style: const TextStyle(
                 fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF8E44AD))),
-        Text(laiyinMeaning[p.name] ?? '', style: style),
+        Text(zw.PalaceNaming.text(laiyinMeaning[p.name] ?? ''), style: style),
         const SizedBox(height: 4),
       ],
       if (here.isNotEmpty) ...[
@@ -175,7 +175,7 @@ extension _PalaceTools on _ChartPageState {
         for (final h in here)
           Text(
               '${h.kind}自化${h.hua}：${h.star}'
-              '${h.centripetal ? '（${chart.palaces[zw.opposite(p.index)].name}宮干化入，力量灌入本宮）' : '（本宮宮干自化，力量往外洩）'}',
+              '${h.centripetal ? '（${zw.pn(chart.palaces[zw.opposite(p.index)].name)}宮干化入，力量灌入本宮）' : '（本宮宮干自化，力量往外洩）'}',
               style: style),
         const SizedBox(height: 4),
       ],
@@ -196,7 +196,7 @@ extension _PalaceTools on _ChartPageState {
         if (_flyingSource != null)
           InputChip(
               avatar: const Icon(Icons.alt_route, size: 16, color: Colors.deepOrange),
-              label: Text('飛星：${_chart!.palaces[_flyingSource!].name}宮（再點宮位看解讀）'),
+              label: Text('飛星：${zw.pn(_chart!.palaces[_flyingSource!].name)}宮（再點宮位看解讀）'),
               deleteIcon: const Icon(Icons.close, size: 16),
               onDeleted: () => _refresh(() {
                     _flyingSource = null;
@@ -204,7 +204,7 @@ extension _PalaceTools on _ChartPageState {
                   })),
         if (_relativeTarget != null)
           Chip(
-              label: Text('標示：${_chart!.palaces[_relativeTarget!].name}'),
+              label: Text('標示：${zw.pn(_chart!.palaces[_relativeTarget!].name)}'),
               onDeleted: () => _refresh(() => _relativeTarget = null)),
         if (_showSelfHua)
           Chip(

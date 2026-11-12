@@ -251,7 +251,7 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                   for (final p in widget.chart.palaces)
                     DropdownMenuItem(
                       value: p.index,
-                      child: Text('${p.name}（${p.gan}${p.zhi}）', style: const TextStyle(fontSize: 12)),
+                      child: Text('${zw.pn(p.name)}（${p.gan}${p.zhi}）', style: const TextStyle(fontSize: 12)),
                     )
                 ],
                 onChanged: (v) {
@@ -309,7 +309,7 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                   child: Text(
                     _activeStep == 0
                         ? '全鏈條總覽（共 $totalSteps 步）'
-                        : '第 $_activeStep / $totalSteps 步：${res.steps[_activeStep - 1].sourceName} ──► ${res.steps[_activeStep - 1].targetName}',
+                        : '第 $_activeStep / $totalSteps 步：${zw.pn(res.steps[_activeStep - 1].sourceName)} ──► ${zw.pn(res.steps[_activeStep - 1].targetName)}',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -377,7 +377,7 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    '${step.sourceName}（${step.sourceGanZhi}）化${step.hua}【${step.star}】──► ${step.targetName}（${step.targetGanZhi}）',
+                                    '${zw.pn(step.sourceName)}（${step.sourceGanZhi}）化${step.hua}【${step.star}】──► ${zw.pn(step.targetName)}（${step.targetGanZhi}）',
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.bold,

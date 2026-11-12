@@ -280,6 +280,14 @@ class _ChartPageState extends State<ChartPage> {
 
   static int _thisLunarYearKey = 0, _thisLunarYearValue = 0;
 
+  /// 宮名顯示切換（交友／僕役、官祿／事業）：只換顯示，內部查表仍用原名
+  void _setPalaceNaming(String key, String value) {
+    _library.settings = {..._library.settings, key: value};
+    zw.PalaceNaming.apply(_library.settings);
+    _persistLibrary().catchError((_) => false);
+    _refresh(() {});
+  }
+
   void _setYear(int? y) {
     _year = y;
     _yearCtrl.text = y?.toString() ?? '';
@@ -304,6 +312,7 @@ class _ChartPageState extends State<ChartPage> {
           data.settings['leapRuleVersion'] = 2;
         }
         _school = zw.School.fromJson(data.settings);
+        zw.PalaceNaming.apply(data.settings);
         final rate = data.settings['ttsRate'];
         if (rate is num) TtsService.instance.rate = rate.toDouble();
       });
@@ -1304,6 +1313,24 @@ class _ChartPageState extends State<ChartPage> {
             ),
           ]),
         ),
+        for (final (key, label, options) in [
+          ('palaceFriend', '交友宮名稱', zw.PalaceNaming.friendOptions),
+          ('palaceCareer', '官祿宮名稱', zw.PalaceNaming.careerOptions),
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(children: [
+              Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
+              SegmentedButton<String>(
+                segments: [for (final o in options) ButtonSegment(value: o, label: Text(o))],
+                selected: {key == 'palaceFriend' ? zw.PalaceNaming.friend : zw.PalaceNaming.career},
+                onSelectionChanged: (v) {
+                  _setPalaceNaming(key, v.first);
+                  setSheet(() {});
+                },
+              ),
+            ]),
+          ),
         Row(children: [
           const Text('朗讀語速', style: TextStyle(fontSize: 13)),
           const SizedBox(width: 12),
@@ -1403,7 +1430,7 @@ class _ChartPageState extends State<ChartPage> {
                     '${list[z].zhi}時（${_two(z == 0 ? 23 : z * 2 - 1)}:00–${_two(z * 2 + 1)}:00）'
                     '　命宮${list[z].ming}：${names(list[z].mingStars)}'),
                 subtitle: Text(
-                    '身宮 ${list[z].shen}　${list[z].bureau}　父母 ${names(list[z].parents)}　'
+                    '身宮 ${zw.pn(list[z].shen)}　${list[z].bureau}　父母 ${names(list[z].parents)}　'
                     '兄弟 ${names(list[z].siblings)}'),
                 onTap: () {
                   Navigator.of(context).pop();
@@ -1611,24 +1638,24 @@ class _ChartPageState extends State<ChartPage> {
         if (r != null) ...[
           const SizedBox(height: 10),
           Text(
-              '對方${r.level}柱 ${r.gan}${r.zhi}：生肖（${r.zhi}）落在你的${r.palace}宮'
+              '對方${r.level}柱 ${r.gan}${r.zhi}：生肖（${r.zhi}）落在你的${zw.pn(r.palace)}宮'
               '${r.palaceStars.isEmpty ? '' : '（${r.palaceStars.join()}）'}',
               style: const TextStyle(
                   fontSize: 14, fontWeight: FontWeight.w600, height: 1.6)),
           Text(
-              '${why[r.level]}。對方在你生命中扮演「${r.palace}」的角色；下列是對方天干 ${r.gan} 的四化飛入你盤的位置。',
+              '${why[r.level]}。對方在你生命中扮演「${zw.pn(r.palace)}」的角色；下列是對方天干 ${r.gan} 的四化飛入你盤的位置。',
               style: const TextStyle(
                   fontSize: 11, height: 1.6, color: Color(0xFF8A8378))),
           for (final (hua, star, palace) in r.sihua) ...[
             const SizedBox(height: 6),
             Text(
-                '${r.gan}干化$hua：$star${palace.isEmpty ? '（不在盤上）' : ' → 你的$palace宮'}',
+                '${r.gan}干化$hua：$star${palace.isEmpty ? '（不在盤上）' : ' → 你的${zw.pn(palace)}宮'}',
                 style:
                     const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             if (palace.isNotEmpty)
               for (final e in _teachOf('sihua_palace', ['化$hua'], palace))
                 Text(
-                    '${e['teacher']}・化$hua在$palace：${(e['text'] as List).join('；')}',
+                    zw.PalaceNaming.text('${e['teacher']}・化$hua在${zw.pn(palace)}：${(e['text'] as List).join('；')}'),
                     style: const TextStyle(fontSize: 12, height: 1.7)),
           ],
         ],
@@ -1845,7 +1872,7 @@ class _ChartPageState extends State<ChartPage> {
                       ),
                   ],
                   Text(
-                    '${p.name}${p.index == _chart!.shenIndex ? '・身' : ''}',
+                    '${zw.pn(p.name)}${p.index == _chart!.shenIndex ? '・身' : ''}',
                     style: const TextStyle(
                         fontSize: 11, fontWeight: FontWeight.w600),
                   ),
@@ -1942,7 +1969,7 @@ class _ChartPageState extends State<ChartPage> {
                       children: [
                         for (final (layer, per)
                             in _labelLayers.take(_palaceLabelCount))
-                          Text('$layer ${per.nameAt(p.index)}',
+                          Text('$layer ${zw.pn(per.nameAt(p.index))}',
                               style: TextStyle(
                                   fontSize: 8, color: _labelColor[layer])),
                       ],
@@ -2214,25 +2241,25 @@ class _ChartPageState extends State<ChartPage> {
           ('${mains.join()} 特點', e),
       for (final s in mains)
         for (final e in _teachOf('star_palace', [s], p.name))
-          ('$s在${p.name}', e),
+          ('$s在${zw.pn(p.name)}', e),
       if (mains.length == 2)
         for (final e in _teachOf('star_palace', mains, p.name))
           (
-            '${mains.join()}在${p.name}${e['topic'] != null ? '（${e['topic']}）' : ''}',
+            '${mains.join()}在${zw.pn(p.name)}${e['topic'] != null ? '（${e['topic']}）' : ''}',
             e
           ),
       for (final s in p.stars.where((s) => !zw.mainStars.contains(s)))
         for (final e in _teachOf('star_palace', [s], p.name))
-          ('${e['topic'] ?? s}在${p.name}', e),
+          ('${e['topic'] ?? s}在${zw.pn(p.name)}', e),
       for (final m in p.sihuaMarks.entries)
         for (final e in _teachOf('sihua_palace', ['化${m.value}'], p.name))
-          ('化${m.value}在${p.name}（${m.key}）', e),
+          ('化${m.value}在${zw.pn(p.name)}（${m.key}）', e),
     ].where((it) => seen.add(it.$2['id'] as String)).toList();
     final natures = <String>[
       for (final s in mains)
         for (final f in ['人物形象', '事件形象', '${_chart!.gender}命'])
           for (final e in _teachOf('star_nature', [s], f))
-            '${e['teacher']}・$s $f：${(e['text'] as List).join('；')}',
+            zw.PalaceNaming.text('${e['teacher']}・$s $f：${(e['text'] as List).join('；')}'),
     ];
     final rules = _teachAll
         .where((e) => e['type'] == 'palace_rule' && e['palace'] == p.name)
@@ -2244,7 +2271,7 @@ class _ChartPageState extends State<ChartPage> {
         Text('${e['teacher']}・$title',
             style: const TextStyle(
                 fontSize: 12, fontWeight: FontWeight.w600, color: purple)),
-        Text((e['text'] as List).join('；'), style: body),
+        Text(zw.PalaceNaming.text((e['text'] as List).join('；')), style: body),
         SourceLinks(source: e['source'] as Map, onPlayVideo: _playCourseVideo),
         if (e['detail'] != null)
           ExpansionTile(
@@ -2271,11 +2298,11 @@ class _ChartPageState extends State<ChartPage> {
       if (rules.isNotEmpty)
         ExpansionTile(
           tilePadding: EdgeInsets.zero,
-          title: Text('簡少年 ${p.name}宮規則（${rules.length}）',
+          title: Text('簡少年 ${zw.pn(p.name)}宮規則（${rules.length}）',
               style: const TextStyle(fontSize: 12, color: purple)),
           children: [
             for (final e in rules)
-              Text('${e['title']}：${(e['text'] as List).join('；')}',
+              Text(zw.PalaceNaming.text('${e['title']}：${(e['text'] as List).join('；')}'),
                   style: const TextStyle(fontSize: 12, height: 1.7)),
           ],
         ),
@@ -2284,7 +2311,7 @@ class _ChartPageState extends State<ChartPage> {
 
   /// 宮位面板的朗讀稿：宮義 → 星曜 → 雜曜 → 格局 → 組合
   String _palaceSpeech(Kb kb, zw.Palace p, List combos) {
-    final b = StringBuffer('${p.name}，${p.zhi}宮。')
+    final b = StringBuffer('${zw.pn(p.name)}，${p.zhi}宮。')
       ..writeln(kb.palaceMeaning(p.name)?.summary ?? '');
     for (final s in p.stars.where((s) => kb.isMain(s) || kb.isSha(s))) {
       final mk = p.sihuaMarks[s];
@@ -2302,7 +2329,7 @@ class _ChartPageState extends State<ChartPage> {
     for (final c in combos) {
       b.writeln('組合${c.title}。${c.summary}');
     }
-    return b.toString();
+    return zw.PalaceNaming.text(b.toString());
   }
 
   /// 宮位解讀內容：手機放在底部面板，寬螢幕放在右欄。run 包住會開新畫面的動作（面板先關再開）。
@@ -2313,7 +2340,7 @@ class _ChartPageState extends State<ChartPage> {
     final there = opp.stars.where(kb.isMain).toList();
     final combos = kb.combosFor(here, there);
     return [
-            Text('${p.name}（${p.zhi}${p.gan}）',
+            Text('${zw.pn(p.name)}（${p.zhi}${p.gan}）',
                 style: const TextStyle(
                     fontSize: 17, fontWeight: FontWeight.w700)),
             if (_overlay != null)
@@ -2324,10 +2351,10 @@ class _ChartPageState extends State<ChartPage> {
                     ('流日', _dayP),
                     ('流月', _monthP)
                   ])
-                    if (per != null) '$l ${per.nameAt(p.index)}',
-                  '流年 ${_overlay!.annual.nameAt(p.index)}',
-                  '大限 ${_overlay!.decade.nameAt(p.index)}',
-                  '小限 ${_overlay!.small.nameAt(p.index)}',
+                    if (per != null) '$l ${zw.pn(per.nameAt(p.index))}',
+                  '流年 ${zw.pn(_overlay!.annual.nameAt(p.index))}',
+                  '大限 ${zw.pn(_overlay!.decade.nameAt(p.index))}',
+                  '小限 ${zw.pn(_overlay!.small.nameAt(p.index))}',
                 ].join('／'),
                 style:
                     const TextStyle(fontSize: 11, color: Color(0xFF888888)),
@@ -2359,7 +2386,7 @@ class _ChartPageState extends State<ChartPage> {
                   label: '朗讀本宮',
                   text: () => _palaceSpeech(kb, p, combos)),
             ]),
-            Text(kb.palaceMeaning(p.name)?.summary ?? '',
+            Text(zw.PalaceNaming.text(kb.palaceMeaning(p.name)?.summary ?? ''),
                 style: const TextStyle(fontSize: 13, height: 1.6)),
             const SizedBox(height: 12),
             for (final s
@@ -2383,7 +2410,7 @@ class _ChartPageState extends State<ChartPage> {
                             : const Color(0xFF14508C),
                       ),
                     ),
-                    Text(kb.starPalace(s, p.name)?.summary ?? '',
+                    Text(zw.PalaceNaming.text(kb.starPalace(s, p.name)?.summary ?? ''),
                         style: const TextStyle(fontSize: 13, height: 1.7)),
                     if (kb.starPalace(s, p.name)?.raw['source'] case final Map src)
                       SourceLinks(source: src, teacher: '大耕'),
@@ -2400,7 +2427,7 @@ class _ChartPageState extends State<ChartPage> {
                       fontWeight: FontWeight.w600,
                       color: _kindColor[h.kind])),
               const SizedBox(height: 4),
-              Text(h.reading,
+              Text(zw.PalaceNaming.text(h.reading),
                   style: const TextStyle(fontSize: 13, height: 1.7)),
               SourceLinks(source: h.source, onPlayVideo: _playCourseVideo),
             ],
@@ -2413,7 +2440,7 @@ class _ChartPageState extends State<ChartPage> {
                       fontWeight: FontWeight.w600,
                       color: Color(0xFFB3862C))),
               const SizedBox(height: 4),
-              Text(c.summary,
+              Text(zw.PalaceNaming.text(c.summary),
                   style: const TextStyle(fontSize: 13, height: 1.7)),
               if (c.notes.isNotEmpty)
                 ExpansionTile(

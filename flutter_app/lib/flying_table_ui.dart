@@ -67,7 +67,7 @@ class _FlyingTableViewState extends State<FlyingTableView> {
   }
 
   List<Widget> _summary(FlyingTable t) {
-    String names(List<int> ps) => ps.map((i) => t.chart.palaces[i].name).join('、');
+    String names(List<int> ps) => ps.map((i) => zw.pn(t.chart.palaces[i].name)).join('、');
     final ji = t.mostHit('忌'), lu = t.mostHit('祿');
     return [
       if (ji.isNotEmpty)
@@ -94,7 +94,7 @@ class _FlyingTableViewState extends State<FlyingTableView> {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
         child: Column(children: [
-          Text(p.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          Text(zw.pn(p.name), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           Text('${p.gan}${p.zhi}', style: const TextStyle(fontSize: 10, color: _muted)),
         ]),
       ),
@@ -118,7 +118,7 @@ class _FlyingTableViewState extends State<FlyingTableView> {
           return Tooltip(
             message: [
               for (final m in t.into(i, h))
-                '${t.chart.palaces[m.source].name}干 ${m.star}化$h${m.self ? '（自化）' : ''}'
+                '${zw.pn(t.chart.palaces[m.source].name)}干 ${m.star}化$h${m.self ? '（自化）' : ''}'
             ].join('\n'),
             child: Container(
               color: bg,
@@ -141,7 +141,7 @@ class _FlyingTableViewState extends State<FlyingTableView> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
             child: Column(children: [
-              Text(m.self ? '自化' : t.chart.palaces[m.target].name,
+              Text(m.self ? '自化' : zw.pn(t.chart.palaces[m.target].name),
                   style: TextStyle(
                       fontSize: 13,
                       fontWeight: m.self ? FontWeight.w700 : FontWeight.normal,
