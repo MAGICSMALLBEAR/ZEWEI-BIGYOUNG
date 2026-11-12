@@ -368,6 +368,7 @@ extension _RecordFeatures on _ChartPageState {
         _history = next.records;
         zw.PalaceNaming.apply(next.settings); // 還原備份、雲端同步後跟著換
         displayNotifier.value = DisplayPrefs.fromSettings(next.settings);
+        arrowNotifier.value = ArrowStyle.fromJson(next.settings['arrowStyle']);
       });
       _libraryRevision.value++;
       _loadSavedFont();

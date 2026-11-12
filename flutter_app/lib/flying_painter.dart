@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'arrow_style.dart';
 import 'palace_tools.dart';
 import 'ziwei.dart' as zw;
 
@@ -12,7 +13,11 @@ class FlyingLinesPainter extends CustomPainter {
   final double cellHeight;
   final bool isDark;
 
+  /// 箭頭樣式與四化顏色（顯示設定）
+  final ArrowStyle style;
+
   FlyingLinesPainter({
+    this.style = const ArrowStyle(),
     required this.chart,
     required this.sourceIndex,
     required this.grid,
@@ -21,12 +26,8 @@ class FlyingLinesPainter extends CustomPainter {
     required this.isDark,
   });
 
-  static const Map<String, Color> huaColors = {
-    '祿': Color(0xFF107C41), // 翠綠
-    '權': Color(0xFF7A209E), // 雅紫
-    '科': Color(0xFF0078D4), // 湛藍
-    '忌': Color(0xFFD83B01), // 警示深紅
-  };
+  /// 預設四化顏色；實際顏色以 [style] 為準
+  static const Map<String, Color> huaColors = defaultHuaColors;
 
   Rect _getPalaceRect(int palaceIndex) {
     final pos = grid[palaceIndex] ?? [0, 0];
@@ -175,30 +176,48 @@ class FlyingLinesPainter extends CustomPainter {
       final spread = math.min(22.0, len / 6);
       for (var i = 0; i < group.length; i++) {
         final mark = group[i];
-        final color = huaColors[mark.hua] ?? Colors.black87;
-        final off = (i - (group.length - 1) / 2) * spread * 2;
-        final cp = Offset(mid.dx + nx * off, mid.dy + ny * off);
-        final path = Path()
-          ..moveTo(pSource.dx, pSource.dy)
-          ..quadraticBezierTo(cp.dx, cp.dy, pTarget.dx, pTarget.dy);
-        canvas.drawPath(
-            path,
-            Paint()
-              ..color = color.withOpacity(0.3)
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 5.0
-              ..strokeCap = StrokeCap.round);
+        final color = style.color(mark.hua);
+        final k = i - (group.length - 1) / 2;
+        final Path path;
+        final double angle;
+        final Offset tip;
+        if (style.curved) {
+          final off = k * spread * 2;
+          final cp = Offset(mid.dx + nx * off, mid.dy + ny * off);
+          path = Path()
+            ..moveTo(pSource.dx, pSource.dy)
+            ..quadraticBezierTo(cp.dx, cp.dy, pTarget.dx, pTarget.dy);
+          const t = 0.92;
+          final dxt = 2 * (1 - t) * (cp.dx - pSource.dx) + 2 * t * (pTarget.dx - cp.dx);
+          final dyt = 2 * (1 - t) * (cp.dy - pSource.dy) + 2 * t * (pTarget.dy - cp.dy);
+          angle = math.atan2(dyt, dxt);
+          tip = pTarget;
+        } else {
+          // 直線：同一目標的多條線平行錯開
+          final shift = Offset(nx, ny) * (k * math.max(5.0, style.width * 2.4));
+          path = Path()
+            ..moveTo(pSource.dx + shift.dx, pSource.dy + shift.dy)
+            ..lineTo(pTarget.dx + shift.dx, pTarget.dy + shift.dy);
+          angle = math.atan2(dy, dx);
+          tip = pTarget + shift;
+        }
+        if (style.halo) {
+          canvas.drawPath(
+              path,
+              Paint()
+                ..color = color.withOpacity(0.3)
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = style.width + 2.8
+                ..strokeCap = StrokeCap.round);
+        }
         canvas.drawPath(
             path,
             Paint()
               ..color = color
               ..style = PaintingStyle.stroke
-              ..strokeWidth = 2.2
+              ..strokeWidth = style.width
               ..strokeCap = StrokeCap.round);
-        const t = 0.92;
-        final dxt = 2 * (1 - t) * (cp.dx - pSource.dx) + 2 * t * (pTarget.dx - cp.dx);
-        final dyt = 2 * (1 - t) * (cp.dy - pSource.dy) + 2 * t * (pTarget.dy - cp.dy);
-        _drawArrowHead(canvas, pTarget, math.atan2(dyt, dxt), color);
+        _drawArrowHead(canvas, tip, angle, color);
       }
       // 標籤候選位置：沿中線由中段往兩端找，再往法線兩側偏
       final normal = Offset(nx, ny) * (spread * 2 + 14);
@@ -218,7 +237,7 @@ class FlyingLinesPainter extends CustomPainter {
         candidates,
         [
           for (final m in group)
-            ('${m.hua}・${m.star}', huaColors[m.hua] ?? Colors.black87)
+            ('${m.hua}・${m.star}', style.color(m.hua))
         ]
       ));
     }
@@ -231,9 +250,7 @@ class FlyingLinesPainter extends CustomPainter {
     for (final entry in selfByTarget.entries) {
       final rect = _getPalaceRect(entry.key);
       final hasJi = entry.value.any((m) => m.hua == '忌');
-      final color = hasJi
-          ? const Color(0xFFD83B01)
-          : (huaColors[entry.value.first.hua] ?? Colors.purple);
+      final color = hasJi ? style.color('忌') : style.color(entry.value.first.hua);
       canvas.drawRRect(
         RRect.fromRectAndRadius(rect.deflate(4), const Radius.circular(6)),
         Paint()
@@ -243,7 +260,7 @@ class FlyingLinesPainter extends CustomPainter {
       );
       final rows = [
         for (final m in entry.value)
-          ('⟲ 自化${m.hua}（${m.star}）', huaColors[m.hua] ?? Colors.purple)
+          ('⟲ 自化${m.hua}（${m.star}）', style.color(m.hua))
       ];
       final (box, tps) = _measure(rows, 10);
       final area =
@@ -261,29 +278,8 @@ class FlyingLinesPainter extends CustomPainter {
     }
   }
 
-  void _drawArrowHead(Canvas canvas, Offset point, double angle, Color color) {
-    const arrowSize = 9.0;
-    final path = Path();
-    path.moveTo(point.dx, point.dy);
-    path.lineTo(
-      point.dx - arrowSize * math.cos(angle - 0.5),
-      point.dy - arrowSize * math.sin(angle - 0.5),
-    );
-    path.lineTo(
-      point.dx - (arrowSize * 0.6) * math.cos(angle),
-      point.dy - (arrowSize * 0.6) * math.sin(angle),
-    );
-    path.lineTo(
-      point.dx - arrowSize * math.cos(angle + 0.5),
-      point.dy - arrowSize * math.sin(angle + 0.5),
-    );
-    path.close();
-
-    final arrowPaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(path, arrowPaint);
-  }
+  void _drawArrowHead(Canvas canvas, Offset point, double angle, Color color) =>
+      drawArrowHead(canvas, point, angle, color, style);
 
   @override
   bool shouldRepaint(covariant FlyingLinesPainter oldDelegate) {
@@ -291,6 +287,7 @@ class FlyingLinesPainter extends CustomPainter {
         oldDelegate.chart != chart ||
         oldDelegate.cellWidth != cellWidth ||
         oldDelegate.cellHeight != cellHeight ||
-        oldDelegate.isDark != isDark;
+        oldDelegate.isDark != isDark ||
+        oldDelegate.style != style;
   }
 }

@@ -23,6 +23,8 @@ import 'yindong.dart' as yd;
 import 'ziwei.dart' as zw;
 import 'library_data.dart';
 import 'device_services.dart';
+import 'arrow_style.dart';
+import 'arrow_settings_ui.dart';
 import 'display_prefs.dart';
 import 'display_settings_ui.dart';
 import 'feature_widgets.dart';
@@ -182,6 +184,11 @@ class _ChartPageState extends State<ChartPage> {
       []; // 吳明光第 12–28 節課程大綱（assets/lectures.json）
   int? _flyingSource, _relativeTarget;
   bool _showSelfHua = false;
+  /// 雙擊宮位暫時隱藏飛星箭頭、追蹤連線與飛化標記（來源保留，再雙擊還原）
+  bool _flyingHidden = false;
+  int? get _shownFlying => _flyingHidden ? null : _flyingSource;
+  bool get _shownSelfHua => !_flyingHidden && _showSelfHua;
+  bool get _shownTrace => !_flyingHidden && _activeTrace != null;
   SihuaTraceResult? _activeTrace;
   int _activeTraceStep = 0;
   bool _formOpen = false;
@@ -295,6 +302,16 @@ class _ChartPageState extends State<ChartPage> {
 
   static int _thisLunarYearKey = 0, _thisLunarYearValue = 0;
 
+  /// 雙擊宮位：隱藏／顯示畫面上的飛星箭頭、四化追蹤連線與飛化標記
+  void _toggleFlyingHidden() {
+    if (_flyingSource == null && _activeTrace == null && !_showSelfHua) {
+      _message('目前沒有飛星可隱藏；單擊宮位顯示該宮飛星');
+      return;
+    }
+    setState(() => _flyingHidden = !_flyingHidden);
+    _message(_flyingHidden ? '已隱藏飛星，雙擊宮位可再顯示' : '已顯示飛星');
+  }
+
   /// 已下載的字型要先從本機載入；檔案不見了就退回系統字型
   Future<void> _loadSavedFont() async {
     final f = displayNotifier.value.font;
@@ -311,12 +328,16 @@ class _ChartPageState extends State<ChartPage> {
   Future<void> _openDisplaySettings() async {
     final dir = await _docDir();
     if (!mounted) return;
+    Future<void> save(Map<String, dynamic> patch) async {
+      _library.settings = {..._library.settings, ...patch};
+      await _persistLibrary();
+      _refresh(() {}); // 盤面箭頭、中宮跟著重畫
+    }
+
     await _sheet<void>((ctx, setSheet) => DisplaySettingsView(
           fontDir: dir,
-          onSave: (patch) async {
-            _library.settings = {..._library.settings, ...patch};
-            await _persistLibrary();
-          },
+          onSave: save,
+          extraSections: [ArrowSettingsSection(onSave: save)],
         ));
   }
 
@@ -354,6 +375,7 @@ class _ChartPageState extends State<ChartPage> {
         _school = zw.School.fromJson(data.settings);
         zw.PalaceNaming.apply(data.settings);
         displayNotifier.value = DisplayPrefs.fromSettings(data.settings);
+        arrowNotifier.value = ArrowStyle.fromJson(data.settings['arrowStyle']);
         final rate = data.settings['ttsRate'];
         if (rate is num) TtsService.instance.rate = rate.toDouble();
       });
@@ -1140,6 +1162,7 @@ class _ChartPageState extends State<ChartPage> {
           _activeTrace = result;
           _activeTraceStep = activeStep;
           _flyingSource = null;
+          _flyingHidden = false;
         });
       },
       onClearTrace: () {
@@ -1732,7 +1755,7 @@ class _ChartPageState extends State<ChartPage> {
                   children: [
                     for (final p in chart.palaces) _palaceTile(kb, p, cw, ch),
                     _centerTile(chart, cw, ch),
-                    if (_activeTrace != null)
+                    if (_shownTrace)
                       Positioned.fill(
                         child: IgnorePointer(
                           child: CustomPaint(
@@ -1748,13 +1771,14 @@ class _ChartPageState extends State<ChartPage> {
                           ),
                         ),
                       )
-                    else if (_flyingSource != null)
+                    else if (_shownFlying != null)
                       Positioned.fill(
                         child: IgnorePointer(
                           child: CustomPaint(
                             painter: FlyingLinesPainter(
+                              style: arrowNotifier.value,
                               chart: chart,
-                              sourceIndex: _flyingSource!,
+                              sourceIndex: _shownFlying!,
                               grid: _grid,
                               cellWidth: cw,
                               cellHeight: ch,
@@ -1785,7 +1809,7 @@ class _ChartPageState extends State<ChartPage> {
     final borrowed = stars.isNotEmpty
         ? const <String>[]
         : _chart!.palaces[zw.opposite(p.index)].stars.where(kb.isMain).toList();
-    final dim = _activeTrace != null && !_traceFocus.contains(p.index);
+    final dim = _shownTrace && !_traceFocus.contains(p.index);
 
     // 自化計算（自化忌、自化祿、自化權、自化科）
     final pGanIdx = zw.ganChars.indexOf(p.gan);
@@ -1802,17 +1826,18 @@ class _ChartPageState extends State<ChartPage> {
       height: ch,
       child: InkWell(
         onTap: () {
-          if (_flyingSource == p.index) {
+          if (_flyingSource == p.index && !_flyingHidden) {
             _openPalace(kb, p);
           } else {
             setState(() {
               _flyingSource = p.index;
               _selected = p.index;
               _showSelfHua = true;
+              _flyingHidden = false;
             });
           }
         },
-        onDoubleTap: () => _openPalace(kb, p),
+        onDoubleTap: _toggleFlyingHidden,
         onLongPress: () => _openPalace(kb, p),
         child: Container(
           decoration: _tileDecoration(p.index),
@@ -1860,7 +1885,7 @@ class _ChartPageState extends State<ChartPage> {
                             fontWeight: FontWeight.bold),
                       ),
                     )
-                  else if (_showSelfHua) ...[
+                  else if (_shownSelfHua) ...[
                     if (selfLu)
                       Container(
                         margin: const EdgeInsets.only(right: 2),
@@ -2071,19 +2096,19 @@ class _ChartPageState extends State<ChartPage> {
             ? const Color(0xFF9A7CC0)
             : (isDark ? const Color(0xFF444450) : const Color(0xFF333333));
     final width = roles.contains('本宮') || roles.contains('暗合') ? 2.0 : 0.8;
-    final flying = _flyingSource != null &&
-        flyingFrom(_chart!, _flyingSource!).any((m) => m.target == index);
+    final flying = _shownFlying != null &&
+        flyingFrom(_chart!, _shownFlying!).any((m) => m.target == index);
     return BoxDecoration(
         color: color,
         border: Border.all(
             color: _relativeTarget == index
                 ? Colors.teal
-                : _flyingSource == index
+                : _shownFlying == index
                     ? Colors.deepOrange
                     : flying
                         ? Colors.purple
                         : borderColor,
-            width: _relativeTarget == index || _flyingSource == index || flying
+            width: _relativeTarget == index || _shownFlying == index || flying
                 ? 2.5
                 : width));
   }

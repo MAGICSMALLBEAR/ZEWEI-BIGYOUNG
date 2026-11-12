@@ -13,7 +13,10 @@ extension _PalaceTools on _ChartPageState {
 
   void _openFlying(int initial) {
     var source = initial;
-    _refresh(() => _flyingSource = source);
+    _refresh(() {
+      _flyingSource = source;
+      _flyingHidden = false;
+    });
     _sheet<void>((ctx, update) {
       final chart = _chart!;
       final from = flyingFrom(chart, source),
@@ -131,14 +134,14 @@ extension _PalaceTools on _ChartPageState {
 
   List<InlineSpan> _extraStarMarks(zw.Palace p, String star, double size) {
     final marks = <String>[];
-    if (_showSelfHua) {
+    if (_shownSelfHua) {
       for (final h in selfHuaOf(_chart!)
           .where((h) => h.palace == p.index && h.star == star)) {
         marks.add('${h.centripetal ? '向' : '↻'}${h.hua}');
       }
     }
-    if (_flyingSource != null) {
-      marks.addAll(flyingFrom(_chart!, _flyingSource!)
+    if (_shownFlying != null) {
+      marks.addAll(flyingFrom(_chart!, _shownFlying!)
           .where((m) => m.star == star)
           .map((m) => '飛${m.hua}'));
     }
@@ -196,7 +199,9 @@ extension _PalaceTools on _ChartPageState {
         if (_flyingSource != null)
           InputChip(
               avatar: const Icon(Icons.alt_route, size: 16, color: Colors.deepOrange),
-              label: Text('飛星：${zw.pn(_chart!.palaces[_flyingSource!].name)}宮（再點宮位看解讀）'),
+              label: Text(_flyingHidden
+                  ? '飛星已隱藏：${zw.pn(_chart!.palaces[_flyingSource!].name)}宮（雙擊宮位顯示）'
+                  : '飛星：${zw.pn(_chart!.palaces[_flyingSource!].name)}宮（再點看解讀・雙擊隱藏）'),
               deleteIcon: const Icon(Icons.close, size: 16),
               onDeleted: () => _refresh(() {
                     _flyingSource = null;

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'flying_painter.dart';
+import 'arrow_style.dart';
 import 'palace_tools.dart';
 import 'ziwei.dart' as zw;
 
@@ -51,7 +51,7 @@ class _FlyingTableViewState extends State<FlyingTableView> {
             children: [
               _head('宮位'),
               if (_incoming) _head('生年'),
-              for (final h in huaOrder) _head('化$h', color: FlyingLinesPainter.huaColors[h]),
+              for (final h in huaOrder) _head('化$h', color: arrowNotifier.value.color(h)),
             ],
           ),
           for (final i in t.order) _incoming ? _inRow(t, i) : _outRow(t, i),
@@ -72,10 +72,10 @@ class _FlyingTableViewState extends State<FlyingTableView> {
     return [
       if (ji.isNotEmpty)
         Text('忌入最多：${names(ji)}（${t.count(ji.first, '忌')} 次）',
-            style: TextStyle(fontSize: 13, color: FlyingLinesPainter.huaColors['忌'])),
+            style: TextStyle(fontSize: 13, color: arrowNotifier.value.color('忌'))),
       if (lu.isNotEmpty)
         Text('祿入最多：${names(lu)}（${t.count(lu.first, '祿')} 次）',
-            style: TextStyle(fontSize: 13, color: FlyingLinesPainter.huaColors['祿'])),
+            style: TextStyle(fontSize: 13, color: arrowNotifier.value.color('祿'))),
       const SizedBox(height: 6),
     ];
   }
@@ -145,7 +145,7 @@ class _FlyingTableViewState extends State<FlyingTableView> {
                   style: TextStyle(
                       fontSize: 13,
                       fontWeight: m.self ? FontWeight.w700 : FontWeight.normal,
-                      color: m.self ? FlyingLinesPainter.huaColors[m.hua] : null)),
+                      color: m.self ? arrowNotifier.value.color(m.hua) : null)),
               Text(m.star, style: const TextStyle(fontSize: 10, color: _muted)),
             ]),
           ),
