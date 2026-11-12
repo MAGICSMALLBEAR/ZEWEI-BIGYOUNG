@@ -128,7 +128,8 @@ void main() {
 
     // 恢復預設
     await openTool(tester, '顯示設定');
-    final reset = find.text('恢復預設');
+    final reset = find.descendant(
+        of: find.byType(ArrowSettingsSection), matching: find.text('恢復預設'));
     await tester.ensureVisible(reset);
     await tester.tap(reset);
     await settle(tester);
