@@ -1,6 +1,6 @@
 /* 離線快取：第一次載入後即可飛航模式使用 */
-const CACHE = 'ziwei-v20';  // v20：講義原文與影片跳播、課程收藏筆記、全文搜尋、AI 助教
-const ASSETS = ['./', './index.html', './ziwei.js', './kb.js', './patterns.js', './topics.js', './teachers.js', './app.js', './share.js', './extra.js', './lectures.js', './shensha.js', './fortune_curve.js', './divination.js', './tools.js', './zeri.js', './bazi.js', './prefs.js', './flying.js', './learn.js', './lecture_pages.json',
+const CACHE = 'ziwei-v21';  // v21：完整備份與 App 互通
+const ASSETS = ['./', './index.html', './ziwei.js', './kb.js', './patterns.js', './topics.js', './teachers.js', './app.js', './share.js', './extra.js', './lectures.js', './shensha.js', './fortune_curve.js', './divination.js', './tools.js', './zeri.js', './bazi.js', './prefs.js', './flying.js', './learn.js', './backup.js', './lecture_pages.json',
                 './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

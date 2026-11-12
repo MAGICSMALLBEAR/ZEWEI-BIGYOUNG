@@ -851,8 +851,8 @@
       ['aiBtn', 'AI 助教', '三師本地論斷與 Gemini 問答']]],
     ['我的', '👤', [['histBtn', '命盤紀錄', '存過的命盤，點一筆重新排盤'],
       ['share', '分享命盤圖', '輸出命盤圖片'],
-      ['exportBtn', '匯出', '把紀錄與設定備份成 JSON'],
-      ['importBtn', '匯入', '從 JSON 備份還原'],
+      ['exportBtn', '完整備份', '命盤、占卦、學習紀錄與設定匯出成檔案；App 也能還原'],
+      ['importBtn', '還原備份', 'PWA 或 App 的備份檔都可以，與現有資料合併'],
       ['schoolBtn', '門派與盤面設定', '庚干、晚子時、閏月、宮格顯示'],
       ['displayBtn', '顯示設定', '字級、字型、深色模式、宮名、中宮顯示內容']]],
   ];
@@ -2180,7 +2180,7 @@
       if (ab && state.sheetAct) state.sheetAct(ab.dataset);
     });
     $('share').onclick = shareImage;
-    $('exportBtn').onclick = exportJson;
+    $('exportBtn').onclick = exportBackup;
     $('importBtn').onclick = () => $('importFile').click();
     $('importFile').addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
@@ -2234,23 +2234,95 @@
     }, 'image/png');
   }
 
-  function exportJson() {
-    const data = { app: 'ziwei', version: 1, savedAt: new Date().toISOString(),
-                   input: currentInput() };
+  // ---------------------------------------------------------- 完整備份：與 App 互通（tw.dageng.ziwei.backup）
+  /** 本機所有使用者資料（Gemini 金鑰不在內） */
+  function snapshot() {
+    let extra = {};
+    try { const v = JSON.parse(store('ziwei.appExtra') || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) extra = v; } catch (e) { /* 壞檔當作沒有 */ }
+    return {
+      history: history(),
+      categories: jsonList('ziwei.categories'),
+      divinations: jsonList('ziwei.divinations'),
+      divCats: jsonList('ziwei.divCats'),
+      divGroups: jsonList('ziwei.divGroups'),
+      learning: learning(),
+      prefs: prefs(),
+      school: { geng: $('geng').value || Z.DEFAULT_GENG, lateZi: store('ziwei.lateZi') || '隔日', leap: store('ziwei.leap') || '月中' },
+      labelLayers: labelLayers(),
+      showShensha: state.showShensha !== false,
+      showGods: !!state.showGods,
+      extra,
+    };
+  }
+
+  function applySnapshot(s) {
+    saveList('ziwei.history', s.history);
+    saveList('ziwei.categories', s.categories);
+    saveList('ziwei.divinations', s.divinations);
+    saveList('ziwei.divCats', s.divCats);
+    saveList('ziwei.divGroups', s.divGroups);
+    store('ziwei.learning', JSON.stringify(s.learning || {}));
+    store('ziwei.prefs', JSON.stringify(s.prefs || {}));
+    store('ziwei.appExtra', JSON.stringify(s.extra || {}));
+    if (Z.GENG_VARIANTS[s.school.geng]) { $('geng').value = s.school.geng; store('ziwei.geng', s.school.geng); }
+    if (Object.prototype.hasOwnProperty.call(Z.LATE_ZI_OPTIONS, s.school.lateZi)) store('ziwei.lateZi', s.school.lateZi);
+    if (Object.prototype.hasOwnProperty.call(Z.LEAP_OPTIONS, s.school.leap)) store('ziwei.leap', s.school.leap);
+    state.labelLayers = s.labelLayers;
+    store('ziwei.labelLayers', String(s.labelLayers));
+    state.showShensha = s.showShensha;
+    store('ziwei.showShensha', String(s.showShensha));
+    state.showGods = s.showGods;
+    store('ziwei.showGods', String(s.showGods));
+    applyPrefs();
+    submit();
+  }
+
+  function exportBackup() {
+    const data = window.ZiweiBackup.toBackup(snapshot());
+    const d = new Date();
     saveBlob(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }),
-      'ziwei-' + $('date').value + '.json');
+      'ziwei-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json');
+    $('hint').textContent = '已匯出完整備份：命盤 ' + data.data.records.length + ' 張、占卦 ' + data.data.divinations.length +
+      ' 筆（不含 Gemini 金鑰）。可在 App 或 PWA 還原。';
+  }
+
+  /** 還原預覽：筆數與兩個選項，確認後才合併 */
+  function openRestore(inc) {
+    const B2 = window.ZiweiBackup;
+    const opts = state.restoreOpts || (state.restoreOpts = { overwrite: false, restoreSettings: true });
+    const s = B2.summary(snapshot(), inc);
+    const chk = (k, label) => '<button type="button" class="pchip' + (opts[k] ? ' on' : '') + '" data-act="rsOpt" data-v="' + k + '">' +
+      (opts[k] ? '☑ ' : '☐ ') + label + '</button>';
+    showSheet('<h2>還原預覽</h2>' + (inc.createdAt ? '<p class="meta">備份時間 ' + escHtml(fmtTime(inc.createdAt)) + '</p>' : '') +
+      '<p class="mean">命盤 ' + s.records + ' 張，其中與本機同一張盤 ' + s.duplicates + ' 張；占卦紀錄 ' + s.divinations + ' 筆、學習紀錄 ' + s.learning + ' 筆' +
+      (s.appOnly ? '；App 專用資料（事件、合盤對象、自訂出生地、定盤評估）' + s.appOnly + ' 筆會保留，下次匯出時帶回' : '') +
+      '。現有資料會保留並合併。</p><div class="dsrow">' + chk('overwrite', '以備份更新同一張盤的資料') + chk('restoreSettings', '還原設定（門派、顯示設定、宮名、中宮）') + '</div>' +
+      '<button type="button" class="go" data-act="rsGo">確認合併還原</button>');
+    state.sheetAct = (d) => {
+      if (d.act === 'rsOpt') { opts[d.v] = !opts[d.v]; openRestore(inc); return; }
+      if (d.act !== 'rsGo') return;
+      const next = B2.merge(snapshot(), inc, opts);
+      state.sheetAct = null;
+      closeSheet();
+      applySnapshot(next);
+      $('hint').textContent = '還原完成，目前共有 ' + next.history.filter((i) => i.saved).length + ' 張已存命盤';
+    };
+  }
+
+  /** 匯入：完整備份（App 或 PWA）先預覽；舊版單張命盤 JSON 直接排盤 */
+  function importText(text) {
+    try {
+      const r = window.ZiweiBackup.parseBackup(text);
+      if (r.kind === 'single') applyInput(r.input);
+      else openRestore(r);
+    } catch (e) {
+      $('hint').textContent = '備份無法還原，原有資料保留：' + (e && e.message ? e.message : e);
+    }
   }
 
   function importJson(file) {
     const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const d = JSON.parse(reader.result);
-        applyInput(d.input || d);
-      } catch (e) {
-        $('hint').textContent = '檔案格式不正確';
-      }
-    };
+    reader.onload = () => importText(String(reader.result));
     reader.readAsText(file);
   }
 

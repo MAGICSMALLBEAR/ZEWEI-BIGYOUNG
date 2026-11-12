@@ -1,0 +1,222 @@
+/* 完整備份：與 App 互通的格式（tw.dageng.ziwei.backup schema 1，對應 flutter_app/lib/library_data.dart）
+   - 只匯出「已儲存」的命盤；Gemini 金鑰不入備份
+   - App 獨有資料（事件、合盤對象、自訂出生地、定盤評估、PWA 用不到的設定）原樣保留，下次匯出再帶回去
+   瀏覽器：window.ZiweiBackup；node：module.exports。 */
+(function (root) {
+  'use strict';
+
+  const FORMAT = 'tw.dageng.ziwei.backup';
+  const SCHEMA = 1;
+  const MAX_BYTES = 20 * 1024 * 1024;
+  /** 存在 PWA 顯示設定（ziwei.prefs）、與 App 設定同名的鍵 */
+  const PREF_KEYS = ['textScale', 'fontKey', 'theme', 'palaceFriend', 'palaceCareer', 'arrowStyle', 'centerLayout', 'centerText'];
+  /** 只存在本機、不進備份的設定（App 與 PWA） */
+  const SECRET_KEYS = ['gemini_api_key', 'gemini_model', 'gemini'];
+  const PALACE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  const SCHOOL_DEFAULT = { geng: '陽武同相', lateZi: '隔日', leap: '月中' };
+
+  /** App 的命盤辨識：有 id 用 id，沒有用「日期｜時間｜性別｜出生地」 */
+  const identity = (r) => r.id || ('legacy:' + [r.date, r.time, r.gender, r.place || ''].join('|'));
+
+  /** 檢查一筆命盤（規則同 LibraryData.record 的主要欄位） */
+  function checkRecord(r) {
+    if (!r || typeof r !== 'object') throw new Error('命盤格式不正確');
+    if (typeof r.date !== 'string' || !PALACE_RE.test(r.date)) throw new Error('命盤生日格式不正確');
+    const [y, m, d] = r.date.split('-').map(Number);
+    const t = new Date(Date.UTC(y, m - 1, d));
+    if (y < 1900 || y > 2100 || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) throw new Error('命盤生日不存在或超出 1900–2100');
+    if (typeof r.time !== 'string' || !TIME_RE.test(r.time)) throw new Error('命盤時間格式不正確');
+    if (r.gender !== '男' && r.gender !== '女') throw new Error('命盤性別不正確');
+    if (r.year != null && (!Number.isInteger(r.year) || r.year < 1800 || r.year > 2200)) throw new Error('流年年份不正確');
+    if (r.tags != null && (!Array.isArray(r.tags) || r.tags.length > 50 || r.tags.some((t2) => typeof t2 !== 'string' || t2.length > 40))) {
+      throw new Error('標籤格式不正確（最多 50 個，每個 40 字內）');
+    }
+    ['id', 'name', 'relationship', 'category', 'notes', 'place', 'placeName', 'savedAt', 'centerNote'].forEach((k) => {
+      if (r[k] != null && typeof r[k] !== 'string') throw new Error(k + ' 必須是文字');
+    });
+    return r;
+  }
+
+  const list = (v, what) => {
+    if (v == null) return [];
+    if (!Array.isArray(v) || v.length > 10000 || v.some((e) => !e || typeof e !== 'object')) throw new Error(what + ' 格式不正確或筆數過多');
+    return v;
+  };
+
+  // ---------------------------------------------------------------- PWA → App
+  /** PWA 命盤 → App 命盤（保留 App 帶來的其他欄位，例如 flow、privacy、placeName） */
+  function toAppRecord(i, school) {
+    const r = { ...i };
+    delete r.saved; delete r.twin; delete r.geng; delete r.lateZi; delete r.leap;
+    r.id = i.id || identity(i);
+    r.year = i.year === '' || i.year == null ? null : Number(i.year);
+    if (!Number.isInteger(r.year)) r.year = null;
+    r.place = i.place || '';
+    r.placeName = i.placeName || (i.place || '未校正');
+    r.twinOrder = i.twin === 2 || i.twinOrder === 2 ? 2 : 1;
+    r.school = { geng: i.geng || school.geng, lateZi: i.lateZi || school.lateZi, leap: i.leap || school.leap };
+    r.tags = Array.isArray(i.tags) ? i.tags : [];
+    ['name', 'category', 'notes', 'centerNote'].forEach((k) => { if (r[k] == null) delete r[k]; });
+    return r;
+  }
+
+  /**
+   * @param snap { history, categories, divinations, divCats, divGroups, learning, prefs, school, labelLayers, showShensha, showGods, extra }
+   */
+  function toBackup(snap, now) {
+    const school = { ...SCHOOL_DEFAULT, ...(snap.school || {}) };
+    const extra = snap.extra || {};
+    const settings = { ...(extra.settings || {}) };
+    SECRET_KEYS.forEach((k) => delete settings[k]);
+    PREF_KEYS.forEach((k) => { if (snap.prefs && snap.prefs[k] != null) settings[k] = snap.prefs[k]; });
+    Object.assign(settings, school, {
+      leapRuleVersion: 2,
+      palaceLabelLayers: snap.labelLayers == null ? 1 : snap.labelLayers,
+      showShensha: snap.showShensha !== false,
+      showTwelveGods: !!snap.showGods,
+      customCategories: snap.categories || [],
+      divCategories: snap.divCats || [],
+      divGroups: snap.divGroups || [],
+    });
+    if (settings.webdav && typeof settings.webdav === 'object') { settings.webdav = { ...settings.webdav }; delete settings.webdav.pass; }
+    return {
+      format: FORMAT,
+      schema: SCHEMA,
+      createdAt: (now || new Date()).toISOString(),
+      data: {
+        records: (snap.history || []).filter((i) => i.saved).map((i) => toAppRecord(i, school)),
+        settings,
+        learning: snap.learning || {},
+        events: extra.events || [],
+        partners: extra.partners || [],
+        places: extra.places || [],
+        assessments: extra.assessments || [],
+        divinations: snap.divinations || [],
+      },
+    };
+  }
+
+  // ---------------------------------------------------------------- App → PWA
+  function toPwaRecord(r) {
+    const s = r.school && typeof r.school === 'object' ? r.school : {};
+    const i = { ...r };
+    delete i.school; delete i.twinOrder;
+    i.id = r.id || identity(r);
+    i.year = r.year == null ? '' : String(r.year);
+    i.place = r.place || '';
+    i.geng = s.geng || SCHOOL_DEFAULT.geng;
+    i.lateZi = s.lateZi || SCHOOL_DEFAULT.lateZi;
+    i.leap = s.leap || SCHOOL_DEFAULT.leap;
+    i.twin = r.twinOrder === 2 ? 2 : 1;
+    i.tags = Array.isArray(r.tags) ? r.tags : [];
+    i.category = r.category || '未分類';
+    i.saved = true;
+    return i;
+  }
+
+  /** 解析備份檔：App／PWA 完整備份，或舊版單張命盤 JSON。錯誤時丟出可讀的訊息 */
+  function parseBackup(text) {
+    if (typeof text !== 'string') throw new Error('備份內容不是文字');
+    if (new TextEncoder().encode(text).length > MAX_BYTES) throw new Error('備份超過 20 MB');
+    let raw;
+    try { raw = JSON.parse(text.replace(/^﻿/, '')); } catch (e) { throw new Error('不是有效的 JSON'); }
+    if (raw && raw.app === 'ziwei' && raw.input) return { kind: 'single', input: raw.input };
+    if (raw && !Array.isArray(raw) && raw.date) return { kind: 'single', input: raw };
+    if (!raw || raw.format !== FORMAT || raw.schema !== SCHEMA || !raw.data || typeof raw.data !== 'object') {
+      throw new Error('無法辨認的備份格式或版本');
+    }
+    const d = raw.data;
+    const records = list(d.records, '命盤').map(checkRecord);
+    if (d.settings != null && (typeof d.settings !== 'object' || Array.isArray(d.settings))) throw new Error('settings 格式不正確');
+    if (d.learning != null && (typeof d.learning !== 'object' || Array.isArray(d.learning))) throw new Error('learning 格式不正確');
+    const divinations = list(d.divinations, '占卦紀錄');
+    divinations.forEach((v) => { if (typeof v.id !== 'string' || typeof v.time !== 'string' || typeof v.question !== 'string') throw new Error('占卦紀錄格式不正確'); });
+    return {
+      kind: 'full',
+      createdAt: raw.createdAt,
+      records,
+      settings: { ...(d.settings || {}) },
+      learning: d.learning || {},
+      divinations,
+      events: list(d.events, '事件'),
+      partners: list(d.partners, '合盤對象'),
+      places: list(d.places, '自訂出生地'),
+      assessments: list(d.assessments, '定盤評估'),
+    };
+  }
+
+  /**
+   * 合併到本機：同編號的命盤、占卦預設保留本機（overwrite 時用備份）；
+   * restoreSettings 時以備份的設定為主，本機的 Gemini 金鑰不受影響（金鑰本來就不在備份）。
+   */
+  function merge(snap, inc, opts) {
+    const overwrite = !!(opts && opts.overwrite);
+    const restoreSettings = !(opts && opts.restoreSettings === false);
+    const combine = (a, b, key) => {
+      const out = new Map(a.map((r) => [key(r), r]));
+      b.forEach((r) => { if (overwrite || !out.has(key(r))) out.set(key(r), r); });
+      return [...out.values()];
+    };
+    // PWA 一組生辰只存一筆：以生辰比對；保留本機那筆時接收 App 的 id，下次匯回 App 仍認得是同一筆
+    const histKey = (i) => [i.date, i.time, i.gender, i.place || ''].join('|');
+    const out = new Map((snap.history || []).map((i) => [histKey(i), i]));
+    inc.records.map(toPwaRecord).forEach((r) => {
+      const k = histKey(r), cur = out.get(k);
+      if (!cur || !cur.saved || overwrite) out.set(k, cur && !overwrite ? { ...cur, ...r } : r);
+      else if (!cur.id && r.id) out.set(k, { ...cur, id: r.id });
+    });
+    const all = [...out.values()];
+    const history = [...all.filter((i) => i.saved), ...all.filter((i) => !i.saved)];
+    const learning = overwrite ? { ...snap.learning, ...inc.learning } : { ...inc.learning, ...snap.learning };
+    const s = inc.settings;
+    const next = {
+      ...snap,
+      history,
+      learning,
+      divinations: combine(snap.divinations || [], inc.divinations, (r) => r.id),
+      categories: [...new Set([...(snap.categories || []), ...(Array.isArray(s.customCategories) ? s.customCategories : [])])],
+      divCats: [...new Set([...(snap.divCats || []), ...(Array.isArray(s.divCategories) ? s.divCategories : [])])],
+      divGroups: [...new Set([...(snap.divGroups || []), ...(Array.isArray(s.divGroups) ? s.divGroups : [])])],
+      extra: {
+        events: combine((snap.extra && snap.extra.events) || [], inc.events, (r) => r.id || JSON.stringify(r)),
+        partners: combine((snap.extra && snap.extra.partners) || [], inc.partners, identity),
+        places: combine((snap.extra && snap.extra.places) || [], inc.places, (r) => r.id || r.name),
+        assessments: combine((snap.extra && snap.extra.assessments) || [], inc.assessments, (r) => String(r.id)),
+        settings: restoreSettings ? { ...s } : ((snap.extra && snap.extra.settings) || {}),
+      },
+    };
+    if (restoreSettings) {
+      const prefs = { ...(snap.prefs || {}) };
+      PREF_KEYS.forEach((k) => { if (s[k] !== undefined) prefs[k] = s[k]; });
+      next.prefs = prefs;
+      next.school = {
+        geng: s.geng || (snap.school || {}).geng || SCHOOL_DEFAULT.geng,
+        lateZi: s.lateZi || (snap.school || {}).lateZi || SCHOOL_DEFAULT.lateZi,
+        leap: s.leap || (snap.school || {}).leap || SCHOOL_DEFAULT.leap,
+      };
+      if ([0, 1, 2].includes(s.palaceLabelLayers)) next.labelLayers = s.palaceLabelLayers;
+      if (typeof s.showShensha === 'boolean') next.showShensha = s.showShensha;
+      if (typeof s.showTwelveGods === 'boolean') next.showGods = s.showTwelveGods;
+    }
+    SECRET_KEYS.forEach((k) => delete next.extra.settings[k]);
+    return next;
+  }
+
+  /** 還原預覽的筆數 */
+  function summary(snap, inc) {
+    const histKey = (i) => [i.date, i.time, i.gender, i.place || ''].join('|');
+    const local = new Set((snap.history || []).filter((i) => i.saved).map(histKey));
+    return {
+      records: inc.records.length,
+      duplicates: inc.records.filter((r) => local.has(histKey(r))).length,
+      learning: Object.keys(inc.learning).length,
+      divinations: inc.divinations.length,
+      appOnly: inc.events.length + inc.partners.length + inc.places.length + inc.assessments.length,
+    };
+  }
+
+  const api = { FORMAT, SCHEMA, PREF_KEYS, SECRET_KEYS, identity, checkRecord, toAppRecord, toPwaRecord, toBackup, parseBackup, merge, summary };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.ZiweiBackup = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this));

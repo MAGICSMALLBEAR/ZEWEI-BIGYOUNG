@@ -86,6 +86,7 @@ global.Bazi = require('./bazi.js')(Z);
   L.ai = L.make({ Z, pn: global.ZiweiPrefs.pn, palaceText: global.ZiweiPrefs.palaceText });
   global.ZiweiLearn = L;
 }
+global.ZiweiBackup = require('./backup.js');
 const KB = window.KB;
 
 const fails = [];
@@ -742,6 +743,60 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   check(sent && sent[0].includes('gemini-flash-latest:generateContent') && sent[1] === 'KEY123', 'Gemini 請求網址與金鑰');
   check(store.aiOut.innerHTML.includes('建議先兼職試水溫'), 'Gemini 回答應顯示');
   delete globalThis.fetch;
+}
+
+// ---------------------------------------------------------- 完整備份：匯出、還原 App 備份、再匯出
+{
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let lastBlob = null;
+  globalThis.URL.createObjectURL = (b) => { lastBlob = b; return 'blob:test'; };
+  global.document.body = { appendChild() {} };
+  El.prototype.click = function () {};
+  El.prototype.remove = function () {};
+  global.FileReader = class { readAsText(f) { this.result = f.text; this.onload(); } };
+  const exportNow = async () => { lastBlob = null; store.exportBtn.onclick(); return JSON.parse(await lastBlob.text()); };
+  const importNow = (text) => store.importFile.handlers.change({ target: { files: [{ text }], value: 'x' } });
+
+  localStorage.setItem('ziwei.prefs', '{}');
+  localStorage.setItem('ziwei.gemini', JSON.stringify({ key: 'AIza-SHOULD-NOT-LEAK' }));
+  const out1 = await exportNow();
+  const savedNow = JSON.parse(localStorage.getItem('ziwei.history')).filter((i) => i.saved).length;
+  check(out1.format === 'tw.dageng.ziwei.backup' && out1.schema === 1 && out1.data.records.length === savedNow && savedNow > 0, '匯出格式與已存命盤數');
+  check(!JSON.stringify(out1).includes('SHOULD-NOT-LEAK'), '金鑰不入備份');
+  check(store.hint.textContent.includes('已匯出完整備份'), '匯出提示');
+
+  // 還原 App 的備份：預覽 → 合併
+  const appText = require('node:fs').readFileSync(new URL('../app/fixtures/app_backup.json', import.meta.url), 'utf8');
+  importNow(appText);
+  check(store.sheetContent.innerHTML.includes('還原預覽') && store.sheetContent.innerHTML.includes('命盤 3 張') &&
+    store.sheetContent.innerHTML.includes('App 專用資料'), '還原預覽應列出筆數');
+  act({ act: 'rsGo' });
+  const hist = JSON.parse(localStorage.getItem('ziwei.history'));
+  check(hist.some((i) => i.id === 'rec-app-1' && i.saved && i.geng === '陽武陰同'), 'App 命盤應存進 PWA 紀錄');
+  check(JSON.parse(localStorage.getItem('ziwei.prefs')).palaceCareer === '事業' &&
+    store.grid.children.some((c) => c.className === 'cell' && c.innerHTML.includes('class="name">事業')), '還原的設定應立即套用');
+  check(localStorage.getItem('ziwei.lateZi') === '當日' && localStorage.getItem('ziwei.labelLayers') === '2', '門派與盤面設定');
+  check(JSON.parse(localStorage.getItem('ziwei.appExtra')).events.length === 1, 'App 獨有資料保存在本機');
+  check(store.hint.textContent.startsWith('還原完成'), '還原完成提示');
+
+  // 再匯出：App 資料帶回、App 的 id 保留
+  const out2 = await exportNow();
+  check(out2.data.events.length === 1 && out2.data.places.length === 1 && out2.data.settings.ttsRate === 1.25, '再匯出時 App 獨有資料帶回');
+  check(out2.data.records.find((r) => r.id === 'rec-app-1').flow.day === 5, '再匯出時運限選擇不遺失');
+
+  // 壞檔、舊版單張命盤
+  importNow('{"format":"x"}');
+  check(store.hint.textContent.includes('備份無法還原') && store.hint.textContent.includes('無法辨認'), '壞檔應提示且不改資料');
+  importNow(JSON.stringify({ app: 'ziwei', version: 1, input: { date: '1985-03-05', time: '15:20', gender: '女', year: '2026' } }));
+  check(store.date.value === '1985-03-05' && store.gender.value === '女', '舊版單張命盤 JSON 應直接排盤');
+
+  // 收尾：恢復預設設定與命盤，免得影響後面的測試
+  localStorage.setItem('ziwei.prefs', '{}');
+  localStorage.setItem('ziwei.lateZi', '隔日');
+  localStorage.setItem('ziwei.labelLayers', '1');
+  store.date.value = '1990-07-12';
+  store.gender.value = '男';
+  await wait(1);
 }
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +
