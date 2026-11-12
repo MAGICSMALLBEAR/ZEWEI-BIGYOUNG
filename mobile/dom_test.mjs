@@ -33,7 +33,7 @@ class El {
 const ids = ['grid', 'center', 'sheet', 'sheetBody', 'sheetContent', 'close',
              'share', 'exportBtn', 'importBtn', 'importFile',
              'form', 'date', 'time', 'gender', 'year', 'hint', 'geng', 'topics',
-             'place', 'placeQ', 'rectifyBtn', 'synBtn', 'healthBtn', 'histBtn', 'lecBtn', 'schoolBtn',
+             'place', 'placeQ', 'rectifyBtn', 'synBtn', 'turnBtn', 'reportExportBtn', 'healthBtn', 'histBtn', 'lecBtn', 'schoolBtn',
              'fortuneBtn', 'divineBtn', 'cardsBtn', 'calBtn', 'shenshaBtn'];
 const store = {};
 ids.forEach((id) => { store[id] = new El('div', id); });
@@ -813,6 +813,39 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   store.date.value = '1990-07-12';
   store.gender.value = '男';
   await wait(1);
+
+  // ---------------------------------------------------------- 轉宮查詢測試
+  store.turnBtn.onclick();
+  check(store.sheetContent.innerHTML.includes('轉宮查詢') &&
+        store.sheetContent.innerHTML.includes('基準：父母') &&
+        store.sheetContent.innerHTML.includes('相對：疾厄'), '轉宮查詢面板應正確展開');
+  const relMarkBtn = document.getElementById('relMarkBtn');
+  if (relMarkBtn && relMarkBtn.onclick) relMarkBtn.onclick();
+  check(store.grid.children.some((c) => c.classList && c.classList.contains('hl-rel')), '轉宮應在盤面上高亮');
+
+  // ---------------------------------------------------------- 分享圖片彈窗測試
+  store.share.onclick();
+  check(store.sheetContent.innerHTML.includes('分享命盤圖片') &&
+        store.sheetContent.innerHTML.includes('經典全盤') &&
+        store.sheetContent.innerHTML.includes('社群卡片') &&
+        store.sheetContent.innerHTML.includes('四宮長圖') &&
+        store.sheetContent.innerHTML.includes('隱私遮罩'), '分享彈窗應支援三版型與隱私遮罩');
+
+  // ---------------------------------------------------------- 進階定盤助手測試
+  store.rectifyBtn.onclick();
+  const recGoEvents = document.getElementById('recGoEvents');
+  if (recGoEvents && recGoEvents.onclick) recGoEvents.onclick();
+  check(store.sheetContent.innerHTML.includes('進階定盤助手：人生事件反推') &&
+        store.sheetContent.innerHTML.includes('候選時辰吻合度排行') &&
+        store.sheetContent.innerHTML.includes('推薦'), '進階定盤應列出事件反推與時辰推薦');
+
+  // ---------------------------------------------------------- 多頁完整排盤報告匯出測試
+  store.reportExportBtn.onclick();
+  check(store.sheetContent.innerHTML.includes('多頁完整排盤報告匯出') &&
+        store.sheetContent.innerHTML.includes('紫微斗數・完整排盤與命格論斷詳批報告') &&
+        store.sheetContent.innerHTML.includes('複製純文字') &&
+        store.sheetContent.innerHTML.includes('下載 TXT 檔') &&
+        store.sheetContent.innerHTML.includes('列印／存 PDF'), '完整排盤報告彈窗應提供預覽與三種匯出途徑');
 }
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +

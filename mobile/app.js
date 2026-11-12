@@ -79,7 +79,7 @@
   }
 
   const $ = (id) => document.getElementById(id);
-  let state = { chart: null, ov: null };
+  let state = { chart: null, ov: null, relativeTarget: null };
 
   function combosFor(palace, opp) {
     const here = palace.stars.filter((s) => MAIN.has(s));
@@ -138,6 +138,7 @@
       const [c, r] = GRID[i];
       const cell = document.createElement('button');
       cell.className = 'cell';
+      if (state.relativeTarget === i) cell.classList.add('hl-rel');
       cell.style.gridColumn = c + 1;
       cell.style.gridRow = r + 1;
       const mains = p.stars.filter((s) => MAIN.has(s));
@@ -842,6 +843,7 @@
       ['traceBtn', '四化追蹤鏈', '祿轉祿、忌轉忌，一步步看因果'],
       ['flow', '流月・流日・流時', '逐月、逐日、逐時的四化落宮']]],
     ['分析', '🔍', [['flyTableBtn', '飛化總表', '12 宮祿權科忌飛入飛出一覽，看哪宮被忌打最多'],
+      ['turnBtn', '轉宮查詢', '把基準宮當作命宮，反查相對宮位與星曜'],
       ['healthBtn', '全息身心健康', '簡少年 Ch9 宮位人體對照，生年忌臟腑與養生處方'],
       ['shenshaBtn', '神煞雜曜與十二神', '每宮神煞、十二神一覽與盤面顯示開關'],
       ['rectifyBtn', '定盤', '時辰不確定時，用十二時辰比對'],
@@ -857,6 +859,7 @@
       ['aiBtn', 'AI 助教', '三師本地論斷與 Gemini 問答']]],
     ['我的', '👤', [['histBtn', '命盤紀錄', '存過的命盤，點一筆重新排盤'],
       ['share', '分享命盤圖', '輸出命盤圖片'],
+      ['reportExportBtn', '完整報告匯出', '產出 TXT/PDF 命盤診斷詳批報告'],
       ['exportBtn', '完整備份', '命盤、占卦、學習紀錄與設定匯出成檔案；App 也能還原'],
       ['importBtn', '還原備份', 'PWA 或 App 的備份檔都可以，與現有資料合併'],
       ['schoolBtn', '門派與盤面設定', '庚干、晚子時、閏月、宮格顯示'],
@@ -869,6 +872,8 @@
     if (id === 'flyTableBtn') { openFlyTable(); return; }
     if (id === 'kbSearchBtn') { openKbSearch(); return; }
     if (id === 'aiBtn') { openAi(); return; }
+    if (id === 'turnBtn') { openRelativePalace(); return; }
+    if (id === 'reportExportBtn') { openExportReportModal(); return; }
     const b = $(id);
     if (b && b.onclick) b.onclick();
   }
@@ -1071,9 +1076,14 @@
         '</div>';
     }
     if (r.empty) html += '<p class="meta">空宮：借對宮（' + pn(chart.palaces[(idx + 6) % 12].name) + '）看。</p>';
+    html += '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);">' +
+      '<button type="button" class="go" id="sheetTurnBtn" style="width:100%;padding:8px;font-size:calc(12px * var(--fs, 1));">🔄 以本宮【' + pn(p.name) + '】為基準轉宮</button>' +
+      '</div>';
     $('sheetBody').scrollTop = 0;
     $('sheetContent').innerHTML = ptext(html);
     $('sheet').classList.add('open');
+    const stb = $('sheetTurnBtn');
+    if (stb) stb.onclick = () => openRelativePalace(p.name);
   }
 
   // ---------------------------------------------------------- 主題式診斷報告（一鍵診斷）
@@ -2317,29 +2327,277 @@
     picked.forEach((i, k) => { $('statRec' + k).onclick = () => { closeSheet(); applyInput(i); }; });
   }
 
-  // ---------------------------------------------------------- 定盤
-  function openRectify() {
+  // ---------------------------------------------------------- 轉宮查詢
+  function openRelativePalace(initialBase) {
+    if (!state.chart) return;
+    const chart = state.chart;
+    let base = initialBase || '父母';
+    let target = '疾厄';
+
+    function render() {
+      const result = Z.relativePalace(chart, base, target);
+      const mains = result.stars.filter((s) => MAIN.has(s));
+      const aux = result.stars.filter((s) => !MAIN.has(s));
+
+      const baseOpts = Z.PALACE_NAMES.map((p) =>
+        '<option value="' + p + '"' + (p === base ? ' selected' : '') + '>基準：' + pn(p) + '</option>'
+      ).join('');
+      const targetOpts = Z.PALACE_NAMES.map((p) =>
+        '<option value="' + p + '"' + (p === target ? ' selected' : '') + '>相對：' + pn(p) + '</option>'
+      ).join('');
+
+      const html = '<h2>🔄 轉宮查詢</h2>' +
+        '<p class="meta">把基準宮當作命宮，反查其相對宮位（例如看母親健康查「父母之疾厄」、看配偶事業查「夫妻之官祿」）。</p>' +
+        '<div style="display:flex;gap:8px;margin-bottom:12px;">' +
+        '  <select id="relBase" style="flex:1;padding:8px;border-radius:6px;border:1px solid var(--line);font-size:calc(13px * var(--fs, 1));">' + baseOpts + '</select>' +
+        '  <select id="relTarget" style="flex:1;padding:8px;border-radius:6px;border:1px solid var(--line);font-size:calc(13px * var(--fs, 1));">' + targetOpts + '</select>' +
+        '</div>' +
+        '<div style="background:var(--card-bg, #f5f5f5);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:14px;">' +
+        '  <div style="font-size:calc(14px * var(--fs, 1));font-weight:700;color:var(--text);margin-bottom:6px;">' +
+        '    【' + pn(base) + '】之【' + pn(target) + '】 → 本命【' + pn(result.name) + '宮】（' + result.gan + result.zhi + '）' +
+        '  </div>' +
+        '  <div style="font-size:calc(12.5px * var(--fs, 1));color:#c0392b;font-weight:600;margin-bottom:4px;">' +
+        '    主星：' + (mains.length ? mains.join('、') : '空宮借對宮') +
+        '  </div>' +
+        '  <div style="font-size:calc(11.5px * var(--fs, 1));color:var(--muted);">' +
+        '    吉煞星曜：' + (aux.join('、') || '無') +
+        '  </div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-direction:column;">' +
+        '  <button type="button" id="relMarkBtn" class="go" style="width:100%;padding:10px;font-size:calc(13px * var(--fs, 1));font-weight:700;">在盤面標示位置</button>' +
+        '  <button type="button" id="relClearBtn" class="cand" style="width:100%;padding:9px;font-size:calc(12px * var(--fs, 1));">清除轉宮標示</button>' +
+        '</div>';
+
+      showSheet(html);
+
+      const bSel = $('relBase'), tSel = $('relTarget');
+      if (bSel) bSel.onchange = () => { base = bSel.value; render(); };
+      if (tSel) tSel.onchange = () => { target = tSel.value; render(); };
+
+      const markBtn = $('relMarkBtn');
+      if (markBtn) {
+        markBtn.onclick = () => {
+          state.relativeTarget = result.index;
+          draw();
+          closeSheet();
+          $('hint').textContent = '已在盤面標示【' + pn(base) + '之' + pn(target) + '】（本命' + pn(result.name) + '）';
+        };
+      }
+      const clearBtn = $('relClearBtn');
+      if (clearBtn) {
+        clearBtn.onclick = () => {
+          state.relativeTarget = null;
+          draw();
+          closeSheet();
+          $('hint').textContent = '已清除轉宮標示';
+        };
+      }
+    }
+
+    render();
+  }
+
+  // ---------------------------------------------------------- 定盤助手（進階事件驗證＋十二時辰比對）
+  function openRectify(initialMode) {
     if (!state.chart) return;
     const b = state.birth;
-    const list = X.rectify(b.y, b.m, b.d, $('gender').value, schoolOpts());
-    const names = (a) => (a.length ? a.join('') : '空宮');
-    let html = '<h2>定盤：十二時辰比對</h2><p class="meta">簡少年 Ch23：以事件為核心推敲、以父母職業輔助推敲。' +
-      '對照自己的個性（命宮）、父母、兄弟狀況，挑最像的一個時辰。點選即改用該時辰（以真太陽時計）。</p>';
-    html += list.map((c, z) => '<button class="cand' + (z === state.chart.hourZhi ? ' cur' : '') + '" data-z="' + z + '"><b>' + c.zhi + '時</b>' +
-      '（' + pad(z === 0 ? 23 : z * 2 - 1) + ':00–' + pad(z * 2 + 1) + ':00）　命宮' + c.ming + '：' + names(c.ming_stars) +
-      '<br>身宮 ' + c.shen + '　' + c.bureau + '　父母 ' + names(c.parents) + '　兄弟 ' + names(c.siblings) + '</button>').join('');
-    showSheet(html);
-    $('sheetContent').querySelectorAll('[data-z]').forEach((btn) => {
-      btn.onclick = () => {
-        const z = +btn.dataset.z;
-        $('date').value = b.y + '-' + pad(b.m) + '-' + pad(b.d);
-        $('time').value = pad(z * 2) + ':' + (z === 0 ? '30' : '00');
-        $('place').value = NO_FIX;
-        closeSheet();
-        submit({ preventDefault() {} });
-        $('hint').textContent = '已改用' + Z.ZHI[z] + '時（定盤）';
+    let mode = initialMode || 'list';
+
+    if (!state.rectifyEvents || !state.rectifyEvents.length) {
+      state.rectifyEvents = [
+        { id: 1, title: '初入職場／畢業工作', year: Math.max(b.y + 22, b.y), topic: '工作', palace: '官祿', direction: '吉', enabled: true },
+        { id: 2, title: '重要升遷／第一桶金', year: Math.max(b.y + 26, b.y), topic: '財務', palace: '財帛', direction: '吉', enabled: true },
+        { id: 3, title: '結婚成家／重大戀情', year: Math.max(b.y + 28, b.y), topic: '感情', palace: '夫妻', direction: '吉', enabled: true },
+        { id: 4, title: '生病住院／血光意外', year: Math.max(b.y + 18, b.y), topic: '健康', palace: '疾厄', direction: '凶', enabled: true }
+      ];
+    }
+
+    const topicsMap = {
+      '感情': '夫妻', '工作': '官祿', '財務': '財帛', '健康': '疾厄',
+      '父母': '父母', '子女': '子女', '手足': '兄弟', '人際': '交友', '心靈': '福德'
+    };
+
+    function render() {
+      if (mode === 'list') {
+        const list = X.rectify(b.y, b.m, b.d, $('gender').value, schoolOpts());
+        const names = (a) => (a.length ? a.join('') : '空宮');
+        let html = '<h2>定盤助手：十二時辰速查</h2>' +
+          '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
+          '  <button type="button" class="pchip" id="recGoEvents" style="flex:1;text-align:center;">🎯 重大事件反推（推薦）</button>' +
+          '  <button type="button" class="pchip on" style="flex:1;text-align:center;">📋 十二時辰速查</button>' +
+          '</div>' +
+          '<p class="meta">對照自己的個性（命宮）、父母、兄弟狀況，挑最像的一個時辰。點選即改用該時辰。</p>';
+        html += list.map((c, z) => '<button class="cand' + (z === state.chart.hourZhi ? ' cur' : '') + '" data-z="' + z + '"><b>' + c.zhi + '時</b>' +
+          '（' + pad(z === 0 ? 23 : z * 2 - 1) + ':00–' + pad(z * 2 + 1) + ':00）　命宮' + c.ming + '：' + names(c.ming_stars) +
+          '<br>身宮 ' + c.shen + '　' + c.bureau + '　父母 ' + names(c.parents) + '　兄弟 ' + names(c.siblings) + '</button>').join('');
+        showSheet(html);
+
+        $('recGoEvents').onclick = () => { mode = 'events'; render(); };
+        $('sheetContent').querySelectorAll('[data-z]').forEach((btn) => {
+          btn.onclick = () => {
+            const z = +btn.dataset.z;
+            $('date').value = b.y + '-' + pad(b.m) + '-' + pad(b.d);
+            $('time').value = pad(z * 2) + ':' + (z === 0 ? '30' : '00');
+            $('place').value = NO_FIX;
+            closeSheet();
+            submit({ preventDefault() {} });
+            $('hint').textContent = '已改用' + Z.ZHI[z] + '時（定盤）';
+          };
+        });
+        return;
+      }
+
+      const activeEvents = state.rectifyEvents.filter((e) => e.enabled);
+      const hours = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 23];
+      const candidates = [];
+
+      hours.forEach((h) => {
+        const c = Z.chartFromSolar({ y: b.y, m: b.m, d: b.d, h, mi: 30 }, $('gender').value, schoolOpts());
+        const evidences = [];
+        let score = 0;
+        let total = 0;
+
+        activeEvents.forEach((ev) => {
+          try {
+            const tc = Z.topicCheck(c, ev.year, ev.palace, ev.direction);
+            evidences.push({ ev, tc });
+            score += tc.score;
+            total += tc.rules.length;
+          } catch (_) {}
+        });
+
+        const label = h === 0 ? '子時（早子 00:30）' : (h === 23 ? '子時（晚子 23:30）' : (Z.ZHI[Z.hourZhi(h)] + '時（' + pad(h) + ':30）'));
+        const mingPalace = c.palaces[c.mingIndex];
+        const mingMains = mingPalace.stars.filter((s) => MAIN.has(s));
+
+        candidates.push({
+          hour: h,
+          label,
+          chart: c,
+          score,
+          total,
+          ratio: total > 0 ? Math.round((score / total) * 100) : 0,
+          evidences,
+          mingInfo: '命宮在' + Z.ZHI[c.mingIndex] + '（' + (mingMains.join('、') || '空宮') + '）'
+        });
+      });
+
+      candidates.sort((a, b) => b.score - a.score || a.hour - b.hour);
+      const maxScore = candidates[0].score;
+
+      let html = '<h2>🎯 進階定盤助手：人生事件反推</h2>' +
+        '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
+        '  <button type="button" class="pchip on" style="flex:1;text-align:center;">🎯 重大事件反推（推薦）</button>' +
+        '  <button type="button" class="pchip" id="recGoList" style="flex:1;text-align:center;">📋 十二時辰速查</button>' +
+        '</div>' +
+        '<p class="meta">以過去實際發生的重大事件（畢業升遷、獲利買房、戀愛婚變、疾病手術），透過三代論、化忌引動災宮等 4 大演算法全自動推敲 13 個時辰的吻合度。</p>' +
+        '<div style="background:var(--card-bg, #f5f5f5);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:12px;">' +
+        '  <div style="font-weight:700;font-size:calc(12.5px * var(--fs, 1));margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">' +
+        '    <span>驗證事件清單（勾選納入計算）：</span>' +
+        '    <button type="button" id="recAddEvBtn" style="font-size:calc(11px * var(--fs, 1));padding:2px 8px;border-radius:4px;border:1px solid var(--accent);background:none;color:var(--accent);cursor:pointer;">＋新增事件</button>' +
+        '  </div>' +
+        '  <div style="display:flex;flex-direction:column;gap:6px;">';
+
+      state.rectifyEvents.forEach((ev, idx) => {
+        html += '<div style="display:flex;align-items:center;gap:6px;background:var(--bg);padding:6px 8px;border-radius:6px;border:1px solid var(--line);font-size:calc(11.5px * var(--fs, 1));">' +
+          '  <input type="checkbox" class="rec-ev-toggle" data-idx="' + idx + '"' + (ev.enabled ? ' checked' : '') + '>' +
+          '  <span style="font-weight:600;min-width:65px;">' + ev.year + '年</span>' +
+          '  <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHtml(ev.title) + '</span>' +
+          '  <span style="background:rgba(0,0,0,0.06);padding:1px 5px;border-radius:4px;font-size:calc(10.5px * var(--fs, 1));">' + ev.topic + '・' + ev.direction + '</span>' +
+          '  <button type="button" class="rec-ev-del" data-idx="' + idx + '" style="border:none;background:none;color:var(--muted);cursor:pointer;font-size:calc(12px * var(--fs, 1));">✕</button>' +
+          '</div>';
+      });
+
+      html += '  </div>' +
+        '</div>' +
+        '<div style="font-weight:700;font-size:calc(13px * var(--fs, 1));margin-bottom:8px;">候選時辰吻合度排行：</div>' +
+        '<div style="display:flex;flex-direction:column;gap:8px;">';
+
+      candidates.forEach((cand, cIdx) => {
+        const isBest = cand.score === maxScore && maxScore > 0;
+        html += '<div style="border:1px solid ' + (isBest ? 'var(--accent, #c0392b)' : 'var(--line)') + ';border-radius:8px;padding:10px;background:' + (isBest ? 'rgba(192,57,43,0.04)' : 'var(--bg)') + ';">' +
+          '  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">' +
+          '    <div style="font-weight:700;font-size:calc(13px * var(--fs, 1));color:var(--text);">' +
+          (isBest ? '<span style="color:#c0392b;margin-right:4px;">★ 推薦</span>' : '') + cand.label +
+          '    </div>' +
+          '    <div style="font-size:calc(12px * var(--fs, 1));font-weight:700;color:' + (isBest ? '#c0392b' : 'var(--accent)') + ';">' +
+          cand.score + ' / ' + cand.total + ' 分（' + cand.ratio + '%）' +
+          '    </div>' +
+          '  </div>' +
+          '  <div style="font-size:calc(11.5px * var(--fs, 1));color:var(--muted);margin-bottom:6px;">' + cand.mingInfo + '</div>' +
+          '  <div style="display:flex;gap:6px;">' +
+          '    <button type="button" class="go rec-apply-btn" data-hour="' + cand.hour + '" style="flex:1;padding:6px;font-size:calc(11.5px * var(--fs, 1));">採用此時辰排盤</button>' +
+          '    <button type="button" class="cand rec-detail-btn" data-cidx="' + cIdx + '" style="padding:6px 10px;font-size:calc(11px * var(--fs, 1));">展開證據鏈</button>' +
+          '  </div>' +
+          '  <div id="recEvidenceBox_' + cIdx + '" style="display:none;margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);font-size:calc(11px * var(--fs, 1));">' +
+          cand.evidences.map((e) =>
+            '<div style="margin-bottom:4px;"><b>' + e.ev.year + '年【' + e.ev.title + '】(' + e.ev.direction + ')：</b><br>' +
+            e.tc.rules.map((r) => '・' + (r.ok ? '<span style="color:#2e7d32;">✓ ' : '<span style="color:#9e9e9e;">— ') + r.rule + '：' + escHtml(r.detail) + '</span>').join('<br>') +
+            '</div>'
+          ).join('') +
+          '  </div>' +
+          '</div>';
+      });
+
+      html += '</div>';
+
+      showSheet(html);
+
+      $('recGoList').onclick = () => { mode = 'list'; render(); };
+
+      $('recAddEvBtn').onclick = () => {
+        const yr = prompt('請輸入發生年份（西曆四位數，例如 2018）：', String(new Date().getFullYear() - 3));
+        if (!yr || isNaN(+yr)) return;
+        const title = prompt('請輸入事件簡稱（例如：升職加薪、買房置產、生病骨折）：', '生活重大事件');
+        if (!title) return;
+        const tp = prompt('請選擇主題（感情/工作/財務/健康/父母/子女/手足/人際/心靈）：', '工作');
+        const palace = topicsMap[tp] || '官祿';
+        const dir = prompt('方向是順遂獲利還是受阻受損？（填「吉」或「凶」）：', '吉') === '凶' ? '凶' : '吉';
+        state.rectifyEvents.push({ id: Date.now(), title, year: +yr, topic: tp, palace, direction: dir, enabled: true });
+        render();
       };
-    });
+
+      $('sheetContent').querySelectorAll('.rec-ev-toggle').forEach((cb) => {
+        cb.onchange = () => {
+          const idx = +cb.dataset.idx;
+          state.rectifyEvents[idx].enabled = cb.checked;
+          render();
+        };
+      });
+
+      $('sheetContent').querySelectorAll('.rec-ev-del').forEach((btn) => {
+        btn.onclick = () => {
+          const idx = +btn.dataset.idx;
+          state.rectifyEvents.splice(idx, 1);
+          render();
+        };
+      });
+
+      $('sheetContent').querySelectorAll('.rec-apply-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const h = +btn.dataset.hour;
+          $('date').value = b.y + '-' + pad(b.m) + '-' + pad(b.d);
+          $('time').value = pad(h) + ':30';
+          $('place').value = NO_FIX;
+          closeSheet();
+          submit({ preventDefault() {} });
+          $('hint').textContent = '已根據重大事件反推，改用 ' + pad(h) + ':30 排盤（定盤）';
+        };
+      });
+
+      $('sheetContent').querySelectorAll('.rec-detail-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const box = $('recEvidenceBox_' + btn.dataset.cidx);
+          if (box) {
+            const isHidden = box.style.display === 'none';
+            box.style.display = isHidden ? 'block' : 'none';
+            btn.textContent = isHidden ? '收起證據鏈' : '展開證據鏈';
+          }
+        };
+      });
+    }
+
+    render();
   }
 
   // ---------------------------------------------------------- 合盤
@@ -2447,6 +2705,8 @@
     if ($('searchBtn')) $('searchBtn').onclick = openSearch;
     if ($('statsBtn')) $('statsBtn').onclick = openStats;
     if ($('zeriBtn')) $('zeriBtn').onclick = openZeri;
+    if ($('turnBtn')) $('turnBtn').onclick = () => openRelativePalace();
+    if ($('reportExportBtn')) $('reportExportBtn').onclick = openExportReportModal;
     state.showShensha = store('ziwei.showShensha') !== 'false';
     state.showGods = store('ziwei.showGods') === 'true';
     state.showSelfHua = store('ziwei.showSelfHua') === 'true';
@@ -2498,7 +2758,7 @@
       const ab = e.target.closest ? e.target.closest('[data-act]') : null;
       if (ab && state.sheetAct) state.sheetAct(ab.dataset);
     });
-    $('share').onclick = shareImage;
+    $('share').onclick = openShareModal;
     $('exportBtn').onclick = exportBackup;
     $('importBtn').onclick = () => $('importFile').click();
     $('importFile').addEventListener('change', (e) => {
@@ -2529,28 +2789,231 @@
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
   }
 
-  function makeShareCanvas() {
-    const W = 1080;
+  function makeShareCanvas(template, privacy) {
+    const tpl = template || 'classic';
+    const W = tpl === 'classic' ? 1080 : 600;
     const cv = document.createElement('canvas');
-    cv.width = W; cv.height = W;
+    const built = window.ShareImage.buildOps(state.chart, state.ov, W, Z.ZHI, { template: tpl, privacy: !!privacy });
+    cv.width = built.size.width;
+    cv.height = built.size.height;
     const ctx = cv.getContext('2d');
-    const built = window.ShareImage.buildOps(state.chart, state.ov, W, Z.ZHI);
     window.ShareImage.drawTo(ctx, built.ops);
     return cv;
   }
 
   function shareImage() {
+    openShareModal();
+  }
+
+  function openShareModal() {
     if (!state.chart) return;
-    const cv = makeShareCanvas();
-    const name = 'ziwei-' + $('date').value + (state.ov ? '-' + state.ov.year : '') + '.png';
-    cv.toBlob(async (blob) => {
-      if (!blob) return;
-      const file = new File([blob], name, { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: '紫微斗數命盤' }); return; } catch (_) {}
+    let template = 'classic';
+    let privacy = false;
+
+    function renderModal() {
+      const html = '<h2>📸 分享命盤圖片</h2>' +
+        '<p class="meta">支援經典全盤、社群卡片（小紅書／IG 4:5 風格）、四大核心宮位長圖，並可開啟隱私遮罩。</p>' +
+        '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
+        '  <button type="button" class="cand' + (template === 'classic' ? ' cur' : '') + '" id="tplClassic" style="flex:1;padding:6px;font-size:calc(11.5px * var(--fs, 1));">經典全盤</button>' +
+        '  <button type="button" class="cand' + (template === 'modern' ? ' cur' : '') + '" id="tplModern" style="flex:1;padding:6px;font-size:calc(11.5px * var(--fs, 1));">社群卡片</button>' +
+        '  <button type="button" class="cand' + (template === 'four' ? ' cur' : '') + '" id="tplFour" style="flex:1;padding:6px;font-size:calc(11.5px * var(--fs, 1));">四宮長圖</button>' +
+        '</div>' +
+        '<label style="display:flex;align-items:center;gap:6px;font-size:calc(12px * var(--fs, 1));cursor:pointer;margin-bottom:10px;">' +
+        '  <input type="checkbox" id="sharePrivacyCheck"' + (privacy ? ' checked' : '') + '> <b>隱私遮罩</b>（姓名遮蔽為某君、生日去日月）' +
+        '</label>' +
+        '<div style="max-height:48vh;overflow:auto;display:flex;justify-content:center;background:#1e1e24;padding:8px;border-radius:8px;margin-bottom:12px;">' +
+        '  <canvas id="shareCanvas" style="max-width:100%;height:auto;box-shadow:0 4px 12px rgba(0,0,0,0.4);border-radius:4px;"></canvas>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;">' +
+        '  <button type="button" class="go" id="shareExecuteBtn" style="flex:1;padding:10px;font-size:calc(13px * var(--fs, 1));font-weight:700;">📸 儲存／分享圖片</button>' +
+        '  <button type="button" class="cand" id="shareDismissBtn" style="width:80px;padding:10px;font-size:calc(12px * var(--fs, 1));">關閉</button>' +
+        '</div>';
+
+      showSheet(html);
+
+      const cv = $('shareCanvas');
+      if (cv && window.ShareImage) {
+        const W = template === 'classic' ? 1080 : 600;
+        const built = window.ShareImage.buildOps(state.chart, state.ov, W, Z.ZHI, { template, privacy });
+        cv.width = built.size.width;
+        cv.height = built.size.height;
+        const ctx = cv.getContext('2d');
+        window.ShareImage.drawTo(ctx, built.ops);
       }
-      saveBlob(blob, name);
-    }, 'image/png');
+
+      $('tplClassic').onclick = () => { template = 'classic'; renderModal(); };
+      $('tplModern').onclick = () => { template = 'modern'; renderModal(); };
+      $('tplFour').onclick = () => { template = 'four'; renderModal(); };
+
+      const pc = $('sharePrivacyCheck');
+      if (pc) {
+        pc.onchange = () => {
+          privacy = pc.checked;
+          renderModal();
+        };
+      }
+
+      const ex = $('shareExecuteBtn');
+      if (ex && cv) {
+        ex.onclick = () => {
+          const name = 'ziwei-' + template + '-' + (privacy ? 'anon' : $('date').value) + '.png';
+          cv.toBlob(async (blob) => {
+            if (!blob) return;
+            const file = new File([blob], name, { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              try { await navigator.share({ files: [file], title: '紫微斗數命盤' }); return; } catch (_) {}
+            }
+            saveBlob(blob, name);
+          }, 'image/png');
+        };
+      }
+
+      const dm = $('shareDismissBtn');
+      if (dm) dm.onclick = closeSheet;
+    }
+
+    renderModal();
+  }
+
+  // ---------------------------------------------------------- 完整排盤報告匯出（TXT / PDF 列印）
+  function buildReportText(privacy) {
+    if (!state.chart) return '';
+    const chart = state.chart;
+    const ov = state.ov;
+    const b = state.birth;
+    const ZHI = Z.ZHI;
+    const GAN = Z.GAN;
+    const gz = chart.yearGz || (GAN[chart.yearGan] + ZHI[chart.yearZhi]);
+
+    const lines = [];
+    lines.push('======================================================');
+    lines.push('         紫微斗數・完整排盤與命格論斷詳批報告');
+    lines.push('======================================================');
+    lines.push('【命主資料】');
+    lines.push('命主姓名：' + (privacy ? '某君（隱私遮罩）' : '當事人'));
+    lines.push('出生性別：' + (chart.gender || '男') + '命');
+    lines.push('出生西曆：' + (privacy ? '****-**-** ' + chart.birthTime : (b.y + '-' + pad(b.m) + '-' + pad(b.d) + ' ' + chart.birthTime)));
+    lines.push('出生農曆：' + gz + '年 ' + (privacy ? '〔生辰隱匿〕' : ((chart.lunar.isLeap ? '閏' : '') + chart.lunar.month + '月' + chart.lunar.day + '日')) + ' ' + ZHI[chart.hourZhi] + '時');
+    lines.push('五行局數：' + chart.bureau);
+    lines.push('本命命宮：' + ZHI[chart.mingIndex] + '宮　　本命身宮：' + ZHI[chart.shenIndex] + '宮');
+    if (window.Shensha) {
+      lines.push('命主星曜：' + window.Shensha.mingZhu(chart) + '　　身主星曜：' + window.Shensha.shenZhu(chart));
+    }
+    lines.push('門派參數：庚干四化【' + chart.geng + '】；晚子時【' + (store('ziwei.lateZi') || '隔日') + '】；閏月【' + (store('ziwei.leap') || '月中') + '】');
+    lines.push('------------------------------------------------------');
+
+    lines.push('【本命十二宮詳情】');
+    chart.palaces.forEach((p) => {
+      const mains = p.stars.filter((s) => MAIN.has(s));
+      const aux = p.stars.filter((s) => !MAIN.has(s));
+      const pName = p.name.endsWith('宮') ? p.name : (p.name + '宮');
+      const huaList = Object.keys(p.sihua || {}).map((s) => s + '化' + p.sihua[s]);
+      lines.push('［' + pName + '］（' + p.gan + p.zhi + '）' + (p.decade ? ' 大限：' + p.decade[0] + '–' + p.decade[1] + '歲' : ''));
+      lines.push('  ・主星：' + (mains.length ? mains.join('、') : '空宮（借對宮）'));
+      if (aux.length) lines.push('  ・吉煞：' + aux.join('、'));
+      if (huaList.length) lines.push('  ・生年四化：' + huaList.join('、'));
+    });
+    lines.push('------------------------------------------------------');
+
+    if (window.ZiweiTools) {
+      const laiyin = window.ZiweiTools.laiyinIndex(chart);
+      const lp = chart.palaces[laiyin];
+      lines.push('【生年四化與來因宮解讀】');
+      lines.push('來因宮：' + (lp ? pn(lp.name) + '宮（' + lp.gan + lp.zhi + '）' : '無'));
+      lines.push('啟示：' + ((lp && window.ZiweiTools.LAIYIN_MEANING[lp.name]) || '生年天干所在，為一生造化因緣之源頭。'));
+      lines.push('------------------------------------------------------');
+    }
+
+    if (ov) {
+      lines.push('【當前歲運概況】');
+      lines.push('流年歲次：' + ov.year + '年（' + ov.annual.gan + ov.annual.zhi + '）');
+      lines.push('流年命宮：落本命【' + pn(ov.annual.names[ov.annual.mingIndex]) + '宮】（' + ZHI[ov.annual.mingIndex] + '）');
+      lines.push('流年四化：祿【' + ov.annual.sihua['祿'] + '】、權【' + ov.annual.sihua['權'] + '】、科【' + ov.annual.sihua['科'] + '】、忌【' + ov.annual.sihua['忌'] + '】');
+      lines.push('大限命宮：落本命【' + pn(ov.decade.names[ov.decade.mingIndex]) + '宮】（' + ZHI[ov.decade.mingIndex] + '）');
+      lines.push('------------------------------------------------------');
+    }
+
+    lines.push('【大耕老師自我覺察建議】');
+    lines.push('1. 命盤為心性與環境互動之地圖，非宿命定論。');
+    lines.push('2. 化忌落宮為今生功課，知忌避忌、以祿隨喜，自可化險為夷。');
+    lines.push('3. 運勢起伏時，依大耕流日與時辰走勢調配步調，方收事半功倍之效。');
+    lines.push('======================================================');
+    lines.push('匯出時間：' + new Date().toLocaleString());
+    lines.push('本報告僅供學習與自我覺察，不構成醫療、法律或投資建議。');
+
+    return lines.join('\n');
+  }
+
+  function openExportReportModal() {
+    if (!state.chart) return;
+    let privacy = false;
+
+    function renderModal() {
+      const text = buildReportText(privacy);
+      const html = '<h2>📄 多頁完整排盤報告匯出</h2>' +
+        '<p class="meta">整合命主生辰、十二宮星曜格局、生年四化、來因宮、當前流年走勢與核心診斷錦囊。</p>' +
+        '<label style="display:flex;align-items:center;gap:6px;font-size:calc(12px * var(--fs, 1));cursor:pointer;margin-bottom:10px;">' +
+        '  <input type="checkbox" id="repPrivacyCheck"' + (privacy ? ' checked' : '') + '> <b>隱私遮罩</b>（姓名隱匿為某君、生日去日月）' +
+        '</label>' +
+        '<pre style="max-height:45vh;overflow:auto;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px;font-family:monospace;font-size:calc(11.5px * var(--fs, 1));line-height:1.5;white-space:pre-wrap;word-break:break-all;margin-bottom:12px;">' +
+        escHtml(text) +
+        '</pre>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        '  <button type="button" class="cand" id="repCopyBtn" style="flex:1;padding:10px;font-size:calc(12px * var(--fs, 1));">📋 複製純文字</button>' +
+        '  <button type="button" class="cand" id="repSaveTxtBtn" style="flex:1;padding:10px;font-size:calc(12px * var(--fs, 1));">💾 下載 TXT 檔</button>' +
+        '  <button type="button" class="go" id="repPrintPdfBtn" style="flex:1;padding:10px;font-size:calc(12px * var(--fs, 1));font-weight:700;">🖨️ 列印／存 PDF</button>' +
+        '</div>';
+
+      showSheet(html);
+
+      const pc = $('repPrivacyCheck');
+      if (pc) pc.onchange = () => { privacy = pc.checked; renderModal(); };
+
+      const copyBtn = $('repCopyBtn');
+      if (copyBtn) {
+        copyBtn.onclick = () => {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+              $('hint').textContent = '已複製完整排盤報告到剪貼簿';
+            }).catch(() => {});
+          }
+        };
+      }
+
+      const saveTxtBtn = $('repSaveTxtBtn');
+      if (saveTxtBtn) {
+        saveTxtBtn.onclick = () => {
+          const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          const name = 'ziwei-report-' + (privacy ? 'anon' : $('date').value) + '.txt';
+          saveBlob(blob, name);
+        };
+      }
+
+      const printPdfBtn = $('repPrintPdfBtn');
+      if (printPdfBtn) {
+        printPdfBtn.onclick = () => {
+          const printWin = window.open('', '_blank');
+          if (!printWin) {
+            alert('請允許開啟彈跳視窗以進行列印或另存 PDF');
+            return;
+          }
+          printWin.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>紫微斗數排盤報告</title>' +
+            '<style>' +
+            'body { font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; padding: 24px; color: #222; max-width: 800px; margin: 0 auto; line-height: 1.6; }' +
+            'h1 { text-align: center; border-bottom: 2px solid #333; padding-bottom: 8px; font-size: 22px; }' +
+            'pre { white-space: pre-wrap; word-break: break-all; font-family: inherit; font-size: 13px; }' +
+            '@media print { @page { margin: 1.5cm; } body { padding: 0; } }' +
+            '</style></head><body>' +
+            '<h1>紫微斗數・命盤詳批報告</h1>' +
+            '<pre>' + escHtml(text) + '</pre>' +
+            '<script>window.onload = function() { window.print(); };<\/script>' +
+            '</body></html>');
+          printWin.document.close();
+        };
+      }
+    }
+
+    renderModal();
   }
 
   // ---------------------------------------------------------- 完整備份：與 App 互通（tw.dageng.ziwei.backup）

@@ -54,6 +54,27 @@ ops.filter((o) => o.t === 'line').forEach((o) => {
 check(plain.ops.filter((o) => o.t === 'text').every((o) => !o.text.startsWith('流年 ')),
   '無流年時不該出現流年標記');
 
+// 隱私模式測試
+const priv = Share.buildOps(chart, null, 1080, Z.ZHI, { privacy: true });
+const privTexts = priv.ops.filter((o) => o.t === 'text').map((o) => o.text);
+check(privTexts.some((t) => t.includes('某君（隱私模式）')), '隱私模式應遮蔽性別與姓名');
+check(privTexts.some((t) => t.includes('****-**-**')), '隱私模式應遮蔽西曆生辰');
+
+// 社群卡片版型 (modern)
+const modern = Share.buildOps(chart, null, 600, Z.ZHI, { template: 'modern', privacy: true });
+check(modern.size.width === 600 && modern.size.height === 750, '現代卡片尺寸應為 600x750 (4:5)');
+const mTexts = modern.ops.filter((o) => o.t === 'text').map((o) => o.text);
+check(mTexts.includes('紫微斗數・命格詳批'), '社群卡片缺標題');
+check(mTexts.includes('【 命宮主星格局 】'), '社群卡片缺主星格局');
+
+// 四宮長圖版型 (four)
+const four = Share.buildOps(chart, null, 600, Z.ZHI, { template: 'four' });
+check(four.size.width === 600 && four.size.height === 930, '四宮長圖尺寸');
+const fTexts = four.ops.filter((o) => o.t === 'text').map((o) => o.text);
+check(fTexts.includes('紫微斗數・四大核心宮位詳解'), '四宮長圖缺標題');
+check(fTexts.some((t) => t.includes('【 命宮 】')), '四宮長圖缺命宮');
+check(fTexts.some((t) => t.includes('【 官祿宮 】')), '四宮長圖缺官祿宮');
+
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +
             `${texts.length} text ops`);
 fails.slice(0, 10).forEach((f) => console.log(' -', f));
