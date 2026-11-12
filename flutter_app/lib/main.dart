@@ -23,6 +23,8 @@ import 'yindong.dart' as yd;
 import 'ziwei.dart' as zw;
 import 'library_data.dart';
 import 'device_services.dart';
+import 'display_prefs.dart';
+import 'display_settings_ui.dart';
 import 'feature_widgets.dart';
 import 'lunar_input.dart';
 import 'content_search.dart';
@@ -94,17 +96,30 @@ class ZiweiApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: themeNotifier,
-      builder: (context, themeMode, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([themeNotifier, displayNotifier]),
+      builder: (context, _) {
+        final themeMode = themeNotifier.value;
+        final prefs = displayNotifier.value;
+        // 系統預設時沿用原本的字型設定（iOS 蘋方，其他平台由系統退回）
+        final family = prefs.font.family ?? 'PingFang TC';
         return MaterialApp(
           title: '紫微斗數',
           themeMode: themeMode,
+          // 字級：在系統字級之上再乘一個倍率
+          builder: (context, child) {
+            final mq = MediaQuery.of(context);
+            return MediaQuery(
+              data: mq.copyWith(
+                  textScaler: TextScaler.linear(mq.textScaler.scale(1) * prefs.scale)),
+              child: child!,
+            );
+          },
           theme: ThemeData(
             colorSchemeSeed: const Color(0xFF9C2B23),
             useMaterial3: true,
             scaffoldBackgroundColor: const Color(0xFFFAF8F4),
-            fontFamily: 'PingFang TC',
+            fontFamily: family,
           ),
           darkTheme: ThemeData(
             colorSchemeSeed: const Color(0xFFE57373),
@@ -113,7 +128,7 @@ class ZiweiApp extends StatelessWidget {
             scaffoldBackgroundColor: const Color(0xFF141418),
             cardColor: const Color(0xFF1E1E24),
             dialogBackgroundColor: const Color(0xFF23232A),
-            fontFamily: 'PingFang TC',
+            fontFamily: family,
           ),
           home: ChartPage(loadLibrary: loadLibrary, saveLibrary: saveLibrary),
         );
@@ -280,6 +295,31 @@ class _ChartPageState extends State<ChartPage> {
 
   static int _thisLunarYearKey = 0, _thisLunarYearValue = 0;
 
+  /// 已下載的字型要先從本機載入；檔案不見了就退回系統字型
+  Future<void> _loadSavedFont() async {
+    final f = displayNotifier.value.font;
+    if (f.bundled) return;
+    try {
+      if (!await FontStore(await _docDir()).ensureLoaded(f)) {
+        displayNotifier.value = displayNotifier.value.copyWith(fontKey: 'system');
+      }
+    } catch (_) {
+      displayNotifier.value = displayNotifier.value.copyWith(fontKey: 'system');
+    }
+  }
+
+  Future<void> _openDisplaySettings() async {
+    final dir = await _docDir();
+    if (!mounted) return;
+    await _sheet<void>((ctx, setSheet) => DisplaySettingsView(
+          fontDir: dir,
+          onSave: (patch) async {
+            _library.settings = {..._library.settings, ...patch};
+            await _persistLibrary();
+          },
+        ));
+  }
+
   /// 宮名顯示切換（交友／僕役、官祿／事業）：只換顯示，內部查表仍用原名
   void _setPalaceNaming(String key, String value) {
     _library.settings = {..._library.settings, key: value};
@@ -313,10 +353,12 @@ class _ChartPageState extends State<ChartPage> {
         }
         _school = zw.School.fromJson(data.settings);
         zw.PalaceNaming.apply(data.settings);
+        displayNotifier.value = DisplayPrefs.fromSettings(data.settings);
         final rate = data.settings['ttsRate'];
         if (rate is num) TtsService.instance.rate = rate.toDouble();
       });
       _rebuild();
+      _loadSavedFont();
       if (data.recoveryNotice != null) _message(data.recoveryNotice!);
       if (_leapMigrated) {
         _leapMigrated = false;

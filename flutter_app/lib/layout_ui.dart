@@ -192,6 +192,8 @@ extension _LayoutUi on _ChartPageState {
         _ToolItem(Icons.folder_shared, '命盤庫（${_history.length}）', '已存的命盤、分類與同步', _openHistory,
             needChart: false),
         _ToolItem(Icons.ios_share, '分享命盤圖', '輸出命盤圖片', _share),
+        _ToolItem(Icons.text_fields, '顯示設定', '字級、字型、飛星箭頭顏色、中宮顯示內容', _openDisplaySettings,
+            needChart: false),
         _ToolItem(_privacyMode ? Icons.visibility_off : Icons.visibility,
             _privacyMode ? '關閉隱私遮罩' : '開啟隱私遮罩', '隱藏出生年月日，方便截圖分享',
             () => _refresh(() => _privacyMode = !_privacyMode),

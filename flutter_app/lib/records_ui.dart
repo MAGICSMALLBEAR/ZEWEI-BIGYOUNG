@@ -367,8 +367,10 @@ extension _RecordFeatures on _ChartPageState {
         _library = next;
         _history = next.records;
         zw.PalaceNaming.apply(next.settings); // 還原備份、雲端同步後跟著換
+        displayNotifier.value = DisplayPrefs.fromSettings(next.settings);
       });
       _libraryRevision.value++;
+      _loadSavedFont();
       return true;
     } catch (e) {
       _message('資料未儲存：$e');

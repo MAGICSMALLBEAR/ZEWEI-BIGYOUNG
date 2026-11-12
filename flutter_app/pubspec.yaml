@@ -26,3 +26,14 @@ flutter:
     - assets/teachers.json
     - assets/lectures.json
     - assets/lecture_pages.json
+  # 內建字型（SIL OFL）；其餘可選字型在 App 內下載，見 lib/display_prefs.dart
+  fonts:
+    - family: Huninn
+      fonts:
+        - asset: assets/fonts/Huninn.ttf
+    - family: Noto Sans TC
+      fonts:
+        - asset: assets/fonts/NotoSansTC-Regular.ttf
+    - family: Iansui
+      fonts:
+        - asset: assets/fonts/Iansui-Regular.ttf

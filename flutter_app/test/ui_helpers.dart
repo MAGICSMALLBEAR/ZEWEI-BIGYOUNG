@@ -24,6 +24,7 @@ const toolGroup = {
   '儲存命盤': '我的',
   '命盤庫': '我的',
   '分享命盤圖': '我的',
+  '顯示設定': '我的',
 };
 
 Future<void> _settle(WidgetTester tester) async {
