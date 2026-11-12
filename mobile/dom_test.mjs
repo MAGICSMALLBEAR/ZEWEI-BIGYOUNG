@@ -33,8 +33,8 @@ class El {
 const ids = ['grid', 'center', 'sheet', 'sheetBody', 'sheetContent', 'close',
              'share', 'exportBtn', 'importBtn', 'importFile',
              'form', 'date', 'time', 'gender', 'year', 'hint', 'geng', 'topics',
-             'place', 'placeQ', 'rectifyBtn', 'synBtn', 'histBtn', 'lecBtn', 'schoolBtn',
-             'fortuneBtn', 'divineBtn', 'shenshaBtn'];
+             'place', 'placeQ', 'rectifyBtn', 'synBtn', 'healthBtn', 'histBtn', 'lecBtn', 'schoolBtn',
+             'fortuneBtn', 'divineBtn', 'cardsBtn', 'calBtn', 'shenshaBtn'];
 const store = {};
 ids.forEach((id) => { store[id] = new El('div', id); });
 
@@ -72,6 +72,9 @@ global.Divination = require('./divination.js');
 global.ZiweiExtra = require('./extra.js')(Z);
 global.ZiweiTools = require('./tools.js');
 global.ZiweiFlying = require('./flying.js');
+global.ZiweiCards = require('./cards.js');
+global.HealthMap = require('./health.js');
+global.FortuneCalendar = require('./calendar.js');
 global.ZiweiLecturePages = JSON.parse(require('node:fs').readFileSync(new URL('./lecture_pages.json', import.meta.url), 'utf8'));
 globalThis.URL.createObjectURL = () => 'blob:test';
 globalThis.URL.revokeObjectURL = () => {};
@@ -168,9 +171,22 @@ store.form.handlers.submit({ preventDefault() {} });
 // 底部導覽列：五組；多項的組開清單，單項的組直接開功能
 check(store.dock.innerHTML.includes('運勢') && store.dock.innerHTML.includes('我的'), '底部導覽列缺分組');
 store.dock.onclick(click({ g: '0' }));
-check(store.sheetContent.innerHTML.includes('data-tool="zeriBtn"') && store.sheetContent.innerHTML.includes('data-tool="flow"'), '運勢組應列出擇日與流月');
+check(store.sheetContent.innerHTML.includes('data-tool="calBtn"') && store.sheetContent.innerHTML.includes('data-tool="zeriBtn"'), '運勢組應列出日曆與擇日');
+store.calBtn.onclick();
+check(store.sheetContent.innerHTML.includes('紫微流日運勢日曆'), '點日曆應開啟流日運勢日曆');
+check(store.sheetContent.innerHTML.includes('大耕老師流日宜忌建議'), '日曆應有流日宜忌建議');
+store.dock.onclick(click({ g: '1' }));
+check(store.sheetContent.innerHTML.includes('data-tool="healthBtn"'), '分析組應列出全息身心健康');
+store.healthBtn.onclick();
+check(store.sheetContent.innerHTML.includes('全息身心健康對照'), '點健康應開啟全息身心健康對照面板');
+check(store.sheetContent.innerHTML.includes('生年化忌重點臟腑'), '全息健康應標出生年化忌重點臟腑');
 store.dock.onclick(click({ g: '2' }));
-check(store.sheetContent.innerHTML.includes('簡少年紫微占卜'), '占卜組只有一項，應直接開啟占卜');
+check(store.sheetContent.innerHTML.includes('紫微牌卡') && store.sheetContent.innerHTML.includes('紫微占卜'), '占卜組有兩項，應列出牌卡與占卜');
+store.cardsBtn.onclick();
+check(store.sheetContent.innerHTML.includes('大耕老師超準紫微牌卡'), '點牌卡應開啟牌卡面板');
+check(store.sheetContent.innerHTML.includes('大耕三牌占'), '牌卡應有大耕三牌占選項');
+store.divineBtn.onclick();
+check(store.sheetContent.innerHTML.includes('簡少年紫微占卜'), '點占卜應開啟占卜面板');
 const wealth = tbtns.find((b) => b.textContent === '財運');
 wealth.onclick();
 const rep = store.sheetContent.innerHTML;

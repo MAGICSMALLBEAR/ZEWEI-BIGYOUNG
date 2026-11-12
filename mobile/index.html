@@ -324,6 +324,70 @@
   .div-topic-btn.active { border-color:#9c2b23; background:#fbebe9; color:#9c2b23; font-weight:600; }
   .div-result-card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-top:12px; box-shadow:0 2px 8px rgba(0,0,0,0.04); }
   .div-verdict-banner { padding:10px; border-radius:8px; color:#fff; text-align:center; font-weight:700; font-size:calc(15px * var(--fs, 1)); margin-bottom:10px; }
+
+  /* 大耕老師紫微牌卡容器 */
+  .card-intro-card { background:linear-gradient(135deg, #2c1e4a, #4a306d); color:#fff; border-radius:12px; padding:14px; margin-bottom:12px; }
+  .card-intro-title { font-size:calc(15px * var(--fs, 1)); font-weight:700; color:#ffd54f; display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+  .card-intro-desc { font-size:calc(12px * var(--fs, 1)); color:#e2d6f5; line-height:1.5; margin:0; }
+  .card-spread-tabs { display:flex; gap:6px; margin-bottom:12px; }
+  .card-spread-tab { flex:1; padding:8px 4px; font-size:calc(12px * var(--fs, 1)); text-align:center; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; }
+  .card-spread-tab.active { background:#4a306d; color:#fff; border-color:#4a306d; font-weight:600; }
+  html.dark .card-spread-tab { background:#1e1e24; }
+  html.dark .card-spread-tab.active { background:#ffd54f; color:#141418; border-color:#ffd54f; }
+  .card-grid { display:flex; flex-direction:column; gap:12px; margin-top:14px; }
+  .card-item { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; box-shadow:0 2px 8px rgba(0,0,0,0.04); }
+  html.dark .card-item { background:#1e1e24; border-color:#3a3a44; }
+  .card-pos-banner { font-size:calc(12px * var(--fs, 1)); font-weight:700; color:#b3862c; margin-bottom:6px; letter-spacing:0.04em; }
+  .card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .card-name { font-size:calc(18px * var(--fs, 1)); font-weight:700; color:var(--ink); }
+  .card-badge { font-size:calc(11px * var(--fs, 1)); padding:3px 8px; border-radius:12px; font-weight:600; }
+  .card-badge.upright { background:#2e7d32; color:#fff; }
+  .card-badge.reversed { background:#c62828; color:#fff; }
+  .card-kw { font-size:calc(12px * var(--fs, 1)); color:var(--muted); margin-bottom:8px; }
+  .card-reading { font-size:calc(13px * var(--fs, 1)); line-height:1.6; margin-bottom:10px; }
+  .card-advice-box { background:#fff8e1; border-left:4px solid #ffb300; padding:8px 12px; border-radius:0 8px 8px 0; font-size:calc(12px * var(--fs, 1)); line-height:1.5; color:#5d4037; }
+  html.dark .card-advice-box { background:#2a2618; border-color:#d7b46a; color:#d6d0c4; }
+  .card-timing-box { background:#e8f5e9; border-left:4px solid #4caf50; padding:8px 12px; border-radius:0 8px 8px 0; margin-top:8px; font-size:calc(12px * var(--fs, 1)); color:#1b5e20; }
+  html.dark .card-timing-box { background:#1b2e1d; border-color:#81c784; color:#a5d6a7; }
+
+  /* 全息健康對照容器 */
+  .health-disclaimer { background:#fff8e1; border:1px solid #ffe082; border-radius:8px; padding:10px 12px; font-size:calc(11px * var(--fs, 1)); color:#5d4037; line-height:1.4; margin-bottom:12px; }
+  html.dark .health-disclaimer { background:#2a2618; border-color:#d7b46a; color:#d6d0c4; }
+  .health-focus-card { background:#ffebee; border:1.5px solid #ef9a9a; border-radius:10px; padding:12px 14px; margin-bottom:12px; }
+  html.dark .health-focus-card { background:#2d1b1f; border-color:#e57373; }
+  .health-palace-card { background:#e8f5e9; border:1px solid #a5d6a7; border-radius:8px; padding:10px 12px; margin-bottom:12px; }
+  html.dark .health-palace-card { background:#1b2e1d; border-color:#81c784; }
+  .health-item { background:#fafafa; border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+  html.dark .health-item { background:#1e1e24; border-color:#3a3a44; }
+  .health-item.is-ji { background:#fff0f2; border:1.5px solid #ef9a9a; }
+  html.dark .health-item.is-ji { background:#341c1c; border-color:#e57373; }
+  .health-item.is-health { background:#f1f8e9; border:1.5px solid #a5d6a7; }
+  html.dark .health-item.is-health { background:#1b2e1d; border-color:#81c784; }
+
+  /* 流日運勢日曆容器 */
+  .cal-header { display:flex; justify-content:space-between; align-items:center; background:#f6f3ee; padding:6px 12px; border-radius:8px; margin-bottom:8px; }
+  html.dark .cal-header { background:#23232a; }
+  .cal-weekdays { display:grid; grid-template-columns:repeat(7, 1fr); text-align:center; font-weight:700; font-size:calc(12px * var(--fs, 1)); margin-bottom:6px; }
+  .cal-grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; margin-bottom:12px; }
+  .cal-day { min-height:50px; background:#fff; border:1px solid var(--line); border-radius:6px; padding:3px 2px; text-align:center; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; font-size:calc(11px * var(--fs, 1)); }
+  html.dark .cal-day { background:#1e1e24; border-color:#3a3a44; }
+  .cal-day.empty { background:transparent; border-color:transparent; cursor:default; }
+  .cal-day.selected { border:2px solid #2e7d32; background:#e8f5e9 !important; font-weight:700; }
+  html.dark .cal-day.selected { background:#1b2e1d !important; border-color:#81c784; }
+  .cal-day.has-lu { background:#f1f8e9; }
+  html.dark .cal-day.has-lu { background:#223324; }
+  .cal-day.has-ji { background:#fff3e0; }
+  html.dark .cal-day.has-ji { background:#33261a; }
+  .cal-dots { display:flex; justify-content:center; gap:2px; height:5px; }
+  .cal-dot { width:5px; height:5px; border-radius:50%; }
+  .cal-dot.lu { background:#2e7d32; }
+  .cal-dot.ji { background:#c62828; }
+  .cal-die-palace { font-size:calc(9px * var(--fs, 1)); font-weight:600; color:var(--muted); line-height:1.2; }
+  .cal-day.has-lu .cal-die-palace { color:#2e7d32; }
+  .cal-day.has-ji .cal-die-palace { color:#d84315; }
+  .cal-lunar-day { font-size:calc(8.5px * var(--fs, 1)); color:#9e9e9e; }
+  .cal-detail-card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px; box-shadow:0 2px 8px rgba(0,0,0,0.04); }
+  html.dark .cal-detail-card { background:#1e1e24; border-color:#3a3a44; }
 </style>
 </head>
 <body>
@@ -364,10 +428,12 @@
   <button id="importBtn" type="button">匯入</button>
   <button id="fortuneBtn" type="button">📈 大運</button>
   <button id="divineBtn" type="button">🔮 占卜</button>
+  <button id="cardsBtn" type="button">🎴 牌卡</button>
 </footer>
 <footer>
   <button id="rectifyBtn" type="button">定盤</button>
   <button id="synBtn" type="button">合盤</button>
+  <button id="healthBtn" type="button">🩺 健康</button>
   <button id="histBtn" type="button">紀錄</button>
   <button id="lecBtn" type="button">課程</button>
   <button id="schoolBtn" type="button">門派</button>
@@ -383,6 +449,7 @@
   <button id="searchBtn" type="button">🔍 反查尋盤</button>
   <button id="statsBtn" type="button">🏷 標籤統計</button>
   <button id="zeriBtn" type="button">📅 擇日</button>
+  <button id="calBtn" type="button">📅 日曆</button>
 </footer>
 </div>
 <div class="disclaimer">本工具僅供學習與自我覺察，不構成醫療、法律或投資建議。</div>
@@ -417,6 +484,9 @@
 <script src="flying.js"></script>
 <script src="learn.js"></script>
 <script src="backup.js"></script>
+<script src="cards.js"></script>
+<script src="health.js"></script>
+<script src="calendar.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

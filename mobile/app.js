@@ -835,17 +835,23 @@
 
   /** 底部導覽列五組功能：[按鈕 id, 名稱, 說明]；只有一項的組直接開啟 */
   const TOOL_GROUPS = [
-    ['運勢', '📈', [['zeriBtn', '擇日', '依命盤替簽約、搬家、求職等事挑日子與時辰'],
+    ['運勢', '📈', [
+      ['calBtn', '流日運勢日曆', '月曆視圖、流日疊宮四化、每日宜忌與十二時辰走勢'],
+      ['zeriBtn', '擇日', '依命盤替簽約、搬家、求職等事挑日子與時辰'],
       ['fortuneBtn', '大運走勢', '一生大限與流年起伏走勢圖'],
       ['traceBtn', '四化追蹤鏈', '祿轉祿、忌轉忌，一步步看因果'],
       ['flow', '流月・流日・流時', '逐月、逐日、逐時的四化落宮']]],
     ['分析', '🔍', [['flyTableBtn', '飛化總表', '12 宮祿權科忌飛入飛出一覽，看哪宮被忌打最多'],
+      ['healthBtn', '全息身心健康', '簡少年 Ch9 宮位人體對照，生年忌臟腑與養生處方'],
       ['shenshaBtn', '神煞雜曜與十二神', '每宮神煞、十二神一覽與盤面顯示開關'],
       ['rectifyBtn', '定盤', '時辰不確定時，用十二時辰比對'],
       ['synBtn', '合盤', '兩人命盤互看（太歲入卦）'],
       ['searchBtn', '反查尋盤', '依星曜、四化或格局反查出生時間'],
       ['statsBtn', '標籤統計', '依標籤統計紀錄裡的同類盤']]],
-    ['占卜', '🔮', [['divineBtn', '紫微占卜', '簡少年紫卦速斷，即問即斷']]],
+    ['占卜', '🔮', [
+      ['cardsBtn', '紫微牌卡', '大耕老師 70 張超準牌卡，單牌、三牌占、時間之流'],
+      ['divineBtn', '紫微占卜', '簡少年紫卦速斷，即問即斷']
+    ]],
     ['學習', '📚', [['lecBtn', '課程', '吳明光課程大綱、收藏、已讀、筆記與影片跳播'],
       ['kbSearchBtn', '教材全文搜尋', '搜尋星曜、宮位、課程或逐字稿'],
       ['aiBtn', 'AI 助教', '三師本地論斷與 Gemini 問答']]],
@@ -1483,6 +1489,316 @@
     };
   }
 
+  // ---------------------------------------------------------- 紫微流日運勢日曆
+  function openCalendarModal() {
+    if (!state.chart || !window.FortuneCalendar) return;
+    const FC = window.FortuneCalendar;
+    const chart = state.chart;
+
+    const today = new Date();
+    let displayYear = today.getFullYear();
+    let displayMonth = today.getMonth() + 1;
+    let selectedDay = today.getDate();
+
+    function renderCalendar() {
+      const days = FC.buildMonthDays(chart, displayYear, displayMonth);
+      const selectedInfo = days.find((d) => d && d.solarDay === selectedDay);
+
+      let html = '<h2>📅 紫微流日運勢日曆</h2>' +
+        '<div class="cal-header">' +
+        '  <button type="button" id="calPrevMonth" style="padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:none;cursor:pointer;">◀ 上月</button>' +
+        '  <b style="font-size:calc(15px * var(--fs, 1));">' + displayYear + ' 年 ' + displayMonth + ' 月</b>' +
+        '  <button type="button" id="calNextMonth" style="padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:none;cursor:pointer;">下月 ▶</button>' +
+        '</div>';
+
+      // 星期表頭
+      html += '<div class="cal-weekdays">' +
+        '<span style="color:#e53935;">日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span style="color:#e53935;">六</span>' +
+        '</div>';
+
+      // 日曆網格
+      html += '<div class="cal-grid">';
+      days.forEach((d) => {
+        if (!d) {
+          html += '<div class="cal-day empty"></div>';
+          return;
+        }
+        const isSel = (d.solarDay === selectedDay);
+        const cls = isSel ? 'selected' : (d.hasLu ? 'has-lu' : (d.hasJi ? 'has-ji' : ''));
+        html += '<div class="cal-day ' + cls + '" data-day="' + d.solarDay + '">' +
+          '  <div style="display:flex;justify-content:space-between;align-items:center;padding:0 2px;">' +
+          '    <span style="font-weight:' + (isSel ? '700' : 'normal') + ';">' + d.solarDay + '</span>' +
+          '    <div class="cal-dots">' +
+          (d.hasLu ? '<span class="cal-dot lu"></span>' : '') +
+          (d.hasJi ? '<span class="cal-dot ji"></span>' : '') +
+          '    </div>' +
+          '  </div>' +
+          '  <div class="cal-die-palace">疊' + escHtml(d.displayPalaceName) + '</div>' +
+          '  <div class="cal-lunar-day">' + d.lunar.day + '日</div>' +
+          '</div>';
+      });
+      html += '</div>';
+
+      // 當日運勢詳細面板
+      if (selectedInfo) {
+        const d = selectedInfo;
+        html += '<div class="cal-detail-card">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+          '  <b style="font-size:calc(15px * var(--fs, 1));">📅 ' + displayYear + '-' + displayMonth + '-' + d.solarDay + ' 運勢指南</b>' +
+          '  <span style="font-size:calc(11px * var(--fs, 1));color:var(--muted);">' + escHtml(d.dayPeriod.label) + '</span>' +
+          '</div>' +
+          '<div style="background:rgba(46,125,50,0.08);padding:6px 10px;border-radius:6px;margin-bottom:8px;font-size:calc(12px * var(--fs, 1));">' +
+          '  <b>流日命宮：</b><span style="color:#2e7d32;font-weight:700;">' + Z.ZHI[d.dayPeriod.zhi] + '宮（疊本命【' + d.displayPalaceName + '】）</span>' +
+          '</div>' +
+          '<div style="font-size:calc(12px * var(--fs, 1));font-weight:700;margin-bottom:4px;">【今日流日四化】</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
+          '  <span style="background:rgba(46,125,50,0.1);color:#2e7d32;padding:3px 8px;border-radius:6px;font-size:calc(11px * var(--fs, 1));font-weight:700;">祿 ' + d.luStar + '</span>' +
+          '  <span style="background:rgba(81,45,168,0.1);color:#512da8;padding:3px 8px;border-radius:6px;font-size:calc(11px * var(--fs, 1));font-weight:700;">權 ' + d.quanStar + '</span>' +
+          '  <span style="background:rgba(21,101,192,0.1);color:#1565c0;padding:3px 8px;border-radius:6px;font-size:calc(11px * var(--fs, 1));font-weight:700;">科 ' + d.keStar + '</span>' +
+          '  <span style="background:rgba(198,40,40,0.1);color:#c62828;padding:3px 8px;border-radius:6px;font-size:calc(11px * var(--fs, 1));font-weight:700;">忌 ' + d.jiStar + '</span>' +
+          '</div>' +
+          '<div style="background:#fffde7;border:1px solid #fff59d;padding:8px 10px;border-radius:6px;margin-bottom:10px;font-size:calc(11.5px * var(--fs, 1));color:#4a3b00;line-height:1.45;">' +
+          '  <b style="color:#f57f17;">💡 大耕老師流日宜忌建議：</b><br>' +
+          escHtml(d.advice).replace(/\n/g, '<br>') +
+          '</div>' +
+          '<details style="margin-bottom:12px;"><summary style="font-size:calc(12px * var(--fs, 1));font-weight:700;color:#1565c0;cursor:pointer;">【展開今日十二時辰流時走勢】</summary>' +
+          '<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px;">' +
+          d.hours.map((h) =>
+            '<div style="display:flex;align-items:center;gap:6px;font-size:calc(11px * var(--fs, 1));padding:3px 0;border-bottom:1px solid var(--line);">' +
+            '  <b style="color:#1565c0;min-width:32px;">' + h.zhiChar + '時</b>' +
+            '  <span style="color:var(--muted);font-size:calc(10px * var(--fs, 1));min-width:65px;">' + h.range + '</span>' +
+            '  <span>疊【' + h.displayPalaceName + '】</span>' +
+            '  <span style="margin-left:auto;color:#2e7d32;font-weight:700;">祿:' + h.lu + '</span>' +
+            '  <span style="color:#c62828;font-weight:700;">忌:' + h.ji + '</span>' +
+            '  <button type="button" class="cal-hour-btn" data-hz="' + h.hz + '" style="margin-left:6px;padding:2px 6px;border:1px solid #2e7d32;border-radius:4px;background:none;color:#2e7d32;font-size:calc(10px * var(--fs, 1));cursor:pointer;">時盤</button>' +
+            '</div>'
+          ).join('') +
+          '</div></details>' +
+          '<button type="button" id="calGoDayBtn" class="go" style="width:100%;padding:9px;font-size:calc(13px * var(--fs, 1));font-weight:700;">切換至此流日觀盤（流月・流日）</button>' +
+          '</div>';
+      }
+
+      showSheet(html);
+
+      // 事件綁定
+      const prev = $('calPrevMonth');
+      if (prev) {
+        prev.onclick = () => {
+          if (displayMonth === 1) { displayYear--; displayMonth = 12; }
+          else displayMonth--;
+          selectedDay = 1;
+          renderCalendar();
+        };
+      }
+      const next = $('calNextMonth');
+      if (next) {
+        next.onclick = () => {
+          if (displayMonth === 12) { displayYear++; displayMonth = 1; }
+          else displayMonth++;
+          selectedDay = 1;
+          renderCalendar();
+        };
+      }
+
+      $('sheetContent').querySelectorAll('.cal-day[data-day]').forEach((cell) => {
+        cell.onclick = () => {
+          selectedDay = Number(cell.dataset.day);
+          renderCalendar();
+        };
+      });
+
+      $('sheetContent').querySelectorAll('.cal-hour-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const hz = Number(btn.dataset.hz);
+          if (selectedInfo) {
+            openFlow({ month: selectedInfo.lunar.month, leap: selectedInfo.lunar.isLeap, day: selectedInfo.lunar.day, hour: hz });
+          }
+        };
+      });
+
+      const goDay = $('calGoDayBtn');
+      if (goDay && selectedInfo) {
+        goDay.onclick = () => {
+          openFlow({ month: selectedInfo.lunar.month, leap: selectedInfo.lunar.isLeap, day: selectedInfo.lunar.day, hour: chart.hourZhi });
+        };
+      }
+    }
+
+    renderCalendar();
+  }
+
+  // ---------------------------------------------------------- 簡少年全息身心健康對照
+  function openHealthModal() {
+    if (!state.chart || !window.HealthMap) return;
+    const H = window.HealthMap;
+    const res = H.analyzeHealth(state.chart);
+    if (!res) return;
+
+    let html = '<h2>🩺 簡少年全息身心健康對照</h2>' +
+      '<div class="health-disclaimer">' + escHtml(res.disclaimer) + '</div>';
+
+    // 核心生年忌卡片
+    if (res.jiPalaceIdx >= 0) {
+      const jiInfo = res.bodyList[res.jiPalaceIdx];
+      html += '<div class="health-focus-card">' +
+        '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">' +
+        '  <span style="background:#c62828;color:#fff;padding:2px 6px;border-radius:4px;font-size:calc(11px * var(--fs, 1));font-weight:700;">生年化忌重點臟腑</span>' +
+        '  <b style="color:#b71c1c;font-size:calc(13px * var(--fs, 1));">落【' + jiInfo.zhiChar + '宮・' + jiInfo.displayPalaceName + '】</b>' +
+        '</div>' +
+        '<div style="font-size:calc(13px * var(--fs, 1));font-weight:700;color:#880e4f;margin-bottom:4px;">對應身體部位：' + escHtml(jiInfo.part) + '（' + escHtml(jiInfo.organs) + '）</div>' +
+        '<div style="font-size:calc(12px * var(--fs, 1));color:#4a148c;line-height:1.4;">化忌星曜：【' + escHtml(res.jiStar) + ' 化忌】<br><b>養生心法：</b>' + escHtml(jiInfo.advice) + '</div>' +
+        '</div>';
+    }
+
+    // 本命疾厄宮卡片
+    const hp = res.healthPalace;
+    const hpMains = hp.stars.filter((s) => MAIN.has(s));
+    const hpOthers = hp.stars.filter((s) => !MAIN.has(s));
+    const hpHasBloodRisk = hp.stars.includes('擎羊') || hp.stars.includes('天刑');
+
+    html += '<div class="health-palace-card">' +
+      '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">' +
+      '  <span style="color:#2e7d32;font-size:calc(13px * var(--fs, 1));">💚</span>' +
+      '  <b style="color:#1b5e20;font-size:calc(13px * var(--fs, 1));">本命疾厄宮（' + Z.ZHI[res.healthPalaceIdx] + '宮）狀態</b>' +
+      '</div>' +
+      '<div style="font-size:calc(12px * var(--fs, 1));font-weight:600;margin-bottom:2px;">主星：' + (hpMains.length ? hpMains.join('、') : '空宮（借對宮父母宮星曜）') + '</div>' +
+      '<div style="font-size:calc(11px * var(--fs, 1));color:var(--muted);margin-bottom:4px;">其他星曜：' + (hpOthers.join('、') || '無') + '</div>' +
+      '<div style="font-size:calc(11.5px * var(--fs, 1));color:#2e7d32;line-height:1.4;">' +
+      (hpHasBloodRisk ? '⚠️ 疾厄宮見擎羊或天刑：肢體容易有劃傷或手術之象，平時建議定期洗牙或規律捐血以善應血光。' : '疾厄宮氣場平穩，順應四時節氣調養即可。') +
+      '</div></div>';
+
+    // 十二宮全息部位完整對照表
+    html += '<div style="font-size:calc(13px * var(--fs, 1));font-weight:700;margin:12px 0 6px;">【十二宮全息部位完整對照表】</div>';
+    res.bodyList.forEach((b) => {
+      const cls = b.isJi ? 'is-ji' : (b.isHealth ? 'is-health' : '');
+      html += '<div class="health-item ' + cls + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+        '  <div><b style="font-size:calc(13px * var(--fs, 1));">【' + b.zhiChar + '宮・' + b.displayPalaceName + '】</b> ' +
+        '  <span style="font-size:calc(13px * var(--fs, 1));font-weight:700;color:#1565c0;">' + escHtml(b.part) + '</span></div>' +
+        (b.isJi ? '<span style="background:#c62828;color:#fff;font-size:calc(10px * var(--fs, 1));padding:1px 5px;border-radius:4px;font-weight:700;">生年化忌</span>' : '') +
+        '</div>' +
+        '<div style="font-size:calc(11.5px * var(--fs, 1));color:var(--muted);margin-bottom:2px;">臟腑經絡：' + escHtml(b.organs) + '（' + b.element + '）</div>' +
+        (b.shaStars.length ? '<div style="font-size:calc(11px * var(--fs, 1));color:#c2185b;font-weight:600;margin-bottom:2px;">煞星落入：' + b.shaStars.join('、') + '（注意發炎或外傷）</div>' : '') +
+        '<div style="font-size:calc(11px * var(--fs, 1));color:var(--muted);line-height:1.4;">保養指引：' + escHtml(b.advice) + '</div>' +
+        '</div>';
+    });
+
+    showSheet(html);
+  }
+
+  // ---------------------------------------------------------- 大耕老師超準紫微牌卡
+  function openCardsModal() {
+    if (!window.ZiweiCards) return;
+    const C = window.ZiweiCards;
+
+    let selectedTopic = '工作事業';
+    let selectedMode = 'classic'; // 'single', 'classic', 'timeFlow'
+    let questionText = '';
+    let drawnResult = null;
+
+    function renderCards() {
+      let html = '<h2>🎴 大耕老師超準紫微牌卡</h2>' +
+        '<div class="card-intro-card">' +
+        '  <div class="card-intro-title">✦ 紫微牌卡占卦心法</div>' +
+        '  <p class="card-intro-desc">大耕老師：「萬物皆有感應，以隨機取數尋求對生命事件的觸動。以主星定心性局勢、以輔星論外力變化、以長生定應期數字。不嬉鬧、已知不問、一事不二問。」</p>' +
+        '</div>' +
+        '<div style="font-size:calc(12px * var(--fs, 1));font-weight:600;margin-bottom:6px;">① 選擇問事主題：</div>' +
+        '<div class="div-topic-grid">';
+
+      C.TOPICS.forEach((t) => {
+        const isSel = t === selectedTopic;
+        html += '<div class="div-topic-btn card-topic-btn ' + (isSel ? 'active' : '') + '" data-t="' + t + '"><b>' + t + '</b></div>';
+      });
+      html += '</div>';
+
+      html += '<div style="font-size:calc(12px * var(--fs, 1));font-weight:600;margin-bottom:6px;">② 選擇牌陣模式：</div>' +
+        '<div class="card-spread-tabs">';
+      C.SPREAD_MODES.forEach((m) => {
+        const isSel = m.id === selectedMode;
+        html += '<div class="card-spread-tab ' + (isSel ? 'active' : '') + '" data-m="' + m.id + '">' +
+          '<b>' + m.name + '</b><div style="font-size:calc(10px * var(--fs, 1));opacity:0.8;">' + (m.id === 'single' ? '1張' : '3張') + '</div></div>';
+      });
+      html += '</div>';
+
+      html += '<div style="font-size:calc(12px * var(--fs, 1));font-weight:600;margin-bottom:6px;">③ 具體占問問題（可留空）：</div>' +
+        '<div style="margin-bottom:12px;"><input id="cardQuestion" type="text" placeholder="例如：這份新工作的發展前景如何？" value="' + escHtml(questionText) + '" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);box-sizing:border-box;"></div>';
+
+      html += '<div style="display:flex;gap:8px;">' +
+        '<button type="button" id="cardDrawBtn" class="go" style="flex:1;padding:10px;font-size:calc(14px * var(--fs, 1));font-weight:700;">🎴 誠心洗牌與抽牌</button>' +
+        (drawnResult ? '<button type="button" id="cardResetBtn" style="padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;">重抽</button>' : '') +
+        '</div>';
+
+      if (drawnResult) {
+        html += '<div class="card-grid">';
+        drawnResult.forEach((d) => {
+          html += '<div class="card-item">' +
+            '<div class="card-pos-banner">✦ ' + escHtml(d.positionName) + '</div>' +
+            '<div class="card-header">' +
+            '  <span class="card-name">' + escHtml(d.card.name) + '</span>' +
+            '  <span class="card-badge ' + (d.isUpright ? 'upright' : 'reversed') + '">' + d.orientationLabel + '</span>' +
+            '</div>' +
+            '<div class="card-kw">象徵關鍵字：' + escHtml(d.card.keywords) + '</div>' +
+            '<div class="card-reading"><b>牌義指引：</b>' + escHtml(d.activeReading) + '</div>' +
+            '<div class="card-advice-box"><b>💡 大耕老師行動建議：</b>' + escHtml(d.card.advice) + '</div>' +
+            (d.card.number ? '<div class="card-timing-box"><b>⏳ 應期參考：</b>數值為 ' + d.card.number + '（約 ' + d.card.number + ' 天或 ' + d.card.number + ' 個月內有所應動）</div>' : '') +
+            '</div>';
+        });
+        html += '</div>';
+      }
+
+      showSheet(html);
+
+      // 事件綁定
+      $('sheetContent').querySelectorAll('.card-topic-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const q = $('cardQuestion');
+          if (q) questionText = q.value;
+          selectedTopic = btn.dataset.t;
+          renderCards();
+        };
+      });
+
+      $('sheetContent').querySelectorAll('.card-spread-tab').forEach((btn) => {
+        btn.onclick = () => {
+          const q = $('cardQuestion');
+          if (q) questionText = q.value;
+          selectedMode = btn.dataset.m;
+          drawnResult = null;
+          renderCards();
+        };
+      });
+
+      const qEl = $('cardQuestion');
+      if (qEl) qEl.oninput = () => { questionText = qEl.value; };
+
+      const drawBtn = $('cardDrawBtn');
+      if (drawBtn) {
+        drawBtn.onclick = () => {
+          const q = $('cardQuestion');
+          if (q) questionText = q.value;
+          drawBtn.textContent = '✨ 誠心感應洗牌中...';
+          drawBtn.disabled = true;
+          setTimeout(() => {
+            if (selectedMode === 'single') drawnResult = C.drawSingleSpread();
+            else if (selectedMode === 'classic') drawnResult = C.drawClassicThreeSpread();
+            else drawnResult = C.drawTimeFlowSpread();
+            renderCards();
+          }, 300);
+        };
+      }
+
+      const resetBtn = $('cardResetBtn');
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          drawnResult = null;
+          renderCards();
+        };
+      }
+    }
+
+    renderCards();
+  }
+
   // ---------------------------------------------------------- 簡少年紫微占卜（紫卦速斷）
   function openDivinationModal() {
     if (!window.Divination) return;
@@ -2118,11 +2434,14 @@
     });
     $('rectifyBtn').onclick = openRectify;
     $('synBtn').onclick = openSynastry;
+    if ($('healthBtn')) $('healthBtn').onclick = openHealthModal;
     $('histBtn').onclick = openHistory;
     $('lecBtn').onclick = () => openLectures();
     $('schoolBtn').onclick = openSchool;
     if ($('fortuneBtn')) $('fortuneBtn').onclick = openFortuneModal;
     if ($('divineBtn')) $('divineBtn').onclick = openDivinationModal;
+    if ($('cardsBtn')) $('cardsBtn').onclick = openCardsModal;
+    if ($('calBtn')) $('calBtn').onclick = openCalendarModal;
     if ($('shenshaBtn')) $('shenshaBtn').onclick = openShenshaModal;
     if ($('traceBtn')) $('traceBtn').onclick = () => openTrace();
     if ($('searchBtn')) $('searchBtn').onclick = openSearch;
