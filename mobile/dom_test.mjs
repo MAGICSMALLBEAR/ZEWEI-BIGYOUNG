@@ -46,6 +46,12 @@ global.document = {
   addEventListener: () => {},
   querySelectorAll: () => [],
   querySelector: () => null,
+  // 顯示設定：記下 CSS 變數與 class，檢查字級、字型、深色模式
+  documentElement: {
+    _cls: new Set(),
+    style: { props: {}, setProperty(k, v) { this.props[k] = v; } },
+    get classList() { const c = this._cls; return { toggle: (n, on) => (on ? c.add(n) : c.delete(n)), contains: (n) => c.has(n) }; },
+  },
 };
 Object.defineProperty(globalThis, 'navigator', {
   value: { clipboard: { writeText: () => {} } }, configurable: true,
@@ -65,6 +71,12 @@ global.FortuneCurve = require('./fortune_curve.js');
 global.Divination = require('./divination.js');
 global.ZiweiExtra = require('./extra.js')(Z);
 global.ZiweiTools = require('./tools.js');
+global.Bazi = require('./bazi.js')(Z);
+{
+  const P = require('./prefs.js');
+  P.center = P.make({ Z, B: global.Bazi, Shensha: global.Shensha, Tools: global.ZiweiTools });
+  global.ZiweiPrefs = P;
+}
 const KB = window.KB;
 
 const fails = [];
@@ -462,6 +474,91 @@ check(JSON.parse(localStorage.getItem('ziwei.divinations')).length === 0, '確�
 // 閏月預設「月中」：1990-07-12 為閏五月二十日 → 算六月，命宮在巳（與 iztro 預設相同）
 check(Z.DEFAULT_SCHOOL.leap === '月中' && Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', {}).mingIndex] === '巳', '閏月預設應為月中');
 check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '本月' }).mingIndex] === '辰', '閏月算本月時命宮在辰');
+
+// ---------------------------------------------------------- 第 1 批：顯示設定、中宮、宮名、四柱與節氣
+{
+  const doc = global.document.documentElement;
+  const tool = (id) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: id } } : null) } });
+  const gridHtml = () => store.grid.children.map((c) => c.innerHTML).join('');
+  localStorage.setItem('ziwei.prefs', '{}');
+  store.date.value = '1990-07-12';
+  store.time.value = '04:56';
+  store.gender.value = '男';
+  store.year.value = '2026';
+  store.form.handlers.submit({ preventDefault() {} });
+  check(store.center.innerHTML.includes('<b>四柱</b>庚午 壬午 戊寅 甲寅'), '中宮預設應有四柱');
+  check(store.center.innerHTML.includes('紫微斗數命盤') && !store.center.innerHTML.includes('<b>納音</b>'), '中宮預設項目與 App 相同');
+
+  // 命盤資料：四柱、納音、節氣
+  store.center.onclick();
+  const info = store.sheetContent.innerHTML;
+  check(info.includes('<b>四柱</b>') && info.includes('<b>納音</b>路旁土') && info.includes('<b>節氣</b>生於小暑後'), '命盤資料應有四柱、納音、節氣');
+
+  tool('displayBtn');
+  check(store.sheetContent.innerHTML.includes('<h2>顯示設定</h2>') && store.sheetContent.innerHTML.includes('霞鶩文楷'), '應開啟顯示設定');
+  act({ act: 'dsScale', v: '1.3' });
+  check(doc.style.props['--fs'] === '1.3' && doc.style.props['--fs-user'] === '1.3', '字級應套用到 --fs');
+  act({ act: 'dsTheme', v: 'dark' });
+  check(doc._cls.has('dark'), '應切到深色模式');
+  act({ act: 'dsTheme', v: 'light' });
+  check(!doc._cls.has('dark'), '應切回淺色');
+  act({ act: 'dsFont', v: 'wenkai' });
+  check(String(doc.style.props['--font']).startsWith('"LXGW WenKai TC"'), '字型應套用');
+
+  act({ act: 'dsCareer', v: '事業' });
+  act({ act: 'dsFriend', v: '僕役' });
+  check(gridHtml().includes('class="name">事業') && gridHtml().includes('class="name">僕役') &&
+    !gridHtml().includes('class="name">官祿') && !gridHtml().includes('class="name">交友'), '宮格應換成事業、僕役');
+
+  // 中宮：關掉西曆、打開命主、往上移、共用文字與代碼
+  const lay = () => window.ZiweiPrefs.centerLayoutOf(JSON.parse(localStorage.getItem('ziwei.prefs')).centerLayout);
+  const k = (id) => lay().findIndex((i) => i.id === id);
+  act({ act: 'dsToggle', k: String(k('solar')) });
+  check(!store.center.innerHTML.includes('<b>西曆</b>'), '關掉西曆後中宮不顯示');
+  act({ act: 'dsToggle', k: String(k('mingzhu')) });
+  check(store.center.innerHTML.includes('<b>命主</b>'), '打開命主身主');
+  const before = k('mingzhu');
+  act({ act: 'dsUp', k: String(before) });
+  check(k('mingzhu') === before - 1, '▲ 應往上移一格');
+  document.getElementById('dsText').value = '大耕工作室 ';
+  act({ act: 'dsCode', v: '流年干支' });
+  check(JSON.parse(localStorage.getItem('ziwei.prefs')).centerText === '大耕工作室 {流年干支}', '代碼應插入共用文字');
+  check(store.center.innerHTML.includes('大耕工作室 丙午'), '中宮共用文字應帶入代碼');
+  act({ act: 'dsCenterReset' });
+  check(store.center.innerHTML.includes('<b>西曆</b>') && !store.center.innerHTML.includes('<b>命主</b>'), '恢復預設');
+
+  // 這張盤的中宮文字：先存盤，再從命盤資料寫
+  store.saveBtn.onclick();
+  document.getElementById('svName').value = '甲同學';
+  act({ act: 'svSave' });
+  store.center.onclick();
+  check(store.sheetContent.innerHTML.includes('這張盤的中宮文字') && store.sheetContent.innerHTML.includes('data-act="ciSave"'), '已存盤時可寫中宮文字');
+  document.getElementById('ciNote').value = '{姓名} 問：換工作 {虛歲}歲';
+  act({ act: 'ciSave' });
+  check(store.center.innerHTML.includes('甲同學 問：換工作 37歲'), '中宮應顯示這張盤的文字');
+  const rec = JSON.parse(localStorage.getItem('ziwei.history')).find((r) => r.name === '甲同學');
+  check(rec && rec.centerNote === '{姓名} 問：換工作 {虛歲}歲', '紀錄應存 centerNote');
+  // 重新排盤（remember）後 centerNote 不應遺失
+  store.form.handlers.submit({ preventDefault() {} });
+  check(JSON.parse(localStorage.getItem('ziwei.history')).find((r) => r.name === '甲同學').centerNote, '重新排盤後 centerNote 保留');
+
+  // 宮名轉換：面板內「官祿宮」都換成「事業宮」，逐字稿（<!--raw-->）保留原文
+  localStorage.setItem('ziwei.prefs', JSON.stringify({ palaceCareer: '事業' }));
+  store.form.handlers.submit({ preventDefault() {} });
+  const cellOf = (name) => store.grid.children.find((c) => c.innerHTML && c.innerHTML.includes('class="name">' + name));
+  let rawSeen = 0, leaked = 0;
+  store.grid.children.filter((c) => c.onclick && c.className === 'cell').forEach((c) => {
+    c.onclick();
+    const html = store.sheetContent.innerHTML;
+    const parts = html.split(/(<!--raw-->[\s\S]*?<!--\/raw-->)/);
+    parts.forEach((seg) => { if (seg.startsWith('<!--raw-->')) rawSeen++; else if (/官祿宮|官祿(?!主)/.test(seg)) leaked++; });
+  });
+  check(cellOf('事業') && !cellOf('官祿'), '選事業後宮格應顯示事業');
+  check(rawSeen > 0, '宮位面板應有逐字稿原文區段');
+  check(leaked === 0, '逐字稿以外不應再出現「官祿」，實得 ' + leaked + ' 段');
+  localStorage.setItem('ziwei.prefs', '{}');
+  store.form.handlers.submit({ preventDefault() {} });
+}
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +
             `${KB.entries.length} KB entries`);

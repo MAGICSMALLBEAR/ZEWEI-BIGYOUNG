@@ -3,6 +3,8 @@
 // 評分：流日（流時）化祿入 +3、化權／化科入 +2、化忌入 −4、化忌沖 −3；日祿 +1、羊陀 −1；主宮加倍。
 (function (root) {
   'use strict';
+  /** 顯示用宮名（顯示設定的宮名切換；prefs.js 未載入時照原名） */
+  const pn = (n) => { const P = globalThis.ZiweiPrefs; return P ? P.pn(n) : n; };
   const Z = (typeof module !== 'undefined' && module.exports) ? require('./ziwei.js') : root.Ziwei;
 
   const EVENTS = [
@@ -32,7 +34,7 @@
     ev.palaces.forEach((name, k) => {
       const w = k === 0 ? 2 : 1;
       const i = Number(Object.keys(p.names).find((x) => p.names[x] === name));
-      const where = p.kind + name + '（本命' + chart.palaces[i].name + '）';
+      const where = p.kind + pn(name) + '（本命' + pn(chart.palaces[i].name) + '）';
       for (const hua of ['祿', '權', '科', '忌']) {
         const star = p.sihua[hua];
         const at = starIndex(chart, star);

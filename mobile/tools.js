@@ -6,6 +6,8 @@
  */
 (function (root) {
   'use strict';
+  /** 顯示用宮名（顯示設定的宮名切換；prefs.js 未載入時照原名） */
+  const pn = (n) => { const P = globalThis.ZiweiPrefs; return P ? P.pn(n) : n; };
 
   const Z = (typeof module !== 'undefined' && module.exports) ? require('./ziwei.js') : root.Ziwei;
   const HUAS = ['祿', '權', '科', '忌'];
@@ -62,12 +64,12 @@
   function buildSummary(mode, startName, steps, endReason, cycleStep) {
     if (!steps.length) return '未能推算路徑。';
     const last = steps[steps.length - 1];
-    let s = '【' + mode + '因果脈絡】從' + startName + '出發，';
-    s += '經由 ' + steps.map((x) => x.sourceName + '→' + x.targetName).join('，再由') + '。';
-    if (endReason === 'selfHua') s += ' 最終在【' + last.targetName + '】同宮自化，能量自我消化終止。';
+    let s = '【' + mode + '因果脈絡】從' + pn(startName) + '出發，';
+    s += '經由 ' + steps.map((x) => pn(x.sourceName) + '→' + pn(x.targetName)).join('，再由') + '。';
+    if (endReason === 'selfHua') s += ' 最終在【' + pn(last.targetName) + '】同宮自化，能量自我消化終止。';
     else if (endReason === 'cycle') s += ' 最終形成閉環回圈，回到第 ' + cycleStep + ' 步之循環！';
     if (mode.includes('忌') && endReason !== 'selfHua') {
-      s += ' 最終化忌落在【' + last.targetName + '】，直沖對宮【' + last.clashName + '】！';
+      s += ' 最終化忌落在【' + pn(last.targetName) + '】，直沖對宮【' + pn(last.clashName) + '】！';
     }
     return s;
   }
@@ -175,7 +177,7 @@
     r.steps.forEach((x) => { s += '• 第 ' + x.stepIndex + ' 步：' + stepAction(x) + '\n'; });
     s += '\n';
     if (r.endReason === 'selfHua') {
-      s += '【③ 最終落幕】最終在【' + last.targetName + '】同宮自化！代表此事件最終由本宮自我吸收或自行消化，雖然有情緒波折，但未進一步擴大牽連其他宮位。\n';
+      s += '【③ 最終落幕】最終在【' + pn(last.targetName) + '】同宮自化！代表此事件最終由本宮自我吸收或自行消化，雖然有情緒波折，但未進一步擴大牽連其他宮位。\n';
     } else if (r.endReason === 'cycle') {
       s += '【③ 最終落幕】最終回到第 ' + r.cycleBackToStep + ' 步形成「閉環死結」！這代表你在此問題上容易陷入反覆打轉、難以自拔的盲點循環中。\n';
     } else {
@@ -195,13 +197,13 @@
   function criterionLabel(c, patternNames) {
     const names = patternNames || {};
     switch (c.type) {
-      case 'starPalace': return c.star + ' 在' + c.palace;
+      case 'starPalace': return c.star + ' 在' + pn(c.palace);
       case 'starZhi': return c.star + ' 在' + Z.ZHI[c.zhi] + '宮';
-      case 'hua': return (c.star || '任一星') + '化' + c.hua + (c.palace == null ? '' : '坐' + c.palace);
-      case 'pattern': return (names[c.patternId] || c.patternId) + (c.palace == null ? '' : '在' + c.palace);
-      case 'shen': return '身宮在' + c.palace;
+      case 'hua': return (c.star || '任一星') + '化' + c.hua + (c.palace == null ? '' : '坐' + pn(c.palace));
+      case 'pattern': return (names[c.patternId] || c.patternId) + (c.palace == null ? '' : '在' + pn(c.palace));
+      case 'shen': return '身宮在' + pn(c.palace);
       case 'bureau': return String(c.value);
-      case 'empty': return c.palace + '空宮';
+      case 'empty': return pn(c.palace) + '空宮';
       default: return c.type;
     }
   }
@@ -336,7 +338,7 @@
 
   function huaPalace(c, hua) {
     const p = c.palaces.find((q) => Object.values(q.sihua).includes(hua));
-    return p ? p.name : '（不在盤上）';
+    return p ? pn(p.name) : '（不在盤上）';
   }
 
   /** 統計維度：名稱 → 從命盤取出分類值（可多值，例如命宮雙主星） */
@@ -347,7 +349,7 @@
     '生年化科落宮': (c) => [huaPalace(c, '科')],
     '生年化忌落宮': (c) => [huaPalace(c, '忌')],
     '五行局': (c) => [c.bureau],
-    '身宮落宮': (c) => [c.palaces[c.shenIndex].name],
+    '身宮落宮': (c) => [pn(c.palaces[c.shenIndex].name)],
     '命宮地支': (c) => [c.palaces[c.mingIndex].zhi + '宮'],
     '生年干': (c) => [Z.GAN[c.yearGan] + '年'],
   };

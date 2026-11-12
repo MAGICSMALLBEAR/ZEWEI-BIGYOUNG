@@ -9,6 +9,8 @@
   }
 })(typeof self !== 'undefined' ? self : this, function (Z) {
   'use strict';
+  /** 顯示用宮名（顯示設定的宮名切換；prefs.js 未載入時照原名） */
+  const pn = (n) => { const P = globalThis.ZiweiPrefs; return P ? P.pn(n) : n; };
 
   const TOPICS = [
     { id: 'career', name: '💼 事業工作', palace: '官祿', desc: '工作發展、求職跳槽、升遷專案' },
@@ -63,7 +65,7 @@
 
   function generateExplanation(topic, verdict, palaceName, mains, hasLu, hasJi, hasClash) {
     const starNames = mains.length === 0 ? '空宮（引借對宮氣場）' : mains.join('、');
-    let text = `【卦象核心】以【${palaceName}】為太極立極，宮內坐守星曜為：${starNames}。\n`;
+    let text = `【卦象核心】以【${pn(palaceName)}】為太極立極，宮內坐守星曜為：${starNames}。\n`;
 
     if (hasLu) text += '• 吉兆顯現：宮內帶有「化祿」，代表機遇已然成熟，外在有源源不絕的助力與資源主動靠近！\n';
     if (hasJi) text += '• 警示提醒：宮內帶有「化忌」，代表事情表面看似平靜，內部實則暗藏溝通不良、卡關延誤或誤判風險。\n';

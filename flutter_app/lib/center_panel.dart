@@ -177,8 +177,9 @@ List<CenterLine> centerLines(CenterContext x, List<CenterItem> layout) {
         if (sv != null) out.add(CenterLine(CenterLineKind.row, '${sv.decade.label}　${sv.decade.gz}', '大限'));
       case 'small':
         if (sv != null) {
-          out.add(CenterLine(
-              CenterLineKind.row, '${zw.zhiChars[sv.small.mingIndex]}宮　${sv.small.gz}', '小限'));
+          // 小限只有宮位（干支用生年干無意義），標出是本命哪一宮
+          final i = sv.small.mingIndex;
+          out.add(CenterLine(CenterLineKind.row, '${zw.zhiChars[i]}宮・本命${zw.pn(c.palaces[i].name)}', '小限'));
         }
       case 'doujun':
         if (sv != null) out.add(CenterLine(CenterLineKind.row, '${zw.zhiChars[sv.doujunIndex]}宮', '斗君'));

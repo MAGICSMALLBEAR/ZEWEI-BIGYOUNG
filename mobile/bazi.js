@@ -1,0 +1,108 @@
+/* 四柱與節氣（對應 flutter_app/lib/bazi.dart，與 app/fixtures/bazi.json 對跑）
+   - 紫微四柱：年月依農曆（與排盤及教材截圖一致）
+   - 八字四柱：年以立春、月以「節」交接；日柱、時柱相同
+   節氣時刻以東八區計算，與官方交節相差 3–8 分鐘，交節前後 1 小時內提示月柱可能有誤差。
+   瀏覽器：window.Bazi；node：module.exports（需傳入 Ziwei 引擎）。 */
+(function (root) {
+  'use strict';
+
+  const JIEQI = ['春分', '清明', '穀雨', '立夏', '小滿', '芒種', '夏至', '小暑', '大暑', '立秋', '處暑', '白露',
+    '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至', '小寒', '大寒', '立春', '雨水', '驚蟄'];
+  const NAYIN = ['海中金', '爐中火', '大林木', '路旁土', '劍鋒金', '山頭火', '澗下水', '城頭土', '白蠟金', '楊柳木',
+    '泉中水', '屋上土', '霹靂火', '松柏木', '長流水', '沙中金', '山下火', '平地木', '壁上土', '金箔金',
+    '覆燈火', '天河水', '大驛土', '釵釧金', '桑柘木', '大溪水', '沙中土', '天上火', '石榴木', '大海水'];
+  const WUHU = [2, 4, 6, 8, 0, 2, 4, 6, 8, 0];
+  const DAY0 = Date.UTC(1949, 9, 1); // 甲子日
+  const NEAR_TERM_HOURS = 1;
+  const MIN = 60000;
+
+  function make(Z) {
+    const cache = {};
+    const isJie = (t) => (t.index * 15 - 315) % 30 === 0;
+
+    function fromJd(jd) {
+      const d = Z.dateFromJd(jd);
+      return Date.UTC(d.y, d.m - 1, d.d) + Math.round(d.hours * 60) * MIN;
+    }
+
+    /** 某年 3 月春分起的 24 個節氣；at 為東八區牆上時間（以 UTC 毫秒存） */
+    function termsFrom(year) {
+      if (!cache[year]) {
+        const base = Z.jdFromYmd(year, 3, 20, 12);
+        cache[year] = Array.from({ length: 24 }, (_, i) =>
+          ({ index: i, name: JIEQI[i], at: fromJd(Z.solarTermLocal(base + i * 365.2422 / 24, i * 15)) }));
+      }
+      return cache[year];
+    }
+
+    const around = (y) => [...termsFrom(y - 1), ...termsFrom(y), ...termsFrom(y + 1)].sort((a, b) => a.at - b.at);
+    const birthOf = (c) => Date.UTC(c.birthSolar.y, c.birthSolar.m - 1, c.birthSolar.d, c.birthSolar.h, c.birthSolar.mi || 0);
+    const yearOf = (ms) => new Date(ms).getUTCFullYear();
+
+    function birthTerm(c) {
+      const birth = birthOf(c);
+      const ts = around(c.birthSolar.y);
+      for (let i = ts.length - 1; i >= 0; i--) {
+        if (ts[i].at <= birth) {
+          const prev = ts[i], next = ts[i + 1];
+          const since = Math.trunc((birth - prev.at) / MIN), until = Math.trunc((next.at - birth) / MIN);
+          return {
+            previous: prev, next, birth, sinceMinutes: since, untilMinutes: until,
+            nearJie: (isJie(prev) && since < NEAR_TERM_HOURS * 60) || (isJie(next) && until < NEAR_TERM_HOURS * 60),
+          };
+        }
+      }
+      throw new Error('找不到 ' + c.birthSolar.y + ' 年的節氣');
+    }
+
+    /** 紫微四柱 [[干,支]]：年月依農曆；日柱依西曆日（晚子時依門派算隔日）；時柱五鼠遁 */
+    function ziweiPillars(c) {
+      const late = c.birthSolar.h === 23 && (c.school || Z.DEFAULT_SCHOOL).lateZi === '隔日' ? 1 : 0;
+      const days = Math.round((Date.UTC(c.birthSolar.y, c.birthSolar.m - 1, c.birthSolar.d) - DAY0) / 86400000) + late;
+      const dz = ((days % 60) + 60) % 60;
+      const day = [dz % 10, dz % 12];
+      const mNo = c.lunar.month;
+      return [[c.yearGan, c.yearZhi],
+        [(WUHU[c.yearGan] + mNo - 1) % 10, (2 + mNo - 1) % 12],
+        day,
+        [((day[0] % 5) * 2 + c.hourZhi) % 10, c.hourZhi]];
+    }
+
+    /** 八字四柱：年以立春、月以節交接；日、時柱沿用紫微四柱 */
+    function baziPillars(c) {
+      const birth = birthOf(c);
+      const ts = around(c.birthSolar.y);
+      const lichun = ts.filter((t) => t.index === 21 && yearOf(t.at) === c.birthSolar.y).pop();
+      const y = birth < lichun.at ? c.birthSolar.y - 1 : c.birthSolar.y;
+      const yg = ((y - 4) % 10 + 10) % 10, yz = ((y - 4) % 12 + 12) % 12;
+      const jie = ts.filter((t) => isJie(t) && t.at <= birth).pop();
+      const k = Math.floor((((jie.index * 15 - 315) % 360) + 360) % 360 / 30); // 0 = 寅月
+      const zp = ziweiPillars(c);
+      return [[yg, yz], [(WUHU[yg] + k) % 10, (2 + k) % 12], zp[2], zp[3]];
+    }
+
+    const gz = (p) => Z.GAN[p[0]] + Z.ZHI[p[1]];
+    const sexagenary = (g, z) => { for (let i = 0; i < 60; i++) if (i % 10 === g && i % 12 === z) return i; return -1; };
+    const nayinName = (p) => NAYIN[Math.floor(sexagenary(p[0], p[1]) / 2)];
+    const pillarsText = (ps) => ps.map(gz).join(' ');
+    const nayinText = (ps) => ps.map(nayinName).join(' ');
+    const two = (n) => String(n).padStart(2, '0');
+    const md = (ms) => { const t = new Date(ms); return (t.getUTCMonth() + 1) + '/' + t.getUTCDate() + ' ' + two(t.getUTCHours()) + ':' + two(t.getUTCMinutes()); };
+    const iso = (ms) => { const t = new Date(ms); return t.getUTCFullYear() + '-' + two(t.getUTCMonth() + 1) + '-' + two(t.getUTCDate()) + 'T' + two(t.getUTCHours()) + ':' + two(t.getUTCMinutes()); };
+
+    function span(minutes) {
+      const hours = Math.trunc(minutes / 60), days = Math.trunc(hours / 24), h = hours % 24;
+      if (days === 0) return (h === 0 ? '不到 1' : h) + ' 小時';
+      return h === 0 ? days + ' 天' : days + ' 天 ' + h + ' 小時';
+    }
+
+    const birthTermText = (b) => '生於' + b.previous.name + '後 ' + span(b.sinceMinutes) +
+      '（約 ' + md(b.previous.at) + ' 交節）；距' + b.next.name + ' ' + span(b.untilMinutes);
+
+    return { JIEQI, NAYIN, NEAR_TERM_HOURS, solarTermsAround: around, birthTerm, ziweiPillars, baziPillars,
+      gz, nayinName, pillarsText, nayinText, birthTermText, iso };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = make;
+  else root.Bazi = make(root.Ziwei);
+}(typeof globalThis !== 'undefined' ? globalThis : this));

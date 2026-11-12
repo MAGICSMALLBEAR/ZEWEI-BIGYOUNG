@@ -5,6 +5,8 @@
  */
 (function (root) {
   'use strict';
+  /** 顯示用宮名（顯示設定的宮名切換；prefs.js 未載入時照原名） */
+  const pn = (n) => { const P = globalThis.ZiweiPrefs; return P ? P.pn(n) : n; };
 
   const GAN = '甲乙丙丁戊己庚辛壬癸';
   const ZHI = '子丑寅卯辰巳午未申酉戌亥';
@@ -851,16 +853,16 @@
       const why = [];
       if (zl.includes(ov.annual.mingIndex)) why.push('流年命宮');
       annualHua.filter((x) => x[0] === z).forEach((x) => why.push(x[1]));
-      if (zl.includes(aIdx) || zl.includes(opposite(aIdx))) why.push('流年' + topic + '線');
+      if (zl.includes(aIdx) || zl.includes(opposite(aIdx))) why.push('流年' + pn(topic) + '線');
       if (why.length) zaiHit.push({ index: z, by: why });
     });
     const rules = [
       { rule: '三代論', ok: layers.every((x) => x.ok),
-        detail: layers.map((x) => x.layer + topic + (x.ok ? '✓' : '✗')).join('、') },
+        detail: layers.map((x) => x.layer + pn(topic) + (x.ok ? '✓' : '✗')).join('、') },
       { rule: '命踩關鍵宮位', ok: ov.annual.mingIndex === dIdx,
-        detail: '流年命宮在' + ZHI[ov.annual.mingIndex] + '，大限' + topic + '在' + ZHI[dIdx] },
+        detail: '流年命宮在' + ZHI[ov.annual.mingIndex] + '，大限' + pn(topic) + '在' + ZHI[dIdx] },
       { rule: '流年四化引動', ok: huaIn.length > 0,
-        detail: huaIn.join('、') || '流年四化未入大限或本命' + topic + '線' },
+        detail: huaIn.join('、') || '流年四化未入大限或本命' + pn(topic) + '線' },
       { rule: direction === '凶' ? '引動災宮' : '引動祿宮', ok: zaiHit.length > 0,
         detail: zaiHit.map((z) => ZHI[z.index] + '宮由' + z.by.join('、') + '引動').join('；') ||
           ('無' + (direction === '凶' ? '災宮' : '祿宮') + '或未被引動') },
@@ -986,7 +988,7 @@
     MINOR_STARS, BRIGHTNESS, STAR_WUXING, ZHI_WUXING, INFLUENCE_WEIGHTS,
     opposite, sanhe, sanfangSizheng, flanking, anhe, influence,
     borrowedStars, palaceName, relativePalace,
-    toLunar, chartFromSolar, chartFromLunar, labeledMonths, jdFromYmd, starPositions, ziweiPosition, hourZhi,
+    toLunar, chartFromSolar, chartFromLunar, labeledMonths, jdFromYmd, dateFromJd, solarTermLocal, starPositions, ziweiPosition, hourZhi,
     decadeOf, yearPeriod, xiaoxian, doujun, overlay,
   };
 

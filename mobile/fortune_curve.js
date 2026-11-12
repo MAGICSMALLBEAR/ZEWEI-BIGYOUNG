@@ -9,6 +9,8 @@
   }
 })(typeof self !== 'undefined' ? self : this, function (Z) {
   'use strict';
+  /** 顯示用宮名（顯示設定的宮名切換；prefs.js 未載入時照原名） */
+  const pn = (n) => { const P = globalThis.ZiweiPrefs; return P ? P.pn(n) : n; };
 
   function clamp(val, min, max) {
     return Math.max(min, Math.min(max, val));
@@ -91,18 +93,18 @@
         const smValues = Object.values(curP.sihuaMarks || {});
         if (smValues.includes('祿')) {
           rawScore += isMing ? 6 : 4;
-          highlights.push(`${curP.name}生年祿`);
+          highlights.push(`${pn(curP.name)}生年祿`);
         }
         if (smValues.includes('權')) {
           rawScore += isMing ? 4 : 3;
-          highlights.push(`${curP.name}生年權`);
+          highlights.push(`${pn(curP.name)}生年權`);
         }
         if (smValues.includes('科')) {
           rawScore += isMing ? 4 : 2;
         }
         if (smValues.includes('忌')) {
           rawScore -= isMing ? 8 : (isQian ? 7 : 4);
-          highlights.push(`${curP.name}生年忌`);
+          highlights.push(`${pn(curP.name)}生年忌`);
         }
 
         // 大限四化落宮
@@ -139,7 +141,7 @@
 
       const clampedScore = clamp(rawScore, 30.0, 95.0);
       const mainNames = p.stars.filter(s => MAIN_STARS.has(s));
-      const stageName = `大限【${p.name}】${mainNames.length === 0 ? '借星' : mainNames.join('・')}`;
+      const stageName = `大限【${pn(p.name)}】${mainNames.length === 0 ? '借星' : mainNames.join('・')}`;
       const ka = getDecadeKeywordAndAdvice(clampedScore, p.name);
 
       decadePoints.push({
@@ -211,7 +213,7 @@
         year: yr,
         label: `${yr}年 (${gzStr})`,
         score: Math.round(clampedAScore * 10) / 10,
-        stageName: `流年太歲落【${taiSuiPalace.name}】`,
+        stageName: `流年太歲落【${pn(taiSuiPalace.name)}】`,
         keyword: clampedAScore >= 65 ? '乘風破浪' : (clampedAScore <= 48 ? '沉潛蓄力' : '穩步前行'),
         highlights: aHighlights,
         advice: clampedAScore >= 65

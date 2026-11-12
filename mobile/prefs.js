@@ -1,0 +1,173 @@
+/* 顯示設定：宮名切換、中宮顯示內容、字級與字型（對應 flutter_app/lib/ziwei.dart PalaceNaming、
+   center_panel.dart、display_prefs.dart；與 app/fixtures/prefs.json 對跑）
+   瀏覽器：window.ZiweiPrefs；node：module.exports（需傳入 { Z, B, Shensha, Tools }）。 */
+(function (root) {
+  'use strict';
+
+  // ---------------------------------------------------------------- 宮名切換（只換顯示，內部名稱不變）
+  const FRIEND_OPTIONS = ['交友', '僕役'];
+  const CAREER_OPTIONS = ['官祿', '事業'];
+  const naming = { friend: '交友', career: '官祿' };
+
+  function applyNaming(s) {
+    naming.friend = FRIEND_OPTIONS.includes(s && s.palaceFriend) ? s.palaceFriend : '交友';
+    naming.career = CAREER_OPTIONS.includes(s && s.palaceCareer) ? s.palaceCareer : '官祿';
+  }
+
+  /** 單一宮名的顯示名稱 */
+  function pn(name) {
+    if (name === '交友' || name === '僕役' || name === '奴僕') return naming.friend;
+    if (name === '官祿' || name === '事業') return naming.career;
+    return name;
+  }
+
+  /** 句子：帶「宮」的一律換；選「事業」時不帶宮的「官祿」也換（「官祿主」不動）；不帶宮的「交友」不動 */
+  function palaceText(s) {
+    s = String(s).replace(/(?:交友|僕役|奴僕)宮/g, naming.friend + '宮').replace(/(?:官祿|事業)宮/g, naming.career + '宮');
+    return naming.career === '官祿' ? s : s.replace(/官祿(?!主)/g, naming.career);
+  }
+
+  // ---------------------------------------------------------------- 中宮顯示
+  const CENTER_ITEMS = {
+    title: '標題「紫微斗數命盤」', summary: '年干支・性別・五行局', solar: '西曆生日', lunar: '農曆生日',
+    pillars: '四柱', nayin: '納音', jieqi: '出生節氣', ming: '命宮・身宮', mingzhu: '命主・身主', laiyin: '來因宮',
+    annual: '流年（虛歲）', decade: '大限', small: '小限', doujun: '斗君', flow: '流月・流日・流時（有選才顯示）',
+    custom: '自訂文字', layers: '運限層標籤', hint: '「點此看…」提示',
+  };
+  const CENTER_DEFAULT_ON = ['title', 'summary', 'solar', 'lunar', 'pillars', 'ming', 'annual', 'decade', 'custom', 'layers', 'hint'];
+
+  /** 讀 centerLayout：未知與重複的丟掉，缺的依預設補在最後 */
+  function centerLayoutOf(raw) {
+    const out = [], seen = new Set();
+    if (Array.isArray(raw)) {
+      raw.forEach((e) => {
+        if (e && CENTER_ITEMS[e.id] && !seen.has(e.id)) { seen.add(e.id); out.push({ id: e.id, on: e.on === true }); }
+      });
+    }
+    Object.keys(CENTER_ITEMS).forEach((id) => { if (!seen.has(id)) out.push({ id, on: CENTER_DEFAULT_ON.includes(id) }); });
+    return out;
+  }
+
+  const PLACEHOLDERS = {
+    '姓名': '命盤姓名', '關係': '命盤關係', '分類': '命盤分類', '性別': '男／女', '年干支': '生年干支', '局數': '五行局',
+    '命宮': '命宮地支', '身宮': '身宮所在宮名', '流年': '流年西元年', '流年干支': '流年干支', '虛歲': '流年虛歲',
+    '大限': '目前大限歲數', '今天': '今天日期',
+  };
+
+  const expandText = (tpl, vars) => String(tpl).replace(/\{([^{}]{1,8})\}/g, (m, k) => (k in vars ? vars[k] : m));
+
+  function make(deps) {
+    const { Z, B, Shensha, Tools } = deps;
+    const two = (n) => String(n).padStart(2, '0');
+
+    function vars(x) {
+      const c = x.chart, ov = x.ov, r = x.record || {};
+      const t = x.today || new Date();
+      const name = String(r.name || '').trim();
+      return {
+        '姓名': x.privacy && name ? '某君' : name,
+        '關係': r.relationship || '', '分類': r.category || '', '性別': c.gender,
+        '年干支': Z.GAN[c.yearGan] + Z.ZHI[c.yearZhi], '局數': c.bureau,
+        '命宮': Z.ZHI[c.mingIndex] + '宮', '身宮': pn(c.palaces[c.shenIndex].name),
+        '流年': ov ? String(ov.year) : '', '流年干支': ov ? ov.annual.gz : '', '虛歲': ov ? String(ov.age) : '',
+        '大限': ov ? ov.decade.label : '',
+        '今天': t.getFullYear() + '-' + two(t.getMonth() + 1) + '-' + two(t.getDate()),
+      };
+    }
+
+    /** 中宮各行：[kind, value, label]；kind = title | summary | row | text | layers | hint */
+    function centerLines(x, layout) {
+      const c = x.chart, ov = x.ov, out = [];
+      const row = (label, value) => out.push({ kind: 'row', label, value });
+      layout.filter((i) => i.on).forEach(({ id }) => {
+        switch (id) {
+          case 'title': out.push({ kind: 'title', label: '', value: '紫微斗數命盤' }); break;
+          case 'summary':
+            out.push({ kind: 'summary', label: '', value: Z.GAN[c.yearGan] + Z.ZHI[c.yearZhi] + '年　' + c.gender + '命　' + c.bureau +
+              (c.twinOrder === 2 ? '（次胎・遷移立極）' : '') });
+            break;
+          case 'solar': {
+            // chart.birthTime 沒補零（4:56），自己用時、分組
+            const hm = two(c.birthSolar.h) + ':' + two(c.birthSolar.mi || 0);
+            row('西曆', x.privacy ? '****-**-**  ' + hm : c.birthSolar.y + '-' + two(c.birthSolar.m) + '-' + two(c.birthSolar.d) + '  ' + hm);
+            break;
+          }
+          case 'lunar':
+            row('農曆', x.privacy ? Z.GAN[c.yearGan] + Z.ZHI[c.yearZhi] + '年〔生辰隱匿〕'
+              : c.lunar.year + '年' + (c.lunar.isLeap ? '閏' : '') + c.lunar.month + '月' + c.lunar.day + '日');
+            break;
+          case 'pillars': if (!x.privacy) row('四柱', B.pillarsText(B.ziweiPillars(c))); break;
+          case 'nayin': if (!x.privacy) row('納音', B.nayinText(B.ziweiPillars(c))); break;
+          case 'jieqi':
+            if (!x.privacy) {
+              const t = B.birthTerm(c);
+              row('節氣', t.previous.name + '後' + Math.trunc(t.sinceMinutes / 1440) + '天');
+            }
+            break;
+          case 'ming': row('命宮', Z.ZHI[c.mingIndex] + '　身宮 ' + Z.ZHI[c.shenIndex]); break;
+          case 'mingzhu': if (Shensha) row('命主', Shensha.mingZhu(c) + '　身主 ' + Shensha.shenZhu(c)); break;
+          case 'laiyin':
+            if (Tools) { const p = c.palaces[Tools.laiyinIndex(c)]; row('來因', pn(p.name) + ' ' + p.gan + p.zhi); }
+            break;
+          case 'annual': if (ov) row('流年', ov.year + '　' + ov.annual.gz + '年　虛歲 ' + ov.age); break;
+          case 'decade': if (ov) row('大限', ov.decade.label + '　' + ov.decade.gz); break;
+          case 'small':
+            if (ov) { const i = ov.small.mingIndex; row('小限', Z.ZHI[i] + '宮・本命' + pn(c.palaces[i].name)); }
+            break;
+          case 'doujun': if (ov) row('斗君', Z.ZHI[ov.doujunIndex] + '宮'); break;
+          case 'flow':
+            if (x.monthLabel) row('流月', x.monthLabel);
+            if (x.dayLabel) row('流日', x.dayLabel);
+            if (x.hourLabel) row('流時', x.hourLabel);
+            break;
+          case 'custom': {
+            const v = vars(x);
+            [(x.record && x.record.centerNote) || '', x.sharedText || ''].forEach((t) => {
+              const s = expandText(t, v).trim();
+              if (s) out.push({ kind: 'text', label: '', value: s });
+            });
+            break;
+          }
+          case 'layers': out.push({ kind: 'layers', label: '', value: '' }); break;
+          case 'hint': out.push({ kind: 'hint', label: '', value: '點此看節氣、命主身主、來因、斗君' }); break;
+          default: break;
+        }
+      });
+      return out;
+    }
+
+    return { centerLines, vars };
+  }
+
+  // ---------------------------------------------------------------- 字級與字型（PWA 用網頁字型，不打包）
+  const TEXT_SCALES = [['小', 0.9], ['中', 1.0], ['大', 1.15], ['特大', 1.3]];
+  const FONTS = [
+    ['system', '系統預設', null, '手機內建字型'],
+    ['huninn', '粉圓體', 'Huninn', '圓體，柔和好讀'],
+    ['notosans', '思源黑體', 'Noto Sans TC', '標準黑體，清楚'],
+    ['iansui', '芫荽', 'Iansui', '手寫楷風'],
+    ['notoserif', '思源宋體', 'Noto Serif TC', '標準明體（宋體）'],
+    ['wenkai', '霞鶩文楷', 'LXGW WenKai TC', '楷書，適合長文'],
+    ['wenkaimono', '霞鶩文楷等寬', 'LXGW WenKai Mono TC', '楷書等寬版'],
+    ['chocolate', '朱古力黑體', 'Chocolate Classical Sans', '傳統字形黑體'],
+    ['cactus', '仙人掌明體', 'Cactus Classical Serif', '傳統字形明體'],
+    ['chironhei', '昭源黑體', 'Chiron Hei HK', '香港字形黑體'],
+    ['chironsung', '昭源宋體', 'Chiron Sung HK', '香港字形宋體'],
+  ].map(([key, label, family, note]) => ({ key, label, family, note }));
+
+  const fontByKey = (k) => FONTS.find((f) => f.key === k) || FONTS[0];
+  const scaleOf = (v) => (TEXT_SCALES.some(([, x]) => x === +v) ? +v : 1);
+  /** Google Fonts CSS 網址（瀏覽器第一次載入後會快取） */
+  const fontCssUrl = (f) => (f.family ? 'https://fonts.googleapis.com/css2?family=' + f.family.replace(/ /g, '+') + '&display=swap' : null);
+
+  const api = {
+    FRIEND_OPTIONS, CAREER_OPTIONS, naming, applyNaming, pn, palaceText,
+    CENTER_ITEMS, CENTER_DEFAULT_ON, centerLayoutOf, PLACEHOLDERS, expandText,
+    TEXT_SCALES, FONTS, fontByKey, scaleOf, fontCssUrl, make,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else {
+    root.ZiweiPrefs = api;
+    root.ZiweiPrefs.center = make({ Z: root.Ziwei, B: root.Bazi, Shensha: root.Shensha, Tools: root.ZiweiTools });
+  }
+}(typeof globalThis !== 'undefined' ? globalThis : this));
