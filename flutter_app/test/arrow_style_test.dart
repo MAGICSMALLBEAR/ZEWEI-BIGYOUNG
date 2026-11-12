@@ -155,9 +155,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(flyingPaint(), findsOneWidget);
 
+    expect(find.textContaining('飛星：命宮（'), findsOneWidget); // 命宮不重複「宮」
     await doubleTap(cell('命宮'));
     expect(flyingPaint(), findsNothing);
-    expect(find.textContaining('飛星已隱藏'), findsWidgets);
+    expect(find.textContaining('飛星已隱藏：命宮（'), findsWidgets);
     // 隱藏時單擊同一宮：重新顯示飛星，而不是打開解讀
     await tester.tap(cell('命宮'));
     await tester.pump(const Duration(milliseconds: 400));

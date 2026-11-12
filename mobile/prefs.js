@@ -160,10 +160,64 @@
   /** Google Fonts CSS 網址（瀏覽器第一次載入後會快取） */
   const fontCssUrl = (f) => (f.family ? 'https://fonts.googleapis.com/css2?family=' + f.family.replace(/ /g, '+') + '&display=swap' : null);
 
+  // ---------------------------------------------------------------- 飛星箭頭樣式（對應 arrow_style.dart；顏色存 ARGB 整數，與 App 相同）
+  const ARROW_HEADS = { swallow: '燕尾', triangle: '三角', open: '線條', dot: '圓點' };
+  const LINE_WIDTHS = [['細', 1.4], ['中', 2.2], ['粗', 3.4]];
+  const HUA_PALETTE = [0xFF107C41, 0xFF7A209E, 0xFF0078D4, 0xFFD83B01, 0xFFB3121B, 0xFFE91E63,
+    0xFFF59E0B, 0xFF8D6E63, 0xFF0F766E, 0xFF3F51B5, 0xFF00ACC1, 0xFF37474F];
+  const DEFAULT_HUA_COLORS = { '祿': 0xFF107C41, '權': 0xFF7A209E, '科': 0xFF0078D4, '忌': 0xFFD83B01 };
+  const ARROW_DEFAULT = { width: 2.2, head: 'swallow', curved: true, halo: true, colors: DEFAULT_HUA_COLORS };
+  const ARROW_PRESETS = {
+    '經典': { width: 2.2, head: 'swallow', curved: true, halo: true },
+    '簡約': { width: 1.4, head: 'open', curved: false, halo: false },
+    '醒目': { width: 3.4, head: 'triangle', curved: true, halo: true },
+  };
+
+  /** 設定值 → 正規化樣式（壞值退回預設，規則同 ArrowStyle.fromJson） */
+  function arrowStyleOf(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...ARROW_DEFAULT, colors: { ...DEFAULT_HUA_COLORS } };
+    const c = raw.colors && typeof raw.colors === 'object' ? raw.colors : {};
+    const colors = {};
+    Object.keys(DEFAULT_HUA_COLORS).forEach((h) => { colors[h] = Number.isInteger(c[h]) ? c[h] : DEFAULT_HUA_COLORS[h]; });
+    return {
+      width: LINE_WIDTHS.some(([, w]) => w === raw.width) ? raw.width : 2.2,
+      head: Object.prototype.hasOwnProperty.call(ARROW_HEADS, raw.head) ? raw.head : 'swallow',
+      curved: typeof raw.curved === 'boolean' ? raw.curved : true,
+      halo: typeof raw.halo === 'boolean' ? raw.halo : true,
+      colors,
+    };
+  }
+  const arrowPresetName = (s) => Object.keys(ARROW_PRESETS).find((k) => {
+    const p = ARROW_PRESETS[k];
+    return p.width === s.width && p.head === s.head && p.curved === s.curved && p.halo === s.halo;
+  }) || null;
+  const withPreset = (s, name) => ({ ...ARROW_PRESETS[name], colors: { ...s.colors } });
+  const isDefaultArrow = (s) => arrowPresetName(s) === '經典' && Object.keys(DEFAULT_HUA_COLORS).every((h) => s.colors[h] === DEFAULT_HUA_COLORS[h]);
+  /** ARGB 整數 → CSS 色碼 */
+  const cssColor = (argb) => '#' + (argb & 0xFFFFFF).toString(16).padStart(6, '0');
+
+  // ---------------------------------------------------------------- 十二宮飛化總表（對應 palace_tools.dart FlyingTable）
+  const HUA_ORDER = ['祿', '權', '科', '忌'];
+  function flyingTable(chart, flyingFrom) {
+    const out = Array.from({ length: 12 }, (_, i) => flyingFrom(chart, i));
+    const order = Array.from({ length: 12 }, (_, k) => ((chart.mingIndex - k) % 12 + 12) % 12);
+    const into = (target, hua) => out.flat().filter((m) => m.target === target && (hua == null || m.hua === hua));
+    const count = (target, hua) => into(target, hua).length;
+    const birthHua = (i) => { const marks = new Set(Object.values(chart.palaces[i].sihua)); return HUA_ORDER.filter((h) => marks.has(h)); };
+    const mostHit = (hua) => {
+      const n = Array.from({ length: 12 }, (_, i) => count(i, hua));
+      const top = Math.max(...n);
+      return top === 0 ? [] : order.filter((i) => n[i] === top);
+    };
+    return { out, order, into, count, birthHua, mostHit };
+  }
+
   const api = {
     FRIEND_OPTIONS, CAREER_OPTIONS, naming, applyNaming, pn, palaceText,
     CENTER_ITEMS, CENTER_DEFAULT_ON, centerLayoutOf, PLACEHOLDERS, expandText,
     TEXT_SCALES, FONTS, fontByKey, scaleOf, fontCssUrl, make,
+    ARROW_HEADS, LINE_WIDTHS, HUA_PALETTE, DEFAULT_HUA_COLORS, ARROW_DEFAULT, ARROW_PRESETS, arrowStyleOf, arrowPresetName,
+    withPreset, isDefaultArrow, cssColor, HUA_ORDER, flyingTable,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else {

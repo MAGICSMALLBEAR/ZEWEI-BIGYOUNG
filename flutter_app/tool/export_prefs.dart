@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 import '../lib/center_panel.dart';
+import '../lib/palace_tools.dart';
 import '../lib/ziwei.dart' as zw;
 
 const sentences = [
@@ -78,8 +79,26 @@ void main() {
       }
   ];
 
+  // 飛化總表：每宮飛入次數、生年四化、忌入／祿入最多
+  final tableCases = [
+    for (final b in births)
+      () {
+        final c = zw.chartFromSolar(b[0] as int, b[1] as int, b[2] as int, b[3] as int, b[4] as int, b[5] as String);
+        final t = FlyingTable(c);
+        return {
+          'input': b,
+          'order': t.order,
+          'out': [for (final row in t.out) [for (final m in row) [m.target, m.hua, m.star]]],
+          'count': [for (var i = 0; i < 12; i++) [for (final h in huaOrder) t.count(i, h)]],
+          'birth': [for (var i = 0; i < 12; i++) t.birthHua(i)],
+          'mostJi': t.mostHit('忌'),
+          'mostLu': t.mostHit('祿'),
+        };
+      }(),
+  ];
+
   final out = File('../app/fixtures/prefs.json');
   out.writeAsStringSync(const JsonEncoder.withIndent(' ')
-      .convert({'naming': namingCases, 'center': centerCases, 'layout': layoutCases}));
-  stdout.writeln('${out.path}: ${namingCases.length} naming, ${centerCases.length} center, ${layoutCases.length} layout');
+      .convert({'naming': namingCases, 'center': centerCases, 'layout': layoutCases, 'table': tableCases}));
+  stdout.writeln('${out.path}: ${namingCases.length} naming, ${centerCases.length} center, ${layoutCases.length} layout, ${tableCases.length} table');
 }

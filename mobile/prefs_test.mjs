@@ -39,9 +39,39 @@ for (const c of DATA.layout) {
   eq(P.centerLayoutOf(c.raw).map((i) => [i.id, i.on]), c.items, 'layout ' + JSON.stringify(c.raw));
 }
 
+// 飛化總表：與 Flutter FlyingTable 對跑
+const T = require('./tools.js');
+for (const c of DATA.table) {
+  const [y, m, d, h, mi, g] = c.input;
+  const chart = Z.chartFromSolar({ y, m, d, h, mi }, g);
+  const t = P.flyingTable(chart, T.flyingFrom);
+  const tag = 'table ' + c.input.join(' ');
+  eq(t.order, c.order, tag + ' order');
+  eq(t.out.map((row) => row.map((x) => [x.target, x.hua, x.star])), c.out, tag + ' out');
+  eq(Array.from({ length: 12 }, (_, i) => P.HUA_ORDER.map((hua) => t.count(i, hua))), c.count, tag + ' count');
+  eq(Array.from({ length: 12 }, (_, i) => t.birthHua(i)), c.birth, tag + ' birth');
+  eq(t.mostHit('忌'), c.mostJi, tag + ' 忌');
+  eq(t.mostHit('祿'), c.mostLu, tag + ' 祿');
+}
+
+// 箭頭樣式：與 Dart ArrowStyle.fromJson 相同的規則
+{
+  const def = P.arrowStyleOf(null);
+  eq(def, P.arrowStyleOf('oops'), 'arrow 壞值');
+  eq(P.arrowPresetName(def), '經典', 'arrow 預設樣式組');
+  eq(P.isDefaultArrow(def), true, 'arrow isDefault');
+  const s = P.arrowStyleOf({ width: 3.4, head: 'triangle', curved: false, halo: false, colors: { '忌': 0xFFB3121B, '祿': 'red' } });
+  eq([s.width, s.head, s.curved, s.halo, s.colors['忌'], s.colors['祿']], [3.4, 'triangle', false, false, 0xFFB3121B, 0xFF107C41], 'arrow 部分自訂');
+  eq(P.arrowStyleOf({ width: 99, head: 'star', curved: 'yes' }), def, 'arrow 壞值欄位');
+  const simple = P.withPreset(s, '簡約');
+  eq([P.arrowPresetName(simple), simple.colors['忌']], ['簡約', 0xFFB3121B], 'arrow 換樣式組保留顏色');
+  eq(P.cssColor(0xFF107C41), '#107c41', 'arrow 色碼');
+  eq(P.HUA_PALETTE[0], P.DEFAULT_HUA_COLORS['祿'], 'arrow 色票第一個為祿預設');
+}
+
 if (fails.length) {
   console.log('FAIL 顯示設定 ' + fails.length + ' 項不一致');
   fails.slice(0, 12).forEach((f) => console.log('  ', f));
   process.exit(1);
 }
-console.log('PASS 宮名切換／中宮顯示／版面解析 ' + n + ' 項與 Flutter 版一致');
+console.log('PASS 宮名切換／中宮顯示／版面解析／飛化總表／箭頭樣式 ' + n + ' 項與 Flutter 版一致');

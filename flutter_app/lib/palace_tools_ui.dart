@@ -1,6 +1,12 @@
 part of 'main.dart';
 
 extension _PalaceTools on _ChartPageState {
+  /// 「財帛宮」；命宮本身已帶「宮」不再補
+  String _palaceWithGong(int i) {
+    final n = zw.pn(_chart!.palaces[i].name);
+    return n.endsWith('宮') ? n : '$n宮';
+  }
+
   void _openFlyingTable() {
     _sheet<void>((ctx, _) => FlyingTableView(
           chart: _chart!,
@@ -200,8 +206,8 @@ extension _PalaceTools on _ChartPageState {
           InputChip(
               avatar: const Icon(Icons.alt_route, size: 16, color: Colors.deepOrange),
               label: Text(_flyingHidden
-                  ? '飛星已隱藏：${zw.pn(_chart!.palaces[_flyingSource!].name)}宮（雙擊宮位顯示）'
-                  : '飛星：${zw.pn(_chart!.palaces[_flyingSource!].name)}宮（再點看解讀・雙擊隱藏）'),
+                  ? '飛星已隱藏：${_palaceWithGong(_flyingSource!)}（雙擊宮位顯示）'
+                  : '飛星：${_palaceWithGong(_flyingSource!)}（再點看解讀・雙擊隱藏）'),
               deleteIcon: const Icon(Icons.close, size: 16),
               onDeleted: () => _refresh(() {
                     _flyingSource = null;

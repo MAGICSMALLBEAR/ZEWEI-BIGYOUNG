@@ -176,10 +176,18 @@
           ssHtml + '</span>' +
         (godsByP ? '<span class="gods">' + window.Shensha.TWELVE_GOD_GROUPS.map((g) => godsByP[g.key][i]).join(' ') + '</span>' : '') +
         '<span class="gz">' + p.gan + p.zhi + '</span>';
-      cell.onclick = () => openSheet(i);
+      cell.onclick = () => onCellTap(i);
+      cell.oncontextmenu = (e) => { if (e && e.preventDefault) e.preventDefault(); openSheet(i); };
       cellsByIdx[i] = cell;
       grid.appendChild(cell);
     });
+
+    const layer = document.createElement('div');
+    layer.id = 'flyLayer';
+    layer.className = 'flylayer';
+    grid.appendChild(layer);
+    state.flyLayer = layer;
+    drawFlying();
 
     // 主題報告按鈕：要有流年才能做三代判斷
     const bar = $('topics');
@@ -240,8 +248,15 @@
     let html = '';
     if (tab === '大限') {
       html = decs.map((p) => chip(p.decade[0] + '-' + p.decade[1] + ' ' + p.gan + p.zhi, p === cur, ly + p.decade[0] - 1, 'd')).join('');
-    } else if (cur) {
-      for (let a = cur.decade[0]; a <= cur.decade[1]; a++) html += chip((ly + a - 1) + ' ' + gz(ly + a - 1), ly + a - 1 === ov.year, ly + a - 1);
+    } else {
+      // 快捷鍵：今年依農曆年（春節前仍是前一年），可跳出目前大限
+      const ty = thisLunarYear();
+      html = [['去年', ty - 1], ['今年', ty], ['明年', ty + 1]].map(([l, y]) => chip(l + ' ' + gz(y), !!ov && ov.year === y, y, 'q')).join('');
+      if (cur) {
+        html += '<span class="psep"></span>';
+        for (let a = cur.decade[0]; a <= cur.decade[1]; a++) html += chip((ly + a - 1) + ' ' + gz(ly + a - 1), ly + a - 1 === ov.year, ly + a - 1);
+      }
+      html += chip('不疊', !ov, '', '');
     }
     $('pchips').innerHTML = html;
     // 選中的選項捲到這一列中間（只動這一列）
@@ -259,6 +274,152 @@
     $('year').value = b.dataset.y;
     submit();
   }
+
+  // ---------------------------------------------------------- 流年快捷鍵：今天的農曆年（每天算一次）
+  function thisLunarYear() {
+    const t = new Date();
+    const key = t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate();
+    if (!state.lunarYear || state.lunarYear[0] !== key) {
+      state.lunarYear = [key, Z.toLunar({ y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() }).year];
+    }
+    return state.lunarYear[1];
+  }
+
+  // ---------------------------------------------------------- 宮干飛星連線（單擊顯示、再點解讀、長按解讀、雙擊隱藏）
+  const arrowStyle = () => PR.arrowStyleOf(prefs().arrowStyle);
+  const DOUBLE_TAP_MS = 300;
+
+  /** 有飛星時才等雙擊判定；沒有飛星時單擊立刻反應 */
+  function onCellTap(i) {
+    if (state.flySource == null) { singleTap(i); return; }
+    const now = Date.now();
+    if (state.tapTimer && state.tapIdx === i && now - state.tapAt < DOUBLE_TAP_MS) {
+      clearTimeout(state.tapTimer);
+      state.tapTimer = null;
+      toggleFlyHidden();
+      return;
+    }
+    if (state.tapTimer) clearTimeout(state.tapTimer);
+    state.tapIdx = i;
+    state.tapAt = now;
+    state.tapTimer = setTimeout(() => { state.tapTimer = null; singleTap(i); }, DOUBLE_TAP_MS - 20);
+  }
+
+  function singleTap(i) {
+    if (state.flySource === i && !state.flyHidden) { openSheet(i); return; }
+    state.flySource = i;
+    state.flyHidden = false;
+    drawFlying();
+  }
+
+  function toggleFlyHidden() {
+    state.flyHidden = !state.flyHidden;
+    drawFlying();
+    $('hint').textContent = state.flyHidden ? '已隱藏飛星，雙擊宮位可再顯示' : '已顯示飛星';
+  }
+
+  function clearFlying() {
+    state.flySource = null;
+    state.flyHidden = false;
+    drawFlying();
+  }
+
+  function renderFlyBar() {
+    const b = $('flyBar');
+    if (!b) return;
+    const { chart } = state;
+    if (!chart || state.flySource == null) { b.innerHTML = ''; return; }
+    const n = pn(chart.palaces[state.flySource].name);
+    const name = n.endsWith('宮') ? n : n + '宮'; // 命宮不再補「宮」
+    b.innerHTML = '<span>' + (state.flyHidden ? '飛星已隱藏：' + name + '（雙擊宮位顯示）' : '飛星：' + name + '（再點看解讀・雙擊隱藏・長按看解讀）') +
+      '</span><button type="button" class="mini" data-fly="clear" aria-label="清除飛星">✕</button>';
+  }
+
+  /** 依實際宮格位置畫 SVG；測試環境量不到大小時用 100×125 的等大宮格 */
+  function drawFlying() {
+    renderFlyBar();
+    const layer = state.flyLayer;
+    const { chart } = state;
+    if (!layer) return;
+    if (!chart || state.flySource == null || state.flyHidden || !window.ZiweiFlying || !window.ZiweiTools) { layer.innerHTML = ''; return; }
+    const rects = {};
+    let size;
+    if (cellsByIdx[0] && cellsByIdx[0].offsetWidth) {
+      cellsByIdx.forEach((c, i) => { rects[i] = { x: c.offsetLeft, y: c.offsetTop, w: c.offsetWidth, h: c.offsetHeight }; });
+      size = { w: $('grid').clientWidth, h: $('grid').clientHeight };
+    } else {
+      Object.keys(GRID).forEach((i) => { const [c, r] = GRID[i]; rects[i] = { x: c * 100, y: r * 125, w: 100, h: 125 }; });
+      size = { w: 400, h: 500 };
+    }
+    const st = arrowStyle();
+    const shapes = window.ZiweiFlying.layout({
+      chart, source: state.flySource, rects, gridPos: GRID, size, style: st,
+      colorOf: (h) => PR.cssColor(st.colors[h]), flyingFrom: window.ZiweiTools.flyingFrom,
+    });
+    layer.innerHTML = window.ZiweiFlying.toSvg(shapes, size);
+  }
+
+  /** 顯示設定：宮干飛出箭頭（預覽、樣式組、線寬、箭頭、弧線、光暈、四化顏色） */
+  function arrowSettingsHtml() {
+    const st = arrowStyle();
+    const col = (h) => PR.cssColor(st.colors[h]);
+    const chip = (act, v, label, on) => '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + v + '">' + label + '</button>';
+    const preset = PR.arrowPresetName(st);
+    return '<h3>宮干飛出箭頭 <button type="button" class="mini" data-act="arReset"' + (PR.isDefaultArrow(st) ? ' disabled' : '') + '>恢復預設</button></h3>' +
+      '<div class="arrowprev">' + (window.ZiweiFlying ? window.ZiweiFlying.previewSvg(st, col, 300, 92) : '') + '</div>' +
+      '<div class="dsrow">' + Object.keys(PR.ARROW_PRESETS).map((k) => chip('arPreset', k, k, preset === k)).join('') + '</div>' +
+      '<p class="meta">樣式組只換線條與箭頭，顏色保留自己選的。</p>' +
+      '<div class="dsrow"><span class="dslabel">線寬</span>' + PR.LINE_WIDTHS.map(([l, w]) => chip('arWidth', w, l, st.width === w)).join('') + '</div>' +
+      '<div class="dsrow"><span class="dslabel">箭頭</span>' + Object.keys(PR.ARROW_HEADS).map((k) => chip('arHead', k, PR.ARROW_HEADS[k], st.head === k)).join('') + '</div>' +
+      '<div class="dsrow"><span class="dslabel">線條</span>' + chip('arCurved', '1', '弧線', st.curved) + chip('arCurved', '0', '直線', !st.curved) +
+      chip('arHalo', '1', '光暈', st.halo) + chip('arHalo', '0', '無光暈', !st.halo) + '</div>' +
+      PR.HUA_ORDER.map((h) => '<div class="dsrow"><span class="dslabel" style="color:' + col(h) + ';font-weight:600;">化' + h + '</span>' +
+        PR.HUA_PALETTE.map((c) => '<button type="button" class="swatch' + (st.colors[h] === c ? ' on' : '') + '" data-act="arColor" data-h="' + h +
+          '" data-v="' + c + '" style="background:' + PR.cssColor(c) + '" aria-label="化' + h + '顏色"></button>').join('') + '</div>').join('');
+  }
+
+  // ---------------------------------------------------------- 十二宮飛化總表
+  function openFlyTable(mode) {
+    const { chart } = state;
+    if (!chart || !window.ZiweiTools) return;
+    mode = mode === 'out' ? 'out' : 'in';
+    const t = PR.flyingTable(chart, window.ZiweiTools.flyingFrom);
+    const st = arrowStyle();
+    const col = (h) => PR.cssColor(st.colors[h]);
+    const names = (ps) => ps.map((i) => pn(chart.palaces[i].name)).join('、');
+    const chip = (v, label) => '<button type="button" class="pchip' + (mode === v ? ' on' : '') + '" data-act="ftMode" data-v="' + v + '">' + label + '</button>';
+    const pcell = (i) => '<td><button type="button" class="ftp" data-act="ftGo" data-v="' + i + '"><b>' + pn(chart.palaces[i].name) + '</b><small>' +
+      chart.palaces[i].gan + chart.palaces[i].zhi + '</small></button></td>';
+    const head = '<tr><th>宮位</th>' + (mode === 'in' ? '<th>生年</th>' : '') + PR.HUA_ORDER.map((h) => '<th style="color:' + col(h) + '">化' + h + '</th>').join('') + '</tr>';
+    const rowIn = (i) => '<tr>' + pcell(i) + '<td>' + t.birthHua(i).join('') + '</td>' + PR.HUA_ORDER.map((h) => {
+      const n = t.count(i, h);
+      const strong = n >= 2 && (h === '忌' || h === '祿');
+      const tip = t.into(i, h).map((m) => pn(chart.palaces[m.source].name) + '干 ' + m.star + '化' + h + (m.self ? '（自化）' : '')).join('\n');
+      return '<td class="ftn' + (strong ? ' strong' + (h === '忌' ? 'ji' : 'lu') : '') + '" title="' + escHtml(tip) + '">' + (n === 0 ? '·' : n) + '</td>';
+    }).join('') + '</tr>';
+    const rowOut = (i) => '<tr>' + pcell(i) + t.out[i].map((m) => '<td>' + (m.self
+      ? '<b style="color:' + col(m.hua) + '">自化</b>' : pn(chart.palaces[m.target].name)) + '<small>' + m.star + '</small></td>').join('') + '</tr>';
+    const ji = t.mostHit('忌'), lu = t.mostHit('祿');
+    const html = '<h2>十二宮飛化總表</h2><p class="meta">各宮以宮干起四化（庚干：' + chart.geng + '）。點宮名在盤上看該宮飛星。</p>' +
+      '<div class="dsrow">' + chip('in', '飛入統計') + chip('out', '飛出去向') + '</div>' +
+      (mode === 'in' ? (ji.length ? '<p style="color:' + col('忌') + '">忌入最多：' + names(ji) + '（' + t.count(ji[0], '忌') + ' 次）</p>' : '') +
+        (lu.length ? '<p style="color:' + col('祿') + '">祿入最多：' + names(lu) + '（' + t.count(lu[0], '祿') + ' 次）</p>' : '') : '') +
+      '<table class="ftable">' + head + t.order.map(mode === 'in' ? rowIn : rowOut).join('') + '</table>' +
+      '<p class="meta">' + (mode === 'in' ? '數字＝12 個宮干的該化飛入本宮幾次（含本宮自化）。忌入 2 次以上標紅、祿入 2 次以上標綠；長按或滑過數字看是哪幾宮。'
+        : '格內為化入的宮位與星曜；「自化」＝本宮宮干化本宮的星。') + '</p>';
+    showSheet(html);
+    state.sheetAct = (d) => {
+      if (d.act === 'ftMode') openFlyTable(d.v);
+      else if (d.act === 'ftGo') {
+        state.sheetAct = null;
+        closeSheet();
+        state.flySource = +d.v;
+        state.flyHidden = false;
+        drawFlying();
+      }
+    };
+  }
+
 
   /** 點中宮：完整命盤資料（命主身主、來因、斗君、門派） */
   function openChartInfo() {
@@ -395,6 +556,7 @@
       '<h3>宮名</h3><div class="dsrow">' + PR.FRIEND_OPTIONS.map((o) => chip('dsFriend', o, o + '宮', PR.naming.friend === o)).join('') +
       '　' + PR.CAREER_OPTIONS.map((o) => chip('dsCareer', o, o + '宮', PR.naming.career === o)).join('') + '</div>' +
       '<p class="meta">只換顯示名稱，排盤與教材查詢不受影響；教材逐字稿保留原文。</p>' +
+      arrowSettingsHtml() +
       '<h3>中宮顯示 <button type="button" class="mini" data-act="dsCenterReset">恢復預設</button></h3>' +
       '<p class="meta">勾選要顯示的項目，▲▼ 調整順序。項目多時中宮字會變小。</p>' +
       layout.map(item).join('') +
@@ -420,6 +582,14 @@
         case 'dsUp': if (k > 0) { [lay[k - 1], lay[k]] = [lay[k], lay[k - 1]]; setPrefs({ centerLayout: lay }); } break;
         case 'dsDown': if (k < lay.length - 1) { [lay[k + 1], lay[k]] = [lay[k], lay[k + 1]]; setPrefs({ centerLayout: lay }); } break;
         case 'dsCenterReset': setPrefs({ centerLayout: null }); break;
+        case 'arReset': setPrefs({ arrowStyle: null }); break;
+        case 'arPreset': setPrefs({ arrowStyle: PR.withPreset(arrowStyle(), d.v) }); break;
+        case 'arWidth': setPrefs({ arrowStyle: { ...arrowStyle(), width: +d.v } }); break;
+        case 'arHead': setPrefs({ arrowStyle: { ...arrowStyle(), head: d.v } }); break;
+        case 'arCurved': setPrefs({ arrowStyle: { ...arrowStyle(), curved: d.v === '1' } }); break;
+        case 'arHalo': setPrefs({ arrowStyle: { ...arrowStyle(), halo: d.v === '1' } }); break;
+        case 'arColor': { const st = arrowStyle(); setPrefs({ arrowStyle: { ...st, colors: { ...st.colors, [d.h]: +d.v } } }); break; }
+
         case 'dsCode': {
           const t = $('dsText'), code = '{' + d.v + '}';
           const a = typeof t.selectionStart === 'number' ? t.selectionStart : t.value.length;
@@ -440,7 +610,8 @@
       ['fortuneBtn', '大運走勢', '一生大限與流年起伏走勢圖'],
       ['traceBtn', '四化追蹤鏈', '祿轉祿、忌轉忌，一步步看因果'],
       ['flow', '流月・流日・流時', '逐月、逐日、逐時的四化落宮']]],
-    ['分析', '🔍', [['shenshaBtn', '神煞雜曜與十二神', '每宮神煞、十二神一覽與盤面顯示開關'],
+    ['分析', '🔍', [['flyTableBtn', '飛化總表', '12 宮祿權科忌飛入飛出一覽，看哪宮被忌打最多'],
+      ['shenshaBtn', '神煞雜曜與十二神', '每宮神煞、十二神一覽與盤面顯示開關'],
       ['rectifyBtn', '定盤', '時辰不確定時，用十二時辰比對'],
       ['synBtn', '合盤', '兩人命盤互看（太歲入卦）'],
       ['searchBtn', '反查尋盤', '依星曜、四化或格局反查出生時間'],
@@ -458,6 +629,7 @@
   function runTool(id) {
     if (id === 'flow') { openFlow(); return; }
     if (id === 'displayBtn') { openDisplay(); return; }
+    if (id === 'flyTableBtn') { openFlyTable(); return; }
     const b = $(id);
     if (b && b.onclick) b.onclick();
   }
@@ -1686,7 +1858,7 @@
     const now = new Date();
     $('date').value = '1990-07-12';
     $('time').value = '04:56';
-    $('year').value = String(now.getFullYear());
+    $('year').value = String(thisLunarYear()); // 流年以農曆年為準（春節前仍是前一年）
     // 庚干門派：預設依大耕講義（陽武同相），使用者的選擇存在本機
     $('geng').value = store('ziwei.geng') || Z.DEFAULT_GENG;
     $('geng').addEventListener('change', () => {
@@ -1745,6 +1917,11 @@
       if (mq && mq.addEventListener) mq.addEventListener('change', () => { applyPrefs(); if (state.chart) draw(); });
     }
     $('summary').onclick = () => { state.formOpen = !state.formOpen; renderSummary(); };
+    $('flyBar').onclick = (e) => {
+      const b = e && e.target && e.target.closest ? e.target.closest('[data-fly]') : null;
+      if (b) clearFlying();
+    };
+    if (typeof window.addEventListener === 'function') window.addEventListener('resize', () => drawFlying());
     $('saveBtn').onclick = openSave;
     $('periodBar').onclick = onPeriodClick;
     $('year').addEventListener('change', () => submit());

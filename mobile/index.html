@@ -107,6 +107,30 @@
   #center { cursor:pointer; }
   .ctext { font-size:calc(11px * var(--fs, 1)); color:#5b4a2e; text-align:center; line-height:1.4; margin-top:3px; white-space:normal; }
   html.dark .ctext { color:#ddd6c8; }
+  /* 宮干飛星：覆蓋在宮格上、不攔點擊 */
+  #grid { position:relative; }
+  .flylayer { position:absolute; inset:0; pointer-events:none; z-index:4; }
+  .flylayer svg { display:block; }
+  #flyBar { display:flex; align-items:center; gap:6px; margin:0 10px; font-size:calc(12px * var(--fs, 1)); color:#d84315; }
+  #flyBar:empty { display:none; }
+  #flyBar span { flex:1; }
+  .psep { flex:0 0 1px; align-self:stretch; background:var(--line); margin:2px 2px; }
+  /* 飛化總表 */
+  table.ftable { width:100%; border-collapse:collapse; font-size:calc(13px * var(--fs, 1)); margin:6px 0; }
+  table.ftable th, table.ftable td { border:1px solid var(--line); text-align:center; padding:4px 2px; }
+  table.ftable th { font-size:calc(12px * var(--fs, 1)); background:#f5f0e6; }
+  html.dark table.ftable th { background:#2a2a32; }
+  table.ftable td small { display:block; font-size:calc(10px * var(--fs, 1)); color:var(--muted); }
+  table.ftable td.ftn { color:var(--ink); }
+  table.ftable td.strongji { background:rgba(216,59,1,.2); font-weight:700; }
+  table.ftable td.stronglu { background:rgba(16,124,65,.2); font-weight:700; }
+  .ftp { width:100%; border:0; background:transparent; padding:2px; }
+  .ftp b { display:block; font-size:calc(13px * var(--fs, 1)); } .ftp small { display:block; }
+  /* 顯示設定：箭頭 */
+  .arrowprev svg { width:100%; height:auto; border:1px solid var(--line); border-radius:8px; }
+  .dslabel { min-width:3em; align-self:center; font-size:calc(12px * var(--fs, 1)); }
+  .swatch { flex:0 0 auto; width:24px; height:24px; padding:0; border-radius:50%; border:2.5px solid transparent; }
+  .swatch.on { border-color:var(--ink); }
   /* 顯示設定面板 */
   .dsrow { display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 8px; }
   .dsitem { display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:calc(13px * var(--fs, 1)); padding:3px 0; border-bottom:1px solid var(--line); }
@@ -306,6 +330,7 @@
   <div class="popts" id="popts"><input id="year" type="number" inputmode="numeric" placeholder="流年" aria-label="流年"><span id="pchips"></span></div>
 </div>
 
+<div id="flyBar"></div>
 <div id="grid">
   <!-- 12 宮 + 中央由 JS 產生 -->
   <div id="center"></div>
@@ -370,6 +395,7 @@
 <script src="zeri.js"></script>
 <script src="bazi.js"></script>
 <script src="prefs.js"></script>
+<script src="flying.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

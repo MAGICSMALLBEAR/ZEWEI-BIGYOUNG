@@ -128,7 +128,8 @@
 
   function pillars(chart, birth) {
     const mNo = chart.lunar.month;
-    const late = birth.h === 23 ? 1 : 0;
+    // 晚子時依門派：隔日才把日柱往後一天（與 App、bazi.js 相同）
+    const late = birth.h === 23 && (!chart.school || chart.school.lateZi === '隔日') ? 1 : 0;
     const dz = (((Math.round((Date.UTC(birth.y, birth.m - 1, birth.d) - DAY0) / 86400000) + late) % 60) + 60) % 60;
     const day = [dz % 10, dz % 12];
     return [[chart.yearGan, chart.yearZhi],

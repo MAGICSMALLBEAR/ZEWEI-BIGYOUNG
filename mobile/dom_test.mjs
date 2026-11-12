@@ -71,6 +71,7 @@ global.FortuneCurve = require('./fortune_curve.js');
 global.Divination = require('./divination.js');
 global.ZiweiExtra = require('./extra.js')(Z);
 global.ZiweiTools = require('./tools.js');
+global.ZiweiFlying = require('./flying.js');
 global.Bazi = require('./bazi.js')(Z);
 {
   const P = require('./prefs.js');
@@ -92,7 +93,7 @@ globalThis.localStorage = { _d: { 'ziwei.leap': '本月', 'ziwei.leapRuleVersion
 require('./app.js');
 
 const grid = store.grid;
-check(grid.children.length === 13, `應有 12 宮 + 中央，實得 ${grid.children.length}`);
+check(grid.children.length === 14, `應有 12 宮 + 中央 + 飛星層，實得 ${grid.children.length}`);
 const cells = grid.children.filter((c) => c.className === 'cell' || c._class.has('cell'));
 check(cells.length === 12, `宮格數 ${cells.length}`);
 const all = cells.map((c) => c.innerHTML).join('');
@@ -101,9 +102,10 @@ check(all.includes('流年 ') && !all.includes('大限 '), '宮格預設只顯�
 check(store.center.innerHTML.includes('金四局'), '中央資訊缺五行局');
 check(store.center.innerHTML.includes('虛歲 37'), '中央資訊缺虛歲');
 
-// 點命宮（地支辰 = index 4）
+// 長按命宮看解讀（單擊是顯示飛星，再點一次才看解讀）
+const press = (c) => c.oncontextmenu({ preventDefault() {} });
 const mingCell = cells.find((c) => c.innerHTML.includes('命宮'));
-mingCell.onclick();
+press(mingCell);
 const sheet = store.sheetContent.innerHTML;
 check(sheet.includes('七殺'), '解讀面板缺七殺');
 check(sheet.includes('獨坐對宮廉貞天府'), `解讀面板缺組合條目：${sheet.slice(0, 80)}`);
@@ -119,7 +121,7 @@ const ch0 = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
 const want = Z.findPatterns(ch0, window.PATTERNS, Z.boardTokens(Z.layerItems(Z.overlay(ch0, 2026))));
 let shown = 0, flowShown = 0, ydShown = 0;
 cells.forEach((c) => {
-  c.onclick();
+  press(c);
   const h = store.sheetContent.innerHTML;
   shown += (h.match(/class="pat /g) || []).length;
   flowShown += (h.match(/流年格局 /g) || []).length;
@@ -128,13 +130,13 @@ cells.forEach((c) => {
 check(want.length > 0 && shown === want.length, `面板格局數 ${shown}，引擎 ${want.length}`);
 check(flowShown > 0, '有流年時應顯示流年格局');
 check(ydShown === 24, `每宮應有吉凶兩組三代判斷式，共 24，實得 ${ydShown}`);
-cells.forEach((c) => c.onclick());
+cells.forEach((c) => press(c));
 
 // 切女命 + 關閉流年
 store.gender.value = '女';
 store.year.value = '';
 store.form.handlers.submit({ preventDefault() {} });
-check(store.grid.children.length === 13, '第二次排盤宮格數異常');
+check(store.grid.children.length === 14, '第二次排盤宮格數異常');
 
 // 主題報告：沒有流年時不顯示按鈕；設回男命 2026 後應有 7 個主題按鈕；點「財運」開出報告
 check(store.topics.children.filter((c) => c.tagName === 'button').length === 0, '無流年時不應有主題按鈕');
@@ -184,7 +186,7 @@ check(ov26.natal.palaces.some((p) => !p.stars.some((s) => Z.MAIN_STARS.includes(
   '空宮應顯示借對宮星曜');
 check(store.center.innerHTML.includes('class="legend"'), '中央應有四化顏色圖例');
 const ming = cells2.find((c) => c.innerHTML.includes('>命宮<'));
-ming.onclick();
+press(ming);
 check(ming._class.has('hl-self'), '點命宮後命宮應高亮');
 const hl = cells2.filter((c) => c._class.has('hl-szz')).length;
 check(hl === 3, `三方四正（對宮＋三合）應高亮 3 宮，實得 ${hl}`);
@@ -547,8 +549,8 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   store.form.handlers.submit({ preventDefault() {} });
   const cellOf = (name) => store.grid.children.find((c) => c.innerHTML && c.innerHTML.includes('class="name">' + name));
   let rawSeen = 0, leaked = 0;
-  store.grid.children.filter((c) => c.onclick && c.className === 'cell').forEach((c) => {
-    c.onclick();
+  store.grid.children.filter((c) => c.className === 'cell').forEach((c) => {
+    press(c);
     const html = store.sheetContent.innerHTML;
     const parts = html.split(/(<!--raw-->[\s\S]*?<!--\/raw-->)/);
     parts.forEach((seg) => { if (seg.startsWith('<!--raw-->')) rawSeen++; else if (/官祿宮|官祿(?!主)/.test(seg)) leaked++; });
@@ -558,6 +560,80 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   check(leaked === 0, '逐字稿以外不應再出現「官祿」，實得 ' + leaked + ' 段');
   localStorage.setItem('ziwei.prefs', '{}');
   store.form.handlers.submit({ preventDefault() {} });
+}
+
+// ---------------------------------------------------------- 第 2 批：流年快捷鍵、飛星連線、箭頭樣式、飛化總表
+{
+  const tool = (id) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: id } } : null) } });
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  localStorage.setItem('ziwei.prefs', '{}');
+  store.date.value = '1990-07-12';
+  store.time.value = '04:56';
+  store.gender.value = '男';
+  store.year.value = '2026';
+  store.form.handlers.submit({ preventDefault() {} });
+
+  // 流年快捷鍵
+  const ty = Z.toLunar({ y: new Date().getFullYear(), m: new Date().getMonth() + 1, d: new Date().getDate() }).year;
+  const gz = (y) => Z.GAN[((y - 4) % 10 + 10) % 10] + Z.ZHI[((y - 4) % 12 + 12) % 12];
+  const pc = store.pchips.innerHTML;
+  check(pc.includes('去年 ' + gz(ty - 1)) && pc.includes('今年 ' + gz(ty)) && pc.includes('明年 ' + gz(ty + 1)) && pc.includes('>不疊<'), '流年分頁應有去年／今年／明年／不疊');
+  store.periodBar.onclick(click({ y: '' }));
+  check(store.year.value === '' && store.ptabs.innerHTML.includes('<b>不疊</b>'), '不疊應關掉流年');
+  store.periodBar.onclick(click({ y: String(ty + 1), k: 'q' }));
+  check(store.ptabs.innerHTML.includes('<b>' + (ty + 1) + '</b>'), '明年快捷鍵');
+  store.year.value = '2026';
+  store.form.handlers.submit({ preventDefault() {} });
+
+  // 飛星：單擊顯示、再點看解讀、雙擊隱藏／顯示
+  const cellOf = (name) => store.grid.children.find((c) => c.className === 'cell' && c.innerHTML.includes('class="name">' + name));
+  const layer = () => store.grid.children.find((c) => c.id === 'flyLayer');
+  const ming = cellOf('命宮');
+  ming.onclick();
+  check(layer().innerHTML.startsWith('<svg') && layer().innerHTML.includes('<path'), '單擊應畫出飛星連線');
+  check(store.flyBar.innerHTML.includes('飛星：命宮（'), '提示列應顯示飛星來源（命宮不重複「宮」）');
+  store.sheetContent.innerHTML = '';
+  ming.onclick();
+  await wait(320);
+  check(store.sheetContent.innerHTML.includes('<h2>命宮'), '再點同一宮應開解讀');
+  ming.onclick(); ming.onclick();
+  await wait(10);
+  check(layer().innerHTML === '' && store.flyBar.innerHTML.includes('飛星已隱藏'), '雙擊應隱藏飛星');
+  ming.onclick(); ming.onclick();
+  check(layer().innerHTML.startsWith('<svg'), '再雙擊應顯示飛星');
+  const fu = cellOf('夫妻');
+  fu.onclick();
+  await wait(320);
+  check(store.flyBar.innerHTML.includes('飛星：夫妻宮（'), '單擊其他宮應換飛星來源');
+
+  // 箭頭樣式：盤面與預覽跟著換
+  tool('displayBtn');
+  check(store.sheetContent.innerHTML.includes('宮干飛出箭頭') && store.sheetContent.innerHTML.includes('<svg'), '顯示設定應有箭頭預覽');
+  act({ act: 'arPreset', v: '醒目' });
+  check(JSON.parse(localStorage.getItem('ziwei.prefs')).arrowStyle.head === 'triangle', '樣式組應存檔');
+  check(layer().innerHTML.includes('stroke-width="3.4"'), '盤面線寬應換成粗');
+  act({ act: 'arColor', h: '忌', v: String(window.ZiweiPrefs.HUA_PALETTE[4]) });
+  check(store.sheetContent.innerHTML.includes('#b3121b'), '預覽應換成新的化忌顏色');
+  act({ act: 'arCurved', v: '0' });
+  check(!layer().innerHTML.includes(' Q') && layer().innerHTML.includes(' L'), '直線模式');
+  act({ act: 'arReset' });
+  check(!JSON.parse(localStorage.getItem('ziwei.prefs')).arrowStyle && layer().innerHTML.includes(' Q'), '恢復預設');
+
+  // 飛化總表
+  tool('flyTableBtn');
+  const ft = store.sheetContent.innerHTML;
+  check(ft.includes('十二宮飛化總表') && ft.includes('忌入最多') && (ft.match(/data-act="ftGo"/g) || []).length === 12, '飛化總表應列 12 宮');
+  act({ act: 'ftMode', v: 'out' });
+  check(store.sheetContent.innerHTML.includes('class="pchip on" data-act="ftMode" data-v="out"'), '切到飛出去向');
+  act({ act: 'ftGo', v: '0' });
+  check(store.flyBar.innerHTML.includes('飛星：' + Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '本月' }).palaces[0].name), '點宮名應在盤上顯示該宮飛星');
+  store.flyBar.onclick({ target: { closest: () => ({ dataset: { fly: 'clear' } }) } });
+  check(store.flyBar.innerHTML === '' && layer().innerHTML === '', '✕ 應清除飛星');
+
+  // 合盤四柱：晚子時「當日」不把日柱往後
+  const c23 = Z.chartFromSolar({ y: 1995, m: 12, d: 7, h: 23, mi: 30 }, '女', { lateZi: '當日' });
+  const p23 = window.ZiweiExtra.pillars(c23, { y: 1995, m: 12, d: 7, h: 23, mi: 30 });
+  check(JSON.stringify(p23) === JSON.stringify(window.Bazi.ziweiPillars(c23)), '合盤四柱應依晚子時門派');
 }
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +
