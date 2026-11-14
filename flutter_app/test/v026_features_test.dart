@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ziwei/board_style.dart';
 import 'package:ziwei/chart_link.dart';
 import 'package:ziwei/daily_brief.dart';
 import 'package:ziwei/library_data.dart';
@@ -240,6 +241,42 @@ void main() {
           home: SingleChildScrollView(
               child: ShareCardTemplate(chart: c, templateType: 'modern_card', palaceNotes: notes))));
       expect(find.textContaining('我的命宮筆記：命宮的筆記'), findsOneWidget);
+    });
+  });
+
+  group('盤面精簡度、配色與縮放', () {
+    test('精簡度預設組與輔星過濾', () {
+      expect(densityPreset('full'), {
+        'boardDensity': 'full', 'showShensha': true, 'showTwelveGods': true, 'palaceLabelLayers': 2
+      });
+      expect(visibleAux(['擎羊', '紅鸞', '文昌', '天姚'], 'compact'), ['擎羊', '文昌']);
+      expect(visibleAux(['擎羊', '紅鸞'], 'standard'), ['擎羊', '紅鸞']);
+      expect(densityOf({'boardDensity': 'x'}), 'standard');
+      expect(boardPalette('paper', false).board, const Color(0xFFF3EAD7));
+      expect(boardPalette('paper', true).board, const Color(0xFF141418));
+    });
+
+    testWidgets('設定精簡盤後紅鸞不顯示；紙色換盤面底色；放大鈕可縮放與還原', (tester) async {
+      await start(tester);
+      expect(find.text('紅鸞'), findsWidgets);
+      await tap(tester, find.byTooltip('門派設定'));
+      await tap(tester, find.descendant(of: find.byKey(const ValueKey('board-density')), matching: find.text('精簡')));
+      await tap(tester, find.descendant(of: find.byKey(const ValueKey('board-theme')), matching: find.text('紙色')));
+      expect(memoryData.settings['boardDensity'], 'compact');
+      expect(memoryData.settings['showShensha'], false);
+      expect(memoryData.settings['boardTheme'], 'paper');
+      Navigator.of(tester.element(find.byKey(const ValueKey('board-density')))).pop();
+      await settle(tester);
+      expect(find.text('紅鸞'), findsNothing);
+      expect(find.text('擎羊'), findsWidgets);
+      final board = tester.widgetList<Container>(find.byType(Container)).where((c) => c.color == const Color(0xFFF3EAD7));
+      expect(board, isNotEmpty);
+      final viewer = find.byKey(const ValueKey('board-zoom'));
+      double scale() => tester.widget<InteractiveViewer>(viewer).transformationController!.value.getMaxScaleOnAxis();
+      await tap(tester, find.byKey(const ValueKey('zoom-in')));
+      expect(scale(), closeTo(1.25, 0.001));
+      await tap(tester, find.byKey(const ValueKey('zoom-reset')));
+      expect(scale(), closeTo(1, 0.001));
     });
   });
 }

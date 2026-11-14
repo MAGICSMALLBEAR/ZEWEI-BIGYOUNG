@@ -402,6 +402,23 @@
   .pnote textarea { width:100%; box-sizing:border-box; padding:6px; }
   html.dark .pnote { background:#26231c; border-color:#4a4232; }
   .cell .pnmark { font-style:normal; color:#b3862c; font-size:9px; margin-left:2px; }
+  /* 盤面縮放 */
+  #gridWrap { overflow:auto; -webkit-overflow-scrolling:touch; }
+  #zoomBar { display:flex; justify-content:flex-end; gap:4px; margin:-6px 10px 0; }
+  #zoomBar button { width:auto; padding:2px 10px; font-size:calc(13px * var(--fs, 1)); opacity:.85; }
+  /* 盤面配色：傳統紅黑、紙色（深色模式不套用） */
+  html.bt-traditional:not(.dark) #grid { background:#9c1c1c; border-color:#9c1c1c; }
+  html.bt-traditional:not(.dark) .cell .star { color:#b3121b; }
+  html.bt-traditional:not(.dark) .cell .aux, html.bt-traditional:not(.dark) .cell .name { color:#1a1a1a; }
+  html.bt-traditional:not(.dark) .cell .gz { color:#9c1c1c; }
+  html.bt-traditional:not(.dark) #center { background:#fffbf7; }
+  html.bt-paper:not(.dark) #grid { background:#8b6b3e; border-color:#8b6b3e; }
+  html.bt-paper:not(.dark) .cell:not(.hl-self):not(.hl-szz):not(.hl-flank):not(.hl-rel) { background:#fbf5e6; }
+  html.bt-paper:not(.dark) .cell .star { color:#3b2a1a; }
+  html.bt-paper:not(.dark) .cell .aux { color:#5a4630; }
+  html.bt-paper:not(.dark) .cell .name { color:#5a3e1b; }
+  html.bt-paper:not(.dark) .cell .gz { color:#8b6b3e; }
+  html.bt-paper:not(.dark) #center { background:#f7eedb; }
   .qrbox { width:220px; margin:6px auto; background:#fff; padding:6px; border-radius:6px; }
   .qrbox svg { width:100%; height:auto; display:block; }
 </style>
@@ -429,10 +446,13 @@
 
 <div id="today"></div>
 <div id="flyBar"></div>
+<div id="gridWrap">
 <div id="grid">
   <!-- 12 宮 + 中央由 JS 產生 -->
   <div id="center"></div>
 </div>
+</div>
+<div id="zoomBar"></div>
 
 <!-- 主題報告：有流年時顯示（由 JS 產生按鈕） -->
 <div id="topics"></div>

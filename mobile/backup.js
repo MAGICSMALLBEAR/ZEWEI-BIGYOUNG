@@ -9,7 +9,8 @@
   const SCHEMA = 1;
   const MAX_BYTES = 20 * 1024 * 1024;
   /** 存在 PWA 顯示設定（ziwei.prefs）、與 App 設定同名的鍵 */
-  const PREF_KEYS = ['textScale', 'fontKey', 'theme', 'palaceFriend', 'palaceCareer', 'arrowStyle', 'centerLayout', 'centerText'];
+  const PREF_KEYS = ['textScale', 'fontKey', 'theme', 'palaceFriend', 'palaceCareer', 'arrowStyle', 'centerLayout', 'centerText',
+    'boardDensity', 'boardTheme'];
   /** 只存在本機、不進備份的設定（App 與 PWA） */
   const SECRET_KEYS = ['gemini_api_key', 'gemini_model', 'gemini'];
   const PALACE_RE = /^\d{4}-\d{2}-\d{2}$/;

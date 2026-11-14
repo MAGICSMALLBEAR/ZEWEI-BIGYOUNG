@@ -22,6 +22,18 @@
 
   const MAIN = new Set(Z.MAIN_STARS);
 
+  // 盤面精簡度與配色（與 App lib/board_style.dart 相同的鍵與規則）
+  const BOARD_DENSITIES = { compact: '精簡', standard: '標準', full: '完整' };
+  const BOARD_DENSITY_DESC = {
+    compact: '只留主星、四化與六吉六煞（左右昌曲魁鉞、羊陀火鈴空劫）及祿存天馬',
+    standard: '所有輔星，不列神煞雜曜與十二神',
+    full: '所有輔星＋神煞雜曜＋十二神，運限宮名兩層',
+  };
+  const COMPACT_AUX = new Set(['左輔', '右弼', '文昌', '文曲', '天魁', '天鉞', '擎羊', '陀羅', '火星', '鈴星', '地空', '地劫', '祿存', '天馬']);
+  const BOARD_THEMES = { default: '預設', traditional: '傳統紅黑', paper: '紙色' };
+  const densityOf = (p) => (BOARD_DENSITIES[p.boardDensity] ? p.boardDensity : 'standard');
+  const boardThemeOf = (p) => (BOARD_THEMES[p.boardTheme] ? p.boardTheme : 'default');
+
   // 各老師條目（knowledge/jian.json、wu.json）：依「類型｜星（排序）｜宮」索引
   const TEACH = {};
   ((window.TEACHERS && window.TEACHERS.entries) || []).forEach((e) => {
@@ -134,6 +146,7 @@
     const selfHua = (window.ZiweiTools && state.showSelfHua) ? window.ZiweiTools.selfHuaOf(chart) : [];
     const laiyin = window.ZiweiTools ? window.ZiweiTools.laiyinIndex(chart) : -1;
     const notesNow = palaceNotes();
+    const compact = densityOf(prefs()) === 'compact';
 
     chart.palaces.forEach((p, i) => {
       const [c, r] = GRID[i];
@@ -143,7 +156,7 @@
       cell.style.gridColumn = c + 1;
       cell.style.gridRow = r + 1;
       const mains = p.stars.filter((s) => MAIN.has(s));
-      const aux = p.stars.filter((s) => !MAIN.has(s));
+      const aux = p.stars.filter((s) => !MAIN.has(s) && (!compact || COMPACT_AUX.has(s)));
       // 四化以小標籤顯示，顏色依層：本命紅、大限綠、流年藍（吳明光盤面的配色）
       const badges = (s) => Z.huaOf(chart, ov, s).map(([layer, mk]) =>
         '<i class="hua ' + LAYER_CLASS[layer] + '">' + mk + '</i>').join('');
@@ -756,7 +769,12 @@
       if (f.family) loadFontCss(f);
     }
     const dark = prefersDark(p);
-    if (root && root.classList && root.classList.toggle) root.classList.toggle('dark', dark);
+    if (root && root.classList && root.classList.toggle) {
+      root.classList.toggle('dark', dark);
+      const bt = boardThemeOf(p);
+      root.classList.toggle('bt-traditional', bt === 'traditional');
+      root.classList.toggle('bt-paper', bt === 'paper');
+    }
     const meta = document.querySelector && document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', dark ? '#141418' : '#faf8f4');
   }
@@ -939,6 +957,8 @@
       '<label>雜曜安星（天才天壽／三台八座）' + sel('schShenshaRule', Z.SHENSHA_RULE_OPTIONS, s.shenshaRule) + '</label>' +
       '<label>雙胞胎（這張盤）' + sel('schTwin', { 1: '長胎或一般盤', 2: '同性別次胎：以遷移宮立極當命宮（簡少年 Ch19）' }, String(s.twinOrder)) + '</label>' +
       '<label>宮格下方的運限宮名' + sel('schLabels', { 1: '一層（流年宮名）', 2: '兩層（流年＋大限）', 0: '不顯示' }, String(labelLayers())) + '</label>' +
+      '<label>盤面精簡度' + sel('schDensity', BOARD_DENSITY_DESC, densityOf(prefs())).replace(/>(compact|standard|full)：/g, (m, k) => '>' + BOARD_DENSITIES[k] + '：') + '</label>' +
+      '<label>盤面配色（深色模式下一律深色）' + sel('schTheme', BOARD_THEMES, boardThemeOf(prefs())).replace(/>(default|traditional|paper)：/g, '>') + '</label>' +
       '<div style="margin-top:10px"><button type="button" class="btn secondary" id="schReset">恢復大耕預設</button></div>' +
       '</div>';
     showSheet(html);
@@ -957,6 +977,19 @@
     };
     ['schGeng', 'schWu', 'schRen', 'schLateZi', 'schLeap', 'schHuoLing', 'schTianma', 'schXiaoxian', 'schShenshaRule', 'schTwin', 'schLabels']
       .forEach((id) => $(id).addEventListener('change', apply));
+    // 精簡度：順便設好神煞雜曜、十二神、運限宮名層數（之後仍可個別調整）
+    $('schDensity').addEventListener('change', () => {
+      const k = $('schDensity').value;
+      state.showShensha = k === 'full';
+      state.showGods = k === 'full';
+      state.labelLayers = k === 'full' ? 2 : 1;
+      store('ziwei.showShensha', String(state.showShensha));
+      store('ziwei.showGods', String(state.showGods));
+      store('ziwei.labelLayers', String(state.labelLayers));
+      setPrefs({ boardDensity: k });
+      openSchool();
+    });
+    $('schTheme').addEventListener('change', () => setPrefs({ boardTheme: $('schTheme').value }));
     $('schReset').onclick = () => {
       writeSchoolStore(Z.DEFAULT_SCHOOL);
       $('geng').value = Z.DEFAULT_GENG;
@@ -1128,6 +1161,24 @@
     const stb = $('sheetTurnBtn');
     if (stb) stb.onclick = () => openRelativePalace(p.name);
     bindPalaceNote(p.name);
+  }
+
+  // ---------------------------------------------------------- 盤面縮放（＋－鈕；手機也可直接用瀏覽器雙指縮放）
+  function setBoardZoom(s) {
+    s = Math.max(1, Math.min(3, s));
+    state.zoom = s;
+    const g = $('grid');
+    const w = $('gridWrap');
+    if (g && g.style) {
+      g.style.transformOrigin = '0 0';
+      g.style.transform = s > 1.001 ? 'scale(' + s + ')' : '';
+    }
+    if (w && w.style && g) w.style.height = s > 1.001 && g.offsetHeight ? Math.round((g.offsetHeight + 20) * s) + 'px' : '';
+    if ($('zoomBar')) {
+      $('zoomBar').innerHTML = (s > 1.001 ? '<button type="button" data-z="0" title="還原大小">⟲ ' + Math.round(s * 100) + '%</button>' : '') +
+        '<button type="button" data-z="-" title="縮小"' + (s > 1.001 ? '' : ' disabled') + '>－</button>' +
+        '<button type="button" data-z="+" title="放大"' + (s < 2.999 ? '' : ' disabled') + '>＋</button>';
+    }
   }
 
   // ---------------------------------------------------------- 宮位筆記（存在已儲存命盤的 palaceNotes，隨備份與 App 互通）
@@ -2845,6 +2896,14 @@
     };
     if (typeof window.addEventListener === 'function') window.addEventListener('resize', () => drawFlying());
     $('saveBtn').onclick = openSave;
+    if ($('zoomBar')) {
+      $('zoomBar').onclick = (e) => {
+        const b = e && e.target && e.target.closest ? e.target.closest('[data-z]') : null;
+        if (!b) return;
+        const z = b.dataset.z;
+        setBoardZoom(z === '0' ? 1 : (state.zoom || 1) * (z === '+' ? 1.25 : 0.8));
+      };
+    }
     $('periodBar').onclick = onPeriodClick;
     $('year').addEventListener('change', () => submit());
     $('dock').innerHTML = TOOL_GROUPS.map(([name, icon], k) =>
@@ -2891,6 +2950,7 @@
       openChartLink(h);
     }
     renderToday();
+    setBoardZoom(1);
     if (state.leapMigrated) $('hint').textContent = '閏月規則已改為「月中」（閏月 16 日起算下個月，與多數排盤程式相同）；可在門派設定改回。';
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart'
@@ -66,6 +67,7 @@ import 'tts_service.dart';
 import 'record_stats.dart';
 import 'chart_search.dart';
 import 'daily_brief.dart';
+import 'board_style.dart';
 import 'chart_link.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'daily_service.dart';
@@ -215,6 +217,14 @@ class _ChartPageState extends State<ChartPage> {
   final Map<String, int> _offsetCache = {};
   String? _resolvingOffsetKey;
   int? _selected; // 正在看的宮位：高亮本宮、三方四正、夾宮、暗合宮
+  /// 盤面縮放（手機雙指縮放；桌面用＋－鈕）
+  final _zoomCtrl = TransformationController();
+  bool _zoomed = false;
+  static bool get _touchZoom =>
+      !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
+  String get _density => densityOf(_library.settings);
+  BoardPalette get _palette =>
+      boardPalette(themeOf(_library.settings), Theme.of(context).brightness == Brightness.dark);
 
   zw.Chart? _chart;
   zw.Overlay? _overlay;
@@ -481,6 +491,7 @@ class _ChartPageState extends State<ChartPage> {
   @override
   void dispose() {
     _yearCtrl.dispose();
+    _zoomCtrl.dispose();
     _libraryRevision.dispose();
     super.dispose();
   }
@@ -1541,6 +1552,45 @@ class _ChartPageState extends State<ChartPage> {
         const SizedBox(height: 12),
         const Text('盤面顯示',
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(children: [
+            const Expanded(child: Text('盤面精簡度', style: TextStyle(fontSize: 13))),
+            SegmentedButton<String>(
+              key: const ValueKey('board-density'),
+              segments: [
+                for (final e in boardDensities.entries) ButtonSegment(value: e.key, label: Text(e.value)),
+              ],
+              selected: {_density},
+              onSelectionChanged: (v) async {
+                _library.settings = {..._library.settings, ...densityPreset(v.first)};
+                await _persistLibrary();
+                setSheet(() {});
+              },
+            ),
+          ]),
+        ),
+        Text(boardDensityDesc[_density]!, style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(children: [
+            const Expanded(child: Text('盤面配色', style: TextStyle(fontSize: 13))),
+            SegmentedButton<String>(
+              key: const ValueKey('board-theme'),
+              segments: [
+                for (final e in boardThemes.entries) ButtonSegment(value: e.key, label: Text(e.value)),
+              ],
+              selected: {themeOf(_library.settings)},
+              onSelectionChanged: (v) async {
+                _library.settings = {..._library.settings, 'boardTheme': v.first};
+                await _persistLibrary();
+                setSheet(() {});
+              },
+            ),
+          ]),
+        ),
+        const Text('深色模式下一律用深色配色；分享圖跟著盤面配色。',
+            style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
@@ -1947,12 +1997,36 @@ class _ChartPageState extends State<ChartPage> {
           cw = math.min(cw, (constraints.maxHeight - 24) / 5);
         }
         final ch = cw * 1.25;
-        return MediaQuery.withClampedTextScaling(
+        final pal = _palette;
+        final boardW = cw * 4 + 24, boardH = ch * 4 + 24;
+        void zoomTo(double s) {
+          s = s.clamp(1.0, 3.0);
+          _zoomCtrl.value = Matrix4.identity()
+            ..translate(-(s - 1) * boardW / 2, -(s - 1) * boardH / 2)
+            ..scale(s);
+          _refresh(() => _zoomed = s > 1.01);
+        }
+
+        final scale = _zoomCtrl.value.getMaxScaleOnAxis();
+        return Stack(children: [
+          InteractiveViewer(
+          key: const ValueKey('board-zoom'),
+          transformationController: _zoomCtrl,
+          minScale: 1,
+          maxScale: 3,
+          panEnabled: _zoomed,
+          scaleEnabled: _touchZoom,
+          clipBehavior: Clip.hardEdge,
+          onInteractionEnd: (_) {
+            final z = _zoomCtrl.value.getMaxScaleOnAxis() > 1.01;
+            if (z != _zoomed) _refresh(() => _zoomed = z);
+          },
+          child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.15,
           child: RepaintBoundary(
             key: _shareKey,
             child: Container(
-              color: isDark ? const Color(0xFF141418) : Colors.white,
+              color: pal.board,
               padding: const EdgeInsets.all(12),
               child: SizedBox(
                 width: cw * 4,
@@ -1998,7 +2072,41 @@ class _ChartPageState extends State<ChartPage> {
               ),
             ),
           ),
-        );
+        ),
+          ),
+          // 縮放鈕（不在分享圖範圍內）
+          Positioned(
+            right: 2,
+            bottom: 2,
+            child: Opacity(
+              opacity: 0.85,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (_zoomed)
+                  IconButton(
+                    key: const ValueKey('zoom-reset'),
+                    visualDensity: VisualDensity.compact,
+                    tooltip: '還原大小',
+                    icon: const Icon(Icons.fit_screen, size: 18),
+                    onPressed: () => zoomTo(1),
+                  ),
+                IconButton(
+                  key: const ValueKey('zoom-out'),
+                  visualDensity: VisualDensity.compact,
+                  tooltip: '縮小',
+                  icon: const Icon(Icons.zoom_out, size: 18),
+                  onPressed: _zoomed ? () => zoomTo(scale / 1.25) : null,
+                ),
+                IconButton(
+                  key: const ValueKey('zoom-in'),
+                  visualDensity: VisualDensity.compact,
+                  tooltip: '放大（手機也可雙指縮放）',
+                  icon: const Icon(Icons.zoom_in, size: 18),
+                  onPressed: scale < 2.99 ? () => zoomTo(scale * 1.25) : null,
+                ),
+              ]),
+            ),
+          ),
+        ]);
       },
     );
   }
@@ -2008,7 +2116,8 @@ class _ChartPageState extends State<ChartPage> {
     final pos = _grid[p.index]!;
     final sv = _overlay;
     final stars = p.stars.where(kb.isMain).toList();
-    final aux = p.stars.where((s) => !kb.isMain(s)).toList();
+    final aux = visibleAux(p.stars.where((s) => !kb.isMain(s)).toList(), _density);
+    final pal = _palette;
     final shensha =
         _showShensha ? ss.shenshaByPalace(_chart!)[p.index] : const <String>[];
     final gods = _showTwelveGods ? ss.twelveGodsOf(_chart!) : null;
@@ -2152,8 +2261,8 @@ class _ChartPageState extends State<ChartPage> {
                   ],
                   Text(
                     '${zw.pn(p.name)}${p.index == _chart!.shenIndex ? '・身' : ''}',
-                    style: const TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w600, color: pal.palaceName),
                   ),
                 ],
               ),
@@ -2170,8 +2279,7 @@ class _ChartPageState extends State<ChartPage> {
                         ..._extraStarMarks(p, a, 7)
                       ]),
                       softWrap: false,
-                      style: TextStyle(
-                          fontSize: 8, color: isDark ? const Color(0xFFB0B0B0) : const Color(0xFF444444)),
+                      style: TextStyle(fontSize: 8, color: pal.auxStar),
                     ),
                 ],
               ),
@@ -2201,7 +2309,7 @@ class _ChartPageState extends State<ChartPage> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: isDark ? const Color(0xFFE8E8E8) : Colors.black,
+                              color: pal.mainStar,
                             ),
                             children: [
                               if (p.brightness[s] != null)
@@ -2255,8 +2363,7 @@ class _ChartPageState extends State<ChartPage> {
                     ),
                   const Spacer(),
                   Text('${p.gan}${p.zhi}',
-                      style: const TextStyle(
-                          fontSize: 8, color: Color(0xFF999999))),
+                      style: TextStyle(fontSize: 8, color: pal.ganZhi)),
                 ],
               ),
             ],
@@ -2301,12 +2408,12 @@ class _ChartPageState extends State<ChartPage> {
             ? (isDark ? const Color(0xFF2C2412) : const Color(0xFFFDF4DF))
             : roles.contains('夾宮')
                 ? (isDark ? const Color(0xFF162533) : const Color(0xFFE9F1F8))
-                : (isDark ? const Color(0xFF1C1C22) : null);
+                : _palette.tile;
     final borderColor = roles.contains('本宮')
         ? const Color(0xFFC8962E)
         : roles.contains('暗合')
             ? const Color(0xFF9A7CC0)
-            : (isDark ? const Color(0xFF444450) : const Color(0xFF333333));
+            : _palette.border;
     final width = roles.contains('本宮') || roles.contains('暗合') ? 2.0 : 0.8;
     final flying = _shownFlying != null &&
         flyingFrom(_chart!, _shownFlying!).any((m) => m.target == index);
@@ -2339,10 +2446,8 @@ class _ChartPageState extends State<ChartPage> {
         onTap: _openChartInfo,
         child: Container(
         decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1A1A20) : null,
-            border: Border.all(
-                color: isDark ? const Color(0xFF555562) : const Color(0xFF333333),
-                width: 0.8)),
+            color: _palette.center,
+            border: Border.all(color: _palette.centerBorder, width: 0.8)),
         padding: const EdgeInsets.all(8),
         // 選了流月／流日／流時會多幾行，放不下就整塊縮小；四化追蹤時變淡，讓連線清楚
         child: Opacity(

@@ -101,13 +101,15 @@ void main() {
     expect(byColor(0xFFFDF4DF), findsNWidgets(3));
     expect(byColor(0xFFE9F1F8), findsNWidgets(2));
     // 第 7 階段：詳情並列各老師說法（預設盤命宮七殺）
-    expect(find.textContaining('簡少年・七殺在命宮'), findsOneWidget);
     final sheetScroll = find
         .descendant(
           of: find.byType(BottomSheet),
           matching: find.byType(Scrollable),
         )
         .first;
+    // 0.26.0 起最上方多了宮位筆記區塊，往下捲才建到老師說法
+    await tester.scrollUntilVisible(find.textContaining('簡少年・七殺在命宮'), 200, scrollable: sheetScroll);
+    expect(find.textContaining('簡少年・七殺在命宮'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.textContaining('吳明光・七殺在命宮'),
       150,

@@ -850,6 +850,34 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
         store.sheetContent.innerHTML.includes('下載 TXT 檔') &&
         store.sheetContent.innerHTML.includes('列印／存 PDF'), '完整排盤報告彈窗應提供預覽與三種匯出途徑');
 
+  // ---------------------------------------------------------- 盤面精簡度、配色、縮放
+  {
+    store.schoolBtn.onclick();
+    check(store.sheetContent.innerHTML.includes('盤面精簡度') && store.sheetContent.innerHTML.includes('精簡：只留主星'), '門派與盤面設定應有精簡度選單');
+    const gridHtml = () => store.grid.children.map((c) => c.innerHTML || '').join('');
+    check(gridHtml().includes('紅鸞'), '標準盤應列紅鸞');
+    document.getElementById('schDensity').value = 'compact';
+    document.getElementById('schDensity').handlers.change();
+    check(!gridHtml().includes('紅鸞') && gridHtml().includes('擎羊') && gridHtml().includes('文昌'), '精簡盤只留六吉六煞與祿存天馬');
+    check(JSON.parse(globalThis.localStorage.getItem('ziwei.prefs')).boardDensity === 'compact' && globalThis.localStorage.getItem('ziwei.showShensha') === 'false', '精簡度存進顯示設定並關掉神煞');
+    document.getElementById('schDensity').value = 'full';
+    document.getElementById('schDensity').handlers.change();
+    check(gridHtml().includes('紅鸞') && globalThis.localStorage.getItem('ziwei.showGods') === 'true' && globalThis.localStorage.getItem('ziwei.labelLayers') === '2', '完整盤顯示十二神與兩層宮名');
+    document.getElementById('schDensity').value = 'standard';
+    document.getElementById('schDensity').handlers.change();
+    document.getElementById('schTheme').value = 'paper';
+    document.getElementById('schTheme').handlers.change();
+    check(document.documentElement.classList.contains('bt-paper'), '紙色配色應套到 html class');
+    document.getElementById('schTheme').value = 'default';
+    document.getElementById('schTheme').handlers.change();
+    check(!document.documentElement.classList.contains('bt-paper'), '恢復預設配色');
+    const zoom = (z) => store.zoomBar.onclick({ target: { closest: () => ({ dataset: { z } }) } });
+    zoom('+');
+    check(store.grid.style.transform === 'scale(1.25)' && store.zoomBar.innerHTML.includes('125%'), '放大鈕應把盤面放大 1.25 倍');
+    zoom('0');
+    check(store.grid.style.transform === '', '還原大小');
+  }
+
   // ---------------------------------------------------------- 宮位筆記
   {
     const cur = { date: store.date.value, time: store.time.value, gender: store.gender.value, place: store.place.value || '' };
