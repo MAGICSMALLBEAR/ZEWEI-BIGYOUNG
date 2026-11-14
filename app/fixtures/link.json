@@ -1,0 +1,79 @@
+{
+ "cases": [
+  {
+   "link": {
+    "v": 1,
+    "d": "1990-07-12",
+    "t": "04:56",
+    "g": "男"
+   },
+   "code": "eyJ2IjoxLCJkIjoiMTk5MC0wNy0xMiIsInQiOiIwNDo1NiIsImciOiLnlLcifQ",
+   "url": "https://example.com/ziwei/index.html#chart=eyJ2IjoxLCJkIjoiMTk5MC0wNy0xMiIsInQiOiIwNDo1NiIsImciOiLnlLcifQ"
+  },
+  {
+   "link": {
+    "v": 1,
+    "d": "1985-02-20",
+    "t": "23:30",
+    "g": "女",
+    "p": "台北",
+    "y": 2026
+   },
+   "code": "eyJ2IjoxLCJkIjoiMTk4NS0wMi0yMCIsInQiOiIyMzozMCIsImciOiLlpbMiLCJwIjoi5Y-w5YyXIiwieSI6MjAyNn0",
+   "url": "https://example.com/ziwei/index.html#chart=eyJ2IjoxLCJkIjoiMTk4NS0wMi0yMCIsInQiOiIyMzozMCIsImciOiLlpbMiLCJwIjoi5Y-w5YyXIiwieSI6MjAyNn0"
+  },
+  {
+   "link": {
+    "v": 1,
+    "d": "2001-05-28",
+    "t": "08:45",
+    "g": "女",
+    "tw": 2,
+    "s": {
+     "lateZi": "當日",
+     "leap": "下月",
+     "tianma": "月馬"
+    },
+    "n": "王小明"
+   },
+   "code": "eyJ2IjoxLCJkIjoiMjAwMS0wNS0yOCIsInQiOiIwODo0NSIsImciOiLlpbMiLCJ0dyI6MiwicyI6eyJsYXRlWmkiOiLnlbbml6UiLCJsZWFwIjoi5LiL5pyIIiwidGlhbm1hIjoi5pyI6aasIn0sIm4iOiLnjovlsI_mmI4ifQ",
+   "url": "https://example.com/ziwei/index.html#chart=eyJ2IjoxLCJkIjoiMjAwMS0wNS0yOCIsInQiOiIwODo0NSIsImciOiLlpbMiLCJ0dyI6MiwicyI6eyJsYXRlWmkiOiLnlbbml6UiLCJsZWFwIjoi5LiL5pyIIiwidGlhbm1hIjoi5pyI6aasIn0sIm4iOiLnjovlsI_mmI4ifQ"
+  },
+  {
+   "link": {
+    "v": 1,
+    "d": "1972-11-03",
+    "t": "13:10",
+    "g": "男",
+    "pl": {
+     "n": "Los Angeles, CA",
+     "lon": -1182437,
+     "z": "America/Los_Angeles"
+    }
+   },
+   "code": "eyJ2IjoxLCJkIjoiMTk3Mi0xMS0wMyIsInQiOiIxMzoxMCIsImciOiLnlLciLCJwbCI6eyJuIjoiTG9zIEFuZ2VsZXMsIENBIiwibG9uIjotMTE4MjQzNywieiI6IkFtZXJpY2EvTG9zX0FuZ2VsZXMifX0",
+   "url": "https://example.com/ziwei/index.html#chart=eyJ2IjoxLCJkIjoiMTk3Mi0xMS0wMyIsInQiOiIxMzoxMCIsImciOiLnlLciLCJwbCI6eyJuIjoiTG9zIEFuZ2VsZXMsIENBIiwibG9uIjotMTE4MjQzNywieiI6IkFtZXJpY2EvTG9zX0FuZ2VsZXMifX0"
+  },
+  {
+   "link": {
+    "v": 1,
+    "d": "1999-01-01",
+    "t": "00:00",
+    "g": "女",
+    "pl": {
+     "n": "自訂地點 東經 135",
+     "lon": 1350000,
+     "o": 540
+    }
+   },
+   "code": "eyJ2IjoxLCJkIjoiMTk5OS0wMS0wMSIsInQiOiIwMDowMCIsImciOiLlpbMiLCJwbCI6eyJuIjoi6Ieq6KiC5Zyw6bueIOadsee2kyAxMzUiLCJsb24iOjEzNTAwMDAsIm8iOjU0MH19",
+   "url": "https://example.com/ziwei/index.html#chart=eyJ2IjoxLCJkIjoiMTk5OS0wMS0wMSIsInQiOiIwMDowMCIsImciOiLlpbMiLCJwbCI6eyJuIjoi6Ieq6KiC5Zyw6bueIOadsee2kyAxMzUiLCJsb24iOjEzNTAwMDAsIm8iOjU0MH19"
+  }
+ ],
+ "bad": [
+  "",
+  "hello",
+  "chart=!!!",
+  "chart=eyJ2IjoyfQ=="
+ ]
+}

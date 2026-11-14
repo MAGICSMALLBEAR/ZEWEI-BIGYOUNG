@@ -1,0 +1,190 @@
+// 0.26.0 新功能：每日流日提醒、命盤連結／QR code、宮位筆記、盤面精簡度與縮放、
+// 離線城市表、問題導向首頁、AI 助教引用教材、擇日黃曆宜忌、命盤庫閏月規則
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:ziwei/chart_link.dart';
+import 'package:ziwei/daily_brief.dart';
+import 'package:ziwei/library_data.dart';
+import 'package:ziwei/main.dart';
+import 'package:ziwei/ziwei.dart' as zw;
+
+import 'ui_helpers.dart';
+
+const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+const dailyChannel = MethodChannel('tw.dageng.ziwei/daily');
+LibraryData memoryData = LibraryData();
+final dailyCalls = <MethodCall>[];
+
+Future<void> settle(WidgetTester tester) async {
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+  await tester.pumpAndSettle();
+}
+
+Future<void> start(WidgetTester tester, {Size size = const Size(430, 1400)}) async {
+  await tester.binding.setSurfaceSize(size);
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(() {
+    tester.binding.setSurfaceSize(null);
+    tester.view.reset();
+  });
+  await tester.pumpWidget(ZiweiApp(
+    loadLibrary: () async =>
+        LibraryData.fromJson(jsonDecode(jsonEncode(memoryData.toJson())) as Map),
+    saveLibrary: (data) async {
+      memoryData = LibraryData.fromJson(jsonDecode(jsonEncode(data.toJson())) as Map);
+    },
+  ));
+  for (var i = 0; i < 15; i++) {
+    await settle(tester);
+    if (find.text('財運').evaluate().isNotEmpty) break;
+  }
+}
+
+Future<void> tap(WidgetTester tester, Finder f) async {
+  await tester.ensureVisible(f);
+  await tester.tap(f);
+  await settle(tester);
+}
+
+Map<String, dynamic> fixture(String name) =>
+    jsonDecode(File('../app/fixtures/$name').readAsStringSync()) as Map<String, dynamic>;
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    rootBundle.clear();
+    dailyCalls.clear();
+    memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2});
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(pathProvider, (call) async => '.');
+    messenger.setMockMethodCallHandler(dailyChannel, (call) async {
+      dailyCalls.add(call);
+      switch (call.method) {
+        case 'save':
+          final args = Map<String, dynamic>.from(call.arguments as Map);
+          final entries = args['entries'] as List;
+          return {
+            'notify': args['notify'],
+            'hour': args['hour'],
+            'minute': args['minute'],
+            'days': entries.length,
+            'lastDate': entries.isEmpty ? '' : (entries.last as Map)['date'],
+            'permission': true,
+          };
+        case 'status':
+          return {'notify': false, 'days': 0, 'permission': true};
+        case 'requestPermission':
+        case 'notifyNow':
+          return true;
+        case 'launchAction':
+          return {'daily': false, 'link': null};
+      }
+      return null;
+    });
+  });
+  tearDown(() {
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(pathProvider, null);
+    messenger.setMockMethodCallHandler(dailyChannel, null);
+  });
+
+  group('每日流日提醒', () {
+    test('與 app/fixtures/daily.json 一致（PWA 對跑同一份）', () {
+      for (final cs in (fixture('daily.json')['cases'] as List).cast<Map>()) {
+        final b = cs['input'] as List;
+        final school = zw.School.fromJson(
+            {...const zw.School().toJson(), ...Map<String, dynamic>.from(cs['school'] as Map)});
+        final c = zw.chartFromSolar(b[0], b[1], b[2], b[3], b[4], b[5], school: school);
+        final r = cs['range'] as List;
+        final list = dailyBriefs(c, r[0], r[1], r[2], r[3]);
+        for (var k = 0; k < list.length; k++) {
+          final exp = (cs['days'] as List)[k] as List;
+          expect([list[k].dateKey, list[k].title, list[k].body], exp.take(3).toList());
+        }
+      }
+    });
+
+    test('內容：宜忌來自擇日九項評分，.ics 折行與提醒時間正確', () {
+      final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
+      final b = dailyBrief(c, 2026, 11, 14);
+      expect(b.title, startsWith('11/14（六）'));
+      expect(b.body, contains('四化：'));
+      expect(b.hua.map((h) => h.hua), ['祿', '權', '科', '忌']);
+      final ics = dailyIcs(dailyBriefs(c, 2026, 11, 14, 2), hour: 8, minute: 0, uidPrefix: 'u');
+      expect(ics, contains('TRIGGER;RELATED=START:PT8H0M'));
+      expect(ics, contains('DTSTART;VALUE=DATE:20261114'));
+      for (final line in ics.split('\r\n')) {
+        expect(utf8.encode(line).length, lessThanOrEqualTo(75), reason: line);
+      }
+    });
+
+    testWidgets('選命盤、開通知、送測試通知，會把 60 天推給原生', (tester) async {
+      memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2}, records: [
+        {'id': 'me', 'name': '本人', 'date': '1990-07-12', 'time': '04:56', 'gender': '男', 'place': ''}
+      ]);
+      await start(tester);
+      await openTool(tester, '每日運勢提醒');
+      expect(find.text('每日運勢提醒'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('daily-profile')));
+      await settle(tester);
+      await tester.tap(find.textContaining('本人').last);
+      await settle(tester);
+      expect(find.textContaining('流日命宮疊'), findsWidgets);
+      await tap(tester, find.byKey(const ValueKey('daily-notify')));
+      final save = dailyCalls.lastWhere((c) => c.method == 'save');
+      final args = Map<String, dynamic>.from(save.arguments as Map);
+      expect(args['notify'], true);
+      expect((args['entries'] as List).length, 60);
+      expect(args['name'], '本人');
+      expect(dailyCalls.any((c) => c.method == 'requestPermission'), true);
+      final stored = memoryData.settings['dailyReminder'] as Map;
+      expect(stored['notify'], true);
+      expect((stored['input'] as Map)['id'], 'me');
+      await tap(tester, find.text('送一則測試通知'));
+      expect(dailyCalls.any((c) => c.method == 'notifyNow'), true);
+    });
+  });
+
+  group('命盤連結', () {
+    test('與 app/fixtures/link.json 一致，壞連結會報錯', () {
+      final data = fixture('link.json');
+      for (final cs in (data['cases'] as List).cast<Map>()) {
+        final l = parseChartLink(cs['url'] as String);
+        expect(l.code, cs['code']);
+        expect(jsonEncode(l.toJson()), jsonEncode(cs['link']));
+        expect(parseChartLink('請看 ${cs['url']} 謝謝').date, (cs['link'] as Map)['d']);
+      }
+      for (final bad in (data['bad'] as List).cast<String>()) {
+        expect(() => parseChartLink(bad), throwsFormatException, reason: bad);
+      }
+    });
+
+    testWidgets('分享面板有 QR code；貼上別人的連結會確認後排盤並套用門派', (tester) async {
+      await start(tester);
+      await openTool(tester, '命盤連結／QR code');
+      expect(find.byKey(const ValueKey('chart-qr')), findsOneWidget);
+      expect(find.textContaining('ziwei://chart#chart='), findsOneWidget);
+      final other = ChartLink(
+          date: '1985-02-20',
+          time: '23:30',
+          gender: '女',
+          place: '台北',
+          school: ChartLink.schoolDiff({'lateZi': '當日'}),
+          name: '測試者',
+          year: 2026);
+      await tester.enterText(find.byKey(const ValueKey('paste-link')), other.link('https://x/index.html'));
+      await tap(tester, find.text('開啟'));
+      expect(find.text('收到命盤連結'), findsOneWidget);
+      expect(find.text('姓名：測試者'), findsOneWidget);
+      await tap(tester, find.text('排盤'));
+      expect(find.textContaining('1985-02-20'), findsWidgets);
+      expect(find.textContaining('出生地 台北'), findsOneWidget);
+    });
+  });
+}

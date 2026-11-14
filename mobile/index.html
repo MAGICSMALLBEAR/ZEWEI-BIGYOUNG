@@ -390,6 +390,14 @@
   .cal-lunar-day { font-size:calc(8.5px * var(--fs, 1)); color:#9e9e9e; }
   .cal-detail-card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px; box-shadow:0 2px 8px rgba(0,0,0,0.04); }
   html.dark .cal-detail-card { background:#1e1e24; border-color:#3a3a44; }
+  /* 每日運勢卡片、命盤連結 QR */
+  #today .todaycard { margin:6px 12px 0; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:#fffdf5; font-size:calc(12.5px * var(--fs, 1)); line-height:1.5; cursor:pointer; }
+  #today .todaycard b { color:#9c2b23; margin-right:6px; }
+  #today .todaycard small { color:var(--muted); }
+  html.dark #today .todaycard { background:#22222a; border-color:#3a3a44; }
+  html.dark #today .todaycard b { color:#e57373; }
+  .qrbox { width:220px; margin:6px auto; background:#fff; padding:6px; border-radius:6px; }
+  .qrbox svg { width:100%; height:auto; display:block; }
 </style>
 </head>
 <body>
@@ -413,6 +421,7 @@
   <div class="popts" id="popts"><input id="year" type="number" inputmode="numeric" placeholder="流年" aria-label="流年"><span id="pchips"></span></div>
 </div>
 
+<div id="today"></div>
 <div id="flyBar"></div>
 <div id="grid">
   <!-- 12 宮 + 中央由 JS 產生 -->
@@ -491,6 +500,9 @@
 <script src="cards.js"></script>
 <script src="health.js"></script>
 <script src="calendar.js"></script>
+<script src="daily.js"></script>
+<script src="link.js"></script>
+<script src="qrcode.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

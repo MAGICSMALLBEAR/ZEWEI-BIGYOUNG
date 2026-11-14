@@ -90,6 +90,9 @@ global.Bazi = require('./bazi.js')(Z);
   global.ZiweiLearn = L;
 }
 global.ZiweiBackup = require('./backup.js');
+global.ZiweiDaily = require('./daily.js');
+global.ZiweiLink = require('./link.js');
+global.qrcode = require('./qrcode.js');
 const KB = window.KB;
 
 const fails = [];
@@ -846,6 +849,41 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
         store.sheetContent.innerHTML.includes('複製純文字') &&
         store.sheetContent.innerHTML.includes('下載 TXT 檔') &&
         store.sheetContent.innerHTML.includes('列印／存 PDF'), '完整排盤報告彈窗應提供預覽與三種匯出途徑');
+
+  // ---------------------------------------------------------- 每日運勢提醒、命盤連結
+  {
+    const tool = (id) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: id } } : null) } });
+    tool('dailyBtn');
+    check(store.sheetContent.innerHTML.includes('每日運勢提醒') && store.sheetContent.innerHTML.includes('尚未選擇'), '每日提醒面板應提示尚未選擇對象');
+    document.getElementById('dlyUse').onclick();
+    check(store.sheetContent.innerHTML.includes('未來 7 天') && store.sheetContent.innerHTML.includes('流日命宮疊'), '選好對象後應列出未來 7 天');
+    check(store.today.innerHTML.includes('todaycard') && store.today.innerHTML.includes('四化：'), '首頁應出現今日卡片');
+    let icsBlob = null;
+    const realCreate = globalThis.URL.createObjectURL;
+    globalThis.URL.createObjectURL = (b) => { icsBlob = b; return 'blob:test'; };
+    document.getElementById('dlyIcs').onclick();
+    globalThis.URL.createObjectURL = realCreate;
+    check(icsBlob && icsBlob.type === 'text/calendar', '應匯出 .ics 行事曆');
+    document.getElementById('dlyBanner').checked = false;
+    document.getElementById('dlyBanner').onchange();
+    check(store.today.innerHTML === '', '關閉今日卡片後首頁不顯示');
+
+    tool('linkBtn');
+    const lh = store.sheetContent.innerHTML;
+    check(lh.includes('命盤連結') && lh.includes('<svg') && lh.includes('chart='), '命盤連結面板應有 QR code 與連結');
+    const code = /chart=([A-Za-z0-9_-]+)/.exec(lh)[1];
+    const parsed = window.ZiweiLink.parse(code);
+    check(parsed.date === store.date.value && parsed.time === store.time.value, '連結內容應是目前這張盤');
+    // 開啟別人的連結：1985-02-20 23:30 女、台北、晚子時當日
+    const other = window.ZiweiLink.link({ date: '1985-02-20', time: '23:30', gender: '女', place: '台北', school: { lateZi: '當日' }, name: '測試者', year: 2026 }, 'https://x/index.html');
+    document.getElementById('lnkPaste').value = other;
+    document.getElementById('lnkOpen').onclick();
+    check(store.sheetContent.innerHTML.includes('收到命盤連結') && store.sheetContent.innerHTML.includes('測試者') && store.sheetContent.innerHTML.includes('當日'), '貼上連結應先顯示內容確認');
+    document.getElementById('lnkGo').onclick();
+    check(store.date.value === '1985-02-20' && store.time.value === '23:30' && store.gender.value === '女' && store.place.value === '台北', '確認後應換成連結裡的命盤');
+    check(globalThis.localStorage.getItem('ziwei.lateZi') === '當日', '連結裡的門派設定應套用');
+    globalThis.localStorage.setItem('ziwei.lateZi', '隔日');
+  }
 }
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +

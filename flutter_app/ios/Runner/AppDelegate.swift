@@ -5,10 +5,12 @@ import Flutter
 import Speech
 import UIKit
 import UniformTypeIdentifiers
+import UserNotifications
 
 /// 原生橋接：與 Android MainActivity.kt 相同的兩條通道
 /// - tw.dageng.ziwei/device：檔案、PDF、影片、時區、城市搜尋、語音辨識
 /// - tw.dageng.ziwei/tts：語音朗讀（不受檔案選擇的 pending 鎖影響）
+/// - tw.dageng.ziwei/daily：每日流日提醒（本機通知，一次排好未來最多 60 天）、命盤連結（ziwei://）
 @UIApplicationMain
 @objc class AppDelegate: FlutterAppDelegate, UIDocumentPickerDelegate, AVSpeechSynthesizerDelegate {
   private var pending: FlutterResult?
@@ -20,6 +22,9 @@ import UniformTypeIdentifiers
   private var currentUtterance: AVSpeechUtterance?
   private var accessing: URL?
   private let videos = UserDefaults(suiteName: "course-videos") ?? .standard
+  private let daily = UserDefaults(suiteName: "daily-fortune") ?? .standard
+  private var dailyChannel: FlutterMethodChannel?
+  private var pendingLink: String?
 
   // 語音辨識
   private let audioEngine = AVAudioEngine()
@@ -42,8 +47,116 @@ import UniformTypeIdentifiers
       synth.delegate = self
       FlutterMethodChannel(name: "tw.dageng.ziwei/device", binaryMessenger: messenger)
         .setMethodCallHandler { [weak self] call, result in self?.handleDevice(call, result) }
+      let dailyCh = FlutterMethodChannel(name: "tw.dageng.ziwei/daily", binaryMessenger: messenger)
+      dailyCh.setMethodCallHandler { [weak self] call, result in self?.handleDaily(call, result) }
+      dailyChannel = dailyCh
     }
+    if let url = launchOptions?[.url] as? URL { pendingLink = url.absoluteString }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  // MARK: - 命盤連結（ziwei://chart#…）
+
+  override func application(_ app: UIApplication, open url: URL,
+                            options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
+    if url.scheme == "ziwei" {
+      if let ch = dailyChannel { ch.invokeMethod("openLink", arguments: url.absoluteString) }
+      else { pendingLink = url.absoluteString }
+      return true
+    }
+    return super.application(app, open: url, options: options)
+  }
+
+  // MARK: - 每日流日提醒
+
+  private func dailyStatus(_ done: @escaping ([String: Any]) -> Void) {
+    let entries = daily.array(forKey: "entries") as? [[String: Any]] ?? []
+    UNUserNotificationCenter.current().getNotificationSettings { settings in
+      let ok = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
+      let out: [String: Any] = [
+        "notify": self.daily.bool(forKey: "notify"),
+        "hour": self.daily.object(forKey: "hour") as? Int ?? 7,
+        "minute": self.daily.object(forKey: "minute") as? Int ?? 30,
+        "name": self.daily.string(forKey: "name") ?? "",
+        "days": entries.count,
+        "lastDate": entries.last?["date"] as? String ?? "",
+        "permission": ok,
+      ]
+      DispatchQueue.main.async { done(out) }
+    }
+  }
+
+  /// 依每則的日期排本機通知（iOS 最多 64 則待發通知，這裡最多排 60 則）
+  private func dailySchedule() {
+    let center = UNUserNotificationCenter.current()
+    center.getPendingNotificationRequests { reqs in
+      center.removePendingNotificationRequests(withIdentifiers: reqs.map(\.identifier).filter { $0.hasPrefix("daily-") })
+      guard self.daily.bool(forKey: "notify") else { return }
+      let hour = self.daily.object(forKey: "hour") as? Int ?? 7
+      let minute = self.daily.object(forKey: "minute") as? Int ?? 30
+      let name = self.daily.string(forKey: "name") ?? ""
+      let entries = self.daily.array(forKey: "entries") as? [[String: Any]] ?? []
+      let now = Date()
+      var cal = Calendar(identifier: .gregorian)
+      cal.timeZone = .current
+      for e in entries.prefix(60) {
+        guard let date = e["date"] as? String else { continue }
+        let parts = date.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { continue }
+        var dc = DateComponents()
+        dc.year = parts[0]; dc.month = parts[1]; dc.day = parts[2]; dc.hour = hour; dc.minute = minute
+        guard let fire = cal.date(from: dc), fire > now else { continue }
+        let content = UNMutableNotificationContent()
+        content.title = e["title"] as? String ?? "今日流日運勢"
+        content.body = e["body"] as? String ?? ""
+        if !name.isEmpty { content.subtitle = name }
+        content.sound = .default
+        let trigger = UNCalendarNotificationTrigger(dateMatching: dc, repeats: false)
+        center.add(UNNotificationRequest(identifier: "daily-" + date, content: content, trigger: trigger))
+      }
+    }
+  }
+
+  private func handleDaily(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    switch call.method {
+    case "save":
+      daily.set(args["notify"] as? Bool ?? false, forKey: "notify")
+      daily.set(args["hour"] as? Int ?? 7, forKey: "hour")
+      daily.set(args["minute"] as? Int ?? 30, forKey: "minute")
+      daily.set(args["name"] as? String ?? "", forKey: "name")
+      daily.set(args["entries"] as? [[String: Any]] ?? [], forKey: "entries")
+      dailySchedule()
+      dailyStatus { result($0) }
+    case "clear":
+      for k in ["notify", "hour", "minute", "name", "entries"] { daily.removeObject(forKey: k) }
+      dailySchedule()
+      result(true)
+    case "status":
+      dailyStatus { result($0) }
+    case "requestPermission":
+      UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
+        DispatchQueue.main.async { self.dailySchedule(); result(ok) }
+      }
+    case "notifyNow":
+      let entries = daily.array(forKey: "entries") as? [[String: Any]] ?? []
+      let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.dateFormat = "yyyy-MM-dd"
+      let today = f.string(from: Date())
+      let e = entries.first { ($0["date"] as? String) == today }
+      let content = UNMutableNotificationContent()
+      content.title = e?["title"] as? String ?? "今日流日運勢"
+      content.body = e?["body"] as? String ?? "已超過預先算好的天數，打開 App 即可更新。"
+      content.sound = .default
+      let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 2, repeats: false)
+      UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "daily-test", content: content, trigger: trigger))
+      dailyStatus { result($0["permission"] as? Bool ?? false) }
+    case "launchAction":
+      let link: Any = pendingLink ?? NSNull()
+      result(["daily": false, "link": link])
+      pendingLink = nil
+    default:
+      result(FlutterMethodNotImplemented)
+    }
   }
 
   private var top: UIViewController? {

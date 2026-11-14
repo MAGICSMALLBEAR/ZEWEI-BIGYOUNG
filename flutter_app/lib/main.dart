@@ -9,7 +9,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart'
-    show rootBundle, MissingPluginException, KeyDownEvent, KeyRepeatEvent, KeyEvent, LogicalKeyboardKey;
+    show rootBundle, MissingPluginException, Clipboard, ClipboardData, KeyDownEvent, KeyRepeatEvent, KeyEvent, LogicalKeyboardKey;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -65,6 +65,11 @@ import 'chart_search_ui.dart';
 import 'tts_service.dart';
 import 'record_stats.dart';
 import 'chart_search.dart';
+import 'daily_brief.dart';
+import 'chart_link.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'daily_service.dart';
+import 'daily_reminder_ui.dart';
 
 part 'records_ui.dart';
 part 'learning_ui.dart';
@@ -79,6 +84,8 @@ part 'wide_layout.dart';
 part 'record_stats_ui.dart';
 part 'zeri_ui.dart';
 part 'layout_ui.dart';
+part 'daily_part.dart';
+part 'link_part.dart';
 
 const Map<int, List<int>> _grid = {
   5: [0, 0],
@@ -405,6 +412,7 @@ class _ChartPageState extends State<ChartPage> {
     } finally {
       if (mounted) _refresh(() => _userDataReady = true);
     }
+    if (mounted) _afterLibraryLoaded();
   }
 
   Map<String, dynamic> _currentInput() => {

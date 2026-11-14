@@ -27,6 +27,39 @@ class MainActivity: FlutterActivity() {
     private var pendingEpisode: Int = 0
     private val videos by lazy { getSharedPreferences("course-videos", MODE_PRIVATE) }
 
+    // 每日流日提醒：通知權限請求的回呼、從通知／小工具點進來的旗標
+    private var permissionResult: MethodChannel.Result? = null
+    private var dailyChannel: MethodChannel? = null
+    private var launchedFromDaily = false
+    private var pendingLink: String? = null
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        readLaunch(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        readLaunch(intent)
+        if (launchedFromDaily) { launchedFromDaily = false; dailyChannel?.invokeMethod("openDaily", null) }
+        pendingLink?.let { link -> pendingLink = null; dailyChannel?.invokeMethod("openLink", link) }
+    }
+
+    private fun readLaunch(i: Intent?) {
+        if (i == null) return
+        if (i.getBooleanExtra("openDaily", false)) launchedFromDaily = true
+        if (i.action == Intent.ACTION_VIEW) i.dataString?.let { pendingLink = it }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != 2201) return
+        val r = permissionResult ?: return
+        permissionResult = null
+        DailyFortune.schedule(this)
+        r.success(DailyFortune.hasPermission(this))
+    }
+
     // 語音朗讀：獨立通道，不受檔案選擇的 pending 鎖影響
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -99,6 +132,42 @@ class MainActivity: FlutterActivity() {
                     "stop" -> { tts?.stop(); result.success(true) }
                     else -> result.notImplemented()
                 }
+            }
+        }
+        dailyChannel = MethodChannel(engine.dartExecutor.binaryMessenger, "tw.dageng.ziwei/daily").also { ch ->
+            ch.setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "save" -> {
+                            @Suppress("UNCHECKED_CAST")
+                            val entries = (call.argument<List<Map<String, Any?>>>("entries") ?: emptyList())
+                            DailyFortune.save(this, call.argument<Boolean>("notify") ?: false,
+                                call.argument<Int>("hour") ?: 7, call.argument<Int>("minute") ?: 30,
+                                call.argument<String>("name") ?: "", entries)
+                            result.success(DailyFortune.status(this))
+                        }
+                        "clear" -> { DailyFortune.clear(this); result.success(true) }
+                        "status" -> result.success(DailyFortune.status(this))
+                        "notifyNow" -> { DailyFortune.notifyToday(this); result.success(DailyFortune.hasPermission(this)) }
+                        "requestPermission" -> {
+                            if (DailyFortune.hasPermission(this)) { result.success(true) }
+                            else if (android.os.Build.VERSION.SDK_INT >= 33) {
+                                if (permissionResult != null) { result.error("busy", "正在詢問通知權限", null) }
+                                else {
+                                    permissionResult = result
+                                    requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2201)
+                                }
+                            } else result.success(true)
+                        }
+                        // App 啟動後問一次：是不是從通知、小工具或命盤連結點進來的
+                        "launchAction" -> {
+                            val out = mapOf("daily" to launchedFromDaily, "link" to pendingLink)
+                            launchedFromDaily = false; pendingLink = null
+                            result.success(out)
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (e: Exception) { result.error("daily", e.message, null) }
             }
         }
         MethodChannel(engine.dartExecutor.binaryMessenger, "tw.dageng.ziwei/device").setMethodCallHandler { call, result ->

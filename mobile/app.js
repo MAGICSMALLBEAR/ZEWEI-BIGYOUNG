@@ -862,8 +862,10 @@
       ['kbSearchBtn', '教材全文搜尋', '搜尋星曜、宮位、課程或逐字稿'],
       ['aiBtn', 'AI 助教', '三師本地論斷與 Gemini 問答']]],
     ['我的', '👤', [['histBtn', '命盤紀錄', '存過的命盤，點一筆重新排盤'],
+      ['dailyBtn', '每日運勢提醒', '今日流日四化與宜忌卡片、匯出行事曆每天提醒'],
       ['eventLogBtn', '事件日誌與年度回顧', '長期追蹤事件，年底對照 12 流月引動與應驗率'],
       ['share', '分享命盤圖', '輸出命盤圖片'],
+      ['linkBtn', '命盤連結／QR code', '把這張盤編成連結或 QR code，對方一開就排好'],
       ['reportExportBtn', '完整報告匯出', '產出 TXT/PDF 命盤診斷詳批報告'],
       ['exportBtn', '完整備份', '命盤、占卦、學習紀錄與設定匯出成檔案；App 也能還原'],
       ['importBtn', '還原備份', 'PWA 或 App 的備份檔都可以，與現有資料合併'],
@@ -884,6 +886,8 @@
     if (id === 'groupSynBtn') { openGroupSynastryModal(); return; }
     if (id === 'eventLogBtn') { openEventLogModal(); return; }
     if (id === 'reportExportBtn') { openExportReportModal(); return; }
+    if (id === 'dailyBtn') { openDaily(); return; }
+    if (id === 'linkBtn') { openLink(); return; }
     const b = $(id);
     if (b && b.onclick) b.onclick();
   }
@@ -2296,7 +2300,7 @@
     const [y, m, d] = i.date.split('-').map(Number);
     const [h, mi] = (i.time || '12:00').split(':').map(Number);
     const bt = birthTime({ y, m, d, h, mi }, i.place && X.PLACES[i.place] ? i.place : NO_FIX);
-    return Z.chartFromSolar(bt.birth, i.gender, { geng: i.geng, lateZi: i.lateZi, leap: i.leap, twinOrder: i.twin === 2 ? 2 : 1 });
+    return Z.chartFromSolar(bt.birth, i.gender, { ...Z.schoolFrom(i), twinOrder: i.twin === 2 ? 2 : 1 });
   }
 
   /** 命盤標籤與同類盤統計 */
@@ -2834,6 +2838,14 @@
       e.target.value = '';
     });
     submit();
+    // 命盤連結：網址帶 #chart=… 時先確認再排盤，之後把網址還原（避免重新整理又跳出來）
+    const loc = globalThis.location;
+    if (loc && loc.hash && loc.hash.includes('chart=')) {
+      const h = loc.hash;
+      if (window.history && typeof window.history.replaceState === 'function') window.history.replaceState(null, '', loc.href.split('#')[0]);
+      openChartLink(h);
+    }
+    renderToday();
     if (state.leapMigrated) $('hint').textContent = '閏月規則已改為「月中」（閏月 16 日起算下個月，與多數排盤程式相同）；可在門派設定改回。';
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -3556,6 +3568,179 @@
 
   // ---------------------------------------------------------- 完整備份：與 App 互通（tw.dageng.ziwei.backup）
   /** 本機所有使用者資料（Gemini 金鑰不在內） */
+
+  // ---------------------------------------------------------- 每日運勢提醒（PWA：今日卡片＋.ics 行事曆）
+  const DLY = window.ZiweiDaily;
+  function dailyConf() {
+    try { const v = JSON.parse(store('ziwei.daily') || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
+  }
+  function setDailyConf(next) { store('ziwei.daily', JSON.stringify(next)); renderToday(); }
+  const inputName = (i) => (i && i.name ? i.name : (i ? i.date + ' ' + i.gender : ''));
+
+  /** 首頁「今日流日」卡片：選過提醒對象、且沒關掉才顯示 */
+  function renderToday() {
+    const box = $('today');
+    if (!box || !DLY) return;
+    const conf = dailyConf();
+    if (!conf.input || conf.banner === false) { box.innerHTML = ''; return; }
+    try {
+      const c = chartOfInput(conf.input);
+      const now = new Date();
+      const b = DLY.brief(c, now.getFullYear(), now.getMonth() + 1, now.getDate());
+      box.innerHTML = '<div class="todaycard" data-today="open"><b>' + escHtml(b.title) + '</b>' +
+        '<small>' + escHtml(inputName(conf.input)) + '</small><div>' + escHtml(b.body).replace(/\n/g, '<br>') + '</div></div>';
+      box.onclick = () => openDaily();
+    } catch (e) { box.innerHTML = ''; }
+  }
+
+  function openDaily() {
+    const conf = dailyConf();
+    const two = (v) => String(v).padStart(2, '0');
+    let hour = Number.isInteger(conf.hour) ? conf.hour : 7;
+    let minute = Number.isInteger(conf.minute) ? conf.minute : 30;
+    const render = () => {
+      const c = dailyConf();
+      const input = c.input || null;
+      const cur = currentInput();
+      const now = new Date();
+      let list = [];
+      try { if (input) list = DLY.briefs(chartOfInput(input), now.getFullYear(), now.getMonth() + 1, now.getDate(), 7); } catch (e) { list = []; }
+      let html = '<h2>🔔 每日運勢提醒</h2>' +
+        '<p class="meta">今日流日命宮、四化落宮與宜忌（與擇日同一套評分，僅供參考）。網頁版不能在背景定時通知，' +
+        '可以匯出 .ics 行事曆檔，匯入手機行事曆後每天提醒；Android App 則有通知與桌面小工具。</p>' +
+        '<p>提醒對象：<b>' + (input ? escHtml(inputName(input)) + '（' + escHtml(input.date + ' ' + input.time + ' ' + input.gender) + '）' : '尚未選擇') + '</b></p>' +
+        '<div class="row"><button type="button" id="dlyUse">改用畫面上這張盤（' + escHtml(cur.date + ' ' + cur.time) + '）</button></div>' +
+        '<label class="row"><input type="checkbox" id="dlyBanner"' + (c.banner === false ? '' : ' checked') + '> 首頁顯示今日卡片</label>' +
+        '<div class="row">提醒時間 <input type="time" id="dlyTime" value="' + two(hour) + ':' + two(minute) + '"> ' +
+        '<button type="button" id="dlyIcs"' + (input ? '' : ' disabled') + '>📅 匯出 30 天行事曆（.ics）</button></div>';
+      if (list.length) {
+        html += '<h3>未來 7 天</h3>' + list.map((b) => '<div class="rec dly-day" data-y="' + b.lunar.year + '" data-m="' + b.lunar.month + '" data-d="' + b.lunar.day +
+          '" data-leap="' + (b.lunar.isLeap ? 1 : 0) + '" style="flex-direction:column;align-items:flex-start;cursor:pointer"><b>' + escHtml(b.title) + '</b>' +
+          '<div style="font-size:12.5px">' + escHtml(b.body).replace(/\n/g, '<br>') + '</div></div>').join('') +
+          '<p class="meta">點任一天可切到那天的流日盤（會換成提醒對象這張盤）。</p>';
+      }
+      showSheet(html);
+      $('dlyUse').onclick = () => {
+        const i = { ...currentInput() };
+        const rec = history().find((h) => histKey(h) === histKey(i));
+        if (rec && rec.name) i.name = rec.name;
+        setDailyConf({ ...dailyConf(), input: i, hour, minute });
+        render();
+      };
+      $('dlyBanner').onchange = () => { setDailyConf({ ...dailyConf(), banner: $('dlyBanner').checked }); };
+      $('dlyTime').onchange = () => {
+        const [h, mi] = ($('dlyTime').value || '07:30').split(':').map(Number);
+        hour = h; minute = mi;
+        setDailyConf({ ...dailyConf(), hour, minute });
+      };
+      $('dlyIcs').onclick = () => {
+        const inp = dailyConf().input;
+        if (!inp) return;
+        const days = DLY.briefs(chartOfInput(inp), now.getFullYear(), now.getMonth() + 1, now.getDate(), 30);
+        const uid = (inp.date + '-' + inp.time + '-' + inp.gender).replace(/[^0-9A-Za-z男女-]/g, '');
+        const text = DLY.ics(days, { hour, minute, uidPrefix: uid, name: inputName(inp) });
+        saveBlob(new Blob([text], { type: 'text/calendar' }), 'ziwei-daily-' + now.getFullYear() + two(now.getMonth() + 1) + two(now.getDate()) + '.ics');
+      };
+      document.querySelectorAll('.dly-day').forEach((el) => {
+        el.onclick = () => {
+          applyInput(dailyConf().input);
+          $('year').value = el.dataset.y;
+          submit();
+          closeSheet();
+          openFlow({ month: +el.dataset.m, leap: el.dataset.leap === '1', day: +el.dataset.d });
+        };
+      });
+    };
+    render();
+  }
+
+  // ---------------------------------------------------------- 命盤連結／QR code
+  const LNK = window.ZiweiLink;
+  function linkOfCurrent(withName) {
+    const i = currentInput();
+    const rec = history().find((h) => histKey(h) === histKey(i));
+    const cp = window.ZiweiCities && i.place ? window.ZiweiCities.linkPlaceOf(i.place) : null;
+    return {
+      date: i.date, time: i.time, gender: i.gender,
+      place: cp ? '' : (i.place || ''), customPlace: cp,
+      twinOrder: i.twin === 2 ? 2 : 1,
+      school: LNK.schoolDiff(readSchoolStore()),
+      name: withName && rec && rec.name ? rec.name : '',
+      year: i.year ? Number(i.year) : null,
+    };
+  }
+  function qrSvg(text) {
+    if (typeof window.qrcode !== 'function') return '';
+    const q = window.qrcode(0, 'M');
+    q.addData(text);
+    q.make();
+    return q.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+  }
+  function openLink() {
+    let withName = false;
+    let forApp = false;
+    const cur = currentInput();
+    const rec = history().find((h) => histKey(h) === histKey(cur));
+    const hasName = !!(rec && rec.name);
+    const render = () => {
+      const l = linkOfCurrent(withName);
+      const loc = globalThis.location;
+      const base = forApp || !loc ? LNK.APP_BASE : loc.href.split('#')[0];
+      const url = LNK.link(l, base);
+      showSheet('<h2>🔗 命盤連結／QR code</h2>' +
+        '<p class="meta">連結裡有出生年月日時、性別、出生地與門派設定；對方用網頁版或 App 打開就會排出同一張盤。</p>' +
+        '<div class="qrbox">' + qrSvg(url) + '</div>' +
+        '<p style="word-break:break-all;font-size:11px"><code id="lnkUrl">' + escHtml(url) + '</code></p>' +
+        (hasName ? '<label class="row"><input type="checkbox" id="lnkName"' + (withName ? ' checked' : '') + '> 附上姓名（預設不附）</label>' : '') +
+        '<label class="row"><input type="checkbox" id="lnkApp"' + (forApp ? ' checked' : '') + '> 給 App 開啟（ziwei:// 連結，對方要裝 Android／iOS App）</label>' +
+        '<div class="row"><button type="button" id="lnkCopy">複製連結</button>' +
+        (navigator.share ? '<button type="button" id="lnkShare">分享</button>' : '') + '</div>' +
+        '<h3>打開別人給的命盤連結</h3><textarea id="lnkPaste" rows="2" style="width:100%" placeholder="貼上連結或命盤代碼"></textarea>' +
+        '<div class="row"><button type="button" id="lnkOpen">開啟</button></div>');
+      if ($('lnkName')) $('lnkName').onchange = () => { withName = $('lnkName').checked; render(); };
+      $('lnkApp').onchange = () => { forApp = $('lnkApp').checked; render(); };
+      $('lnkCopy').onclick = () => {
+        const done = () => { $('lnkCopy').textContent = '已複製'; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => {});
+      };
+      if ($('lnkShare')) $('lnkShare').onclick = () => navigator.share({ title: '紫微命盤', text: '紫微命盤', url }).catch(() => {});
+      $('lnkOpen').onclick = () => { const t = $('lnkPaste').value; closeSheet(); openChartLink(t); };
+    };
+    render();
+  }
+
+  /** 收到命盤連結：顯示內容確認後排盤 */
+  function openChartLink(text) {
+    let l;
+    try { l = LNK.parse(text); } catch (e) { $('hint').textContent = e.message; return false; }
+    const placeOk = !!(l.place && X.PLACES[l.place]);
+    const zonePlace = l.customPlace && window.ZiweiCities ? window.ZiweiCities.placeKeyFor(l.customPlace) : '';
+    const placeText = l.customPlace ? l.customPlace.name + (zonePlace ? '' : '（網頁版沒有這個地點，改為不校正）')
+      : (l.place ? (placeOk ? l.place : l.place + '（清單中沒有這個地點，改為不校正）') : '不校正');
+    const sch = Object.values(l.school);
+    showSheet('<h2>收到命盤連結</h2>' +
+      (l.name ? '<p>姓名：' + escHtml(l.name) + '</p>' : '') +
+      '<p>生日：' + escHtml(l.date + ' ' + l.time + ' ' + l.gender) + (l.twinOrder === 2 ? '（次胎）' : '') + '</p>' +
+      '<p>出生地：' + escHtml(placeText) + '</p><p>門派：' + escHtml(sch.length ? sch.join('、') : '預設') + '</p>' +
+      (l.year ? '<p>流年：' + l.year + '</p>' : '') +
+      '<div class="row"><button type="button" id="lnkGo" class="go">排盤</button><button type="button" id="lnkGoSave">排盤並儲存</button></div>');
+    const go = (save) => {
+      const full = LNK.fullSchool(l);
+      const i = { date: l.date, time: l.time, gender: l.gender, year: l.year || $('year').value,
+        place: placeOk ? l.place : (zonePlace || ''), ...full, twin: l.twinOrder };
+      closeSheet();
+      $('geng').value = full.geng;
+      applyInput(i);
+      if (save) {
+        remember({ ...currentInput(), ...(l.name ? { name: l.name } : {}) });
+        openSave();
+      }
+    };
+    $('lnkGo').onclick = () => go(false);
+    $('lnkGoSave').onclick = () => go(true);
+    return true;
+  }
+
   function snapshot() {
     const extra = readAppExtra();
     return {

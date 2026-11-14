@@ -25,6 +25,9 @@ const toolGroup = {
   '命盤庫': '我的',
   '分享命盤圖': '我的',
   '顯示設定': '我的',
+  '每日運勢提醒': '我的',
+  '命盤連結／QR code': '我的',
+  '事件日誌與年度回顧': '我的',
 };
 
 Future<void> _settle(WidgetTester tester) async {
