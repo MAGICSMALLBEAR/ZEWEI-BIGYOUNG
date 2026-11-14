@@ -70,6 +70,7 @@ import 'daily_brief.dart';
 import 'board_style.dart';
 import 'cities.dart';
 import 'career_fit.dart';
+import 'natal_topics.dart';
 import 'almanac.dart';
 import 'leap_rule.dart';
 import 'chart_link.dart';
@@ -1641,8 +1642,17 @@ class _ChartPageState extends State<ChartPage> {
             setSheet(() {});
           },
           title: const Text('首頁四個問題'),
-          subtitle: const Text('盤面上方的「今年感情、今年財運、適合什麼工作、今天宜忌」',
+          subtitle: const Text('盤面上方的四個大按鈕（預設今年感情、今年財運、適合什麼工作、今天宜忌）',
               style: TextStyle(fontSize: 11)),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const ValueKey('quick-pick'),
+            icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
+            label: const Text('自選四個按鈕（也可長按首頁按鈕）'),
+            onPressed: _pickQuickButtons,
+          ),
         ),
         SwitchListTile(
           dense: true,

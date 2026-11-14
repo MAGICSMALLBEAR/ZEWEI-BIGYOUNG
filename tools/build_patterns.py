@@ -1,6 +1,7 @@
 """把規則資料發佈到手機端：
   knowledge/patterns.json -> mobile/patterns.js（window.PATTERNS）、flutter_app/assets/patterns.json
   knowledge/topics.json   -> mobile/topics.js（window.TOPICS）、flutter_app/assets/topics.json
+  knowledge/natal_topics.json -> mobile/natal_topics.js（window.NATAL_TOPICS）、assets/natal_topics.json
   knowledge/jian.json、wu.json（各老師條目）合併 -> mobile/teachers.js（window.TEACHERS）、assets/teachers.json
   knowledge/wu_lectures.json -> mobile/lectures.js（window.LECTURES）、assets/lectures.json
 """
@@ -10,7 +11,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGETS = [("patterns", "PATTERNS"), ("topics", "TOPICS")]
+TARGETS = [("patterns", "PATTERNS"), ("topics", "TOPICS"), ("natal_topics", "NATAL_TOPICS")]
 
 
 def main() -> None:

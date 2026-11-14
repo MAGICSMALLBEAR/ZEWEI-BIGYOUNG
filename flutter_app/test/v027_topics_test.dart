@@ -56,6 +56,8 @@ void main() {
     expect(tp.topicReport(c, 2026, 'documents', topics, patterns).teaching, contains('不論官司勝敗'));
   });
 
+  setUp(() => rootBundle.clear());
+
   testWidgets('主題列分兩組，七個新主題都在，點「出外」開出報告', (tester) async {
     memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

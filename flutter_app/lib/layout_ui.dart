@@ -171,6 +171,8 @@ extension _LayoutUi on _ChartPageState {
         _ToolItem(Icons.swap_horiz, '轉宮', '以任一宮為命宮重排，看六親', () => _openRelativePalace()),
         _ToolItem(Icons.star_outline, '神煞雜曜與十二神', '每宮神煞、長生博士歲前將前一覽', _openShenshaTable),
         _ToolItem(Icons.health_and_safety, '全息健康', '疾厄與身體部位對照', _openHealthMap),
+        _ToolItem(Icons.person_search_outlined, '本命主題', '個性、婚姻、財富、工作、健康、六親：一生的傾向（三師教材整理）',
+            _openNatalMenu),
         _ToolItem(Icons.manage_history, '定盤', '時辰不確定時，用十二時辰與人生事件比對', _openRectify),
         _ToolItem(Icons.people_outline, '合盤', '兩人命盤互看（太歲入卦）', _openSynastry),
         _ToolItem(Icons.hub_outlined, '多人關係圖',

@@ -95,6 +95,8 @@ global.ZiweiLink = require('./link.js');
 global.qrcode = require('./qrcode.js');
 global.ZiweiCities = require('./cities.js');
 global.ZiweiCareer = require('./career.js');
+require('./natal_topics.js');
+global.ZiweiNatal = require('./natal.js');
 global.ZiweiAiContext = require('./ai_context.js');
 global.ZiweiAlmanac = require('./almanac.js');
 global.ZiweiCities.load(JSON.parse(require('node:fs').readFileSync(new URL('./cities.json', import.meta.url), 'utf8')));
@@ -945,6 +947,29 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     check(store.place.value === cityKey && store.hint.textContent.includes('UTC−8'), '1972-11-03 洛杉磯冬令 UTC−8：' + store.hint.textContent);
     store.place.value = '';
     store.place.handlers.change();
+  }
+
+  // ---------------------------------------------------------- 本命主題、首頁按鈕自選
+  {
+    const tool = (id) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: id } } : null) } });
+    const act = (d) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-act]' ? { dataset: d } : null) } });
+    tool('natalBtn');
+    const nh = store.sheetContent.innerHTML;
+    check(nh.includes('本命主題') && nh.includes('個性與天賦') && nh.includes('婚姻型態') && nh.includes('財富格局') && nh.includes('健康體質') && nh.includes('六親緣分') && nh.includes('工作方向'), '本命主題清單應有六個');
+    act({ act: 'natal', v: 'personality' });
+    check(store.sheetContent.innerHTML.includes('核心個性') && store.sheetContent.innerHTML.includes('後半生的重心') && store.sheetContent.innerHTML.includes('大耕・'), '個性與天賦應列出三段教材');
+    store.schoolBtn.onclick();
+    check(store.sheetContent.innerHTML.includes('首頁按鈕 4') && store.sheetContent.innerHTML.includes('今年出外'), '門派與盤面設定應可自選首頁按鈕');
+    ['y:travel', 'n:marriage', 'n:career', 'today'].forEach((v, i) => { document.getElementById('schQ' + i).value = v; });
+    document.getElementById('schQ0').handlers.change();
+    check(JSON.stringify(JSON.parse(globalThis.localStorage.getItem('ziwei.prefs')).quickButtons) === JSON.stringify(['y:travel', 'n:marriage', 'n:career', 'today']), '自選按鈕存進顯示設定');
+    check(store.quick.innerHTML.includes('今年出外') && store.quick.innerHTML.includes('婚姻型態'), '首頁按鈕換成自選的');
+    store.quick.onclick({ target: { closest: () => ({ dataset: { q: 'n:marriage' } }) } });
+    check(store.sheetContent.innerHTML.includes('對象與相處'), '點本命主題按鈕開出婚姻型態');
+    const prefsNow = JSON.parse(globalThis.localStorage.getItem('ziwei.prefs'));
+    delete prefsNow.quickButtons;
+    globalThis.localStorage.setItem('ziwei.prefs', JSON.stringify(prefsNow));
+    store.form.handlers.submit({ preventDefault() {} });
   }
 
   // ---------------------------------------------------------- 問題導向首頁

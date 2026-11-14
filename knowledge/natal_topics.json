@@ -1,0 +1,72 @@
+{
+  "meta": {
+    "version": 1,
+    "built": "2026-11-15",
+    "note": "本命版主題：看一生的傾向。每個主題由幾段組成，每段指定宮位與要取的教材種類，只整理大耕、簡少年、吳明光的原文，不另寫解讀。引擎：flutter_app/lib/natal_topics.dart、mobile/natal_topics.js。",
+    "palace": "宮位可寫十二宮名，或「身宮」（身宮所在）、「生年忌」（生年化忌星所在）、「生年祿」（生年化祿星所在）；沒有主星時借對宮主星。",
+    "sources": {
+      "kb_star_palace": "大耕講義：星曜入該宮（kb.json star.星.宮）",
+      "kb_nature": "大耕講義：星性（kb.json nature.星）",
+      "teach_star_palace": "簡少年、吳明光：星曜入該宮（含雙星組合）",
+      "teach_nature:欄位": "簡少年：星性的人物形象、事件形象、男命、女命；「命別」＝依命主性別取男命或女命",
+      "teach_sihua": "簡少年、吳明光：生年四化入該宮",
+      "teach_rules": "簡少年：該宮的宮位規則（limit 條）",
+      "aux": "該宮內的六吉六煞與祿存，各老師的入宮說法",
+      "patterns": "本命盤在該宮命中的格局"
+    }
+  },
+  "topics": [
+    {
+      "id": "personality", "title": "個性與天賦", "question": "我是什麼樣的人？天賦在哪裡？",
+      "intro": "依命宮（核心個性）、身宮（後半生的重心）與福德宮（內心與享受）整理三位老師的說法。",
+      "keywords": "命宮",
+      "sections": [
+        {"title": "核心個性", "palace": "命宮", "sources": ["kb_nature", "teach_nature:人物形象", "teach_nature:事件形象", "kb_star_palace", "teach_star_palace", "patterns"]},
+        {"title": "後半生的重心", "palace": "身宮", "sources": ["kb_star_palace", "teach_star_palace", "teach_rules"], "limit": 2},
+        {"title": "內心與享受", "palace": "福德", "sources": ["kb_star_palace", "teach_star_palace", "teach_sihua"]}
+      ]
+    },
+    {
+      "id": "marriage", "title": "婚姻型態", "question": "我的感情與婚姻是什麼樣子？",
+      "intro": "依夫妻宮（對象與相處）、命主性別的星性與生年四化整理；流年的感情運勢請看「感情」主題報告。",
+      "keywords": "夫妻",
+      "sections": [
+        {"title": "對象與相處", "palace": "夫妻", "sources": ["kb_star_palace", "teach_star_palace", "aux", "teach_sihua", "patterns"]},
+        {"title": "夫妻宮規則", "palace": "夫妻", "sources": ["teach_rules"], "limit": 5},
+        {"title": "我在感情裡的樣子", "palace": "命宮", "sources": ["teach_nature:命別"]}
+      ]
+    },
+    {
+      "id": "wealth", "title": "財富格局", "question": "我的財富格局如何？",
+      "intro": "依財帛宮（賺錢方式）、田宅宮（財庫）、福德宮（花錢與享受的心態）與生年化祿所在整理；流年的財運請看「財運」主題報告。",
+      "keywords": "財帛",
+      "sections": [
+        {"title": "賺錢方式", "palace": "財帛", "sources": ["kb_star_palace", "teach_star_palace", "aux", "teach_sihua", "patterns"]},
+        {"title": "財庫", "palace": "田宅", "sources": ["kb_star_palace", "teach_star_palace", "teach_sihua", "teach_rules"], "limit": 3},
+        {"title": "用錢的心態", "palace": "福德", "sources": ["kb_star_palace", "teach_star_palace", "teach_sihua"]},
+        {"title": "生年化祿所在", "palace": "生年祿", "sources": ["teach_sihua"]}
+      ]
+    },
+    {
+      "id": "health", "title": "健康體質", "question": "我的體質要注意什麼？",
+      "intro": "依疾厄宮、生年化忌所在與父母宮（簡少年：影響健康與外貌）整理。僅供命理參考，身體不適請就醫；臟腑對照可看「全息健康」。",
+      "keywords": "疾厄",
+      "sections": [
+        {"title": "體質", "palace": "疾厄", "sources": ["kb_star_palace", "teach_star_palace", "aux", "teach_sihua", "teach_rules"], "limit": 3},
+        {"title": "生年化忌所在", "palace": "生年忌", "sources": ["teach_sihua"]},
+        {"title": "先天條件（父母宮）", "palace": "父母", "sources": ["teach_rules"], "limit": 2}
+      ]
+    },
+    {
+      "id": "kin", "title": "六親緣分", "question": "我和父母、手足、子女、朋友的緣分如何？",
+      "intro": "依父母、兄弟、子女、交友四宮的主星、生年四化與宮位規則整理；流年的家人關係請看「親情」主題報告。",
+      "keywords": "父母",
+      "sections": [
+        {"title": "父母", "palace": "父母", "sources": ["kb_star_palace", "teach_star_palace", "teach_sihua", "teach_rules"], "limit": 2},
+        {"title": "兄弟手足", "palace": "兄弟", "sources": ["kb_star_palace", "teach_star_palace", "teach_sihua", "teach_rules"], "limit": 2},
+        {"title": "子女", "palace": "子女", "sources": ["kb_star_palace", "teach_star_palace", "teach_sihua", "teach_rules"], "limit": 2},
+        {"title": "朋友與部屬", "palace": "交友", "sources": ["kb_star_palace", "teach_star_palace", "teach_sihua", "teach_rules"], "limit": 2}
+      ]
+    }
+  ]
+}

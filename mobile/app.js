@@ -897,6 +897,7 @@
       ['rectifyBtn', '定盤', '時辰不確定時，用十二時辰比對'],
       ['synBtn', '合盤', '兩人命盤互看（太歲入卦）'],
       ['groupSynBtn', '多人關係圖', '三人以上兩兩合盤評分矩陣，點擊查看雙向太歲入卦'],
+      ['natalBtn', '本命主題', '個性、婚姻、財富、工作、健康、六親：一生的傾向（三師教材整理）'],
       ['similarBtn', '相似命盤比對', '搜尋同命宮主星、同格局或同大限走向並對照經歷'],
       ['searchBtn', '反查尋盤', '依星曜、四化或格局反查出生時間'],
       ['customPatternsBtn', '自訂格局規則', '管理 68 條格局與自訂判斷式並匯出入規則集'],
@@ -930,6 +931,7 @@
     if (id === 'customPatternsBtn') { openCustomPatterns(); return; }
     if (id === 'yingqiBtn') { openYingqiModal(); return; }
     if (id === 'similarBtn') { openSimilarModal(); return; }
+    if (id === 'natalBtn') { openNatalMenu(); return; }
     if (id === 'groupSynBtn') { openGroupSynastryModal(); return; }
     if (id === 'eventLogBtn') { openEventLogModal(); return; }
     if (id === 'reportExportBtn') { openExportReportModal(); return; }
@@ -988,6 +990,8 @@
       '<label>盤面精簡度' + sel('schDensity', BOARD_DENSITY_DESC, densityOf(prefs())).replace(/>(compact|standard|full)：/g, (m, k) => '>' + BOARD_DENSITIES[k] + '：') + '</label>' +
       '<label>盤面配色（深色模式下一律深色）' + sel('schTheme', BOARD_THEMES, boardThemeOf(prefs())).replace(/>(default|traditional|paper)：/g, '>') + '</label>' +
       '<label>首頁四個問題（今年感情、今年財運、適合什麼工作、今天宜忌）' + sel('schQuick', { on: '顯示', off: '不顯示' }, prefs().quickBar === false ? 'off' : 'on').replace(/>(on|off)：/g, '>') + '</label>' +
+      quickKeys().map((k, i) => '<label>首頁按鈕 ' + (i + 1) + '<select id="schQ' + i + '">' + quickChoices().map((c) =>
+        '<option value="' + escHtml(c.key) + '"' + (c.key === k ? ' selected' : '') + '>' + escHtml(c.label + '（' + c.sub + '）') + '</option>').join('') + '</select></label>').join('') +
       '<div style="margin-top:10px"><button type="button" class="btn secondary" id="schReset">恢復大耕預設</button></div>' +
       '</div>';
     showSheet(html);
@@ -1020,6 +1024,9 @@
     });
     $('schTheme').addEventListener('change', () => setPrefs({ boardTheme: $('schTheme').value }));
     $('schQuick').addEventListener('change', () => setPrefs({ quickBar: $('schQuick').value !== 'off' }));
+    [0, 1, 2, 3].forEach((i) => $('schQ' + i).addEventListener('change', () => {
+      setPrefs({ quickButtons: [0, 1, 2, 3].map((k) => $('schQ' + k).value), quickBar: true });
+    }));
     $('schReset').onclick = () => {
       writeSchoolStore(Z.DEFAULT_SCHOOL);
       $('geng').value = Z.DEFAULT_GENG;
@@ -1214,43 +1221,91 @@
 
 
   // ---------------------------------------------------------- 問題導向首頁（今年感情、今年財運、適合什麼工作、今天宜忌）
+  // 首頁四個按鈕可自選（prefs.quickButtons，與 App settings.quickButtons 相同鍵）：y:流年主題、n:本命主題、today
+  const QUICK_DEFAULT = ['y:love', 'y:wealth', 'n:career', 'today'];
+  const QUICK_ALIAS = { 'y:love': 'love', 'y:wealth': 'wealth', 'n:career': 'career' };
+  const TOPIC_ICON = { love: '💗', career: '💼', wealth: '💰', health: '🏥', family: '👨‍👩‍👧', social: '🤝', mind: '🧘', travel: '✈️',
+    home: '🏠', children: '👶', study: '📚', documents: '📝', partner: '🤝', safety: '🛡️', personality: '🧭', marriage: '💞', kin: '👪' };
+  function quickChoices() {
+    const y = thisLunarYear();
+    const out = ((window.TOPICS && window.TOPICS.topics) || []).map((t) => ({ key: 'y:' + t.id, icon: TOPIC_ICON[t.id] || '✨', label: '今年' + t.title, sub: y + ' 流年' }));
+    out.push({ key: 'n:career', icon: '💼', label: '適合什麼工作', sub: '本命官祿與命宮' });
+    ((window.NATAL_TOPICS && window.NATAL_TOPICS.topics) || []).forEach((t) => out.push({ key: 'n:' + t.id, icon: TOPIC_ICON[t.id] || '✨', label: t.title, sub: '本命' }));
+    out.push({ key: 'today', icon: '☀️', label: '今天宜忌', sub: '流日四化' });
+    return out;
+  }
+  function quickKeys() {
+    const q = prefs().quickButtons;
+    return Array.isArray(q) && q.length === 4 && q.every((k) => typeof k === 'string') ? q : QUICK_DEFAULT;
+  }
+  function runQuick(key) {
+    const y = thisLunarYear();
+    if (key === 'today') openToday();
+    else if (key === 'n:career') openCareer();
+    else if (key.startsWith('n:')) openNatal(key.slice(2));
+    else if (key.startsWith('y:')) {
+      if (String($('year').value) !== String(y)) { $('year').value = String(y); submit(); }
+      openTopic(key.slice(2));
+    }
+  }
+
   function renderQuick() {
     const box = $('quick');
     if (!box) return;
     if (prefs().quickBar === false || !state.chart) { box.innerHTML = ''; return; }
-    const y = thisLunarYear();
-    const b = (k, icon, label, sub) => '<button type="button" class="qbtn" data-q="' + k + '"><span>' + icon + '</span><b>' + label + '</b><small>' + sub + '</small></button>';
-    box.innerHTML = b('love', '💗', '今年感情', y + ' 流年') + b('wealth', '💰', '今年財運', y + ' 流年') +
-      b('career', '💼', '適合什麼工作', '本命官祿與命宮') + b('today', '☀️', '今天宜忌', '流日四化') +
-      '<button type="button" class="qhide" data-q="hide" title="收起（可在門派與盤面設定打開）">×</button>';
+    const choices = {};
+    quickChoices().forEach((c) => { choices[c.key] = c; });
+    box.innerHTML = quickKeys().map((k) => {
+      const c = choices[k] || { icon: '✨', label: k, sub: '' };
+      return '<button type="button" class="qbtn" data-q="' + escHtml(k) + '" data-qk="' + escHtml(QUICK_ALIAS[k] || k) + '"><span>' + c.icon + '</span><b>' +
+        escHtml(c.label) + '</b><small>' + escHtml(c.sub) + '</small></button>';
+    }).join('') + '<button type="button" class="qhide" data-q="hide" title="收起（可在門派與盤面設定打開）">×</button>';
     box.onclick = (e) => {
       const t = e && e.target && e.target.closest ? e.target.closest('[data-q]') : null;
       if (!t) return;
       const k = t.dataset.q;
       if (k === 'hide') { setPrefs({ quickBar: false }); $('hint').textContent = '已收起首頁四個問題，可在「門派與盤面設定」重新打開'; return; }
-      if (k === 'love' || k === 'wealth') {
-        if (String($('year').value) !== String(y)) { $('year').value = String(y); submit(); }
-        openTopic(k);
-      } else if (k === 'career') openCareer();
-      else if (k === 'today') openToday();
+      // 舊版按鈕代碼（love、wealth、career）仍可用
+      runQuick({ love: 'y:love', wealth: 'y:wealth', career: 'n:career' }[k] || k);
     };
   }
 
-  function openCareer() {
-    if (!state.chart || !window.ZiweiCareer) return;
-    const fit = window.ZiweiCareer.careerFit(state.chart, byId, (window.TEACHERS && window.TEACHERS.entries) || []);
-    const color = { '大耕': '#9c2b23', '簡少年': '#14508c', '吳明光': '#2e7d32' };
-    let html = '<h2>💼 適合什麼工作</h2><p class="meta">依本命盤的官祿宮（工作舞台）、命宮（做事風格）與生年四化，列出三位老師教材裡的說法。流年的工作運勢請看「事業」主題報告。</p>';
+  /** 教材整理頁（適合什麼工作、本命主題共用） */
+  function openFit(title, intro, fit) {
+    const color = { '大耕': '#9c2b23', '簡少年': '#14508c', '吳明光': '#2e7d32', '格局': '#8e44ad' };
+    let html = '<h2>' + escHtml(title) + '</h2><p class="meta">' + escHtml(intro) + '</p>';
     if (fit.keywords.length) html += '<p>' + fit.keywords.map((k) => '<span class="pill kw">' + escHtml(k) + '</span>').join(' ') + '</p>';
     fit.sections.forEach((s) => {
       html += '<h3>' + escHtml(s.title) + '</h3><p class="meta">' + escHtml(s.lead) + '</p>';
       if (!s.items.length) html += '<p>教材裡沒有對應的說法。</p>';
       s.items.forEach((it) => {
         html += '<div class="tch"><span class="k" style="color:' + (color[it.teacher] || '#8a6d3b') + '">' + escHtml(it.teacher + '・' + it.title) + '</span>' +
-          '<span class="v">' + escHtml(it.text) + '</span>' + srcHtml(it.source, it.teacher) + '</div>';
+          '<span class="v">' + escHtml(it.text) + '</span>' + (it.teacher === '格局' ? '' : srcHtml(it.source, it.teacher)) + '</div>';
       });
     });
     showSheet(html);
+  }
+
+  function openCareer() {
+    if (!state.chart || !window.ZiweiCareer) return;
+    const fit = window.ZiweiCareer.careerFit(state.chart, byId, (window.TEACHERS && window.TEACHERS.entries) || []);
+    openFit('💼 適合什麼工作', '依本命盤的官祿宮（工作舞台）、命宮（做事風格）與生年四化，列出三位老師教材裡的說法。流年的工作運勢請看「事業」主題報告。', fit);
+  }
+
+  /** 本命主題：個性與天賦、婚姻型態、財富格局、健康體質、六親緣分 */
+  function openNatal(id) {
+    if (!state.chart || !window.ZiweiNatal || !window.NATAL_TOPICS) return;
+    const t = window.ZiweiNatal.natalTopic(state.chart, id, window.NATAL_TOPICS, byId, (window.TEACHERS && window.TEACHERS.entries) || [], effectivePatterns());
+    openFit((TOPIC_ICON[id] || '🧭') + ' ' + t.title, t.question + '　' + t.intro, t);
+  }
+
+  function openNatalMenu() {
+    if (!state.chart || !window.NATAL_TOPICS) return;
+    const list = [{ id: 'career', title: '工作方向', question: '適合什麼工作？' }].concat(window.NATAL_TOPICS.topics);
+    showSheet('<h2>🧭 本命主題</h2><p class="meta">看一生的傾向：只整理三位老師教材原文與本盤命中的格局。某一年的運勢請看主題列的流年主題。</p>' +
+      list.map((t) => '<button type="button" class="tool" data-act="natal" data-v="' + escHtml(t.id) + '"><b>' + (TOPIC_ICON[t.id] || '💼') + ' ' +
+        escHtml(t.title) + '</b><small>' + escHtml(t.question) + '</small></button>').join(''));
+    state.sheetAct = (d) => { if (d.act === 'natal') { state.sheetAct = null; if (d.v === 'career') openCareer(); else openNatal(d.v); } };
   }
 
   const ALM = () => window.ZiweiAlmanac;
