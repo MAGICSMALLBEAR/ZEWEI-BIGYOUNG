@@ -639,6 +639,13 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
       'family' => '👨‍👩‍👧',
       'social' => '🤝',
       'mind' => '🧘',
+      'travel' => '✈️',
+      'home' => '🏠',
+      'children' => '👶',
+      'study' => '📚',
+      'documents' => '📝',
+      'partner' => '🤝',
+      'safety' => '🛡️',
       _ => '✨',
     };
   }

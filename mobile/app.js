@@ -212,12 +212,24 @@
         label.className = 'tlabel';
         label.textContent = ov.year + ' 主題報告';
         bar.appendChild(label);
-        window.TOPICS.topics.forEach((t) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.textContent = t.title;
-          b.onclick = () => openTopic(t.id);
-          bar.appendChild(b);
+        // 14 個主題分「生活」「關係」兩組（同 App topics.dart 的 topicGroups）
+        const TOPIC_GROUPS = [['生活', ['career', 'wealth', 'study', 'documents', 'home', 'travel', 'health', 'safety', 'mind']],
+          ['關係', ['love', 'family', 'children', 'social', 'partner']]];
+        const listed = new Set(TOPIC_GROUPS.flatMap((g) => g[1]));
+        TOPIC_GROUPS.forEach(([group, ids]) => {
+          const gl = document.createElement('span');
+          gl.className = 'tlabel tgroup';
+          gl.textContent = group;
+          bar.appendChild(gl);
+          const ts = ids.map((id) => window.TOPICS.topics.find((t) => t.id === id)).filter(Boolean)
+            .concat(group === '生活' ? window.TOPICS.topics.filter((t) => !listed.has(t.id)) : []);
+          ts.forEach((t) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = t.title;
+            b.onclick = () => openTopic(t.id);
+            bar.appendChild(b);
+          });
         });
       }
     }

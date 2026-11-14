@@ -35,7 +35,7 @@ check(any(rm["star"] == "廉貞" and rm["layer"] == "流年" for rm in r["palace
 
 # ------------------------------------------------- 結構（多張盤 × 七主題）
 ids = [t["id"] for t in DATA["topics"]]
-check(len(ids) == 7 and len(set(ids)) == 7, "應有七個主題")
+check(len(ids) == 14 and len(set(ids)) == 14, "應有十四個主題（0.27.0 新增七個）")
 for t in DATA["topics"]:
     for f in t["factors"]:
         check(f["kind"] in ("吉", "凶", "中") and f["items"], f"{t['title']} 要素 {f['label']}")
@@ -70,6 +70,6 @@ for c in charts:
             check(r["verdict"] == verdict(good, main["bad"]["score"], DATA), f"{tag} 結論")
             check(r["directions"] == t.get("directions", ["凶", "吉"]), f"{tag} 方向")
 
-print(f"{'PASS' if not FAILS else 'FAIL'}  {len(FAILS)} problems / 7 topics")
+print(f"{'PASS' if not FAILS else 'FAIL'}  {len(FAILS)} problems / {len(ids)} topics")
 for f in FAILS[:20]:
     print(" -", f)

@@ -847,15 +847,24 @@ class _ChartPageState extends State<ChartPage> {
           children: [
             Text('${_overlay!.year} 主題',
                 style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
-            for (final t
-                in (_topics!['topics'] as List).cast<Map<String, dynamic>>())
+            // 14 個主題分「生活」「關係」兩組，同一列左右滑
+            for (final (group, topics) in tp.topicGroupsOf(
+                (_topics!['topics'] as List).cast<Map<String, dynamic>>())) ...[
               Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: ActionChip(
-                  label: Text(t['title'] as String),
-                  onPressed: () => _openTopic(kb, t['id'] as String),
-                ),
+                padding: const EdgeInsets.only(left: 10),
+                child: Text(group,
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF8A6D3B))),
               ),
+              for (final t in topics)
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: ActionChip(
+                    key: ValueKey('topic-${t['id']}'),
+                    label: Text(t['title'] as String),
+                    onPressed: () => _openTopic(kb, t['id'] as String),
+                  ),
+                ),
+            ],
           ],
         ),
       ),

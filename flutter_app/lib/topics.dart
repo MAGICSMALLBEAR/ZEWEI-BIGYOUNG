@@ -9,6 +9,31 @@ import 'yindong.dart';
 import 'ziwei.dart';
 
 const List<String> steps = ['流年', '大限', '本命'];
+
+/// 主題列分組（顯示用；PWA 的 app.js TOPIC_GROUPS 相同）。沒列到的主題放在「生活」最後。
+const Map<String, List<String>> topicGroups = {
+  '生活': ['career', 'wealth', 'study', 'documents', 'home', 'travel', 'health', 'safety', 'mind'],
+  '關係': ['love', 'family', 'children', 'social', 'partner'],
+};
+
+/// 依 [topicGroups] 排好的主題：[(組名, 主題)]
+List<(String, List<Map<String, dynamic>>)> topicGroupsOf(List<Map<String, dynamic>> topics) {
+  final byId = {for (final t in topics) t['id'] as String: t};
+  final listed = topicGroups.values.expand((e) => e).toSet();
+  return [
+    for (final g in topicGroups.entries)
+      (
+        g.key,
+        [
+          for (final id in g.value)
+            if (byId[id] != null) byId[id]!,
+          if (g.key == '生活')
+            for (final t in topics)
+              if (!listed.contains(t['id'])) t,
+        ]
+      ),
+  ];
+}
 const Set<String> _shapolang = {'七殺', '破軍', '貪狼'};
 
 String verdict(int good, int bad, Map<String, dynamic> data) {

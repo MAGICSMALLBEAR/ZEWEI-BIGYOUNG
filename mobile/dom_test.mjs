@@ -159,13 +159,15 @@ store.year.value = '';
 store.form.handlers.submit({ preventDefault() {} });
 check(store.grid.children.length === 14, '第二次排盤宮格數異常');
 
-// 主題報告：沒有流年時不顯示按鈕；設回男命 2026 後應有 7 個主題按鈕；點「財運」開出報告
+// 主題報告：沒有流年時不顯示按鈕；設回男命 2026 後應有 14 個主題按鈕（生活、關係兩組）；點「財運」開出報告
 check(store.topics.children.filter((c) => c.tagName === 'button').length === 0, '無流年時不應有主題按鈕');
 store.gender.value = '男';
 store.year.value = '2026';
 store.form.handlers.submit({ preventDefault() {} });
 const tbtns = store.topics.children.filter((c) => c.tagName === 'button' && c.textContent !== '流月流日');
-check(tbtns.length === 7, `主題按鈕應 7 個，實得 ${tbtns.length}`);
+check(tbtns.length === 14, `主題按鈕應 14 個，實得 ${tbtns.length}`);
+check(store.topics.children.filter((c) => c.className === 'tlabel tgroup').map((c) => c.textContent).join() === '生活,關係', '主題列應分生活、關係兩組');
+check(tbtns.map((b) => b.textContent).join() === '事業,財運,考試,文書,家運,出外,健康,平安,心靈,感情,親情,子女,人際,合夥', '主題順序：' + tbtns.map((b) => b.textContent).join());
 // 0.23.0：流月流日移到運限列；運限列有大限、流年分頁與十年流年選項
 check(store.ptabs.innerHTML.includes('data-pt="flow"') && store.ptabs.innerHTML.includes('<b>2026</b>'), '運限列應有流年分頁與流月入口');
 check(store.pchips.innerHTML.includes('class="pchip on" data-y="2026"'), '運限列應標出目前流年');
