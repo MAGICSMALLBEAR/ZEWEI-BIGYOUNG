@@ -17,11 +17,13 @@ void main() {
     expect(r1['year'], 2026);
     expect((r1['flow'] as Map)['day'], 5);
     expect(r1['centerNote'], '{姓名} 問：換工作');
+    expect((r1['palaceNotes'] as Map)['官祿'], '2024 換工作應驗');
     expect(r1.containsKey('saved') || r1.containsKey('twin'), isFalse);
     // PWA 本機那筆（同生辰）用 App 的 id 回來
     final r3 = lib.records.firstWhere((r) => r['date'] == '2001-06-01');
     expect(r3['id'], 'rec-app-3');
     expect(r3['name'], 'PWA 名字');
+    expect((r3['palaceNotes'] as Map)['夫妻'], 'PWA 寫的夫妻宮筆記');
     expect(r3['school'], isA<Map>());
 
     expect(lib.divinations.map((d) => d['id']), containsAll(['div-app-1', 'div-pwa-1']));

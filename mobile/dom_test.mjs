@@ -850,6 +850,29 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
         store.sheetContent.innerHTML.includes('下載 TXT 檔') &&
         store.sheetContent.innerHTML.includes('列印／存 PDF'), '完整排盤報告彈窗應提供預覽與三種匯出途徑');
 
+  // ---------------------------------------------------------- 宮位筆記
+  {
+    const cur = { date: store.date.value, time: store.time.value, gender: store.gender.value, place: store.place.value || '' };
+    const hk = (i) => [i.date, i.time, i.gender, i.place || ''].join('|');
+    const list = JSON.parse(globalThis.localStorage.getItem('ziwei.history') || '[]').filter((i) => hk(i) !== hk(cur));
+    globalThis.localStorage.setItem('ziwei.history', JSON.stringify([{ ...cur, year: store.year.value, saved: true, name: '筆記測試', tags: [] }, ...list]));
+    const mingCell2 = store.grid.children.find((c) => (c.className === 'cell' || c._class.has('cell')) && c.innerHTML.includes('命宮'));
+    mingCell2.oncontextmenu({ preventDefault() {} });
+    check(store.sheetContent.innerHTML.includes('我的筆記（點右邊新增）'), '已存命盤的宮位詳情應有筆記區');
+    document.getElementById('pnEdit').onclick();
+    document.getElementById('pnText').value = '命宮筆記：個性急';
+    document.getElementById('pnSave').onclick();
+    const savedRec = JSON.parse(globalThis.localStorage.getItem('ziwei.history')).find((i) => hk(i) === hk(cur));
+    check(savedRec.palaceNotes && savedRec.palaceNotes['命宮'] === '命宮筆記：個性急', '筆記應存進命盤紀錄 palaceNotes');
+    check(store.grid.children.some((c) => (c.innerHTML || '').includes('pnmark')), '有筆記的宮格應標 ✎');
+    store.reportExportBtn.onclick();
+    check(store.sheetContent.innerHTML.includes('我的宮位筆記') && store.sheetContent.innerHTML.includes('個性急'), '完整報告應附上宮位筆記');
+    const ops = require('./share.js').buildOps(Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男'), null, 600, Z.ZHI, { template: 'four', notes: { '命宮': '命宮筆記：個性急' } }).ops;
+    check(ops.some((o) => o.t === 'text' && String(o.text).includes('我的筆記：命宮筆記')), '四宮長圖應附上宮位筆記');
+    const mops = require('./share.js').buildOps(Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男'), null, 600, Z.ZHI, { template: 'modern', notes: { '命宮': '命宮筆記：個性急' } }).ops;
+    check(mops.some((o) => o.t === 'text' && String(o.text).includes('我的命宮筆記')), '現代卡片應放命宮筆記');
+  }
+
   // ---------------------------------------------------------- 每日運勢提醒、命盤連結
   {
     const tool = (id) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: id } } : null) } });

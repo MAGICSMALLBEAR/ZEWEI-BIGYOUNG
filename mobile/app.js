@@ -133,6 +133,7 @@
     // 自化標記：↻＝離心（本宮干化本宮星）、向＝向心（對宮干化入）
     const selfHua = (window.ZiweiTools && state.showSelfHua) ? window.ZiweiTools.selfHuaOf(chart) : [];
     const laiyin = window.ZiweiTools ? window.ZiweiTools.laiyinIndex(chart) : -1;
+    const notesNow = palaceNotes();
 
     chart.palaces.forEach((p, i) => {
       const [c, r] = GRID[i];
@@ -166,7 +167,7 @@
 
       cell.innerHTML =
         '<span class="decade">' + (p.decade ? p.decade[0] + '-' + p.decade[1] : '') + '</span>' +
-        '<span class="name">' + pn(p.name) + (i === laiyin ? '<i class="laiyin">因</i>' : '') + '</span>' +
+        '<span class="name">' + pn(p.name) + (i === laiyin ? '<i class="laiyin">因</i>' : '') + (notesNow[p.name] ? '<i class="pnmark" title="有筆記">✎</i>' : '') + '</span>' +
         (ov && labelLayers() >= 1 ? '<span class="annual">流年 ' + pn(ov.annual.names[i]) + '</span>' : '') +
         (ov && labelLayers() >= 2 ? '<span class="dlimit">大限 ' + pn(ov.decade.names[i]) + '</span>' : '') +
         '<span class="stars">' + (mains.length ? '' : '<span class="empty">空宮' +
@@ -1025,6 +1026,7 @@
         }
       });
     }
+    html += '<div id="pnBox">' + palaceNoteHtml(p.name) + '</div>';
     html += '<p class="mean">' + r.meaning + '</p>';
     r.stars.forEach((s) => {
       html += '<div class="item' + (s.sha ? ' sha' : '') + '">' +
@@ -1125,6 +1127,49 @@
     $('sheet').classList.add('open');
     const stb = $('sheetTurnBtn');
     if (stb) stb.onclick = () => openRelativePalace(p.name);
+    bindPalaceNote(p.name);
+  }
+
+  // ---------------------------------------------------------- 宮位筆記（存在已儲存命盤的 palaceNotes，隨備份與 App 互通）
+  function palaceNotes() {
+    const s = savedEntry();
+    const n = s && s.palaceNotes && typeof s.palaceNotes === 'object' ? s.palaceNotes : {};
+    const out = {};
+    Object.keys(n).forEach((k) => { if (typeof n[k] === 'string' && n[k].trim()) out[k] = n[k].trim(); });
+    return out;
+  }
+  function palaceNoteHtml(name) {
+    if (!savedEntry()) {
+      return '<div class="pnote"><span>📝 儲存命盤後，可以在每個宮位寫自己的筆記。</span><button type="button" id="pnSaveChart" class="mini">儲存</button></div>';
+    }
+    const t = palaceNotes()[name] || '';
+    return '<div class="pnote"><span' + (t ? '' : ' class="muted"') + '>📝 ' + (t ? escHtml(t).replace(/\n/g, '<br>') : '我的筆記（點右邊新增）') +
+      '</span><button type="button" id="pnEdit" class="mini">' + (t ? '修改' : '新增') + '</button></div>';
+  }
+  function setPalaceNote(name, text) {
+    const k = histKey(currentInput());
+    const t = String(text || '').trim();
+    saveList('ziwei.history', history().map((i) => {
+      if (histKey(i) !== k) return i;
+      const n = { ...(i.palaceNotes || {}) };
+      if (t) n[name] = t.slice(0, 2000); else delete n[name];
+      return { ...i, palaceNotes: n };
+    }));
+  }
+  function bindPalaceNote(name) {
+    const box = $('pnBox');
+    if (!box) return;
+    if ($('pnSaveChart')) $('pnSaveChart').onclick = () => { closeSheet(); openSave(); };
+    if (!$('pnEdit')) return;
+    $('pnEdit').onclick = () => {
+      box.innerHTML = '<div class="pnote edit"><textarea id="pnText" rows="4" maxlength="2000" placeholder="寫下你對這一宮的判斷、印證過的事">' +
+        escHtml(palaceNotes()[name] || '') + '</textarea><div class="row"><button type="button" id="pnSave" class="go">儲存</button>' +
+        '<button type="button" id="pnDel">刪除</button><button type="button" id="pnCancel">取消</button></div></div>';
+      const done = (t) => { setPalaceNote(name, t); box.innerHTML = palaceNoteHtml(name); bindPalaceNote(name); draw(); };
+      $('pnSave').onclick = () => done($('pnText').value);
+      $('pnDel').onclick = () => done('');
+      $('pnCancel').onclick = () => { box.innerHTML = palaceNoteHtml(name); bindPalaceNote(name); };
+    };
   }
 
   // ---------------------------------------------------------- 主題式診斷報告（一鍵診斷）
@@ -2119,7 +2164,7 @@
     const prev = old.find((i) => histKey(i) === histKey(inp));
     const tags = T ? T.normalizeTags(T.tagsOf(prev).concat(T.tagsOf(inp))) : [];
     const meta = {};
-    if (prev) ['name', 'category', 'notes', 'saved', 'centerNote'].forEach((k) => { if (prev[k] != null) meta[k] = prev[k]; });
+    if (prev) ['name', 'category', 'notes', 'saved', 'centerNote', 'palaceNotes'].forEach((k) => { if (prev[k] != null) meta[k] = prev[k]; });
     let unsaved = 0;
     const list = [{ ...meta, ...inp, tags, savedAt: new Date().toISOString() }, ...old.filter((i) => histKey(i) !== histKey(inp))]
       .filter((i) => i.saved || ++unsaved <= 100);
@@ -2872,7 +2917,7 @@
     const tpl = template || 'classic';
     const W = tpl === 'classic' ? 1080 : 600;
     const cv = document.createElement('canvas');
-    const built = window.ShareImage.buildOps(state.chart, state.ov, W, Z.ZHI, { template: tpl, privacy: !!privacy });
+    const built = window.ShareImage.buildOps(state.chart, state.ov, W, Z.ZHI, { template: tpl, privacy: !!privacy, notes: palaceNotes() });
     cv.width = built.size.width;
     cv.height = built.size.height;
     const ctx = cv.getContext('2d');
@@ -2913,7 +2958,7 @@
       const cv = $('shareCanvas');
       if (cv && window.ShareImage) {
         const W = template === 'classic' ? 1080 : 600;
-        const built = window.ShareImage.buildOps(state.chart, state.ov, W, Z.ZHI, { template, privacy });
+        const built = window.ShareImage.buildOps(state.chart, state.ov, W, Z.ZHI, { template, privacy, notes: palaceNotes() });
         cv.width = built.size.width;
         cv.height = built.size.height;
         const ctx = cv.getContext('2d');
@@ -3019,6 +3064,13 @@
       lines.push('流年命宮：落本命【' + pn(ov.annual.names[ov.annual.mingIndex]) + '宮】（' + ZHI[ov.annual.mingIndex] + '）');
       lines.push('流年四化：祿【' + ov.annual.sihua['祿'] + '】、權【' + ov.annual.sihua['權'] + '】、科【' + ov.annual.sihua['科'] + '】、忌【' + ov.annual.sihua['忌'] + '】');
       lines.push('大限命宮：落本命【' + pn(ov.decade.names[ov.decade.mingIndex]) + '宮】（' + ZHI[ov.decade.mingIndex] + '）');
+      lines.push('------------------------------------------------------');
+    }
+
+    const myNotes = palaceNotes();
+    if (Object.keys(myNotes).length) {
+      lines.push('【我的宮位筆記】');
+      Z.PALACE_NAMES.forEach((n) => { if (myNotes[n]) lines.push(pn(n) + (n.endsWith('宮') ? '' : '宮') + '：' + myNotes[n]); });
       lines.push('------------------------------------------------------');
     }
 

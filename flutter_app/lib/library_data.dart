@@ -96,6 +96,16 @@ class LibraryData {
           if (s.isNotEmpty && seen.add(s)) s
       ];
     }
+    if (r['palaceNotes'] != null) {
+      final n = r['palaceNotes'];
+      if (n is! Map ||
+          n.length > 12 ||
+          n.entries.any((e) =>
+              e.key is! String || e.value is! String || (e.value as String).length > 2000)) {
+        throw const FormatException('宮位筆記格式不正確（12 宮，每則 2000 字內）');
+      }
+      r['palaceNotes'] = Map<String, dynamic>.from(n);
+    }
     if (r['school'] != null && r['school'] is! Map) {
       throw const FormatException('門派設定格式不正確');
     }

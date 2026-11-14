@@ -13,9 +13,30 @@ String sourceText(Map raw) {
       .trim();
 }
 
+/// 命盤紀錄裡的宮位筆記（宮名 → 文字，空白的不列）
+Map<String, String> palaceNotesOf(Map<String, dynamic> record) {
+  final raw = record['palaceNotes'];
+  if (raw is! Map) return const {};
+  return {
+    for (final e in raw.entries)
+      if (e.value is String && (e.value as String).trim().isNotEmpty) '${e.key}': (e.value as String).trim(),
+  };
+}
+
+/// 報告最後的「我的宮位筆記」段落（依十二宮順序）
+List<String> palaceNotesLines(Map<String, String> notes) => notes.isEmpty
+    ? const []
+    : [
+        '【我的宮位筆記】',
+        for (final name in zw.palaceNames)
+          if (notes[name] != null) '${zw.pn(name)}：${notes[name]}',
+        '',
+      ];
+
 String topicReportText(
     tp.TopicReport report, Kb? kb, zw.Chart chart, Map<String, dynamic> input,
     {bool privacy = false}) {
+  final notes = palaceNotesOf(input);
   final nameStr = privacy
       ? ((input['name'] ?? '') != '' ? '命盤：某君（隱私模式）' : null)
       : ((input['name'] ?? '') != '' ? '命盤：${input['name']}' : null);
@@ -65,6 +86,7 @@ String topicReportText(
     for (final f in palace.factors) {
       if (f.found.isNotEmpty) lines.add('${f.label}：${f.found.join('、')}');
     }
+    if (notes[palace.name] != null) lines.add('我的筆記：${notes[palace.name]}');
     for (final remedy in palace.remedies) {
       lines.add('建議（${remedy.layer}${remedy.star}化忌）：');
       for (final e in remedy.entries) {
@@ -74,6 +96,7 @@ String topicReportText(
     }
     lines.add('');
   }
+  lines.addAll(palaceNotesLines(notes));
   for (final related in report.related) {
     lines.add(
         '聯動：流年${zw.pn(related.name)}（${zw.zhiChars[related.index]}）凶 ${related.bad}/4 吉 ${related.good}/4');

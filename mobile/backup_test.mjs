@@ -19,7 +19,7 @@ const check = (ok, msg) => { n++; if (!ok) fails.push(msg); };
 const local = {
   history: [
     { date: '2001-06-01', time: '09:10', gender: '女', year: '2026', geng: '陽武同相', place: '', lateZi: '隔日', leap: '月中', twin: 1,
-      name: 'PWA 名字', category: '家人', tags: ['本機'], notes: '', saved: true, savedAt: '2026-11-01T00:00:00Z', centerNote: '本機中宮' },
+      name: 'PWA 名字', category: '家人', tags: ['本機'], notes: '', saved: true, savedAt: '2026-11-01T00:00:00Z', centerNote: '本機中宮', palaceNotes: { '夫妻': 'PWA 寫的夫妻宮筆記' } },
     { date: '1999-01-01', time: '12:00', gender: '男', year: '2026', geng: '陽武同相', place: '', lateZi: '隔日', leap: '月中', twin: 1, tags: [] },
   ],
   categories: ['家人'],
@@ -46,10 +46,12 @@ check(saved.length === 3 && merged.history.length === 4, '合併後 3 筆已存�
 const r1 = saved.find((i) => i.id === 'rec-app-1');
 check(r1 && r1.geng === '陽武陰同' && r1.lateZi === '當日' && r1.leap === '本月' && r1.twin === 2 && r1.year === '2026', 'App 命盤的門派、雙胞胎、流年應轉成 PWA 欄位');
 check(r1 && r1.centerNote === '{姓名} 問：換工作' && r1.flow && r1.flow.day === 5 && r1.relationship === '朋友', 'App 命盤的中宮文字、運限選擇、關係應保留');
+check(r1 && r1.palaceNotes && r1.palaceNotes['官祿'] === '2024 換工作應驗', 'App 命盤的宮位筆記應保留');
 const r2 = saved.find((i) => i.id === 'rec-app-2');
 check(r2 && r2.year === '' && r2.category === '教材範例', '沒有流年的 App 命盤');
 const r3 = saved.find((i) => i.date === '2001-06-01');
 check(r3 && r3.name === 'PWA 名字' && r3.id === 'rec-app-3' && r3.centerNote === '本機中宮', '同生辰保留本機資料、接收 App 的 id');
+check(r3 && r3.palaceNotes && r3.palaceNotes['夫妻'] === 'PWA 寫的夫妻宮筆記', 'PWA 的宮位筆記應保留');
 check(merged.divinations.length === 2 && merged.learning['section:12:01:48'].note === '筆記' && merged.learning['section:13:02:00'].read, '占卦與學習紀錄合併');
 check(merged.prefs.theme === 'dark' && merged.prefs.textScale === 1.15 && merged.prefs.palaceCareer === '事業' && merged.prefs.arrowStyle.head === 'triangle',
   '顯示設定以備份為主，PWA 獨有的深色設定保留');

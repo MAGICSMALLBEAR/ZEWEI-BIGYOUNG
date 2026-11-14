@@ -396,6 +396,12 @@
   #today .todaycard small { color:var(--muted); }
   html.dark #today .todaycard { background:#22222a; border-color:#3a3a44; }
   html.dark #today .todaycard b { color:#e57373; }
+  .pnote { display:flex; gap:8px; align-items:flex-start; justify-content:space-between; margin:6px 0; padding:6px 10px; border:1px solid #f0dfb5; background:#fff8e7; border-radius:8px; font-size:calc(13px * var(--fs, 1)); line-height:1.5; }
+  .pnote .muted { color:var(--muted); }
+  .pnote.edit { flex-direction:column; align-items:stretch; }
+  .pnote textarea { width:100%; box-sizing:border-box; padding:6px; }
+  html.dark .pnote { background:#26231c; border-color:#4a4232; }
+  .cell .pnmark { font-style:normal; color:#b3862c; font-size:9px; margin-left:2px; }
   .qrbox { width:220px; margin:6px auto; background:#fff; padding:6px; border-radius:6px; }
   .qrbox svg { width:100%; height:auto; display:block; }
 </style>

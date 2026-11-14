@@ -8,13 +8,29 @@ class ShareCardTemplate extends StatelessWidget {
   final bool privacyMode;
   final String? customNote;
 
+  /// 使用者的宮位筆記（宮名 → 文字）；現代卡片放命宮那則，四宮長圖逐宮附上
+  final Map<String, String> palaceNotes;
+
   const ShareCardTemplate({
     super.key,
     required this.chart,
     required this.templateType,
     this.privacyMode = false,
     this.customNote,
+    this.palaceNotes = const {},
   });
+
+  static Widget _noteBox(String title, String text) => Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: const Color(0x22E5C07B),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: const Color(0x66E5C07B)),
+        ),
+        child: Text('📝 $title：$text',
+            style: const TextStyle(fontSize: 11, height: 1.45, color: Color(0xFFEDE3CF))),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -209,6 +225,7 @@ class ShareCardTemplate extends StatelessWidget {
               ],
             ),
           ),
+          if ((palaceNotes['命宮'] ?? '').isNotEmpty) _noteBox('我的命宮筆記', palaceNotes['命宮']!),
           const SizedBox(height: 18),
 
           // 底部印章與標註
@@ -333,6 +350,7 @@ class ShareCardTemplate extends StatelessWidget {
               style: const TextStyle(fontSize: 10, color: Color(0xFFBBBBBB)),
             ),
           ],
+          if ((palaceNotes[palace.name] ?? '').isNotEmpty) _noteBox('我的筆記', palaceNotes[palace.name]!),
         ],
       ),
     );

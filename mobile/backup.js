@@ -46,6 +46,11 @@
     ['id', 'name', 'relationship', 'category', 'notes', 'place', 'placeName', 'savedAt', 'centerNote'].forEach((k) => {
       if (r[k] != null && typeof r[k] !== 'string') throw new Error(k + ' 必須是文字');
     });
+    if (r.palaceNotes != null) {
+      const n = r.palaceNotes;
+      if (typeof n !== 'object' || Array.isArray(n) || Object.keys(n).length > 12 ||
+          Object.values(n).some((v) => typeof v !== 'string' || v.length > 2000)) throw new Error('宮位筆記格式不正確（12 宮，每則 2000 字內）');
+    }
     return r;
   }
 

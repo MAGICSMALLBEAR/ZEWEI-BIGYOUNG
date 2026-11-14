@@ -18,6 +18,9 @@
     "notes": "",
     "savedAt": "2026-11-01T00:00:00Z",
     "centerNote": "本機中宮",
+    "palaceNotes": {
+     "夫妻": "PWA 寫的夫妻宮筆記"
+    },
     "id": "rec-app-3",
     "placeName": "未校正",
     "twinOrder": 1,
@@ -57,6 +60,10 @@
      "hour": 2
     },
     "centerNote": "{姓名} 問：換工作",
+    "palaceNotes": {
+     "命宮": "個性急，做事快",
+     "官祿": "2024 換工作應驗"
+    },
     "twinOrder": 2,
     "school": {
      "geng": "陽武陰同",

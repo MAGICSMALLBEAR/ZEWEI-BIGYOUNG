@@ -14,6 +14,13 @@
   const MAIN = new Set(['紫微', '天機', '太陽', '武曲', '天同', '廉貞',
                         '天府', '太陰', '貪狼', '巨門', '天相', '天梁', '七殺', '破軍']);
 
+  /** 從第 start 個字起取 n 個字，後面還有就把最後一字換成「…」 */
+  const clip = (s, start, n) => {
+    const a = Array.from(String(s).replace(/\s+/g, ' '));
+    const t = a.slice(start, start + n).join('');
+    return a.length > start + n ? Array.from(t).slice(0, -1).join('') + '…' : t;
+  };
+
   function buildOps(chart, ov, W, zhiArg, options) {
     const opts = options || {};
     if (opts.template === 'modern') return buildModernOps(chart, ov, W, opts);
@@ -251,9 +258,18 @@
     cy += bh + W * 0.05;
     const quoteH = W * 0.18;
     rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, quoteH, '#262320');
-    text(W / 2, cy + W * 0.05, '✦ 大耕老師指引箴言 ✦', W * 0.026, '#e5c07b', 'bold', 'center', 'middle');
-    text(W / 2, cy + W * 0.10, '「命運非定數，知命而後能掌運。」', W * 0.028, '#ffffff', 'bold', 'center', 'middle');
-    text(W / 2, cy + W * 0.14, '以星為體、以化為用；順天應時、趨吉避凶。', W * 0.024, '#c9c3b8', 'normal', 'center', 'middle');
+    const mingNote = opts.notes && opts.notes['命宮'];
+    if (mingNote) {
+      // 使用者的命宮筆記取代箴言（最多兩行）
+      const per = 22;
+      text(W / 2, cy + W * 0.05, '✦ 我的命宮筆記 ✦', W * 0.026, '#e5c07b', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.10, clip(mingNote, 0, per), W * 0.026, '#ffffff', 'normal', 'center', 'middle');
+      if (Array.from(mingNote).length > per) text(W / 2, cy + W * 0.14, clip(mingNote, per, per), W * 0.026, '#ffffff', 'normal', 'center', 'middle');
+    } else {
+      text(W / 2, cy + W * 0.05, '✦ 大耕老師指引箴言 ✦', W * 0.026, '#e5c07b', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.10, '「命運非定數，知命而後能掌運。」', W * 0.028, '#ffffff', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.14, '以星為體、以化為用；順天應時、趨吉避凶。', W * 0.024, '#c9c3b8', 'normal', 'center', 'middle');
+    }
 
     text(W / 2, H - pad - W * 0.03, '大耕紫微斗數・專業排盤與解讀系統', W * 0.020, '#666666', 'normal', 'center', 'middle');
 
@@ -318,7 +334,9 @@
         '財帛': '求財賺錢路徑、理財風險與金錢流向',
         '夫妻': '感情緣分、婚戀相處盲點與另一半特質',
       };
-      text(pad + W * 0.06, descY, '意涵：' + (descMap[pName] || ''), W * 0.020, '#7a746c', 'normal', 'left', 'middle');
+      const note = opts.notes && opts.notes[pName];
+      if (note) text(pad + W * 0.06, descY, '📝 我的筆記：' + clip(note, 0, 36), W * 0.020, '#8a5a00', 'normal', 'left', 'middle');
+      else text(pad + W * 0.06, descY, '意涵：' + (descMap[pName] || ''), W * 0.020, '#7a746c', 'normal', 'left', 'middle');
 
       cy += pCardH;
     });

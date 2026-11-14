@@ -86,6 +86,7 @@ part 'zeri_ui.dart';
 part 'layout_ui.dart';
 part 'daily_part.dart';
 part 'link_part.dart';
+part 'palace_note_part.dart';
 
 const Map<int, List<int>> _grid = {
   5: [0, 0],
@@ -618,6 +619,8 @@ class _ChartPageState extends State<ChartPage> {
 
   Future<void> _share() async {
     var selectedTemplate = 'classic';
+    final notes = _palaceNotes;
+    var withNotes = notes.isNotEmpty;
     final templateBoundaryKey = GlobalKey();
 
     final shouldShare = await showDialog<bool>(
@@ -650,6 +653,13 @@ class _ChartPageState extends State<ChartPage> {
                       setState(() => _privacyMode = val);
                     },
                   ),
+                  if (notes.isNotEmpty && selectedTemplate != 'classic')
+                    SwitchListTile(
+                      title: const Text('附上宮位筆記'),
+                      subtitle: Text('現代卡片放命宮筆記，四宮長圖逐宮附上（共 ${notes.length} 則）'),
+                      value: withNotes,
+                      onChanged: (val) => setDialogState(() => withNotes = val),
+                    ),
                   if (selectedTemplate != 'classic' && _chart != null) ...[
                     const SizedBox(height: 8),
                     Container(
@@ -666,6 +676,7 @@ class _ChartPageState extends State<ChartPage> {
                             chart: _chart!,
                             templateType: selectedTemplate,
                             privacyMode: _privacyMode,
+                            palaceNotes: withNotes ? notes : const {},
                           ),
                         ),
                       ),
@@ -2060,6 +2071,12 @@ class _ChartPageState extends State<ChartPage> {
                       ),
                     ),
                   ),
+                  if (_palaceNote(p.name).isNotEmpty)
+                    Padding(
+                      key: ValueKey('note-mark-${p.name}'),
+                      padding: const EdgeInsets.only(right: 2),
+                      child: const Text('✎', style: TextStyle(fontSize: 9, color: Color(0xFFB3862C))),
+                    ),
                   if (selfJi)
                     Container(
                       margin: const EdgeInsets.only(right: 2),
@@ -2647,7 +2664,8 @@ class _ChartPageState extends State<ChartPage> {
                   Text('$label：${_periodHere(per, p).join('、')}',
                       style: const TextStyle(
                           fontSize: 11, color: Color(0xFF888888))),
-            const SizedBox(height: 8),
+            _palaceNoteBox(p),
+            const SizedBox(height: 4),
             Wrap(spacing: 8, children: [
               TextButton(
                   onPressed: () => run(() => _openFlying(p.index)),

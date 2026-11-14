@@ -11,6 +11,8 @@ import 'package:ziwei/chart_link.dart';
 import 'package:ziwei/daily_brief.dart';
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/main.dart';
+import 'package:ziwei/report_export.dart';
+import 'package:ziwei/share_templates.dart';
 import 'package:ziwei/ziwei.dart' as zw;
 
 import 'ui_helpers.dart';
@@ -185,6 +187,59 @@ void main() {
       await tap(tester, find.text('排盤'));
       expect(find.textContaining('1985-02-20'), findsWidgets);
       expect(find.textContaining('出生地 台北'), findsOneWidget);
+    });
+  });
+
+  group('宮位筆記', () {
+    testWidgets('已存命盤的宮位可寫筆記，存進紀錄、宮格標 ✎', (tester) async {
+      memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2}, records: [
+        {'id': 'me', 'name': '筆記測試', 'date': '1990-07-12', 'time': '04:56', 'gender': '男', 'place': ''}
+      ]);
+      await start(tester);
+      await openTool(tester, '命盤庫（');
+      await tap(tester, find.text('筆記測試').last);
+      await tester.longPress(find.text('命宮').first);
+      await settle(tester);
+      expect(find.text('我的筆記（點右邊新增）'), findsOneWidget);
+      await tap(tester, find.byKey(const ValueKey('edit-note-命宮')));
+      await tester.enterText(find.byKey(const ValueKey('palace-note-field')), '個性急，做事快');
+      await tap(tester, find.text('儲存').last);
+      expect(find.text('個性急，做事快'), findsOneWidget);
+      final rec = memoryData.records.single;
+      expect((rec['palaceNotes'] as Map)['命宮'], '個性急，做事快');
+      Navigator.of(tester.element(find.text('個性急，做事快'))).pop();
+      await settle(tester);
+      expect(find.byKey(const ValueKey('note-mark-命宮')), findsOneWidget);
+      // 重新載入資料後仍在（備份格式驗證通過）
+      final again = LibraryData.fromJson(jsonDecode(jsonEncode(memoryData.toJson())) as Map);
+      expect((again.records.single['palaceNotes'] as Map)['命宮'], '個性急，做事快');
+    });
+
+    test('報告段落依十二宮順序，格式錯誤會擋下', () {
+      final notes = palaceNotesOf({
+        'palaceNotes': {'官祿': ' 換工作應驗 ', '命宮': '急', '夫妻': '  '}
+      });
+      expect(notes, {'官祿': '換工作應驗', '命宮': '急'});
+      expect(palaceNotesLines(notes), ['【我的宮位筆記】', '命宮：急', '官祿：換工作應驗', '']);
+      expect(
+          () => LibraryData.record({
+                'date': '1990-07-12', 'time': '04:56', 'gender': '男',
+                'palaceNotes': {'命宮': 123}
+              }),
+          throwsFormatException);
+    });
+
+    testWidgets('分享圖：四宮長圖逐宮附筆記、現代卡片附命宮筆記', (tester) async {
+      final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
+      const notes = {'命宮': '命宮的筆記', '官祿': '官祿的筆記'};
+      await tester.pumpWidget(MaterialApp(
+          home: SingleChildScrollView(
+              child: ShareCardTemplate(chart: c, templateType: 'four_palaces', palaceNotes: notes))));
+      expect(find.textContaining('命宮的筆記'), findsOneWidget);
+      await tester.pumpWidget(MaterialApp(
+          home: SingleChildScrollView(
+              child: ShareCardTemplate(chart: c, templateType: 'modern_card', palaceNotes: notes))));
+      expect(find.textContaining('我的命宮筆記：命宮的筆記'), findsOneWidget);
     });
   });
 }

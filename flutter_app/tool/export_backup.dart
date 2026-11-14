@@ -12,6 +12,7 @@ void main() {
         'notes': '工作案例', 'tags': ['創業', '轉職'], 'savedAt': '2026-11-10T08:00:00Z',
         'school': {'geng': '陽武陰同', 'lateZi': '當日', 'leap': '本月'}, 'twinOrder': 2,
         'flow': {'month': 3, 'leap': false, 'day': 5, 'hour': 2}, 'centerNote': '{姓名} 問：換工作',
+        'palaceNotes': {'命宮': '個性急，做事快', '官祿': '2024 換工作應驗'},
       },
       {
         'id': 'rec-app-2', 'date': '1983-11-24', 'time': '15:50', 'gender': '女', 'year': null,
