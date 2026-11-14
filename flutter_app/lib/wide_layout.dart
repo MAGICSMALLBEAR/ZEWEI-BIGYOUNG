@@ -87,6 +87,7 @@ extension _WideLayout on _ChartPageState {
                     ),
                   _buildPeriodBar(),
                   _toolsStatus(),
+                  _quickBar(kb),
                   _traceStepsPanel(),
                   const Divider(height: 16),
                   _buildToolGroupsInline(kb),

@@ -94,6 +94,7 @@ global.ZiweiDaily = require('./daily.js');
 global.ZiweiLink = require('./link.js');
 global.qrcode = require('./qrcode.js');
 global.ZiweiCities = require('./cities.js');
+global.ZiweiCareer = require('./career.js');
 global.ZiweiCities.load(JSON.parse(require('node:fs').readFileSync(new URL('./cities.json', import.meta.url), 'utf8')));
 const KB = window.KB;
 
@@ -925,6 +926,25 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     check(store.place.value === cityKey && store.hint.textContent.includes('UTC−8'), '1972-11-03 洛杉磯冬令 UTC−8：' + store.hint.textContent);
     store.place.value = '';
     store.place.handlers.change();
+  }
+
+  // ---------------------------------------------------------- 問題導向首頁
+  {
+    const q = (k) => store.quick.onclick({ target: { closest: () => ({ dataset: { q: k } }) } });
+    check(store.quick.innerHTML.includes('今年感情') && store.quick.innerHTML.includes('適合什麼工作') && store.quick.innerHTML.includes('今天宜忌'), '首頁應有四個問題按鈕');
+    q('love');
+    check(store.sheetContent.innerHTML.includes('感情'), '今年感情應開感情主題報告');
+    q('career');
+    const ch = store.sheetContent.innerHTML;
+    check(ch.includes('適合什麼工作') && ch.includes('工作舞台') && ch.includes('做事風格') && ch.includes('大耕・'), '適合什麼工作應列出三段教材說法');
+    q('today');
+    check(store.sheetContent.innerHTML.includes('今天宜忌') && store.sheetContent.innerHTML.includes('四化：') && store.sheetContent.innerHTML.includes('看今天的流日盤'), '今天宜忌應列出流日四化與宜忌');
+    q('hide');
+    check(store.quick.innerHTML === '', '收起後首頁不顯示四個問題');
+    store.schoolBtn.onclick();
+    document.getElementById('schQuick').value = 'on';
+    document.getElementById('schQuick').handlers.change();
+    check(store.quick.innerHTML.includes('今年財運'), '門派與盤面設定可重新打開');
   }
 
   // ---------------------------------------------------------- 每日運勢提醒、命盤連結

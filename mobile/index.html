@@ -402,6 +402,16 @@
   .pnote textarea { width:100%; box-sizing:border-box; padding:6px; }
   html.dark .pnote { background:#26231c; border-color:#4a4232; }
   .cell .pnmark { font-style:normal; color:#b3862c; font-size:9px; margin-left:2px; }
+  /* 問題導向首頁 */
+  #quick { display:flex; gap:6px; margin:8px 10px 0; align-items:stretch; }
+  #quick .qbtn { flex:1; display:flex; flex-direction:column; align-items:center; gap:1px; padding:8px 2px; border-radius:12px;
+    background:#f6f1e9; border:1px solid var(--line); line-height:1.2; }
+  #quick .qbtn span { font-size:calc(20px * var(--fs, 1)); }
+  #quick .qbtn b { font-size:calc(13px * var(--fs, 1)); white-space:nowrap; }
+  #quick .qbtn small { font-size:calc(10px * var(--fs, 1)); color:var(--muted); white-space:nowrap; }
+  #quick .qhide { flex:0 0 22px; width:22px; padding:0; border:0; background:transparent; color:var(--muted); align-self:flex-start; }
+  html.dark #quick .qbtn { background:#22222a; }
+  .pill.kw { display:inline-block; padding:2px 8px; border:1px solid var(--line); border-radius:12px; font-size:calc(12px * var(--fs, 1)); margin:2px 0; }
   /* 盤面縮放 */
   #gridWrap { overflow:auto; -webkit-overflow-scrolling:touch; }
   #zoomBar { display:flex; justify-content:flex-end; gap:4px; margin:-6px 10px 0; }
@@ -445,6 +455,7 @@
 </div>
 
 <div id="today"></div>
+<div id="quick"></div>
 <div id="flyBar"></div>
 <div id="gridWrap">
 <div id="grid">
@@ -529,6 +540,7 @@
 <script src="daily.js"></script>
 <script src="link.js"></script>
 <script src="cities.js"></script>
+<script src="career.js"></script>
 <script src="qrcode.js"></script>
 <script src="app.js"></script>
 </body>

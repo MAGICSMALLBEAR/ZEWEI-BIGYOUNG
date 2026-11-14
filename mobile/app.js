@@ -227,6 +227,7 @@
     info.onclick = openChartInfo;
     renderPeriodBar();
     renderSummary();
+    renderQuick();
   }
 
   // ---------------------------------------------------------- 0.23.0 版面：摘要列、運限列、中宮資料、底部導覽列
@@ -959,6 +960,7 @@
       '<label>宮格下方的運限宮名' + sel('schLabels', { 1: '一層（流年宮名）', 2: '兩層（流年＋大限）', 0: '不顯示' }, String(labelLayers())) + '</label>' +
       '<label>盤面精簡度' + sel('schDensity', BOARD_DENSITY_DESC, densityOf(prefs())).replace(/>(compact|standard|full)：/g, (m, k) => '>' + BOARD_DENSITIES[k] + '：') + '</label>' +
       '<label>盤面配色（深色模式下一律深色）' + sel('schTheme', BOARD_THEMES, boardThemeOf(prefs())).replace(/>(default|traditional|paper)：/g, '>') + '</label>' +
+      '<label>首頁四個問題（今年感情、今年財運、適合什麼工作、今天宜忌）' + sel('schQuick', { on: '顯示', off: '不顯示' }, prefs().quickBar === false ? 'off' : 'on').replace(/>(on|off)：/g, '>') + '</label>' +
       '<div style="margin-top:10px"><button type="button" class="btn secondary" id="schReset">恢復大耕預設</button></div>' +
       '</div>';
     showSheet(html);
@@ -990,6 +992,7 @@
       openSchool();
     });
     $('schTheme').addEventListener('change', () => setPrefs({ boardTheme: $('schTheme').value }));
+    $('schQuick').addEventListener('change', () => setPrefs({ quickBar: $('schQuick').value !== 'off' }));
     $('schReset').onclick = () => {
       writeSchoolStore(Z.DEFAULT_SCHOOL);
       $('geng').value = Z.DEFAULT_GENG;
@@ -1180,6 +1183,70 @@
       }
     }
     return true;
+  }
+
+
+  // ---------------------------------------------------------- 問題導向首頁（今年感情、今年財運、適合什麼工作、今天宜忌）
+  function renderQuick() {
+    const box = $('quick');
+    if (!box) return;
+    if (prefs().quickBar === false || !state.chart) { box.innerHTML = ''; return; }
+    const y = thisLunarYear();
+    const b = (k, icon, label, sub) => '<button type="button" class="qbtn" data-q="' + k + '"><span>' + icon + '</span><b>' + label + '</b><small>' + sub + '</small></button>';
+    box.innerHTML = b('love', '💗', '今年感情', y + ' 流年') + b('wealth', '💰', '今年財運', y + ' 流年') +
+      b('career', '💼', '適合什麼工作', '本命官祿與命宮') + b('today', '☀️', '今天宜忌', '流日四化') +
+      '<button type="button" class="qhide" data-q="hide" title="收起（可在門派與盤面設定打開）">×</button>';
+    box.onclick = (e) => {
+      const t = e && e.target && e.target.closest ? e.target.closest('[data-q]') : null;
+      if (!t) return;
+      const k = t.dataset.q;
+      if (k === 'hide') { setPrefs({ quickBar: false }); $('hint').textContent = '已收起首頁四個問題，可在「門派與盤面設定」重新打開'; return; }
+      if (k === 'love' || k === 'wealth') {
+        if (String($('year').value) !== String(y)) { $('year').value = String(y); submit(); }
+        openTopic(k);
+      } else if (k === 'career') openCareer();
+      else if (k === 'today') openToday();
+    };
+  }
+
+  function openCareer() {
+    if (!state.chart || !window.ZiweiCareer) return;
+    const fit = window.ZiweiCareer.careerFit(state.chart, byId, (window.TEACHERS && window.TEACHERS.entries) || []);
+    const color = { '大耕': '#9c2b23', '簡少年': '#14508c', '吳明光': '#2e7d32' };
+    let html = '<h2>💼 適合什麼工作</h2><p class="meta">依本命盤的官祿宮（工作舞台）、命宮（做事風格）與生年四化，列出三位老師教材裡的說法。流年的工作運勢請看「事業」主題報告。</p>';
+    if (fit.keywords.length) html += '<p>' + fit.keywords.map((k) => '<span class="pill kw">' + escHtml(k) + '</span>').join(' ') + '</p>';
+    fit.sections.forEach((s) => {
+      html += '<h3>' + escHtml(s.title) + '</h3><p class="meta">' + escHtml(s.lead) + '</p>';
+      if (!s.items.length) html += '<p>教材裡沒有對應的說法。</p>';
+      s.items.forEach((it) => {
+        html += '<div class="tch"><span class="k" style="color:' + (color[it.teacher] || '#8a6d3b') + '">' + escHtml(it.teacher + '・' + it.title) + '</span>' +
+          '<span class="v">' + escHtml(it.text) + '</span>' + srcHtml(it.source, it.teacher) + '</div>';
+      });
+    });
+    showSheet(html);
+  }
+
+  function openToday() {
+    const chart = state.chart;
+    if (!chart || !DLY) return;
+    const now = new Date();
+    const [y, m, d] = [now.getFullYear(), now.getMonth() + 1, now.getDate()];
+    const b = DLY.brief(chart, y, m, d);
+    const totals = new Array(12).fill(0);
+    window.Zeri.EVENTS.forEach((ev) => window.Zeri.day(chart, ev.key, y, m, d).hours.forEach((h) => { totals[h.hourZhi] += h.score; }));
+    const best = [...Array(12).keys()].sort((a, c) => (totals[a] !== totals[c] ? totals[c] - totals[a] : a - c)).slice(0, 3).filter((z) => totals[z] > 0);
+    showSheet('<h2>☀️ 今天宜忌　' + escHtml(b.title) + '</h2><p>' + escHtml(b.body).replace(/\n/g, '<br>') + '</p>' +
+      '<p>較好的時辰：' + (best.length ? best.map((z) => window.Zeri.hourText(z)).join('、') : '今天各時辰都平平') + '</p>' +
+      '<p class="meta">與擇日同一套評分（流日四化落入九種事項的相關宮位），僅供參考。</p>' +
+      '<div class="row"><button type="button" class="go" id="tdFlow">看今天的流日盤</button><button type="button" id="tdZeri">擇日</button><button type="button" id="tdDaily">每天提醒我</button></div>');
+    $('tdFlow').onclick = () => {
+      $('year').value = String(b.lunar.year);
+      submit();
+      closeSheet();
+      openFlow({ month: b.lunar.month, leap: b.lunar.isLeap, day: b.lunar.day });
+    };
+    $('tdZeri').onclick = () => { closeSheet(); openZeri(); };
+    $('tdDaily').onclick = () => { closeSheet(); openDaily(); };
   }
 
   // ---------------------------------------------------------- 盤面縮放（＋－鈕；手機也可直接用瀏覽器雙指縮放）

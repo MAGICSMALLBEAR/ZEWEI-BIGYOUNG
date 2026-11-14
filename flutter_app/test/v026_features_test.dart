@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ziwei/board_style.dart';
+import 'package:ziwei/career_fit.dart';
 import 'package:ziwei/chart_link.dart';
 import 'package:ziwei/cities.dart';
 import 'package:ziwei/daily_brief.dart';
@@ -332,6 +333,51 @@ void main() {
       final rec = memoryData.records.single;
       expect(rec['place'], startsWith('city:Los Angeles,US,'));
       expect(rec['placeName'], '洛杉磯（美國）');
+    });
+  });
+
+  group('問題導向首頁', () {
+    test('適合什麼工作與 app/fixtures/career.json 一致', () {
+      final kb = {
+        for (final e in ((jsonDecode(File('assets/kb.json').readAsStringSync()) as Map)['entries'] as List)
+            .cast<Map<String, dynamic>>())
+          e['id'] as String: e
+      };
+      final teachers = ((jsonDecode(File('assets/teachers.json').readAsStringSync()) as Map)['entries'] as List)
+          .cast<Map<String, dynamic>>();
+      for (final cs in (fixture('career.json')['cases'] as List).cast<Map>()) {
+        final b = cs['input'] as List;
+        final c = zw.chartFromSolar(b[0], b[1], b[2], b[3], b[4], b[5]);
+        expect(jsonEncode(careerFit(c, kb, teachers).toJson()), jsonEncode(cs['fit']), reason: '$b');
+      }
+    });
+
+    testWidgets('四個按鈕：今年感情、適合什麼工作、今天宜忌；可收起再從設定打開', (tester) async {
+      await start(tester);
+      expect(find.byKey(const ValueKey('quick-love')), findsOneWidget);
+      await tap(tester, find.byKey(const ValueKey('quick-career')));
+      expect(find.text('工作舞台'), findsOneWidget);
+      expect(find.text('做事風格'), findsOneWidget);
+      expect(find.textContaining('大耕・'), findsWidgets);
+      Navigator.of(tester.element(find.text('工作舞台'))).pop();
+      await settle(tester);
+      await tap(tester, find.byKey(const ValueKey('quick-today')));
+      expect(find.textContaining('今天宜忌　'), findsOneWidget);
+      expect(find.textContaining('四化：'), findsWidgets);
+      await tap(tester, find.text('看今天的流日盤'));
+      final lunar = zw.toLunar(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+      expect(find.textContaining('流日'), findsWidgets);
+      expect(lunar.day, greaterThan(0));
+      await tap(tester, find.byKey(const ValueKey('quick-love')));
+      expect(find.textContaining('感情'), findsWidgets);
+      Navigator.of(tester.element(find.textContaining('感情').last)).pop();
+      await settle(tester);
+      await tap(tester, find.byKey(const ValueKey('quick-hide')));
+      expect(find.byKey(const ValueKey('quick-love')), findsNothing);
+      expect(memoryData.settings['quickBar'], false);
+      await tap(tester, find.byTooltip('門派設定'));
+      await tap(tester, find.byKey(const ValueKey('quick-bar-switch')));
+      expect(memoryData.settings['quickBar'], true);
     });
   });
 }

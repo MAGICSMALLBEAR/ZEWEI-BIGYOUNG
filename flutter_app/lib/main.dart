@@ -69,6 +69,7 @@ import 'chart_search.dart';
 import 'daily_brief.dart';
 import 'board_style.dart';
 import 'cities.dart';
+import 'career_fit.dart';
 import 'chart_link.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'daily_service.dart';
@@ -90,6 +91,7 @@ part 'layout_ui.dart';
 part 'daily_part.dart';
 part 'link_part.dart';
 part 'palace_note_part.dart';
+part 'quick_part.dart';
 
 const Map<int, List<int>> _grid = {
   5: [0, 0],
@@ -803,6 +805,7 @@ class _ChartPageState extends State<ChartPage> {
                         ),
                       _buildPeriodBar(),
                       _toolsStatus(),
+                      _quickBar(kb),
                       _buildChart(kb),
                       _traceStepsPanel(),
                     ],
@@ -1604,6 +1607,19 @@ class _ChartPageState extends State<ChartPage> {
         ),
         const Text('深色模式下一律用深色配色；分享圖跟著盤面配色。',
             style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+        SwitchListTile(
+          key: const ValueKey('quick-bar-switch'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          value: _showQuickBar,
+          onChanged: (v) async {
+            await _setQuickBar(v);
+            setSheet(() {});
+          },
+          title: const Text('首頁四個問題'),
+          subtitle: const Text('盤面上方的「今年感情、今年財運、適合什麼工作、今天宜忌」',
+              style: TextStyle(fontSize: 11)),
+        ),
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
