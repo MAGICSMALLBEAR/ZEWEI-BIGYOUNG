@@ -1289,6 +1289,9 @@ class _ChartPageState extends State<ChartPage> {
           chart: _chart!,
           kb: kb,
           libraryData: _library,
+          teachers: _teachAll,
+          patterns: _effectivePatterns,
+          onPlayVideo: _playCourseVideo,
           onSaveLibrary: (lib) async {
             _library = lib;
             await lib.save(await _docDir());

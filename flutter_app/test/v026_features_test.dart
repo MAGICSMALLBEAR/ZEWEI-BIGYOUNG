@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ziwei/ai_assistant.dart';
+import 'package:ziwei/ai_context.dart';
 import 'package:ziwei/board_style.dart';
 import 'package:ziwei/career_fit.dart';
 import 'package:ziwei/chart_link.dart';
@@ -378,6 +380,61 @@ void main() {
       await tap(tester, find.byTooltip('門派設定'));
       await tap(tester, find.byKey(const ValueKey('quick-bar-switch')));
       expect(memoryData.settings['quickBar'], true);
+    });
+  });
+
+  group('AI 助教引用教材', () {
+    test('與 app/fixtures/ai_context.json 一致（宮位、條目、格局、完整提問、引用解析）', () {
+      final kb = {
+        for (final e in ((jsonDecode(File('assets/kb.json').readAsStringSync()) as Map)['entries'] as List)
+            .cast<Map<String, dynamic>>())
+          e['id'] as String: e
+      };
+      final teachers = ((jsonDecode(File('assets/teachers.json').readAsStringSync()) as Map)['entries'] as List)
+          .cast<Map<String, dynamic>>();
+      final patterns = jsonDecode(File('assets/patterns.json').readAsStringSync()) as Map<String, dynamic>;
+      final data = fixture('ai_context.json');
+      final answers = (data['answers'] as List).cast<String>();
+      for (final cs in (data['cases'] as List).cast<Map>()) {
+        final b = cs['input'] as List;
+        final c = zw.chartFromSolar(b[0], b[1], b[2], b[3], b[4], b[5]);
+        final ctx = buildAiContext(c, cs['q'] as String, kb: kb, teachers: teachers, patterns: patterns);
+        expect(jsonEncode(ctx.toJson()), jsonEncode(cs['ctx']), reason: '${cs['q']}');
+        expect(AiAssistantEngine.buildPrompt(c, cs['q'] as String, ctx), cs['prompt']);
+        for (var k = 0; k < answers.length; k++) {
+          expect([for (final r in ctx.cited(answers[k])) r.id], (cs['cited'] as List)[k]);
+        }
+      }
+      expect(focusPalaces('今年感情與工作'), ['命宮', '夫妻', '官祿']);
+    });
+
+    testWidgets('提問附上教材，回答下方列出引用的條目；關掉就不附', (tester) async {
+      String? sent;
+      AiAssistantEngine.debugTransport = (url, key, body) async {
+        sent = ((jsonDecode(body) as Map)['contents'] as List).first['parts'].first['text'] as String;
+        return (200, jsonEncode({
+          'candidates': [
+            {'content': {'parts': [{'text': '你適合專業技術 [T1]，也可考慮 [T2]。\n引用：T1、T2'}]}}
+          ]
+        }));
+      };
+      addTearDown(() => AiAssistantEngine.debugTransport = null);
+      memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2, 'gemini_api_key': 'KEY'});
+      await start(tester);
+      await openTool(tester, 'AI 助教');
+      await tap(tester, find.text('Gemini 智能問答').last);
+      await tester.enterText(find.byType(TextField).last, '我適合創業嗎？');
+      await tap(tester, find.byIcon(Icons.send));
+      await settle(tester);
+      expect(sent, contains('【相關教材條目】'));
+      expect(sent, contains('[T1] '));
+      expect(find.text('引用的教材（2 條）'), findsOneWidget);
+      expect(find.textContaining('[T2] '), findsOneWidget);
+      await tap(tester, find.byKey(const ValueKey('ai-with-refs')));
+      await tap(tester, find.byIcon(Icons.send));
+      await settle(tester);
+      expect(sent, isNot(contains('【相關教材條目】')));
+      expect(find.byKey(const ValueKey('ai-cited-title')), findsNothing);
     });
   });
 }

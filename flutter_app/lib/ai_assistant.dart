@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'ai_context.dart';
 import 'ziwei.dart' as zw;
 
 /// AI 智能解讀助教引擎（包含本地三師智慧論盤與 Gemini API 串接）
@@ -78,10 +79,12 @@ class AiAssistantEngine {
     return body;
   }
 
-  /// 送給 Gemini 的完整提問（命盤摘要＋使用者問題）；PWA 的 learn.js 與此對跑
-  static String buildPrompt(zw.Chart chart, String userPrompt) {
+  /// 送給 Gemini 的完整提問（命盤摘要＋教材條目與格局＋使用者問題）；PWA 的 learn.js 與此對跑。
+  /// [context] 為 null 時與 0.25.0 以前相同（不附教材）。
+  static String buildPrompt(zw.Chart chart, String userPrompt, [AiContext? context]) {
     final ming = chart.ming;
     final mainStars = ming.stars.where(zw.mainStars.contains).toList();
+    final refBlock = _refBlock(context), citeRule = _citeRule(context);
     return zw.PalaceNaming.text('''
 你是一位精通紫微斗數的資深命理助教，融合了大耕老師、簡少年、吳明光三位老師的推論體系：
 1. 大耕老師：注重宮位互涉、格局邏輯、三層運限與易經因果變卦。
@@ -97,13 +100,18 @@ class AiAssistantEngine {
 - 命宮主星：${mainStars.isEmpty ? '空宮（借對宮）' : mainStars.join('、')}
 - 身宮地支：${zw.zhiChars[chart.shenIndex]}宮（${zw.pn(chart.shen.name)}）
 - 生年天干四化：祿:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '祿', orElse: () => const MapEntry('', '')).key}、權:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '權', orElse: () => const MapEntry('', '')).key}、科:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '科', orElse: () => const MapEntry('', '')).key}、忌:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '忌', orElse: () => const MapEntry('', '')).key}
-
+$refBlock
 【使用者提問】：
 $userPrompt
 
-請給出溫暖、具體、富有智慧且可落實的繁體中文解答。
+請給出溫暖、具體、富有智慧且可落實的繁體中文解答。$citeRule
 ''');
   }
+
+  /// 教材區塊前後各空一行；沒有教材時是空字串（提問與 0.25.0 相同）
+  static String _refBlock(AiContext? c) => c == null ? '' : '\n${c.block}\n';
+  static String _citeRule(AiContext? c) =>
+      c == null ? '' : '\n每個論點後面用 [T編號] 標註依據的教材條目；最後一行寫「引用：」列出用到的編號（例如「引用：T1、T3」）。';
 
   /// 解析 Gemini 回應：合併非思考段落；截斷、無回答、被安全過濾時給說明
   static String responseText(Map<String, dynamic> json) {
@@ -127,12 +135,16 @@ $userPrompt
     return '未能取得有效回答，請稍後重試。';
   }
 
+  /// 測試用：設定後改用這個函式送出（回傳狀態碼與回應本文），不連網
+  static Future<(int, String)> Function(Uri url, String apiKey, String body)? debugTransport;
+
   /// 呼叫 Google Gemini API 進行深度論命
   static Future<String> askGemini({
     required String apiKey,
     required String userPrompt,
     required zw.Chart chart,
     String? model,
+    AiContext? context,
   }) async {
     final client = HttpClient();
     client.connectionTimeout = const Duration(seconds: 15);
@@ -142,7 +154,7 @@ $userPrompt
       final url = Uri.parse(
           'https://generativelanguage.googleapis.com/v1beta/models/${Uri.encodeComponent(modelName)}:generateContent');
 
-      final contextPrompt = buildPrompt(chart, userPrompt);
+      final contextPrompt = buildPrompt(chart, userPrompt, context);
 
       final requestBody = jsonEncode({
         'contents': [
@@ -159,6 +171,11 @@ $userPrompt
         }
       });
 
+      if (debugTransport != null) {
+        final (code, body) = await debugTransport!(url, apiKey, requestBody);
+        if (code != 200) return 'API 呼叫失敗（狀態碼 $code，模型 $modelName）：${extractApiError(body)}';
+        return responseText(jsonDecode(body) as Map<String, dynamic>);
+      }
       final req = await client.postUrl(url);
       req.headers.set('Content-Type', 'application/json; charset=utf-8');
       // 金鑰放 header 而非網址，避免出現在錯誤訊息或記錄裡

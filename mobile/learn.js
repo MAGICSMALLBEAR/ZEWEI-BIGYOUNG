@@ -128,7 +128,10 @@
     }
 
     /** 送給 Gemini 的提問（同 AiAssistantEngine.buildPrompt） */
-    function buildPrompt(c, userPrompt) {
+    function buildPrompt(c, userPrompt, ctx) {
+      // ctx＝ai_context.js 的教材上下文；沒有時提問與舊版相同
+      const refBlock = ctx ? '\n' + ctx.block + '\n' : '';
+      const citeRule = ctx ? '\n每個論點後面用 [T編號] 標註依據的教材條目；最後一行寫「引用：」列出用到的編號（例如「引用：T1、T3」）。' : '';
       const mains = mainsOf(c.palaces[c.mingIndex]);
       const two = (n) => String(n).padStart(2, '0');
       return palaceText('你是一位精通紫微斗數的資深命理助教，融合了大耕老師、簡少年、吳明光三位老師的推論體系：\n' +
@@ -143,9 +146,9 @@
         '- 命宮地支：' + Z.ZHI[c.mingIndex] + '宮\n' +
         '- 命宮主星：' + (mains.length ? mains.join('、') : '空宮（借對宮）') + '\n' +
         '- 身宮地支：' + Z.ZHI[c.shenIndex] + '宮（' + pn(c.palaces[c.shenIndex].name) + '）\n' +
-        '- 生年天干四化：祿:' + birthHuaStar(c, '祿') + '、權:' + birthHuaStar(c, '權') + '、科:' + birthHuaStar(c, '科') + '、忌:' + birthHuaStar(c, '忌') + '\n\n' +
+        '- 生年天干四化：祿:' + birthHuaStar(c, '祿') + '、權:' + birthHuaStar(c, '權') + '、科:' + birthHuaStar(c, '科') + '、忌:' + birthHuaStar(c, '忌') + '\n' + refBlock + '\n' +
         '【使用者提問】：\n' + userPrompt + '\n\n' +
-        '請給出溫暖、具體、富有智慧且可落實的繁體中文解答。\n');
+        '請給出溫暖、具體、富有智慧且可落實的繁體中文解答。' + citeRule + '\n');
     }
 
     /** 呼叫 Gemini（瀏覽器 fetch；金鑰放 header） */
@@ -156,7 +159,7 @@
         const resp = await fetchFn('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json; charset=utf-8', 'x-goog-api-key': opts.apiKey },
-          body: JSON.stringify({ contents: [{ parts: [{ text: buildPrompt(opts.chart, opts.prompt) }] }],
+          body: JSON.stringify({ contents: [{ parts: [{ text: buildPrompt(opts.chart, opts.prompt, opts.context) }] }],
             generationConfig: { temperature: 0.7, maxOutputTokens: 8192 } }),
         });
         const body = await resp.text();

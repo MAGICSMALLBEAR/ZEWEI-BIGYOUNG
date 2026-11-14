@@ -95,6 +95,7 @@ global.ZiweiLink = require('./link.js');
 global.qrcode = require('./qrcode.js');
 global.ZiweiCities = require('./cities.js');
 global.ZiweiCareer = require('./career.js');
+global.ZiweiAiContext = require('./ai_context.js');
 global.ZiweiCities.load(JSON.parse(require('node:fs').readFileSync(new URL('./cities.json', import.meta.url), 'utf8')));
 const KB = window.KB;
 
@@ -759,11 +760,17 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   act({ act: 'aiSaveKey' });
   check(JSON.parse(localStorage.getItem('ziwei.gemini')).key === 'KEY123', '金鑰應存在本機');
   let sent;
-  globalThis.fetch = async (url, init) => { sent = [url, init.headers['x-goog-api-key']]; return { status: 200, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: '建議先兼職試水溫' }] } }] }) }; };
+  globalThis.fetch = async (url, init) => { sent = [url, init.headers['x-goog-api-key'], JSON.parse(init.body).contents[0].parts[0].text]; return { status: 200, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: '建議先兼職試水溫 [T1]\n引用：T1、T2' }] } }] }) }; };
   act({ act: 'aiQuick', v: '0' });
   await wait(10);
   check(sent && sent[0].includes('gemini-flash-latest:generateContent') && sent[1] === 'KEY123', 'Gemini 請求網址與金鑰');
   check(store.aiOut.innerHTML.includes('建議先兼職試水溫'), 'Gemini 回答應顯示');
+  check(sent[2].includes('【相關教材條目】') && sent[2].includes('[T1] ') && sent[2].includes('引用：'), '提問應附上教材條目與引用規則');
+  check(store.aiOut.innerHTML.includes('引用的教材（2 條）') && store.aiOut.innerHTML.includes('[T2]'), '回答下方應列出引用的教材');
+  document.getElementById('aiRefs').checked = false;
+  act({ act: 'aiQuick', v: '0' });
+  await wait(10);
+  check(!sent[2].includes('【相關教材條目】') && !store.aiOut.innerHTML.includes('引用的教材'), '關掉「附上教材」就不附');
   delete globalThis.fetch;
 }
 

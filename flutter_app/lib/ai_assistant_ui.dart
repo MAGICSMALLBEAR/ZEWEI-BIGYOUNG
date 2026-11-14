@@ -4,6 +4,8 @@ import 'tts_service.dart';
 import 'ziwei.dart' as zw;
 import 'kb.dart';
 import 'ai_assistant.dart';
+import 'ai_context.dart';
+import 'lecture_pages.dart';
 import 'library_data.dart';
 
 /// AI 智能解讀助教介面
@@ -13,12 +15,20 @@ class AiAssistantPage extends StatefulWidget {
   final LibraryData libraryData;
   final Future<void> Function(LibraryData)? onSaveLibrary;
 
+  /// 三師條目（teachers.json）與格局定義：問 Gemini 時挑相關的一起附上，回答標註引用
+  final List<Map<String, dynamic>> teachers;
+  final Map<String, dynamic>? patterns;
+  final void Function(int video, String time)? onPlayVideo;
+
   const AiAssistantPage({
     super.key,
     required this.chart,
     required this.kb,
     required this.libraryData,
     this.onSaveLibrary,
+    this.teachers = const [],
+    this.patterns,
+    this.onPlayVideo,
   });
 
   @override
@@ -34,6 +44,10 @@ class _AiAssistantPageState extends State<AiAssistantPage>
 
   bool _isLoading = false;
   String? _geminiResponse;
+  AiContext? _context;
+
+  /// 附上教材條目（預設開）；關掉就用 0.25.0 以前的提問
+  bool _withRefs = true;
 
   final List<String> _quickPrompts = [
     '請綜合三位老師的角度，分析我適合創業還是當上班族？',
@@ -88,9 +102,16 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       return;
     }
 
+    final ctx = _withRefs
+        ? buildAiContext(widget.chart, prompt,
+            kb: {for (final e in widget.kb.entries) e.id: e.raw},
+            teachers: widget.teachers,
+            patterns: widget.patterns)
+        : null;
     setState(() {
       _isLoading = true;
       _geminiResponse = null;
+      _context = ctx;
     });
 
     final res = await AiAssistantEngine.askGemini(
@@ -98,6 +119,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       userPrompt: prompt,
       chart: widget.chart,
       model: _modelController.text,
+      context: ctx,
     );
 
     if (!mounted) return;
@@ -106,6 +128,39 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       _isLoading = false;
     });
   }
+
+  /// 回答引用到的教材條目：老師、標題、原句與出處（可點講義頁、影片）
+  List<Widget> _citations() {
+    final ctx = _context, ans = _geminiResponse;
+    if (ctx == null || ans == null) return const [];
+    final cited = ctx.cited(ans);
+    return [
+      const Divider(height: 20),
+      Text(
+          cited.isEmpty
+              ? '這次回答沒有標註教材編號（附上 ${ctx.refs.length} 條教材，可展開查看）'
+              : '引用的教材（${cited.length} 條）',
+          key: const ValueKey('ai-cited-title'),
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+      for (final r in cited) _refTile(r),
+      ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: Text('這次附上的全部教材（${ctx.refs.length} 條，宮位：${ctx.palaces.map(zw.pn).join('、')}）',
+            style: const TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+        children: [for (final r in ctx.refs) _refTile(r)],
+      ),
+    ];
+  }
+
+  Widget _refTile(AiRef r) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('[${r.id}] ${r.teacher}・${zw.PalaceNaming.text(r.title)}',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF6B3FA0))),
+          Text(zw.PalaceNaming.text(r.text), style: const TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black87)),
+          if (r.source.isNotEmpty) SourceLinks(source: r.source, teacher: r.teacher, onPlayVideo: widget.onPlayVideo),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -228,9 +283,11 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                   children: [
                     Icon(Icons.vpn_key, size: 16, color: Color(0xFF673AB7)),
                     SizedBox(width: 6),
-                    Text(
-                      'Gemini API Key 設定 (自備金鑰 BYOK)',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    Flexible(
+                      child: Text(
+                        'Gemini API Key 設定 (自備金鑰 BYOK)',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
                     ),
                   ],
                 ),
@@ -331,7 +388,17 @@ class _AiAssistantPageState extends State<AiAssistantPage>
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        SwitchListTile(
+          key: const ValueKey('ai-with-refs'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          value: _withRefs,
+          onChanged: (v) => setState(() => _withRefs = v),
+          title: const Text('附上三師教材與本盤格局', style: TextStyle(fontSize: 13)),
+          subtitle: const Text('依提問挑相關宮位（感情→夫妻、工作→官祿…），回答會標註引用了哪條教材',
+              style: TextStyle(fontSize: 11)),
+        ),
+        const SizedBox(height: 8),
 
         // AI 回答卡片
         if (_geminiResponse != null)
@@ -358,6 +425,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                     _geminiResponse!,
                     style: const TextStyle(fontSize: 13.5, height: 1.55, color: Colors.black87),
                   ),
+                  ..._citations(),
                 ],
               ),
             ),

@@ -643,6 +643,7 @@
         '<p class="meta">金鑰只存在這台裝置的瀏覽器，不會匯出到備份；發問時直接連到 Google。</p>' +
         '<h3>快捷提問</h3><div class="dsrow">' + AI_QUICK.map((q, i) => '<button type="button" class="pchip" data-act="aiQuick" data-v="' + i + '">' + escHtml(q) + '</button>').join('') + '</div>' +
         '<div class="synform"><textarea id="aiQ" rows="3" placeholder="請教 AI 助教關於本盤之任何問題..." style="flex:1;padding:6px;"></textarea></div>' +
+        '<label class="row"><input type="checkbox" id="aiRefs"' + (state.aiNoRefs ? '' : ' checked') + '> 附上三師教材與本盤格局（回答會標註引用了哪條教材）</label>' +
         '<button type="button" class="go" data-act="aiAsk">送出</button><div id="aiOut"></div>';
     }
     showSheet(html);
@@ -662,8 +663,22 @@
     const key = String($('aiKey').value || '').trim();
     if (!key) { $('aiOut').innerHTML = '<p class="meta" style="color:var(--accent)">請先在上方填寫 Gemini API Key</p>'; return; }
     $('aiOut').innerHTML = '<p class="meta">AI 思考中…</p>';
-    const res = await window.ZiweiLearn.ai.askGemini({ chart: state.chart, prompt, apiKey: key, model: $('aiModel').value });
-    $('aiOut').innerHTML = '<div class="tch"><span class="k">AI 智能助教解惑</span><span class="v" style="white-space:pre-wrap">' + escHtml(res) + '</span></div>';
+    const withRefs = !$('aiRefs') || $('aiRefs').checked !== false;
+    state.aiNoRefs = !withRefs;
+    const A = window.ZiweiAiContext;
+    const ctx = withRefs && A ? A.build(state.chart, prompt, byId, (window.TEACHERS && window.TEACHERS.entries) || [], effectivePatterns()) : null;
+    const res = await window.ZiweiLearn.ai.askGemini({ chart: state.chart, prompt, apiKey: key, model: $('aiModel').value, context: ctx });
+    let html = '<div class="tch"><span class="k">AI 智能助教解惑</span><span class="v" style="white-space:pre-wrap">' + escHtml(res) + '</span></div>';
+    if (ctx) {
+      const refHtml = (r) => '<div class="tch"><span class="k">[' + r.id + '] ' + escHtml(r.teacher + '・' + r.title) + '</span><span class="v">' +
+        escHtml(r.text) + '</span>' + srcHtml(r.source, r.teacher) + '</div>';
+      const cited = A.cited(ctx, res);
+      html += '<h3 id="aiCited">' + (cited.length ? '引用的教材（' + cited.length + ' 條）' : '這次回答沒有標註教材編號') + '</h3>' +
+        cited.map(refHtml).join('') +
+        '<details class="notes"><summary>這次附上的全部教材（' + ctx.refs.length + ' 條，宮位：' + ctx.palaces.map(pn).join('、') + '）</summary>' +
+        ctx.refs.map(refHtml).join('') + '</details>';
+    }
+    $('aiOut').innerHTML = ptext(html);
   }
 
   /** 點中宮：完整命盤資料（命主身主、來因、斗君、門派） */
