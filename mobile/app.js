@@ -2372,9 +2372,31 @@
     $('sheetContent').innerHTML = ptext(html);
     $('sheet').classList.add('open');
   }
-  function openHistory() {
+  /** 命盤紀錄的閏月規則（同 App lib/leap_rule.dart）：規則、閏月生、與目前設定不同、改了命盤會不會變 */
+  function leapStatusOf(i, current) {
+    const rule = i.leap || current;
+    let chart = null;
+    let other = null;
+    try { chart = chartOfInput({ ...i, leap: rule }); } catch (e) { chart = null; }
+    const leapBorn = !!(chart && chart.lunar.isLeap);
+    const differs = rule !== current;
+    let changes = false;
+    if (leapBorn && differs) {
+      try { other = chartOfInput({ ...i, leap: current }); } catch (e) { other = null; }
+      changes = !!other && (other.mingIndex !== chart.mingIndex || other.shenIndex !== chart.shenIndex ||
+        other.bureau !== chart.bureau || other.month !== chart.month);
+    }
+    const label = leapBorn ? '閏月生・閏月規則 ' + rule + (changes ? '（改用目前設定命盤會不同）' : '') : '閏月規則 ' + rule;
+    return { rule, leapBorn, differs, changes, label };
+  }
+
+  function openHistory(confirmLeap) {
     const allHist = history();
     const hc = state.histCat || '';
+    const curLeap = readSchoolStore().leap;
+    const leapOf = allHist.map((i) => leapStatusOf(i, curLeap));
+    const leapDiff = leapOf.filter((s) => s.differs).length;
+    const leapChg = allHist.filter((i, k) => leapOf[k].changes);
     const cats = uniq(allHist.filter((i) => i.saved).map((i) => i.category || '未分類'));
     const list = allHist.filter((i) => !hc || (hc === '*saved' ? i.saved : i.saved && (i.category || '未分類') === hc));
     let html = '<h2>命盤紀錄</h2><p class="meta">按「排盤」時自動存在本機（未儲存的最多 100 筆）；按摘要列的「☆ 儲存」可取名、分類，已儲存的不會被擠掉。點一筆即重新排盤。</p>';
@@ -2382,15 +2404,38 @@
       const c = (v, label) => '<button type="button" class="chip' + (hc === v ? ' on' : '') + '" data-act="hcat" data-v="' + escHtml(v) + '">' + escHtml(label) + '</button>';
       html += '<div class="synform">' + c('', '全部') + c('*saved', '★ 已儲存') + cats.map((x) => c(x, x)).join('') + '</div>';
     }
+    if (leapDiff) {
+      html += confirmLeap
+        ? '<div class="pnote edit"><b>閏月規則統一為「' + escHtml(curLeap) + '」</b><span>共 ' + leapDiff + ' 筆與目前設定不同。' +
+          (leapChg.length ? '其中 ' + leapChg.length + ' 筆是閏月生，改了之後命宮、身宮或五行局會變：' + escHtml(leapChg.map((i) => i.name || i.date).join('、')) + '。'
+            : '這些都不是閏月生，改了命盤不會變。') + '其他門派設定不動。</span>' +
+          '<div class="row"><button type="button" class="go" data-act="leapDo">全部改</button><button type="button" data-act="leapCancel">取消</button></div></div>'
+        : '<button type="button" class="tool" data-act="leapAsk"><b>閏月規則統一為「' + escHtml(curLeap) + '」</b><small>' + leapDiff + ' 筆不同' +
+          (leapChg.length ? '，' + leapChg.length + ' 筆閏月生命盤會變' : '') + '</small></button>';
+    }
     if (!list.length) html += '<p class="mean">還沒有紀錄。</p>';
-    html += list.map((i, k) => '<button class="cand" data-h="' + k + '">' +
-      (i.saved ? '★ <b>' + escHtml(i.name || '未命名') + '</b>　<small>' + escHtml(i.category || '未分類') + '</small><br>' : '') +
-      '<b>' + escHtml(i.date + ' ' + i.time + ' ' + i.gender) + '</b>' +
-      (i.place ? '　' + escHtml(i.place) : '') + (i.year ? '　流年 ' + escHtml(i.year) : '') +
-      (T && T.tagsOf(i).length ? '<br>🏷 ' + escHtml(T.tagsOf(i).join('、')) : '') + '</button>').join('');
+    html += list.map((i, k) => {
+      const ls = leapOf[allHist.indexOf(i)];
+      return '<button class="cand" data-h="' + k + '">' +
+        (i.saved ? '★ <b>' + escHtml(i.name || '未命名') + '</b>　<small>' + escHtml(i.category || '未分類') + '</small><br>' : '') +
+        '<b>' + escHtml(i.date + ' ' + i.time + ' ' + i.gender) + '</b>' +
+        (i.place ? '　' + escHtml(i.place) : '') + (i.year ? '　流年 ' + escHtml(i.year) : '') +
+        (T && T.tagsOf(i).length ? '<br>🏷 ' + escHtml(T.tagsOf(i).join('、')) : '') +
+        (ls ? '<br><small class="leaprule' + (ls.changes ? ' warn' : '') + '">' + escHtml(ls.label) + (ls.differs ? '　≠ 目前「' + escHtml(curLeap) + '」' : '') + '</small>' : '') +
+        '</button>';
+    }).join('');
     if (list.length) html += '<button class="cand" data-clear="1">清除未儲存的紀錄</button>';
     showSheet(html);
-    state.sheetAct = (d) => { if (d.act === 'hcat') { state.histCat = d.v; openHistory(); } };
+    state.sheetAct = (d) => {
+      if (d.act === 'hcat') { state.histCat = d.v; openHistory(); }
+      else if (d.act === 'leapAsk') openHistory(true);
+      else if (d.act === 'leapCancel') openHistory();
+      else if (d.act === 'leapDo') {
+        store('ziwei.history', JSON.stringify(history().map((i) => (leapStatusOf(i, curLeap).differs ? { ...i, leap: curLeap } : i))));
+        $('hint').textContent = '已將 ' + leapDiff + ' 筆命盤的閏月規則改為「' + curLeap + '」';
+        openHistory();
+      }
+    };
     $('sheetContent').querySelectorAll('[data-h]').forEach((b) => { b.onclick = () => { closeSheet(); applyInput(list[+b.dataset.h]); }; });
     const c = $('sheetContent').querySelector('[data-clear]');
     if (c) c.onclick = () => { store('ziwei.history', JSON.stringify(history().filter((i) => i.saved))); openHistory(); };

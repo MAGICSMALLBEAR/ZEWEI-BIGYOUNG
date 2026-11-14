@@ -16,6 +16,7 @@ import 'package:ziwei/chart_link.dart';
 import 'package:ziwei/cities.dart';
 import 'package:ziwei/daily_brief.dart';
 import 'package:ziwei/extra.dart' as ex;
+import 'package:ziwei/leap_rule.dart';
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/main.dart';
 import 'package:ziwei/report_export.dart';
@@ -485,6 +486,49 @@ void main() {
           expect(find.byKey(ValueKey('zeri-${d.dateText}')), findsNothing);
         }
       }
+    });
+  });
+
+  group('命盤庫閏月規則', () {
+    final records = [
+      {'id': 'a', 'name': '閏月生', 'date': '1990-07-12', 'time': '04:56', 'gender': '男', 'place': '',
+        'school': {'leap': '本月'}},
+      {'id': 'b', 'name': '一般盤', 'date': '1985-02-20', 'time': '23:30', 'gender': '女', 'place': '',
+        'school': {'leap': '本月'}},
+      {'id': 'c', 'name': '已是月中', 'date': '1990-07-12', 'time': '04:56', 'gender': '女', 'place': '',
+        'school': {'leap': '月中'}},
+    ];
+
+    test('標出規則、是否閏月生、改用目前設定會不會變', () {
+      zw.Chart? chartOf(Map<String, dynamic> r) {
+        final d = DateTime.parse(r['date'] as String);
+        final t = (r['time'] as String).split(':').map(int.parse).toList();
+        return zw.chartFromSolar(d.year, d.month, d.day, t[0], t[1], r['gender'] as String,
+            school: zw.School.fromJson({...const zw.School().toJson(), ...(r['school'] as Map).cast<String, dynamic>()}));
+      }
+      final a = leapStatus(records[0], '月中', chartOf);
+      expect([a.rule, a.leapBorn, a.differs, a.changes], ['本月', true, true, true]);
+      expect(a.label, contains('改用目前設定命盤會不同'));
+      final b = leapStatus(records[1], '月中', chartOf);
+      expect([b.leapBorn, b.differs, b.changes], [false, true, false]);
+      final c = leapStatus(records[2], '月中', chartOf);
+      expect([c.differs, c.changes], [false, false]);
+      expect((withLeapRule(records[0], '月中')['school'] as Map)['leap'], '月中');
+    });
+
+    testWidgets('命盤庫列出每筆的閏月規則，一鍵統一為目前設定', (tester) async {
+      memoryData = LibraryData(settings: {'leap': '月中', 'leapRuleVersion': 2}, records: records);
+      await start(tester);
+      await openTool(tester, '命盤庫（');
+      expect(find.textContaining('閏月生・閏月規則 本月（改用目前設定命盤會不同）'), findsOneWidget);
+      expect(find.textContaining('2 筆不同，1 筆閏月生命盤會變'), findsOneWidget);
+      await tap(tester, find.byKey(const ValueKey('unify-leap')));
+      expect(find.textContaining('閏月生'), findsWidgets);
+      await tap(tester, find.text('全部改'));
+      for (final r in memoryData.records) {
+        expect((r['school'] as Map)['leap'], '月中', reason: '${r['name']}');
+      }
+      expect(find.byKey(const ValueKey('unify-leap')), findsNothing);
     });
   });
 }

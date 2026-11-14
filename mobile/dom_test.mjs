@@ -964,6 +964,32 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     check(store.quick.innerHTML.includes('今年財運'), '門派與盤面設定可重新打開');
   }
 
+  // ---------------------------------------------------------- 命盤庫閏月規則
+  {
+    const before = globalThis.localStorage.getItem('ziwei.history');
+    const curLeap = globalThis.localStorage.getItem('ziwei.leap');
+    globalThis.localStorage.setItem('ziwei.leap', '月中');
+    globalThis.localStorage.setItem('ziwei.history', JSON.stringify([
+      { date: '1990-07-12', time: '04:56', gender: '男', place: '', leap: '本月', saved: true, name: '閏月生', tags: [] },
+      { date: '1985-02-20', time: '23:30', gender: '女', place: '', leap: '本月', saved: true, name: '一般盤', tags: [] },
+      { date: '1990-07-12', time: '04:56', gender: '女', place: '', leap: '月中', saved: true, name: '已是月中', tags: [] },
+    ]));
+    const act = (d) => state_act(d);
+    function state_act(d) { store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-act]' ? { dataset: d } : null) } }); }
+    store.histBtn.onclick();
+    const hh = store.sheetContent.innerHTML;
+    check(hh.includes('閏月生・閏月規則 本月（改用目前設定命盤會不同）') && hh.includes('閏月規則 月中'), '命盤紀錄應標出每筆的閏月規則');
+    check(hh.includes('2 筆不同，1 筆閏月生命盤會變'), '應有閏月規則統一按鈕與筆數');
+    act({ act: 'leapAsk' });
+    check(store.sheetContent.innerHTML.includes('改了之後命宮、身宮或五行局會變：閏月生'), '統一前先列出命盤會變的紀錄');
+    act({ act: 'leapDo' });
+    const after = JSON.parse(globalThis.localStorage.getItem('ziwei.history'));
+    check(after.every((i) => i.leap === '月中'), '統一後每筆都是月中');
+    check(!store.sheetContent.innerHTML.includes('data-act="leapAsk"'), '統一後不再顯示按鈕');
+    globalThis.localStorage.setItem('ziwei.history', before || '[]');
+    globalThis.localStorage.setItem('ziwei.leap', curLeap || '本月');
+  }
+
   // ---------------------------------------------------------- 每日運勢提醒、命盤連結
   {
     const tool = (id) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: id } } : null) } });

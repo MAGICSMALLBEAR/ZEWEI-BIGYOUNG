@@ -71,6 +71,7 @@ import 'board_style.dart';
 import 'cities.dart';
 import 'career_fit.dart';
 import 'almanac.dart';
+import 'leap_rule.dart';
 import 'chart_link.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'daily_service.dart';

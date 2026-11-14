@@ -548,11 +548,44 @@ extension _RecordFeatures on _ChartPageState {
     }
   }
 
+  /// 一鍵把命盤庫的閏月規則統一成目前設定（只改規則不同的那幾筆）
+  Future<void> _unifyLeapRule(Map<String, LeapStatus> status) async {
+    final current = _school.leap;
+    final targets = _history.where((r) => status[LibraryData.identity(r)]?.differs == true).toList();
+    if (targets.isEmpty) return;
+    final changed = targets.where((r) => status[LibraryData.identity(r)]!.changes).toList();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('閏月規則統一為「$current」'),
+        content: Text('共 ${targets.length} 筆命盤的閏月規則與目前設定不同。'
+            '${changed.isEmpty ? '這些都不是閏月生，改了命盤不會變。' : '其中 ${changed.length} 筆是閏月生，改了之後命宮、身宮或五行局會變：${changed.map(recordLabel).join('、')}。'}'
+            '\n\n其他門派設定不動；之後仍可在每筆的門派設定改回。'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('全部改')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final ids = {for (final r in targets) LibraryData.identity(r)};
+    if (await _saveHistory([for (final r in _history) ids.contains(LibraryData.identity(r)) ? withLeapRule(r, current) : r])) {
+      if (_activeRecord.isNotEmpty && ids.contains(LibraryData.identity(_activeRecord))) _applyInput(_activeRecord);
+      _message('已將 ${targets.length} 筆命盤的閏月規則改為「$current」');
+    }
+  }
+
   void _openRecords() {
     var query = '', category = '';
     final tagFilter = <String>{};
+    Map<String, LeapStatus>? leapCache;
     _sheet<void>((ctx, update) {
       final allTags = _allTags;
+      final leap = leapCache ??= {
+        for (final r in _history) LibraryData.identity(r): leapStatus(r, _school.leap, _recordChart),
+      };
+      final leapDiffers = leap.values.where((s) => s.differs).length;
+      final leapChanges = leap.values.where((s) => s.changes).length;
       tagFilter.retainAll(allTags);
       final groups = _history
           .map((r) => r['category'] as String? ?? '')
@@ -634,6 +667,21 @@ extension _RecordFeatures on _ChartPageState {
                       category: category.isEmpty ? null : category, tags: tagFilter.toSet()),
               label: const Text('同類盤統計')),
         ]),
+        if (leapDiffers > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: OutlinedButton.icon(
+              key: const ValueKey('unify-leap'),
+              icon: Icon(Icons.rule, size: 16, color: leapChanges > 0 ? const Color(0xFFB3121B) : null),
+              onPressed: () async {
+                await _unifyLeapRule(leap);
+                leapCache = null;
+                if (ctx.mounted) update(() {});
+              },
+              label: Text('閏月規則統一為「${_school.leap}」（$leapDiffers 筆不同'
+                  '${leapChanges > 0 ? '，$leapChanges 筆閏月生命盤會變' : ''}）'),
+            ),
+          ),
         TextField(
             decoration: const InputDecoration(
                 labelText: '搜尋姓名、關係、分類、標籤、備註或生日', prefixIcon: Icon(Icons.search)),
@@ -721,7 +769,13 @@ extension _RecordFeatures on _ChartPageState {
                       r['placeName'] ?? r['place']
                     ].where((s) => s != null && s != '').map((s) => ' · $s').join()}'
                         '${tagsOf(r).isEmpty ? '' : '\n標籤：${tagsOf(r).join('、')}'}'
-                        '${(r['notes'] ?? '') == '' ? '' : '\n備註：${r['notes']}'}'),
+                        '${(r['notes'] ?? '') == '' ? '' : '\n備註：${r['notes']}'}'
+                        '\n${leap[LibraryData.identity(r)]?.label ?? ''}'
+                        '${leap[LibraryData.identity(r)]?.differs == true ? '　≠ 目前「${_school.leap}」' : ''}',
+                        style: TextStyle(
+                            color: leap[LibraryData.identity(r)]?.changes == true
+                                ? const Color(0xFFB3121B)
+                                : null)),
                     onTap: () {
                       Navigator.pop(ctx);
                       _applyInput(r);
