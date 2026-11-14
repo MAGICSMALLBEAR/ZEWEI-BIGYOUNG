@@ -1,0 +1,634 @@
+{
+ "count": 2000,
+ "search": [
+  {
+   "q": "台北",
+   "keys": []
+  },
+  {
+   "q": "台中",
+   "keys": []
+  },
+  {
+   "q": "高雄",
+   "keys": []
+  },
+  {
+   "q": "Taipei",
+   "keys": []
+  },
+  {
+   "q": "kaohsiung",
+   "keys": []
+  },
+  {
+   "q": "新",
+   "keys": [
+    "city:Xinying,TW,12031",
+    "city:Xingang,TW,12035",
+    "city:Singapore,SG,10385",
+    "city:New Territories,HK,11411",
+    "city:Navi Mumbai,IN,7302",
+    "city:Novosibirsk,RU,8293",
+    "city:Johor Bahru,MY,10376",
+    "city:Nova Iguaçu,BR,-4345",
+    "city:Xinyu,CN,11493",
+    "city:Niigata,JP,13904",
+    "city:Xinmin,CN,12283",
+    "city:Novokuznetsk,RU,8714",
+    "city:Nuevo Laredo,MX,-9952",
+    "city:Newcastle,ZA,2993",
+    "city:Pudong,CN,12150",
+    "city:Fuxin,CN,12166",
+    "city:Selayang Baru Utara,MY,10167",
+    "city:Nouméa,NC,16645"
+   ]
+  },
+  {
+   "q": "香港",
+   "keys": [
+    "city:Hong Kong,HK,11417",
+    "city:New Territories,HK,11411",
+    "city:Kowloon,HK,11418",
+    "city:Victoria,HK,11414",
+    "city:Tuen Mun,HK,11397",
+    "city:Sha Tin,HK,11418",
+    "city:Wong Tai Sin,HK,11418",
+    "city:Tseung Kwan O,HK,11425",
+    "city:Kwai Chung,HK,11414",
+    "city:Tin Shui Wai,HK,11400",
+    "city:Tai Po,HK,11417"
+   ]
+  },
+  {
+   "q": "Hong Kong",
+   "keys": [
+    "city:Hong Kong,HK,11417"
+   ]
+  },
+  {
+   "q": "東京",
+   "keys": [
+    "city:Tokyo,JP,13969"
+   ]
+  },
+  {
+   "q": "tokyo",
+   "keys": [
+    "city:Tokyo,JP,13969"
+   ]
+  },
+  {
+   "q": "Los Angeles",
+   "keys": [
+    "city:Los Angeles,US,-11824"
+   ]
+  },
+  {
+   "q": "los angeles, us",
+   "keys": [
+    "city:Los Angeles,US,-11824"
+   ]
+  },
+  {
+   "q": "losangeles",
+   "keys": [
+    "city:Los Angeles,US,-11824"
+   ]
+  },
+  {
+   "q": "New York",
+   "keys": [
+    "city:New York City,US,-7401"
+   ]
+  },
+  {
+   "q": "紐約",
+   "keys": [
+    "city:New York City,US,-7401"
+   ]
+  },
+  {
+   "q": "São Paulo",
+   "keys": [
+    "city:São Paulo,BR,-4664"
+   ]
+  },
+  {
+   "q": "sao paulo",
+   "keys": [
+    "city:São Paulo,BR,-4664"
+   ]
+  },
+  {
+   "q": "Zürich",
+   "keys": [
+    "city:Zürich,CH,855"
+   ]
+  },
+  {
+   "q": "zurich",
+   "keys": [
+    "city:Zürich,CH,855"
+   ]
+  },
+  {
+   "q": "München",
+   "keys": []
+  },
+  {
+   "q": "munchen",
+   "keys": []
+  },
+  {
+   "q": "Paris",
+   "keys": [
+    "city:Paris,FR,235"
+   ]
+  },
+  {
+   "q": "巴黎",
+   "keys": [
+    "city:Paris,FR,235"
+   ]
+  },
+  {
+   "q": "London",
+   "keys": [
+    "city:London,GB,-13",
+    "city:London,CA,-8123",
+    "city:East London,ZA,2791"
+   ]
+  },
+  {
+   "q": "倫敦",
+   "keys": [
+    "city:London,GB,-13",
+    "city:London,CA,-8123",
+    "city:East London,ZA,2791",
+    "city:Brent,GB,-30"
+   ]
+  },
+  {
+   "q": "sydney, au",
+   "keys": [
+    "city:Sydney,AU,15121"
+   ]
+  },
+  {
+   "q": "Springfield",
+   "keys": []
+  },
+  {
+   "q": "Springfield, US",
+   "keys": []
+  },
+  {
+   "q": "kuala lumpur",
+   "keys": [
+    "city:Kuala Lumpur,MY,10169"
+   ]
+  },
+  {
+   "q": "吉隆坡",
+   "keys": [
+    "city:Kuala Lumpur,MY,10169"
+   ]
+  },
+  {
+   "q": "新加坡",
+   "keys": [
+    "city:Singapore,SG,10385"
+   ]
+  },
+  {
+   "q": "Ho Chi Minh",
+   "keys": [
+    "city:Ho Chi Minh City,VN,10663"
+   ]
+  },
+  {
+   "q": "Hà Nội",
+   "keys": [
+    "city:Hanoi,VN,10584"
+   ]
+  },
+  {
+   "q": "美國",
+   "keys": [
+    "city:New York City,US,-7401",
+    "city:Los Angeles,US,-11824",
+    "city:Brooklyn,US,-7395",
+    "city:Chicago,US,-8765",
+    "city:Queens,US,-7384",
+    "city:Houston,US,-9536",
+    "city:Phoenix,US,-11207",
+    "city:Philadelphia,US,-7516",
+    "city:San Antonio,US,-9849",
+    "city:Manhattan,US,-7397",
+    "city:San Diego,US,-11716",
+    "city:The Bronx,US,-7387",
+    "city:Dallas,US,-9681",
+    "city:Jacksonville,US,-8166",
+    "city:Fort Worth,US,-9732",
+    "city:San Jose,US,-12189",
+    "city:Austin,US,-9774",
+    "city:Columbus,US,-8300",
+    "city:Charlotte,US,-8084",
+    "city:Indianapolis,US,-8616",
+    "city:San Francisco,US,-12242",
+    "city:Seattle,US,-12233",
+    "city:Denver,US,-10498",
+    "city:Washington,US,-7704",
+    "city:Nashville,US,-8678",
+    "city:Oklahoma City,US,-9752",
+    "city:El Paso,US,-10649",
+    "city:Boston,US,-7106",
+    "city:Portland,US,-12268",
+    "city:Detroit,US,-8305"
+   ]
+  },
+  {
+   "q": "Japan",
+   "keys": []
+  },
+  {
+   "q": "jp",
+   "keys": [
+    "city:Tokyo,JP,13969",
+    "city:Yokohama,JP,13965",
+    "city:Osaka,JP,13550",
+    "city:Nagoya,JP,13691",
+    "city:Sapporo,JP,14135",
+    "city:Fukuoka,JP,13042",
+    "city:Kawasaki,JP,13972",
+    "city:Kobe,JP,13518",
+    "city:Kyoto,JP,13575",
+    "city:Saitama,JP,13966",
+    "city:Hiroshima,JP,13245",
+    "city:Sendai,JP,14087",
+    "city:Chiba,JP,14012",
+    "city:Kitakyushu,JP,13085",
+    "city:Setagaya,JP,13965",
+    "city:Sakai,JP,13547",
+    "city:Niigata,JP,13904",
+    "city:Hamamatsu,JP,13773",
+    "city:Ōta,JP,13972",
+    "city:Kumamoto,JP,13069",
+    "city:Aihara,JP,13932",
+    "city:Okayama,JP,13393",
+    "city:Sagamihara,JP,13924",
+    "city:Edogawe,JP,13987",
+    "city:Adachi,JP,13981",
+    "city:Shizuoka,JP,13838",
+    "city:Honchō,JP,13999",
+    "city:Kawaguchi,JP,13971",
+    "city:Kagoshima,JP,13055",
+    "city:Suginami,JP,14028"
+   ]
+  },
+  {
+   "q": "us",
+   "keys": [
+    "city:Üsküdar,TR,2901",
+    "city:Uşak,TR,2941",
+    "city:Ust-Kamenogorsk,KZ,8261",
+    "city:Zhushan,TW,12068",
+    "city:New York City,US,-7401",
+    "city:Los Angeles,US,-11824",
+    "city:Busan,KR,12903",
+    "city:Brooklyn,US,-7395",
+    "city:Chicago,US,-8765",
+    "city:Queens,US,-7384",
+    "city:Houston,US,-9536",
+    "city:Manaus,BR,-6002",
+    "city:Lusaka,ZM,2829",
+    "city:Phoenix,US,-11207",
+    "city:Philadelphia,US,-7516",
+    "city:Damascus,SY,3629",
+    "city:San Antonio,US,-9849",
+    "city:Manhattan,US,-7397",
+    "city:San Diego,US,-11716",
+    "city:Fushun,CN,12394",
+    "city:The Bronx,US,-7387",
+    "city:Dallas,US,-9681",
+    "city:Gustavo Adolfo Madero,MX,-9911",
+    "city:Brussels,BE,435",
+    "city:Jacksonville,US,-8166",
+    "city:Fort Worth,US,-9732",
+    "city:San Jose,US,-12189",
+    "city:Austin,US,-9774",
+    "city:Jerusalem,IL,3522",
+    "city:Kitakyushu,JP,13085"
+   ]
+  },
+  {
+   "q": "xyzxyz",
+   "keys": []
+  },
+  {
+   "q": "",
+   "keys": []
+  },
+  {
+   "q": "  ",
+   "keys": []
+  },
+  {
+   "q": "san",
+   "keys": [
+    "city:Sanxia,TW,12137",
+    "city:Sanzhi,TW,12150",
+    "city:Santiago,CL,-7065",
+    "city:Santo Domingo,DO,-6989",
+    "city:Sanaa,YE,4421",
+    "city:Santa Cruz de la Sierra,BO,-6318",
+    "city:Santiago de Querétaro,MX,-10039",
+    "city:San Antonio,US,-9849",
+    "city:San Diego,US,-11716",
+    "city:Santiago de los Caballeros,DO,-7069",
+    "city:Sanya,CN,10951",
+    "city:San Jose,US,-12189",
+    "city:Sanhe,CN,11707",
+    "city:San Francisco,US,-12242",
+    "city:San Pedro Sula,HN,-8803",
+    "city:San Luis Potosí,MX,-10097",
+    "city:Santo Domingo Oeste,DO,-7000",
+    "city:Santo Domingo Este,DO,-6985",
+    "city:Sanmenxia,CN,11119",
+    "city:Santo André,BR,-4654",
+    "city:Sanming,CN,11762",
+    "city:Sāngli,IN,7456",
+    "city:Santiago de Cuba,CU,-7582",
+    "city:San Miguel de Tucumán,AR,-6521",
+    "city:San Salvador,SV,-8919",
+    "city:Santa Marta,CO,-7419",
+    "city:Sancaktepe,TR,2923",
+    "city:Santo Domingo de los Colorados,EC,-7918",
+    "city:Şanlıurfa,TR,3879",
+    "city:Sandakan,MY,11812"
+   ]
+  },
+  {
+   "q": "Saint",
+   "keys": [
+    "city:Saint Petersburg,RU,3031",
+    "city:Saint-Denis,RE,5545",
+    "city:Saint John’s,AG,-6184",
+    "city:Saint Helier,JE,-210",
+    "city:Saint Peter Port,GG,-254",
+    "city:Saint George's,GD,-6175",
+    "city:Saint-Pierre,PM,-5618"
+   ]
+  },
+  {
+   "q": "Xi'an",
+   "keys": [
+    "city:Xi’an,CN,10893",
+    "city:Xiangyang,CN,11214",
+    "city:Xianyang,CN,10870",
+    "city:Xiangtan,CN,11290",
+    "city:Xianning,CN,11432",
+    "city:Fengxiang,CN,12147",
+    "city:Xinxiang,CN,11380",
+    "city:Pingxiang,CN,11385",
+    "city:Wanxian,CN,10837",
+    "city:Zhongxiang,CN,11258"
+   ]
+  },
+  {
+   "q": "西安",
+   "keys": [
+    "city:Xi’an,CN,10893"
+   ]
+  }
+ ],
+ "keys": [
+  {
+   "q": "City",
+   "key": "city"
+  },
+  {
+   "q": "É",
+   "key": "e"
+  },
+  {
+   "q": "O'Hare",
+   "key": "ohare"
+  },
+  {
+   "q": "İstanbul",
+   "key": "istanbul"
+  },
+  {
+   "q": "Ålesund",
+   "key": "alesund"
+  },
+  {
+   "q": "Đà Nẵng",
+   "key": "danẵng"
+  }
+ ],
+ "match": [
+  {
+   "name": "台北",
+   "lon": 121.53,
+   "key": "city:Taipei,TW,12153"
+  },
+  {
+   "name": "新北",
+   "lon": 121.46,
+   "key": "city:New Taipei City,TW,12146"
+  },
+  {
+   "name": "台中",
+   "lon": 120.68,
+   "key": "city:Taichung,TW,12068"
+  },
+  {
+   "name": "高雄",
+   "lon": 120.31,
+   "key": "city:Kaohsiung,TW,12031"
+  },
+  {
+   "name": "台南",
+   "lon": 120.21,
+   "key": "city:Tainan,TW,12021"
+  },
+  {
+   "name": "澳門（澳門）",
+   "lon": 113.55,
+   "key": "city:Macau,MO,11355"
+  },
+  {
+   "name": "板橋區",
+   "lon": 121.47,
+   "key": "city:Banqiao,TW,12147"
+  },
+  {
+   "name": "桃園區",
+   "lon": 121.3,
+   "key": "city:Taoyuan,TW,12130"
+  },
+  {
+   "name": "新竹",
+   "lon": 120.97,
+   "key": "city:Hsinchu,TW,12097"
+  },
+  {
+   "name": "基隆",
+   "lon": 121.74,
+   "key": "city:Keelung,TW,12174"
+  },
+  {
+   "name": "鳳山區",
+   "lon": 120.36,
+   "key": "city:Fengshan,TW,12036"
+  },
+  {
+   "name": "內湖區",
+   "lon": 121.59,
+   "key": "city:Neihu,TW,12159"
+  },
+  {
+   "name": "嘉義",
+   "lon": 120.45,
+   "key": "city:Chiayi City,TW,12045"
+  },
+  {
+   "name": "永康區",
+   "lon": 120.26,
+   "key": "city:Yongkang,TW,12026"
+  },
+  {
+   "name": "彰化",
+   "lon": 120.56,
+   "key": "city:Chang-hua,TW,12056"
+  },
+  {
+   "name": "竹北",
+   "lon": 121.01,
+   "key": "city:Zhubei,TW,12101"
+  },
+  {
+   "name": "八德區",
+   "lon": 121.28,
+   "key": "city:Bade,TW,12128"
+  },
+  {
+   "name": "汐止區",
+   "lon": 121.66,
+   "key": "city:Xizhi,TW,12166"
+  },
+  {
+   "name": "淡水區",
+   "lon": 121.44,
+   "key": "city:Danshui,TW,12144"
+  },
+  {
+   "name": "樹林區",
+   "lon": 121.42,
+   "key": "city:Shulin,TW,12142"
+  },
+  {
+   "name": "員林",
+   "lon": 120.58,
+   "key": "city:Yuanlin,TW,12058"
+  },
+  {
+   "name": "三峽區",
+   "lon": 121.37,
+   "key": "city:Sanxia,TW,12137"
+  },
+  {
+   "name": "內壢",
+   "lon": 121.26,
+   "key": "city:Neili,TW,12126"
+  },
+  {
+   "name": "氹仔（澳門）",
+   "lon": 113.56,
+   "key": "city:Taipa,MO,11356"
+  },
+  {
+   "name": "斗六",
+   "lon": 120.54,
+   "key": "city:Douliu,TW,12054"
+  },
+  {
+   "name": "頭份",
+   "lon": 120.91,
+   "key": "city:Toufen,TW,12091"
+  },
+  {
+   "name": "南投",
+   "lon": 120.66,
+   "key": "city:Nantou,TW,12066"
+  },
+  {
+   "name": "台東",
+   "lon": 121.14,
+   "key": "city:Taitung,TW,12114"
+  },
+  {
+   "name": "花蓮",
+   "lon": 121.6,
+   "key": "city:Hualien City,TW,12160"
+  },
+  {
+   "name": "草屯",
+   "lon": 120.69,
+   "key": "city:Caotun,TW,12069"
+  },
+  {
+   "name": "竹東",
+   "lon": 121.09,
+   "key": "city:Zhudong,TW,12109"
+  },
+  {
+   "name": "大溪區",
+   "lon": 121.29,
+   "key": "city:Daxi,TW,12129"
+  },
+  {
+   "name": "宜蘭",
+   "lon": 121.75,
+   "key": "city:Yilan,TW,12175"
+  },
+  {
+   "name": "埔里鎮",
+   "lon": 120.97,
+   "key": "city:Puli,TW,12097"
+  },
+  {
+   "name": "苗栗",
+   "lon": 120.82,
+   "key": "city:Miaoli,TW,12082"
+  },
+  {
+   "name": "新營區",
+   "lon": 120.31,
+   "key": "city:Xinying,TW,12031"
+  },
+  {
+   "name": "霧峰區",
+   "lon": 120.7,
+   "key": "city:Wufeng,TW,12070"
+  },
+  {
+   "name": "馬公",
+   "lon": 119.59,
+   "key": "city:Magong,TW,11959"
+  },
+  {
+   "name": "溪湖",
+   "lon": 120.48,
+   "key": "city:Xihu,TW,12048"
+  },
+  {
+   "name": "潮洲",
+   "lon": 120.54,
+   "key": "city:Chaozhou,TW,12054"
+  }
+ ]
+}

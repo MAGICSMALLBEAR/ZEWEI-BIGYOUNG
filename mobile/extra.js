@@ -99,8 +99,9 @@
   }
 
   /** 鐘錶時間 {y,m,d,h,mi} -> {true:{y,m,d,h,mi}, dstMin, lonMin, eotMin, totalMin}；dst: null 自動 */
-  function trueSolar(c, longitude = 120, region = '', dst = null) {
-    const off = dst == null ? clockOffsetHours(c, region) : 8 + (dst ? 1 : 0);
+  /** offsetHours：已知出生地 UTC 時差（小時）時直接用（離線城市表依 IANA 時區算出），與 App 的 offsetHours 相同 */
+  function trueSolar(c, longitude = 120, region = '', dst = null, offsetHours = null) {
+    const off = offsetHours != null ? offsetHours : (dst == null ? clockOffsetHours(c, region) : 8 + (dst ? 1 : 0));
     const clockMs = Date.UTC(c.y, c.m - 1, c.d, c.h, c.mi);   // 把鐘錶時間當作 UTC 欄位運算
     const dstMin = -(off - 8) * 60;
     const lonMin = (longitude - 120) * 4;

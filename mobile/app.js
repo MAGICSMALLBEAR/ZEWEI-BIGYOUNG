@@ -1163,6 +1163,25 @@
     bindPalaceNote(p.name);
   }
 
+  /** 出生地選單要有這個城市的選項（從紀錄、連結套用時用） */
+  function ensureCityOption(key) {
+    const c = CT() && CT().byKey(key);
+    if (!c) return false;
+    const sel = $('place');
+    const has = sel.options ? Array.from(sel.options).some((o) => o.value === key) : String(sel.innerHTML).includes('value="' + escHtml(key) + '"');
+    if (!has) {
+      if (sel.appendChild && document.createElement && sel.options) {
+        const o = document.createElement('option');
+        o.value = key;
+        o.textContent = c.label + '　' + c.en;
+        sel.appendChild(o);
+      } else {
+        sel.innerHTML += '<option value="' + escHtml(key) + '">' + escHtml(c.label) + '</option>';
+      }
+    }
+    return true;
+  }
+
   // ---------------------------------------------------------- 盤面縮放（＋－鈕；手機也可直接用瀏覽器雙指縮放）
   function setBoardZoom(s) {
     s = Math.max(1, Math.min(3, s));
@@ -2142,7 +2161,28 @@
   const NO_FIX = '';   // 出生地選單第一項：不校正（直接用鐘錶時間）
 
   /** 鐘錶時間 -> 排盤用時間（真太陽時）與提示文字 */
+  const CT = () => window.ZiweiCities;
+  /** 離線城市（city:… 鍵）：依 IANA 時區算出生當日 UTC 時差，再校正真太陽時 */
+  function cityBirthTime(clock, place) {
+    const c = CT() && CT().byKey(place);
+    if (!c) return null;
+    const offMin = CT().zoneOffset(c.zone, clock);
+    const r = X.trueSolar(clock, c.longitude, '', null, offMin / 60);
+    const f = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+    const parts = ['經度 ' + f(r.lonMin), '均時差 ' + f(r.eotMin)];
+    if (r.dstMin) parts.unshift('時區校正 ' + f(r.dstMin));
+    const dayShift = r.true.d !== clock.d ? '（' + r.true.m + '/' + r.true.d + '）' : '';
+    let note = '真太陽時 ' + hm(r.true) + dayShift + '　' + parts.join('、') + ' 分（' + c.label + '，UTC' + (offMin >= 0 ? '+' : '−') +
+      Math.floor(Math.abs(offMin) / 60) + (Math.abs(offMin) % 60 ? ':' + pad(Math.abs(offMin) % 60) : '') + '）';
+    if (X.nearHourBoundary(r.true.h, r.true.mi)) note += '　⚠ 時辰交界附近，可用「定盤」比對';
+    return { birth: r.true, note };
+  }
+
   function birthTime(clock, place) {
+    if (place && String(place).startsWith('city:')) {
+      const r = cityBirthTime(clock, place);
+      if (r) return r;
+    }
     if (!place || !X || !X.PLACES[place]) {
       return { birth: clock, note: X && X.nearHourBoundary(clock.h, clock.mi) ? '時辰交界附近，建議選出生地校正真太陽時，或用「定盤」比對' : '' };
     }
@@ -2226,7 +2266,7 @@
     if (i.time) $('time').value = i.time;
     if (i.gender) $('gender').value = i.gender;
     $('year').value = i.year || '';
-    $('place').value = i.place && X.PLACES[i.place] ? i.place : NO_FIX;
+    $('place').value = i.place && (X.PLACES[i.place] || ensureCityOption(i.place)) ? i.place : NO_FIX;
     if (i.geng && Z.GENG_VARIANTS[i.geng]) $('geng').value = i.geng;
     writeSchoolStore({ ...readSchoolStore(), ...i, geng: $('geng').value });
     state.twin = i.twin === 2 ? 2 : 1;
@@ -2395,7 +2435,7 @@
   function chartOfInput(i) {
     const [y, m, d] = i.date.split('-').map(Number);
     const [h, mi] = (i.time || '12:00').split(':').map(Number);
-    const bt = birthTime({ y, m, d, h, mi }, i.place && X.PLACES[i.place] ? i.place : NO_FIX);
+    const bt = birthTime({ y, m, d, h, mi }, i.place && (X.PLACES[i.place] || String(i.place).startsWith('city:')) ? i.place : NO_FIX);
     return Z.chartFromSolar(bt.birth, i.gender, { ...Z.schoolFrom(i), twinOrder: i.twin === 2 ? 2 : 1 });
   }
 
@@ -2840,14 +2880,32 @@
       const hit = Object.keys(X.PLACES).filter((k) => k && X.placeMatches(k, q));
       const keep = hit.includes(cur) || !cur || !X.PLACES[cur] ? hit : [cur, ...hit];
       const en = (k) => (X.PLACE_ALIASES[k] ? '　' + X.PLACE_ALIASES[k][0] : '');
+      // 全球城市（離線，約 2,000 個）：有輸入字才列
+      const cities = q && CT() && CT().ready() ? CT().search(q, { exclude: new Set(Object.keys(X.PLACES)) }) : [];
+      const curCity = cur && String(cur).startsWith('city:') && CT() ? CT().byKey(cur) : null;
+      const cityList = curCity && !cities.includes(curCity) ? [curCity, ...cities] : cities;
       $('place').innerHTML = '<option value="">出生地：不校正（鐘錶時間）</option>' +
         keep.map((k) => '<option value="' + k + '">' + k + en(k) + '</option>').join('') +
-        (q && !hit.length ? '<option disabled>（清單中沒有符合的城市）</option>' : '');
+        (cityList.length ? '<optgroup label="全球城市（離線）">' + cityList.map((c) => '<option value="' + escHtml(c.key) + '">' +
+          escHtml(c.label) + '　' + escHtml(c.en) + '</option>').join('') + '</optgroup>' : '') +
+        (q && !hit.length && !cities.length ? '<option disabled>（清單中沒有符合的城市）</option>' : '');
       $('place').value = cur;
-      return hit;
+      return hit.concat(cities.map((c) => c.key));
     };
+    state.fillPlaces = fillPlaces;
     fillPlaces('');
     $('place').value = store('ziwei.place') || NO_FIX;
+    // 城市表第一次用到才下載；上次選的是城市就等它載入後重排
+    if (CT()) {
+      CT().fetchTable().then(() => {
+        const saved = store('ziwei.place');
+        if (saved && String(saved).startsWith('city:') && ensureCityOption(saved)) {
+          $('place').value = saved;
+          submit();
+        }
+        if ($('placeQ').value) fillPlaces($('placeQ').value.trim());
+      }).catch(() => {});
+    }
     $('place').addEventListener('change', () => { store('ziwei.place', $('place').value); submit(); });
     $('placeQ').addEventListener('input', () => {
       const hit = fillPlaces($('placeQ').value.trim());

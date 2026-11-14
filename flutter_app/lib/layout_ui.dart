@@ -39,10 +39,7 @@ extension _LayoutUi on _ChartPageState {
   String get _placeName {
     if (_place.isEmpty) return '不校正';
     if (ex.places.containsKey(_place)) return _place;
-    for (final p in _library.places) {
-      if (p['id'] == _place) return p['name'] as String;
-    }
-    return '不校正';
+    return _customPlace(_place)?['name'] as String? ?? '不校正';
   }
 
   Widget _hintText() => _hint.isEmpty

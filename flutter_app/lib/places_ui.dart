@@ -1,8 +1,22 @@
 part of 'main.dart';
 
 extension _PlaceFeatures on _ChartPageState {
+  /// 自訂出生地或離線城市（city:… 鍵）
   Map<String, dynamic>? _customPlace(String id) =>
-      _library.places.where((p) => p['id'] == id).firstOrNull;
+      _library.places.where((p) => p['id'] == id).firstOrNull ??
+      (id.startsWith('city:') ? CityTable.instance?.byKey[id]?.place : null);
+
+  /// 線上搜尋結果沒有時區時，用離線城市表裡同國、經度最近的城市補上
+  String _guessZone(String country, double longitude) {
+    final t = CityTable.instance;
+    if (t == null || country.isEmpty) return '';
+    City? best;
+    for (final c in t.cities) {
+      if (c.cc != country) continue;
+      if (best == null || (c.longitude - longitude).abs() < (best.longitude - longitude).abs()) best = c;
+    }
+    return best?.zone ?? '';
+  }
   String _offsetKey(DateTime clock, String place) =>
       '$place|${clock.toIso8601String()}';
   Future<void> _preparePlace(DateTime clock, String place) async {
@@ -104,14 +118,19 @@ extension _PlaceFeatures on _ChartPageState {
                 },
                 child: const Text('手動新增出生地')),
           ]),
-          const Text('下方離線清單可用中文或英文（含 Kaohsiung、Hsinchu 等舊式拼法）篩選；清單沒有的城市按「線上城市搜尋」，中英文都能查，時區請在儲存前核對。',
+          const Text('下方離線清單可用中文或英文（含 Kaohsiung、Hsinchu 等舊式拼法）篩選，另有全球約 2,000 個城市（附時區）可離線搜尋；'
+              '清單沒有的城市按「線上城市搜尋」，中英文都能查，時區請在儲存前核對。',
               style: TextStyle(fontSize: 12)),
           for (final p in results)
             ListTile(
                 title: Text(p['name'] as String),
                 subtitle: Text('經度 ${p['longitude']}'),
                 onTap: () async {
-                  await _editPlace({...p, 'zone': zones[p['country']] ?? ''});
+                  await _editPlace({
+                    ...p,
+                    'zone': zones[p['country']] ??
+                        _guessZone('${p['country']}', (p['longitude'] as num).toDouble())
+                  });
                   if (ctx.mounted) update(() {});
                 }),
           const Divider(),
@@ -143,6 +162,22 @@ extension _PlaceFeatures on _ChartPageState {
                   Navigator.pop(ctx);
                   _rebuild();
                 }),
+          if (query.trim().isNotEmpty && CityTable.instance != null) ...[
+            const Divider(),
+            const Text('全球城市（離線）', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            for (final c in CityTable.instance!.search(query, exclude: ex.places.keys.toSet()))
+              ListTile(
+                  key: ValueKey(c.key),
+                  dense: true,
+                  title: Text(c.label),
+                  subtitle: Text('${c.en} · 經度 ${c.longitude}° · ${c.zone}'),
+                  onTap: () {
+                    _place = c.key;
+                    _offsetCache.removeWhere((k, _) => k.startsWith('${c.key}|'));
+                    Navigator.pop(ctx);
+                    _rebuild();
+                  }),
+          ],
         ]));
   }
 }

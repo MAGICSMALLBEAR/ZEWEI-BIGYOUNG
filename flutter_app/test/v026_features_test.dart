@@ -9,7 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ziwei/board_style.dart';
 import 'package:ziwei/chart_link.dart';
+import 'package:ziwei/cities.dart';
 import 'package:ziwei/daily_brief.dart';
+import 'package:ziwei/extra.dart' as ex;
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/main.dart';
 import 'package:ziwei/report_export.dart';
@@ -20,6 +22,8 @@ import 'ui_helpers.dart';
 
 const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
 const dailyChannel = MethodChannel('tw.dageng.ziwei/daily');
+const deviceChannel = MethodChannel('tw.dageng.ziwei/device');
+final deviceCalls = <MethodCall>[];
 LibraryData memoryData = LibraryData();
 final dailyCalls = <MethodCall>[];
 
@@ -66,6 +70,16 @@ void main() {
     memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2});
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(pathProvider, (call) async => '.');
+    deviceCalls.clear();
+    messenger.setMockMethodCallHandler(deviceChannel, (call) async {
+      deviceCalls.add(call);
+      if (call.method == 'timeZoneOffset') {
+        final a = Map<String, dynamic>.from(call.arguments as Map);
+        // 洛杉磯：夏令 UTC−7、冬令 UTC−8（測試只用到這個時區）
+        return a['zone'] == 'America/Los_Angeles' ? ((a['month'] as int) >= 4 && (a['month'] as int) <= 10 ? -420 : -480) : 480;
+      }
+      return null;
+    });
     messenger.setMockMethodCallHandler(dailyChannel, (call) async {
       dailyCalls.add(call);
       switch (call.method) {
@@ -95,6 +109,7 @@ void main() {
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(pathProvider, null);
     messenger.setMockMethodCallHandler(dailyChannel, null);
+    messenger.setMockMethodCallHandler(deviceChannel, null);
   });
 
   group('每日流日提醒', () {
@@ -277,6 +292,46 @@ void main() {
       expect(scale(), closeTo(1.25, 0.001));
       await tap(tester, find.byKey(const ValueKey('zoom-reset')));
       expect(scale(), closeTo(1, 0.001));
+    });
+  });
+
+  group('離線城市表', () {
+    test('約 2,000 個城市，搜尋與 app/fixtures/cities.json 一致', () {
+      final t = CityTable.parse(File('assets/cities.json').readAsStringSync());
+      final data = fixture('cities.json');
+      expect(t.cities.length, data['count']);
+      expect(t.cities.length, greaterThanOrEqualTo(1900));
+      for (final s in (data['search'] as List).cast<Map>()) {
+        final got = [for (final c in t.search(s['q'] as String, exclude: ex.places.keys.toSet())) c.key];
+        expect(got, s['keys'], reason: s['q'] as String);
+      }
+      final la = t.search('Los Angeles, US').first;
+      expect(la.zone, 'America/Los_Angeles');
+      expect(la.key, startsWith('city:Los Angeles,US,'));
+      expect(t.match(la.label, la.longitude)?.key, la.key);
+    });
+
+    testWidgets('出生地搜尋列出全球城市；選洛杉磯後依出生當日時區校正並存成 city: 鍵', (tester) async {
+      await start(tester);
+      await openBirthForm(tester);
+      await tap(tester, find.text('搜尋／自訂出生地'));
+      await tester.enterText(
+          find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == '城市名稱（中文或英文，可加國家）'),
+          'los angeles');
+      await settle(tester);
+      expect(find.text('全球城市（離線）'), findsOneWidget);
+      await tap(tester, find.text('洛杉磯（美國）').first);
+      await settle(tester);
+      expect(deviceCalls.any((c) => c.method == 'timeZoneOffset' && (c.arguments as Map)['zone'] == 'America/Los_Angeles'), true);
+      expect(find.textContaining('時區校正'), findsWidgets);
+      await openTool(tester, '儲存命盤');
+      Finder f(String label) => find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == label);
+      await tester.enterText(f('姓名／稱呼 *'), '洛杉磯出生');
+      await tester.enterText(f('分類名稱 *'), '測試');
+      await tap(tester, find.text('確定儲存'));
+      final rec = memoryData.records.single;
+      expect(rec['place'], startsWith('city:Los Angeles,US,'));
+      expect(rec['placeName'], '洛杉磯（美國）');
     });
   });
 }

@@ -171,7 +171,10 @@ extension _LinkUi on _ChartPageState {
     if (action == null || !mounted) return;
     var placeId = ex.places.containsKey(link.place) ? link.place : '';
     final cp = link.customPlace;
-    if (cp != null) {
+    final city = cp == null ? null : CityTable.instance?.match(cp.name, cp.longitude);
+    if (city != null) {
+      placeId = city.key;
+    } else if (cp != null) {
       final same = _library.places
           .where((p) =>
               p['name'] == cp.name &&

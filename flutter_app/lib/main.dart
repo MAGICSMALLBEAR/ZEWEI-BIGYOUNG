@@ -68,6 +68,7 @@ import 'record_stats.dart';
 import 'chart_search.dart';
 import 'daily_brief.dart';
 import 'board_style.dart';
+import 'cities.dart';
 import 'chart_link.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'daily_service.dart';
@@ -231,6 +232,13 @@ class _ChartPageState extends State<ChartPage> {
   String? _error;
   late final TextEditingController _yearCtrl;
 
+  /// 離線城市表（約 2,000 個）；命盤紀錄的出生地可能是 city:… 鍵，載入紀錄前要先備好
+  late final Future<void> _citiesReady = CityTable.instance != null
+      ? Future<void>.value()
+      : rootBundle.loadString('assets/cities.json').then((s) {
+          CityTable.instance = CityTable.parse(s);
+        }).catchError((Object _) {});
+
   @override
   void initState() {
     super.initState();
@@ -388,6 +396,7 @@ class _ChartPageState extends State<ChartPage> {
 
   Future<void> _loadHistory() async {
     try {
+      await _citiesReady;
       final data = await (widget.loadLibrary != null
           ? widget.loadLibrary!()
           : LibraryData.load(await _docDir()));
@@ -935,6 +944,10 @@ class _ChartPageState extends State<ChartPage> {
                     child: Text((p['name'] as String).length > 20
                         ? '${(p['name'] as String).substring(0, 20)}…'
                         : p['name'] as String)),
+              // 離線城市表選的城市（city:… 鍵）
+              if (_place.startsWith('city:') && _customPlace(_place) != null)
+                DropdownMenuItem<String>(
+                    value: _place, child: Text(_customPlace(_place)!['name'] as String)),
             ],
             onChanged: (v) {
               _place = v ?? '';

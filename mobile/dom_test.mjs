@@ -93,6 +93,8 @@ global.ZiweiBackup = require('./backup.js');
 global.ZiweiDaily = require('./daily.js');
 global.ZiweiLink = require('./link.js');
 global.qrcode = require('./qrcode.js');
+global.ZiweiCities = require('./cities.js');
+global.ZiweiCities.load(JSON.parse(require('node:fs').readFileSync(new URL('./cities.json', import.meta.url), 'utf8')));
 const KB = window.KB;
 
 const fails = [];
@@ -899,6 +901,30 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     check(ops.some((o) => o.t === 'text' && String(o.text).includes('我的筆記：命宮筆記')), '四宮長圖應附上宮位筆記');
     const mops = require('./share.js').buildOps(Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男'), null, 600, Z.ZHI, { template: 'modern', notes: { '命宮': '命宮筆記：個性急' } }).ops;
     check(mops.some((o) => o.t === 'text' && String(o.text).includes('我的命宮筆記')), '現代卡片應放命宮筆記');
+  }
+
+  // ---------------------------------------------------------- 離線城市表
+  {
+    const tool = (id) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: id } } : null) } });
+    store.placeQ.value = 'los angeles, us';
+    store.placeQ.handlers.input();
+    check(store.place.innerHTML.includes('全球城市（離線）') && store.place.innerHTML.includes('洛杉磯'), '出生地搜尋應列出離線城市');
+    check(String(store.place.value).startsWith('city:Los Angeles,US'), '只有一個符合時直接選它：' + store.place.value);
+    check(store.hint.textContent.includes('洛杉磯') && store.hint.textContent.includes('UTC−7'), '真太陽時應依洛杉磯夏令時間 UTC−7：' + store.hint.textContent);
+    const cityKey = store.place.value;
+    // 從 App 來的命盤連結（自訂地點＝洛杉磯）會對到同一個城市
+    const lk = window.ZiweiLink.link({ date: '1972-11-03', time: '13:10', gender: '男', customPlace: { name: '洛杉磯（美國）', longitude: -118.24, zone: 'America/Los_Angeles' } }, 'https://x/');
+    store.placeQ.value = '';
+    store.placeQ.handlers.input();
+    document.getElementById('lnkPaste').value = lk;
+    tool('linkBtn');
+    document.getElementById('lnkPaste').value = lk;
+    document.getElementById('lnkOpen').onclick();
+    check(!store.sheetContent.innerHTML.includes('改為不校正'), '連結裡的城市在網頁版可辨識');
+    document.getElementById('lnkGo').onclick();
+    check(store.place.value === cityKey && store.hint.textContent.includes('UTC−8'), '1972-11-03 洛杉磯冬令 UTC−8：' + store.hint.textContent);
+    store.place.value = '';
+    store.place.handlers.change();
   }
 
   // ---------------------------------------------------------- 每日運勢提醒、命盤連結
