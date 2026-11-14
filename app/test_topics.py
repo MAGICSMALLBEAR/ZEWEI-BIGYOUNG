@@ -70,6 +70,21 @@ for c in charts:
             check(r["verdict"] == verdict(good, main["bad"]["score"], DATA), f"{tag} 結論")
             check(r["directions"] == t.get("directions", ["凶", "吉"]), f"{tag} 方向")
 
+# ------------------------------------------------- 0.29.0 時間層：大限（兩代）、流月（三代：大限→流年→流月）
+for c in charts[:3]:
+    year = c.lunar.year + 35
+    for tid in ids:
+        d = topic_report(c, year, tid, DATA, scope="大限")
+        check([s["layer"] for s in d["palaces"][0]["steps"]] == ["大限", "本命"], f"{tid} 大限版步驟")
+        check([r[0] for r in d["palaces"][0]["bad"]["rules"]][:3] == ["兩代論", "命踩關鍵宮位", "大限四化引動"], f"{tid} 大限版判斷式")
+        check("三代" not in d["verdict"] and "這一年" not in d["verdict"], f"{tid} 大限版結論用詞")
+        m = topic_report(c, year, tid, DATA, scope="流月", month=5)
+        check([s["layer"] for s in m["palaces"][0]["steps"]] == ["流月", "流年", "大限", "本命"], f"{tid} 流月版步驟")
+        check([r[0] for r in m["palaces"][0]["bad"]["rules"]][:3] == ["三代論", "命踩關鍵宮位", "流月四化引動"], f"{tid} 流月版判斷式")
+        check(m["label"].startswith("5月"), f"{tid} 流月版標籤 {m['label']}")
+        for r in (d, m):
+            check(all(p["bad"]["score"] == sum(x[1] for x in p["bad"]["rules"]) for p in r["palaces"]), f"{tid} {r['scope']}分數")
+
 print(f"{'PASS' if not FAILS else 'FAIL'}  {len(FAILS)} problems / {len(ids)} topics")
 for f in FAILS[:20]:
     print(" -", f)

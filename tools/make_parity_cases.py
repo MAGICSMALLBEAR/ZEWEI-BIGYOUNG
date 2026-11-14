@@ -89,6 +89,13 @@ def main() -> None:
             "yindong": _yindong(ch, year),
             "topic": {k: v for k, v in topic_report(ch, year, topic_ids[n % len(topic_ids)]).items()
                       if k not in ("teaching", "source")},
+            # 0.29.0 時間層：大限版、流月版（流月輪流取 1–12 月）
+            "topic_decade": {k: v for k, v in topic_report(ch, year, topic_ids[(n + 3) % len(topic_ids)],
+                                                           scope="大限").items()
+                             if k not in ("teaching", "source")},
+            "topic_month": {k: v for k, v in topic_report(ch, year, topic_ids[(n + 7) % len(topic_ids)],
+                                                          scope="流月", month=n % 12 + 1).items()
+                            if k not in ("teaching", "source")},
             "alt_geng": {
                 "sihua": [p.sihua for p in alt.palaces],
                 "decade_sihua": ov_alt.decade.sihua,

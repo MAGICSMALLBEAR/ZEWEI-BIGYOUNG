@@ -14,7 +14,7 @@ from pathlib import Path
 
 from patterns import find_patterns, load_patterns
 from periods import overlay
-from yindong import board_tokens, layer_items, topic_check
+from yindong import board_tokens, chain_items, scope_chain, signs, topic_check
 from ziwei import MAIN_STARS, ZHI, Chart, opposite, sanfang_sizheng
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,25 +48,40 @@ def _found(items, indices, wanted) -> list[str]:
     return out
 
 
+# 結論句裡的「這一年」依時間層換掉；大限版只有兩代
+PERIOD_WORD = {"流年": "這一年", "大限": "這十年", "流月": "這個月"}
+
+
+def scope_verdict(text: str, scope: str) -> str:
+    text = text.replace("這一年", PERIOD_WORD[scope])
+    return text.replace("三代", "兩代") if scope == "大限" else text
+
+
 def topic_report(chart: Chart, year: int, topic_id: str,
-                 data: dict | None = None, pat: dict | None = None) -> dict:
+                 data: dict | None = None, pat: dict | None = None,
+                 scope: str = "流年", month: int | None = None, leap: bool = False) -> dict:
     data = data or load_topics()
     pat = pat or load_patterns()
     t = next(x for x in data["topics"] if x["id"] == topic_id)
-    ov = overlay(chart, year)
-    full = layer_items(ov)
-    upto = {"本命": layer_items(ov, "本命"), "大限": layer_items(ov, "大限"), "流年": full}
-    hits = {layer: find_patterns(chart, board=board_tokens(upto[layer]), data=pat) for layer in STEPS}
+    ov, chain = scope_chain(chart, year, scope, month, leap)
+    order = ["本命"] + [layer for layer, _ in chain]
+    steps_order = list(reversed(order))            # 由近而遠
+    natal_names = {p.index: p.name for p in chart.palaces}
+    names = {"本命": natal_names, **{layer: per.names for layer, per in chain}}
+    top, top_per = chain[-1]
+    full = chain_items(chart, chain)
+    upto = {layer: chain_items(chart, chain, order.index(layer)) for layer in order}
+    hits = {layer: find_patterns(chart, board=board_tokens(upto[layer]), data=pat) for layer in order}
+    kw = {"scope": scope, "month": month, "leap": leap}
 
     palaces = []
     for name in t["palaces"]:
-        bad = topic_check(chart, year, name, "凶")
-        good = topic_check(chart, year, name, "吉")
-        sign_of = {x["layer"]: x for x in bad["layers"]}
-        good_of = {x["layer"]: x for x in good["layers"]}
+        bad = topic_check(chart, year, name, "凶", **kw)
+        good = topic_check(chart, year, name, "吉", **kw)
         steps = []
-        for layer in STEPS:
-            i = sign_of[layer]["index"]
+        for layer in steps_order:
+            i = next(k for k, n in names[layer].items() if n == name)
+            sg = signs(upto[layer], i)
             mains = [s for s in chart.palaces[i].stars if s in MAIN_STARS]
             borrowed = [] if mains else [s for s in chart.palaces[opposite(i)].stars if s in MAIN_STARS]
             steps.append({
@@ -74,17 +89,17 @@ def topic_report(chart: Chart, year: int, topic_id: str,
                 "main_stars": mains, "borrowed": borrowed,
                 "brightness": {s: chart.palaces[i].brightness.get(s, "") for s in mains},
                 "hua": [d for _, tok, d in upto[layer][i] if tok.startswith("化")],
-                "bad": sign_of[layer]["signs"]["凶"], "good": good_of[layer]["signs"]["吉"],
+                "bad": sg["凶"], "good": sg["吉"],
                 "patterns": [[h["name"], h["kind"]] for h in hits[layer] if h["index"] == i],
             })
-        a_idx = sign_of["流年"]["index"]
+        a_idx = next(k for k, n in names[top].items() if n == name)
         szz = sanfang_sizheng(a_idx)
         factors = [{"label": f["label"], "kind": f["kind"],
                     "found": _found(full, szz, set(f["items"]))} for f in t["factors"]]
         # 化忌解方：本命、大限、流年的化忌落在流年主題宮三方四正內，取該星解方
         remedies = []
         natal_sihua = {s: mk for p in chart.palaces for s, mk in p.sihua.items()}
-        for layer, sihua in (("本命", natal_sihua), ("大限", ov.decade.sihua), ("流年", ov.annual.sihua)):
+        for layer, sihua in [("本命", natal_sihua)] + [(layer, per.sihua) for layer, per in chain]:
             for s, mk in sihua.items():
                 p = chart.palace_of(s)
                 if mk == "忌" and p is not None and p.index in szz and s in data["remedies"]:
@@ -103,10 +118,10 @@ def topic_report(chart: Chart, year: int, topic_id: str,
     related = []
     rf = next((f for f in t["factors"] if f["label"] == t.get("related_factor")), None)
     for rname in t.get("related", []):
-        i = next(k for k, n in ov.annual.names.items() if n == rname)
+        i = next(k for k, n in names[top].items() if n == rname)
         entry = {"name": rname, "index": i,
-                 "bad": topic_check(chart, year, rname, "凶")["score"],
-                 "good": topic_check(chart, year, rname, "吉")["score"]}
+                 "bad": topic_check(chart, year, rname, "凶", **kw)["score"],
+                 "good": topic_check(chart, year, rname, "吉", **kw)["score"]}
         if rf:
             entry["found"] = _found(full, [i], set(rf["items"]))
         related.append(entry)
@@ -119,8 +134,9 @@ def topic_report(chart: Chart, year: int, topic_id: str,
 
     return {
         "id": t["id"], "title": t["title"], "question": t["question"], "year": year, "age": ov.age,
+        "scope": scope, "label": top_per.label if scope != "流年" else str(year),
         "directions": directions,
-        "verdict": verdict(good_score, main["bad"]["score"], data),
+        "verdict": scope_verdict(verdict(good_score, main["bad"]["score"], data), scope),
         "palaces": palaces, "related": related, "notes": notes,
         "teaching": t["note"], "source": t["source"],
     }

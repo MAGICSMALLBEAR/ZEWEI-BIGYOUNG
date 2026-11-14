@@ -48,13 +48,14 @@ String topicReportText(
       : '排盤農曆：${chart.lunar}　${chart.bureau}　命主${ss.mingZhu(chart)}　身主${ss.shenZhu(chart)}';
 
   final lines = <String>[
-    '紫微斗數｜${report.title} ${report.year}',
+    '紫微斗數｜${report.title} ${report.scope == '流年' ? report.year : '${report.scope} ${report.label}'}',
+    if (report.scope != '流年') '（${tp.scopeHeading(report)}）',
     if (nameStr != null) nameStr,
     birthStr,
     lunarStr,
     '門派：庚干 ${chart.school.geng}；晚子 ${chart.school.lateZi}；閏月 ${chart.school.leap}',
     '',
-    report.question,
+    tp.scopeQuestion(report),
     report.verdict,
     '',
   ];
@@ -99,7 +100,7 @@ String topicReportText(
   lines.addAll(palaceNotesLines(notes));
   for (final related in report.related) {
     lines.add(
-        '聯動：流年${zw.pn(related.name)}（${zw.zhiChars[related.index]}）凶 ${related.bad}/4 吉 ${related.good}/4');
+        '聯動：${report.scope}${zw.pn(related.name)}（${zw.zhiChars[related.index]}）凶 ${related.bad}/4 吉 ${related.good}/4');
   }
   lines.addAll([
     '',

@@ -1244,6 +1244,7 @@
     else if (key === 'n:career') openCareer();
     else if (key.startsWith('n:')) openNatal(key.slice(2));
     else if (key.startsWith('y:')) {
+      state.topicScope = '流年';
       if (String($('year').value) !== String(y)) { $('year').value = String(y); submit(); }
       openTopic(key.slice(2));
     }
@@ -1405,10 +1406,24 @@
   }
 
   // ---------------------------------------------------------- 主題式診斷報告（一鍵診斷）
+  /** 主題報告的時間層：流年（今年）、大限（這十年）、流月（這個月，預設本月） */
+  function topicScope() {
+    if (!state.topicScope) state.topicScope = '流年';
+    if (!state.topicMonth) {
+      const now = new Date();
+      const lun = Z.toLunar({ y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() });
+      state.topicMonth = state.ov && lun.year === state.ov.year ? lun.month : 1;
+    }
+    return { scope: state.topicScope, month: state.topicMonth };
+  }
+  const scopeQuestion = (r) => (r.scope === '流年' ? r.question : r.question.replace('今年', r.scope === '大限' ? '這十年' : '這個月'));
+  const scopeHeading = (r) => (r.scope === '大限' ? '大限 ' + r.label : r.scope === '流月' ? r.year + '年 農曆 ' + r.label : r.year + '年（虛歲 ' + r.age + '）');
+
   function openTopic(id) {
     const { chart, ov } = state;
     if (!ov) return;
-    const r = Z.topicReport(chart, ov.year, id, window.TOPICS, effectivePatterns());
+    const sc = topicScope();
+    const r = Z.topicReport(chart, ov.year, id, window.TOPICS, effectivePatterns(), sc.scope, sc.month, false);
     const list = (a) => a.join('、');
     const mainP = r.palaces[0];
     const goodSc = r.directions.includes('吉') ? mainP.good.score : 0;
@@ -1432,14 +1447,19 @@
     // 頂部高顏值綜合診斷指標儀表盤
     let html = '<div class="diag-header">' +
       '<div class="diag-title"><span>' + r.title + '主題診斷報告</span><span class="diag-badge ' + badgeClass + '">' + badgeText + '</span></div>' +
-      '<div style="font-size:calc(12px * var(--fs, 1));opacity:0.8;margin-top:4px;">' + r.year + '年（虛歲 ' + r.age + '）｜' + r.question + '</div>' +
+      '<div style="font-size:calc(12px * var(--fs, 1));opacity:0.8;margin-top:4px;">' + scopeHeading(r) + '｜' + scopeQuestion(r) + '</div>' +
       '<div class="diag-verdict">' + r.verdict + '</div>' +
       '<div class="diag-bar-box"><div class="diag-bar" style="width:' + goodPct + '%;background:' + (badgeClass === 'good' ? '#4caf50' : (badgeClass === 'bad' ? '#e53935' : '#ff9800')) + '"></div></div>' +
       '<div style="display:flex;justify-content:space-between;font-size:calc(10px * var(--fs, 1));margin-top:4px;opacity:0.85;"><span>吉象指數 ' + goodPct + '% (' + goodSc + '/4)</span><span>風險指數 ' + (100 - goodPct) + '% (' + badSc + '/4)</span></div>' +
       '</div>';
 
-    html += '<h2>' + r.title + '　' + r.year + '（虛歲 ' + r.age + '）</h2>' +
-      '<p class="meta">' + r.question + '</p><p class="verdict">' + r.verdict + '</p>';
+    // 時間層切換：流年／大限／流月（流月可選月份）
+    html = '<div class="dsrow" id="topicScope">' + ['流年', '大限', '流月'].map((v) => '<button type="button" class="pchip' + (v === sc.scope ? ' on' : '') +
+      '" data-ts="' + v + '">' + v + '</button>').join('') +
+      (sc.scope === '流月' ? '<select id="topicMonth">' + [...Array(12).keys()].map((k) => '<option value="' + (k + 1) + '"' + (k + 1 === sc.month ? ' selected' : '') + '>' + (k + 1) + '月</option>').join('') + '</select>' : '') +
+      '</div>' + html;
+    html += '<h2>' + r.title + '　' + scopeHeading(r) + '</h2>' +
+      '<p class="meta">' + scopeQuestion(r) + '</p><p class="verdict">' + r.verdict + '</p>';
 
     r.palaces.forEach((p) => {
       html += '<h3 class="tp">' + pn(p.name) + '　凶 ' + p.bad.score + '/4' +
@@ -1481,7 +1501,7 @@
     });
 
     r.related.forEach((x) => {
-      html += '<p class="meta">聯動 流年' + pn(x.name) + '（' + Z.ZHI[x.index] + '）凶 ' + x.bad + '/4 吉 ' + x.good + '/4' +
+      html += '<p class="meta">聯動 ' + r.scope + pn(x.name) + '（' + Z.ZHI[x.index] + '）凶 ' + x.bad + '/4 吉 ' + x.good + '/4' +
         (x.found && x.found.length ? '　' + list(x.found) : '') + '</p>';
     });
     r.notes.forEach((n) => { html += '<p class="mean">' + n + '</p>'; });
@@ -1498,12 +1518,20 @@
     $('sheetBody').scrollTop = 0;
     $('sheetContent').innerHTML = ptext(html);
     $('sheet').classList.add('open');
+    const tsBox = $('topicScope');
+    if (tsBox) {
+      tsBox.onclick = (e) => {
+        const b = e && e.target && e.target.closest ? e.target.closest('[data-ts]') : null;
+        if (b) { state.topicScope = b.dataset.ts; openTopic(id); }
+      };
+    }
+    if ($('topicMonth')) $('topicMonth').onchange = () => { state.topicMonth = Number($('topicMonth').value); openTopic(id); };
 
     // 綁定複製按鈕事件
     const copyBtn = $('copyTopicBtn');
     if (copyBtn) {
       copyBtn.onclick = function () {
-        const textToCopy = `【${r.title}主題診斷報告】\n年份：${r.year}年（虛歲 ${r.age}）\n問事：${r.question}\n評定：${badgeText}\n結論：${r.verdict}\n\n` +
+        const textToCopy = `【${r.title}主題診斷報告】\n時間：${scopeHeading(r)}\n問事：${scopeQuestion(r)}\n評定：${badgeText}\n結論：${r.verdict}\n\n` +
           r.palaces.map(p => `【${pn(p.name)}】\n` + p.steps.map(s => `${s.layer}：${s.main_stars.join('、') || '空宮'}（四化：${s.hua.join('、') || '無'}）`).join('\n')).join('\n\n');
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(ptext(textToCopy)).then(() => {

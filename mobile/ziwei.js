@@ -824,25 +824,27 @@
 
   // ------------------------------------------------------------ 三代論與引動（對應 app/yindong.py）
   const LAYERS = ['本命', '大限', '流年'];
-  const SHA_SET = new Set(['擎羊', '陀羅', '火星', '鈴星', '地空', '地劫', '大羊', '大陀', '年羊', '年陀']);
-  const LU_SET = new Set(['祿存', '大祿', '年祿']);
+  const SHA_SET = new Set(['擎羊', '陀羅', '火星', '鈴星', '地空', '地劫', '大羊', '大陀', '年羊', '年陀', '月羊', '月陀']);
+  const LU_SET = new Set(['祿存', '大祿', '年祿', '月祿']);
+  /** 主題報告的時間層（0.29.0）：流年＝本命→大限→流年；大限＝本命→大限（兩代）；流月＝大限→流年→流月 */
+  const SCOPES = ['流年', '大限', '流月'];
+  const PERIOD_WORD = { '流年': '這一年', '大限': '這十年', '流月': '這個月' };
   const palaceOf = (chart, star) => chart.palaces.find((p) => p.stars.includes(star));
 
-  /** 疊盤：每宮 [層, 記號, 說明]；upto 決定疊到哪一層 */
-  function layerItems(ov, upto) {
-    const n = LAYERS.indexOf(upto || '流年') + 1;
+  /** 疊盤：本命再疊上 chain 的前 n 層（chain 為 [[層名, period]…]，由大到小） */
+  function chainItems(natal, chain, n) {
     const out = Array.from({ length: 12 }, () => []);
-    ov.natal.palaces.forEach((p) => {
+    natal.palaces.forEach((p) => {
       p.stars.forEach((s) => out[p.index].push(['本命', s, s]));
       Object.keys(p.sihua).forEach((s) => {
         const mk = p.sihua[s];
         out[p.index].push(['本命', '化' + mk, s + '化' + mk], ['本命', s + '化' + mk, s + '化' + mk]);
       });
     });
-    [['大限', ov.decade], ['流年', ov.annual]].slice(0, n - 1).forEach(([layer, per]) => {
+    chain.slice(0, n == null ? chain.length : n).forEach(([layer, per]) => {
       ['祿', '權', '科', '忌'].forEach((mk) => {      // per.sihua 為 標記->星
         const s = per.sihua[mk];
-        const p = palaceOf(ov.natal, s);
+        const p = palaceOf(natal, s);
         if (p) {
           const d = layer + s + '化' + mk;
           out[p.index].push([layer, '化' + mk, d], [layer, s + '化' + mk, d]);
@@ -851,6 +853,19 @@
       Object.keys(per.stars).forEach((name) => out[per.stars[name]].push([layer, name, name]));
     });
     return out;
+  }
+
+  /** 疊盤：每宮 [層, 記號, 說明]；upto 決定疊到哪一層 */
+  function layerItems(ov, upto) {
+    return chainItems(ov.natal, [['大限', ov.decade], ['流年', ov.annual]], LAYERS.indexOf(upto || '流年'));
+  }
+
+  /** 時間層：{ ov, chain } */
+  function scopeChain(chart, year, scope, month, leap) {
+    const ov = overlay(chart, year);
+    if (scope === '大限') return { ov, chain: [['大限', ov.decade]] };
+    if (scope === '流月') return { ov, chain: [['大限', ov.decade], ['流年', ov.annual], ['流月', monthPeriod(chart, year, month || 1, !!leap)]] };
+    return { ov, chain: [['大限', ov.decade], ['流年', ov.annual]] };
   }
 
   const boardTokens = (items) => items.map((cell) => cell.map((x) => x[1]));
@@ -921,52 +936,59 @@
 
   const indexOfName = (names, name) => Number(Object.keys(names).find((k) => names[k] === name));
 
-  /** 主題判斷式：topic 宮名、direction 凶／吉 */
-  function topicCheck(chart, year, topic, direction) {
+  /** 主題判斷式：topic 宮名、direction 凶／吉；scope 見 SCOPES（流月要給 month） */
+  function topicCheck(chart, year, topic, direction, scope, month, leap) {
     direction = direction || '凶';
+    scope = scope || '流年';
     topic = palaceName(topic);
-    const ov = overlay(chart, year);
+    const { chain } = scopeChain(chart, year, scope, month, leap);
     const natalNames = {};
     chart.palaces.forEach((p) => { natalNames[p.index] = p.name; });
-    const layerNames = { '本命': natalNames, '大限': ov.decade.names, '流年': ov.annual.names };
-    const full = layerItems(ov);
-    const layers = LAYERS.map((layer) => {
-      const i = indexOfName(layerNames[layer], topic);
-      const sg = signs(layerItems(ov, layer), i);
+    const names = { '本命': natalNames };
+    chain.forEach(([layer, per]) => { names[layer] = per.names; });
+    const order = ['本命'].concat(chain.map((x) => x[0]));
+    const gen = order.slice(-3);                  // 三代（大限版只有兩代）
+    const full = chainItems(chart, chain);
+    const layers = gen.map((layer) => {
+      const i = indexOfName(names[layer], topic);
+      const sg = signs(chainItems(chart, chain, order.indexOf(layer)), i);
       return { layer, index: i, signs: sg, ok: sg[direction].length > 0 };
     });
-    const dIdx = indexOfName(ov.decade.names, topic);
-    const aIdx = indexOfName(ov.annual.names, topic);
-    const nIdx = indexOfName(natalNames, topic);
-    const line = new Set([dIdx, opposite(dIdx), nIdx, opposite(nIdx)]);
-    const annualHua = [];
+    const [top, topPer] = chain[chain.length - 1];
+    const mid = gen[gen.length - 2];
+    const grand = gen.length === 3 ? gen[0] : null;
+    const mIdx = indexOfName(names[mid], topic);
+    const tIdx = indexOfName(names[top], topic);
+    const line = new Set([mIdx, opposite(mIdx)]);
+    if (grand) { const gIdx = indexOfName(names[grand], topic); line.add(gIdx); line.add(opposite(gIdx)); }
+    const topHua = [];
     ['祿', '權', '科', '忌'].forEach((mk) => {
-      const s = ov.annual.sihua[mk];
+      const s = topPer.sihua[mk];
       const p = palaceOf(chart, s);
-      if (p) annualHua.push([p.index, '流年' + s + '化' + mk]);
+      if (p) topHua.push([p.index, top + s + '化' + mk]);
     });
-    const huaIn = annualHua.filter((x) => line.has(x[0])).map((x) => x[1]);
+    const huaIn = topHua.filter((x) => line.has(x[0])).map((x) => x[1]);
     const zaiHit = [];
     disasterPalaces(full, direction).forEach((z) => {
       const zl = [z, opposite(z)];
       const why = [];
-      if (zl.includes(ov.annual.mingIndex)) why.push('流年命宮');
-      annualHua.filter((x) => x[0] === z).forEach((x) => why.push(x[1]));
-      if (zl.includes(aIdx) || zl.includes(opposite(aIdx))) why.push('流年' + pn(topic) + '線');
+      if (zl.includes(topPer.mingIndex)) why.push(top + '命宮');
+      topHua.filter((x) => x[0] === z).forEach((x) => why.push(x[1]));
+      if (zl.includes(tIdx) || zl.includes(opposite(tIdx))) why.push(top + pn(topic) + '線');
       if (why.length) zaiHit.push({ index: z, by: why });
     });
     const rules = [
-      { rule: '三代論', ok: layers.every((x) => x.ok),
+      { rule: gen.length === 3 ? '三代論' : '兩代論', ok: layers.every((x) => x.ok),
         detail: layers.map((x) => x.layer + pn(topic) + (x.ok ? '✓' : '✗')).join('、') },
-      { rule: '命踩關鍵宮位', ok: ov.annual.mingIndex === dIdx,
-        detail: '流年命宮在' + ZHI[ov.annual.mingIndex] + '，大限' + pn(topic) + '在' + ZHI[dIdx] },
-      { rule: '流年四化引動', ok: huaIn.length > 0,
-        detail: huaIn.join('、') || '流年四化未入大限或本命' + pn(topic) + '線' },
+      { rule: '命踩關鍵宮位', ok: topPer.mingIndex === mIdx,
+        detail: top + '命宮在' + ZHI[topPer.mingIndex] + '，' + mid + pn(topic) + '在' + ZHI[mIdx] },
+      { rule: top + '四化引動', ok: huaIn.length > 0,
+        detail: huaIn.join('、') || (grand ? top + '四化未入' + mid + '或' + grand + pn(topic) + '線' : top + '四化未入' + mid + pn(topic) + '線') },
       { rule: direction === '凶' ? '引動災宮' : '引動祿宮', ok: zaiHit.length > 0,
         detail: zaiHit.map((z) => ZHI[z.index] + '宮由' + z.by.join('、') + '引動').join('；') ||
           ('無' + (direction === '凶' ? '災宮' : '祿宮') + '或未被引動') },
     ];
-    return { year, topic, direction, layers, rules, score: rules.filter((r) => r.ok).length };
+    return { year, topic, direction, layers, rules, score: rules.filter((r) => r.ok).length, scope };
   }
 
   // ------------------------------------------------------------ 主題報告（對應 app/topics.py）
@@ -990,24 +1012,36 @@
     return out;
   }
 
-  /** 主題報告核心：data 為 topics.json，patData 為 patterns.json */
-  function topicReport(chart, year, topicId, data, patData) {
+  /** 結論句的「這一年」依時間層換掉；大限版只有兩代 */
+  function scopeVerdict(text, scope) {
+    const t = text.replace('這一年', PERIOD_WORD[scope]);
+    return scope === '大限' ? t.split('三代').join('兩代') : t;
+  }
+
+  /** 主題報告核心：data 為 topics.json，patData 為 patterns.json；scope 見 SCOPES（流月要給 month） */
+  function topicReport(chart, year, topicId, data, patData, scope, month, leap) {
+    scope = scope || '流年';
     const t = data.topics.find((x) => x.id === topicId);
-    const ov = overlay(chart, year);
-    const full = layerItems(ov);
-    const upto = { '本命': layerItems(ov, '本命'), '大限': layerItems(ov, '大限'), '流年': full };
+    const { ov, chain } = scopeChain(chart, year, scope, month, leap);
+    const order = ['本命'].concat(chain.map((x) => x[0]));
+    const stepsOrder = order.slice().reverse();
+    const names = { '本命': {} };
+    chart.palaces.forEach((p) => { names['本命'][p.index] = p.name; });
+    chain.forEach(([layer, per]) => { names[layer] = per.names; });
+    const [top, topPer] = chain[chain.length - 1];
+    const full = chainItems(chart, chain);
+    const upto = {};
+    order.forEach((layer) => { upto[layer] = chainItems(chart, chain, order.indexOf(layer)); });
     const hits = {};
-    STEPS.forEach((layer) => { hits[layer] = findPatterns(chart, patData, boardTokens(upto[layer])); });
+    order.forEach((layer) => { hits[layer] = findPatterns(chart, patData, boardTokens(upto[layer])); });
     const rulesOf = (tc) => tc.rules.map((r) => [r.rule, r.ok, r.detail]);
 
     const palaces = t.palaces.map((name) => {
-      const bad = topicCheck(chart, year, name, '凶');
-      const good = topicCheck(chart, year, name, '吉');
-      const signOf = {}, goodOf = {};
-      bad.layers.forEach((x) => { signOf[x.layer] = x; });
-      good.layers.forEach((x) => { goodOf[x.layer] = x; });
-      const steps = STEPS.map((layer) => {
-        const i = signOf[layer].index;
+      const bad = topicCheck(chart, year, name, '凶', scope, month, leap);
+      const good = topicCheck(chart, year, name, '吉', scope, month, leap);
+      const steps = stepsOrder.map((layer) => {
+        const i = indexOfName(names[layer], name);
+        const sg = signs(upto[layer], i);
         const mains = chart.palaces[i].stars.filter((s) => MAIN_STARS.includes(s));
         const borrowed = mains.length ? [] :
           chart.palaces[opposite(i)].stars.filter((s) => MAIN_STARS.includes(s));
@@ -1016,18 +1050,18 @@
         return {
           layer, index: i, zhi: ZHI[i], main_stars: mains, borrowed, brightness,
           hua: upto[layer][i].filter((x) => x[1].charAt(0) === '化').map((x) => x[2]),
-          bad: signOf[layer].signs['凶'], good: goodOf[layer].signs['吉'],
+          bad: sg['凶'], good: sg['吉'],
           patterns: hits[layer].filter((h) => h.index === i).map((h) => [h.name, h.kind]),
         };
       });
-      const szz = sanfangSizheng(signOf['流年'].index);
+      const szz = sanfangSizheng(indexOfName(names[top], name));
       const factors = t.factors.map((f) => ({ label: f.label, kind: f.kind,
         found: foundIn(full, szz, new Set(f.items)) }));
       const remedies = [];
       const natal = {};
       chart.palaces.forEach((p) => Object.keys(p.sihua).forEach((s) => { natal[s] = p.sihua[s]; }));
       const inv = (m) => { const o = {}; ['祿', '權', '科', '忌'].forEach((mk) => { o[m[mk]] = mk; }); return o; };
-      [['本命', natal], ['大限', inv(ov.decade.sihua)], ['流年', inv(ov.annual.sihua)]].forEach(([layer, sh]) => {
+      [['本命', natal]].concat(chain.map(([layer, per]) => [layer, inv(per.sihua)])).forEach(([layer, sh]) => {
         Object.keys(sh).forEach((s) => {
           const p = palaceOf(chart, s);
           if (sh[s] === '忌' && p && szz.includes(p.index) && data.remedies[s]) {
@@ -1044,9 +1078,9 @@
     const goodScore = directions.includes('吉') ? main.good.score : 0;
     const rf = t.factors.find((f) => f.label === t.related_factor);
     const related = (t.related || []).map((rname) => {
-      const i = indexOfName(ov.annual.names, rname);
-      const e = { name: rname, index: i, bad: topicCheck(chart, year, rname, '凶').score,
-                  good: topicCheck(chart, year, rname, '吉').score };
+      const i = indexOfName(names[top], rname);
+      const e = { name: rname, index: i, bad: topicCheck(chart, year, rname, '凶', scope, month, leap).score,
+                  good: topicCheck(chart, year, rname, '吉', scope, month, leap).score };
       if (rf) e.found = foundIn(full, [i], new Set(rf.items));
       return e;
     });
@@ -1055,8 +1089,9 @@
       const dm = chart.palaces[ov.decade.mingIndex].stars.filter((s) => SHAPOLANG.includes(s));
       if (dm.length) notes.push('大限命宮有' + dm.join('、') + '（殺破狼），這十年工作波動加劇。');
     }
-    return { id: t.id, title: t.title, question: t.question, year, age: ov.age, directions,
-             verdict: verdict(goodScore, main.bad.score, data), palaces, related, notes,
+    return { id: t.id, title: t.title, question: t.question, year, age: ov.age,
+             scope, label: scope === '流年' ? String(year) : topPer.label, directions,
+             verdict: scopeVerdict(verdict(goodScore, main.bad.score, data), scope), palaces, related, notes,
              teaching: t.note, source: t.source };
   }
 

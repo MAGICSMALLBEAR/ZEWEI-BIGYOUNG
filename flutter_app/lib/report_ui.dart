@@ -4,7 +4,7 @@ extension _ReportFeatures on _ChartPageState {
   Future<void> _exportTopic(tp.TopicReport report, Kb kb, String mode) async {
     final text = topicReportText(report, kb, _chart!, _currentInput(),
         privacy: _privacyMode);
-    final name = 'ziwei-${report.id}-${report.year}';
+    final name = 'ziwei-${report.id}-${report.year}${report.scope == '流年' ? '' : '-${report.scope == '大限' ? 'decade' : 'month'}'}';
     try {
       if (mode == 'text') {
         if (await DeviceServices.saveText('$name.txt', text,

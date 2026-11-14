@@ -100,8 +100,12 @@ class Related {
 
 class TopicReport {
   TopicReport(this.id, this.title, this.question, this.year, this.age, this.directions,
-      this.verdict, this.palaces, this.related, this.notes, this.teaching, this.source);
+      this.verdict, this.palaces, this.related, this.notes, this.teaching, this.source,
+      {this.scope = '流年', this.label = ''});
   final String id, title, question;
+
+  /// 時間層（流年／大限／流月）與顯示標籤（流年為年份，大限如「34-43歲」，流月如「3月 戊辰」）
+  final String scope, label;
   final int year, age;
   final List<String> directions;
   final String verdict;
@@ -112,17 +116,46 @@ class TopicReport {
   final Map<String, dynamic> source;
 }
 
+/// 問題句的「今年」依時間層換掉（今年感情如何？→ 這十年感情如何？）
+String scopeQuestion(TopicReport r) => r.scope == '流年'
+    ? r.question
+    : r.question.replaceFirst('今年', r.scope == '大限' ? '這十年' : '這個月');
+
+/// 報告的時間說明：2026年（虛歲 37）／大限 34-43歲／2026年 農曆 3月 壬辰
+String scopeHeading(TopicReport r) => switch (r.scope) {
+      '大限' => '大限 ${r.label}',
+      '流月' => '${r.year}年 農曆 ${r.label}',
+      _ => '${r.year}年（虛歲 ${r.age}）',
+    };
+
+/// 結論句的「這一年」依時間層換掉；大限版只有兩代
+const Map<String, String> _periodWord = {'流年': '這一年', '大限': '這十年', '流月': '這個月'};
+
+String scopeVerdict(String text, String scope) {
+  final t = text.replaceFirst('這一年', _periodWord[scope]!);
+  return scope == '大限' ? t.replaceAll('三代', '兩代') : t;
+}
+
 TopicReport topicReport(Chart chart, int year, String topicId, Map<String, dynamic> data,
-    Map<String, dynamic> patData) {
+    Map<String, dynamic> patData,
+    {String scope = '流年', int? month, bool leap = false}) {
   final t = (data['topics'] as List)
       .cast<Map<String, dynamic>>()
       .firstWhere((x) => x['id'] == topicId);
-  final ov = overlay(chart, year);
-  final full = layerItems(ov);
-  final upto = {'本命': layerItems(ov, '本命'), '大限': layerItems(ov, '大限'), '流年': full};
-  final hits = {
-    for (final layer in steps) layer: findPatterns(chart, patData, boardTokens(upto[layer]!)),
+  final (ov, chain) = scopeChain(chart, year, scope: scope, month: month, leap: leap);
+  final order = ['本命', for (final (l, _) in chain) l];
+  final stepsOrder = order.reversed.toList();
+  final names = <String, Map<int, String>>{
+    '本命': {for (final p in chart.palaces) p.index: p.name},
+    for (final (l, per) in chain) l: per.names,
   };
+  final (top, topPer) = chain.last;
+  final full = chainItems(chart, chain);
+  final upto = {for (final layer in order) layer: chainItems(chart, chain, order.indexOf(layer))};
+  final hits = {
+    for (final layer in order) layer: findPatterns(chart, patData, boardTokens(upto[layer]!)),
+  };
+  int idxIn(String layer, String name) => names[layer]!.entries.firstWhere((e) => e.value == name).key;
   final remedyData = data['remedies'] as Map<String, dynamic>;
   final natalSihua = <String, String>{
     for (final p in chart.palaces) ...p.sihuaMarks,
@@ -130,14 +163,13 @@ TopicReport topicReport(Chart chart, int year, String topicId, Map<String, dynam
 
   final palaces = <TopicPalace>[];
   for (final name in (t['palaces'] as List).cast<String>()) {
-    final bad = topicCheck(chart, year, name, '凶');
-    final good = topicCheck(chart, year, name, '吉');
-    final signOf = {for (final x in bad.layers) x.layer: x};
-    final goodOf = {for (final x in good.layers) x.layer: x};
+    final bad = topicCheck(chart, year, name, '凶', scope, month, leap);
+    final good = topicCheck(chart, year, name, '吉', scope, month, leap);
     final stepList = [
-      for (final layer in steps)
+      for (final layer in stepsOrder)
         () {
-          final i = signOf[layer]!.index;
+          final i = idxIn(layer, name);
+          final sg = signs(upto[layer]!, i);
           final mains = chart.palaces[i].stars.where(mainStars.contains).toList();
           final borrowed = mains.isNotEmpty
               ? <String>[]
@@ -152,8 +184,8 @@ TopicReport topicReport(Chart chart, int year, String topicId, Map<String, dynam
               for (final x in upto[layer]![i])
                 if (x.$2.startsWith('化')) x.$3,
             ],
-            signOf[layer]!.signs['凶']!,
-            goodOf[layer]!.signs['吉']!,
+            sg['凶']!,
+            sg['吉']!,
             [
               for (final h in hits[layer]!)
                 if (h.index == i) (h.name, h.kind),
@@ -161,7 +193,7 @@ TopicReport topicReport(Chart chart, int year, String topicId, Map<String, dynam
           );
         }(),
     ];
-    final szz = sanfangSizheng(signOf['流年']!.index);
+    final szz = sanfangSizheng(idxIn(top, name));
     final factors = [
       for (final f in (t['factors'] as List).cast<Map<String, dynamic>>())
         Factor(f['label'] as String, f['kind'] as String,
@@ -171,8 +203,7 @@ TopicReport topicReport(Chart chart, int year, String topicId, Map<String, dynam
     final remedies = <Remedy>[];
     for (final (layer, sh) in [
       ('本命', natalSihua),
-      ('大限', inv(ov.decade.sihuaMap)),
-      ('流年', inv(ov.annual.sihuaMap)),
+      for (final (l, per) in chain) (l, inv(per.sihuaMap)),
     ]) {
       for (final e in sh.entries) {
         final p = chart.palaces.where((q) => q.stars.contains(e.key)).firstOrNull;
@@ -195,12 +226,12 @@ TopicReport topicReport(Chart chart, int year, String topicId, Map<String, dynam
   final related = [
     for (final rname in ((t['related'] as List?) ?? const []).cast<String>())
       () {
-        final i = ov.annual.names.entries.firstWhere((e) => e.value == rname).key;
+        final i = idxIn(top, rname);
         return Related(
           rname,
           i,
-          topicCheck(chart, year, rname, '凶').score,
-          topicCheck(chart, year, rname, '吉').score,
+          topicCheck(chart, year, rname, '凶', scope, month, leap).score,
+          topicCheck(chart, year, rname, '吉', scope, month, leap).score,
           rf == null ? null : _found(full, [i], (rf['items'] as List).cast<String>().toSet()),
         );
       }(),
@@ -217,11 +248,13 @@ TopicReport topicReport(Chart chart, int year, String topicId, Map<String, dynam
     year,
     ov.age,
     directions,
-    verdict(goodScore, main.bad.score, data),
+    scopeVerdict(verdict(goodScore, main.bad.score, data), scope),
     palaces,
     related,
     notes,
     t['note'] as String,
     t['source'] as Map<String, dynamic>,
+    scope: scope,
+    label: scope == '流年' ? '$year' : topPer.label,
   );
 }

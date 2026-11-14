@@ -9,8 +9,12 @@ import 'patterns.dart';
 import 'ziwei.dart';
 
 const List<String> layerNames = ['本命', '大限', '流年'];
-const Set<String> _sha = {'擎羊', '陀羅', '火星', '鈴星', '地空', '地劫', '大羊', '大陀', '年羊', '年陀'};
-const Set<String> _lu = {'祿存', '大祿', '年祿'};
+const Set<String> _sha = {'擎羊', '陀羅', '火星', '鈴星', '地空', '地劫', '大羊', '大陀', '年羊', '年陀', '月羊', '月陀'};
+const Set<String> _lu = {'祿存', '大祿', '年祿', '月祿'};
+
+/// 主題報告的時間層（0.29.0）：流年＝本命→大限→流年；大限＝本命→大限（兩代論）；流月＝大限→流年→流月。
+/// 四條判斷式不變（分數 0–4、結論門檻相同），是本專案依講義流年示範延伸的規則。
+const List<String> topicScopes = ['流年', '大限', '流月'];
 const List<String> _marks = ['祿', '權', '科', '忌'];
 
 /// 疊盤的一個記號：層、記號（化忌、擎羊、大羊、武曲化忌…）、說明
@@ -24,10 +28,10 @@ Palace? _palaceOf(Chart chart, String star) {
 }
 
 /// 疊盤：每宮的記號；upto 決定疊到哪一層
-List<List<Item>> layerItems(Overlay ov, [String upto = '流年']) {
-  final n = layerNames.indexOf(upto) + 1;
+/// 疊盤：本命再疊上 chain 的前 n 層（chain 為 [(層名, 盤)…]，由大到小）
+List<List<Item>> chainItems(Chart chart, List<(String, Period)> chain, [int? n]) {
   final out = List.generate(12, (_) => <Item>[]);
-  for (final p in ov.chart.palaces) {
+  for (final p in chart.palaces) {
     for (final s in p.stars) {
       out[p.index].add(('本命', s, s));
     }
@@ -36,11 +40,10 @@ List<List<Item>> layerItems(Overlay ov, [String upto = '流年']) {
       out[p.index].addAll([('本命', '化${e.value}', d), ('本命', d, d)]);
     }
   }
-  final periods = [('大限', ov.decade), ('流年', ov.annual)];
-  for (final (layer, per) in periods.take(n - 1)) {
+  for (final (layer, per) in chain.take(n ?? chain.length)) {
     for (final mk in _marks) {
       final s = per.sihuaMap[mk]!;
-      final p = _palaceOf(ov.chart, s);
+      final p = _palaceOf(chart, s);
       if (p != null) {
         final d = '$layer$s化$mk';
         out[p.index].addAll([(layer, '化$mk', d), (layer, '$s化$mk', d)]);
@@ -51,6 +54,20 @@ List<List<Item>> layerItems(Overlay ov, [String upto = '流年']) {
     }
   }
   return out;
+}
+
+List<List<Item>> layerItems(Overlay ov, [String upto = '流年']) =>
+    chainItems(ov.chart, [('大限', ov.decade), ('流年', ov.annual)], layerNames.indexOf(upto));
+
+/// 時間層：(overlay, chain)
+(Overlay, List<(String, Period)>) scopeChain(Chart chart, int year,
+    {String scope = '流年', int? month, bool leap = false}) {
+  final ov = overlay(chart, year);
+  return switch (scope) {
+    '大限' => (ov, [('大限', ov.decade)]),
+    '流月' => (ov, [('大限', ov.decade), ('流年', ov.annual), ('流月', monthPeriod(chart, year, month ?? 1, leap: leap))]),
+    _ => (ov, [('大限', ov.decade), ('流年', ov.annual)]),
+  };
 }
 
 Board boardTokens(List<List<Item>> items) => [
@@ -178,9 +195,9 @@ class Rule {
 }
 
 class TopicCheck {
-  TopicCheck(this.year, this.topic, this.direction, this.layers, this.rules);
+  TopicCheck(this.year, this.topic, this.direction, this.layers, this.rules, [this.scope = '流年']);
   final int year;
-  final String topic, direction;
+  final String topic, direction, scope;
   final List<LayerSign> layers;
   final List<Rule> rules;
   int get score => rules.where((r) => r.ok).length;
@@ -189,32 +206,41 @@ class TopicCheck {
 int _indexOfName(Map<int, String> names, String name) =>
     names.entries.firstWhere((e) => e.value == name).key;
 
-/// 主題判斷式：topic 宮名、direction 凶／吉
-TopicCheck topicCheck(Chart chart, int year, String topic, [String direction = '凶']) {
+/// 主題判斷式：topic 宮名、direction 凶／吉；scope 見 [topicScopes]（流月要給 month）
+TopicCheck topicCheck(Chart chart, int year, String topic,
+    [String direction = '凶', String scope = '流年', int? month, bool leap = false]) {
   topic = palaceName(topic);
   final shown = pn(topic); // 顯示用宮名；比對一律用內部名稱 topic
-  final ov = overlay(chart, year);
+  final (_, chain) = scopeChain(chart, year, scope: scope, month: month, leap: leap);
   final natalNames = {for (final p in chart.palaces) p.index: p.name};
-  final names = {'本命': natalNames, '大限': ov.decade.names, '流年': ov.annual.names};
-  final full = layerItems(ov);
+  final names = <String, Map<int, String>>{'本命': natalNames, for (final (l, per) in chain) l: per.names};
+  final order = ['本命', for (final (l, _) in chain) l];
+  final gen = order.sublist(order.length > 3 ? order.length - 3 : 0); // 三代（大限版只有兩代）
+  final full = chainItems(chart, chain);
 
   final layers = [
-    for (final layer in layerNames)
+    for (final layer in gen)
       () {
         final i = _indexOfName(names[layer]!, topic);
-        final sg = signs(layerItems(ov, layer), i);
+        final sg = signs(chainItems(chart, chain, order.indexOf(layer)), i);
         return LayerSign(layer, i, sg, sg[direction]!.isNotEmpty);
       }(),
   ];
 
-  final dIdx = _indexOfName(ov.decade.names, topic);
-  final aIdx = _indexOfName(ov.annual.names, topic);
-  final nIdx = _indexOfName(natalNames, topic);
-  final line = {dIdx, opposite(dIdx), nIdx, opposite(nIdx)};
+  final (top, topPer) = chain.last;
+  final mid = gen[gen.length - 2];
+  final grand = gen.length == 3 ? gen.first : null;
+  final dIdx = _indexOfName(names[mid]!, topic); // 中間層（流年版為大限）的主題宮
+  final aIdx = _indexOfName(names[top]!, topic); // 最上層（流年版為流年）的主題宮
+  final line = {dIdx, opposite(dIdx)};
+  if (grand != null) {
+    final nIdx = _indexOfName(names[grand]!, topic);
+    line.addAll({nIdx, opposite(nIdx)});
+  }
   final annualHua = <(int, String)>[
     for (final mk in _marks)
-      if (_palaceOf(chart, ov.annual.sihuaMap[mk]!) case final p?)
-        (p.index, '流年${ov.annual.sihuaMap[mk]}化$mk'),
+      if (_palaceOf(chart, topPer.sihuaMap[mk]!) case final p?)
+        (p.index, '$top${topPer.sihuaMap[mk]}化$mk'),
   ];
   final huaIn = [
     for (final x in annualHua)
@@ -225,22 +251,24 @@ TopicCheck topicCheck(Chart chart, int year, String topic, [String direction = '
   for (final z in disasterPalaces(full, direction)) {
     final zl = {z, opposite(z)};
     final why = <String>[
-      if (zl.contains(ov.annual.mingIndex)) '流年命宮',
+      if (zl.contains(topPer.mingIndex)) '$top命宮',
       for (final x in annualHua)
         if (x.$1 == z) x.$2,
-      if (zl.contains(aIdx) || zl.contains(opposite(aIdx))) '流年$shown線',
+      if (zl.contains(aIdx) || zl.contains(opposite(aIdx))) '$top$shown線',
     ];
     if (why.isNotEmpty) zaiHit.add((z, why));
   }
 
   final zaiName = direction == '凶' ? '災宮' : '祿宮';
   final rules = [
-    Rule('三代論', layers.every((x) => x.ok),
+    Rule(gen.length == 3 ? '三代論' : '兩代論', layers.every((x) => x.ok),
         layers.map((x) => '${x.layer}$shown${x.ok ? '✓' : '✗'}').join('、')),
-    Rule('命踩關鍵宮位', ov.annual.mingIndex == dIdx,
-        '流年命宮在${zhiChars[ov.annual.mingIndex]}，大限$shown在${zhiChars[dIdx]}'),
-    Rule('流年四化引動', huaIn.isNotEmpty,
-        huaIn.isEmpty ? '流年四化未入大限或本命$shown線' : huaIn.join('、')),
+    Rule('命踩關鍵宮位', topPer.mingIndex == dIdx,
+        '$top命宮在${zhiChars[topPer.mingIndex]}，$mid$shown在${zhiChars[dIdx]}'),
+    Rule('$top四化引動', huaIn.isNotEmpty,
+        huaIn.isEmpty
+            ? (grand != null ? '$top四化未入$mid或$grand$shown線' : '$top四化未入$mid$shown線')
+            : huaIn.join('、')),
     Rule(
         direction == '凶' ? '引動災宮' : '引動祿宮',
         zaiHit.isNotEmpty,
@@ -248,5 +276,5 @@ TopicCheck topicCheck(Chart chart, int year, String topic, [String direction = '
             ? '無$zaiName或未被引動'
             : zaiHit.map((z) => '${zhiChars[z.$1]}宮由${z.$2.join('、')}引動').join('；')),
   ];
-  return TopicCheck(year, topic, direction, layers, rules);
+  return TopicCheck(year, topic, direction, layers, rules, scope);
 }

@@ -64,6 +64,15 @@ for (const c of cases) {
   const tr = Z.topicReport(chart, c.year, c.topic.id, TOP, PAT);
   delete tr.teaching; delete tr.source;
   check(canon(tr) === canon(c.topic), `${tag} 主題報告 ${c.topic.id} 不符`);
+  // 0.29.0 時間層：大限版、流月版（月份 = 序號 % 12 + 1，與 tools/make_parity_cases.py 相同）
+  for (const [key, scope] of [['topic_decade', '大限'], ['topic_month', '流月']]) {
+    const exp = c[key];
+    if (!exp) continue;
+    const month = scope === '流月' ? Number(exp.label.match(/^閏?(\d+)月/)[1]) : undefined;
+    const got = Z.topicReport(chart, c.year, exp.id, TOP, PAT, scope, month, false);
+    delete got.teaching; delete got.source;
+    check(canon(got) === canon(exp), `${tag} ${scope}版主題報告 ${exp.id} 不符`);
+  }
   const pats = Z.findPatterns(chart, PAT).map((h) => [h.index, h.id]);
   check(JSON.stringify(pats) === JSON.stringify(c.patterns), `${tag} 格局不符 ${JSON.stringify(pats)}`);
 

@@ -76,11 +76,49 @@ class TopicDiagnosticSheet extends StatefulWidget {
 class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
   late String _activeTopicId;
 
+  /// 時間層：流年（今年）、大限（這十年）、流月（這個月）
+  String _scope = '流年';
+  late int _month;
+
   @override
   void initState() {
     super.initState();
     _activeTopicId = widget.currentTopicId;
+    // 流月預設：看的是今年就用本月（農曆），否則正月
+    final now = DateTime.now();
+    final lunar = zw.toLunar(now.year, now.month, now.day);
+    _month = lunar.year == widget.overlayYear ? lunar.month : 1;
   }
+
+  Widget _scopeBar(bool isDark) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+        child: Row(children: [
+          Expanded(
+            child: SegmentedButton<String>(
+              key: const ValueKey('topic-scope'),
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: '流年', label: Text('流年')),
+                ButtonSegment(value: '大限', label: Text('大限')),
+                ButtonSegment(value: '流月', label: Text('流月')),
+              ],
+              selected: {_scope},
+              onSelectionChanged: (v) => setState(() => _scope = v.first),
+            ),
+          ),
+          if (_scope == '流月') ...[
+            const SizedBox(width: 8),
+            DropdownButton<int>(
+              key: const ValueKey('topic-month'),
+              value: _month,
+              items: [
+                for (var m = 1; m <= 12; m++) DropdownMenuItem(value: m, child: Text('$m月')),
+              ],
+              onChanged: (v) => setState(() => _month = v!),
+            ),
+          ],
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -90,6 +128,8 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
       _activeTopicId,
       widget.topicsData,
       widget.patternsData,
+      scope: _scope,
+      month: _month,
     );
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -151,6 +191,8 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
                   },
                 ),
               ),
+
+              _scopeBar(isDark),
 
               const Divider(height: 1),
 
@@ -279,7 +321,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
           ),
           const SizedBox(height: 6),
           Text(
-            zw.PalaceNaming.text('${r.year}年（虛歲 ${r.age}）｜${r.question}'),
+            zw.PalaceNaming.text('${tp.scopeHeading(r)}｜${tp.scopeQuestion(r)}'),
             style: const TextStyle(fontSize: 12, color: Colors.white70),
           ),
           const SizedBox(height: 10),
@@ -364,24 +406,26 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          '三步走勢推論路徑（簡少年流年→大限→本命）',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+        Text(
+          '${const ['', '一', '兩', '三', '四'][r.palaces.first.steps.length.clamp(0, 4)]}步走勢推論路徑（簡少年：由近而遠 ${r.palaces.first.steps.map((s) => s.layer).join('→')}）',
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         for (final p in r.palaces)
-          for (final s in p.steps)
-            _buildStepCard(s, p.name, isDark),
+          for (final (k, s) in p.steps.indexed)
+            _buildStepCard(s, p.name, isDark, k),
       ],
     );
   }
 
-  Widget _buildStepCard(tp.Step s, String palaceName, bool isDark) {
-    final layerTitle = switch (s.layer) {
-      '流年' => '① 流年應期焦點（當前顯象）',
-      '大限' => '② 大限十年大運（環境背景）',
-      _ => '③ 本命先天根基（性格盲點）',
-    };
+  Widget _buildStepCard(tp.Step s, String palaceName, bool isDark, [int order = 0]) {
+    const no = ['①', '②', '③', '④'];
+    final layerTitle = '${no[order.clamp(0, 3)]} ${switch (s.layer) {
+      '流月' => '流月重點（這個月的顯象）',
+      '流年' => '流年應期焦點（當前顯象）',
+      '大限' => '大限十年大運（環境背景）',
+      _ => '本命先天根基（性格盲點）',
+    }}';
 
     final stars = s.mainStars.isNotEmpty
         ? s.mainStars.map((m) => '$m${s.brightness[m]}').join('、')
@@ -472,7 +516,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
         ],
         for (final x in r.related)
           Text(
-              '聯動 流年${zw.pn(x.name)}（${zw.zhiChars[x.index]}）凶 ${x.bad}/4 吉 ${x.good}/4'
+              '聯動 ${r.scope}${zw.pn(x.name)}（${zw.zhiChars[x.index]}）凶 ${x.bad}/4 吉 ${x.good}/4'
               '${x.found != null && x.found!.isNotEmpty ? '　${x.found!.join('、')}' : ''}',
               style: muted),
       ],
@@ -611,7 +655,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
   void _copyReportText(tp.TopicReport r) {
     final sb = StringBuffer();
     sb.writeln('【${r.title}主題診斷報告】');
-    sb.writeln('年份：${r.year}年（虛歲 ${r.age}）');
+    sb.writeln('時間：${tp.scopeHeading(r)}');
     sb.writeln('問事：${r.question}');
     sb.writeln('結論：${r.verdict}\n');
 

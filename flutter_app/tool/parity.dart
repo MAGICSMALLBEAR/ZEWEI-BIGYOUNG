@@ -26,6 +26,7 @@ Map<String, Object?> reportJson(TopicReport r) {
   List<List<Object>> rules(TopicCheck tc) => [for (final x in tc.rules) [x.rule, x.ok, x.detail]];
   return {
     'id': r.id, 'title': r.title, 'question': r.question, 'year': r.year, 'age': r.age,
+    'scope': r.scope, 'label': r.label,
     'directions': r.directions, 'verdict': r.verdict,
     'palaces': [
       for (final p in r.palaces)
@@ -152,6 +153,17 @@ int main() {
     final topic = c['topic'] as Map<String, dynamic>;
     final tr = topicReport(chart, c['year'] as int, topic['id'] as String, topData, patData);
     check(canon(reportJson(tr)) == canon(topic), '$tag 主題報告 ${topic['id']} 不符');
+    // 0.29.0 時間層：大限版、流月版（月份 = 序號 % 12 + 1，與 tools/make_parity_cases.py 相同）
+    for (final (key, scope) in [('topic_decade', '大限'), ('topic_month', '流月')]) {
+      final exp = c[key] as Map<String, dynamic>?;
+      if (exp == null) continue;
+      final month = scope == '流月'
+          ? int.parse(RegExp(r'^閏?(\d+)月').firstMatch(exp['label'] as String)!.group(1)!)
+          : null;
+      final got = topicReport(chart, c['year'] as int, exp['id'] as String, topData, patData,
+          scope: scope, month: month);
+      check(canon(reportJson(got)) == canon(exp), '$tag $scope版主題報告 ${exp['id']} 不符');
+    }
     final pats = [for (final h in findPatterns(chart, patData)) [h.index, h.id]];
     check(jsonEncode(pats) == jsonEncode(c['patterns']), '$tag 格局不符');
 

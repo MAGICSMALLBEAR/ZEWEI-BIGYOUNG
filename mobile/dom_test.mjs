@@ -972,6 +972,23 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     store.form.handlers.submit({ preventDefault() {} });
   }
 
+  // ---------------------------------------------------------- 主題報告時間層：流年／大限／流月
+  {
+    const scopeClick = (v) => store.topicScope.onclick({ target: { closest: () => ({ dataset: { ts: v } }) } });
+    store.quick.onclick({ target: { closest: () => ({ dataset: { q: 'y:wealth' } }) } });
+    check(store.sheetContent.innerHTML.includes('data-ts="大限"') && store.sheetContent.innerHTML.includes('今年財運如何'), '主題報告應有時間層切換，預設流年');
+    scopeClick('大限');
+    const dh = store.sheetContent.innerHTML;
+    check(dh.includes('大限 ') && dh.includes('這十年財運如何') && dh.includes('兩代論') && !dh.includes('三代論'), '大限版：兩代論、這十年');
+    scopeClick('流月');
+    const mh = store.sheetContent.innerHTML;
+    check(mh.includes('這個月財運如何') && mh.includes('流月四化引動') && mh.includes('id="topicMonth"'), '流月版：流月四化引動、可選月份');
+    document.getElementById('topicMonth').value = '3';
+    document.getElementById('topicMonth').onchange();
+    check(store.sheetContent.innerHTML.includes('農曆 3月'), '換到 3 月');
+    scopeClick('流年');
+  }
+
   // ---------------------------------------------------------- 問題導向首頁
   {
     const q = (k) => store.quick.onclick({ target: { closest: () => ({ dataset: { q: k } }) } });
