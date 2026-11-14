@@ -96,7 +96,9 @@ global.qrcode = require('./qrcode.js');
 global.ZiweiCities = require('./cities.js');
 global.ZiweiCareer = require('./career.js');
 global.ZiweiAiContext = require('./ai_context.js');
+global.ZiweiAlmanac = require('./almanac.js');
 global.ZiweiCities.load(JSON.parse(require('node:fs').readFileSync(new URL('./cities.json', import.meta.url), 'utf8')));
+global.ZiweiAlmanac.load(JSON.parse(require('node:fs').readFileSync(new URL('./almanac.json', import.meta.url), 'utf8')));
 const KB = window.KB;
 
 const fails = [];
@@ -366,16 +368,24 @@ check(store.sheetContent.innerHTML.includes('神煞雜曜與十二神速查'), '
   check(sh.length > 0 && sh.every((h) => gridHtml().includes(h.star + (h.centripetal ? '向' : '↻') + h.hua)), '開啟後宮格應標示全部自化');
   store.toggleSelfHuaCb.checked = false; store.toggleSelfHuaCb.onchange();
   check(store.sheetContent.innerHTML.includes('在命盤各宮顯示神煞雜曜'), '神煞速查缺顯示開關');
-  // 擇日：面板結果與引擎一致，點選切到該日流日盤
+  // 擇日：面板結果與引擎一致，點選切到該日流日盤；黃曆宜忌與避開忌日篩選
   const R = global.Zeri;
+  const A = global.ZiweiAlmanac;
   store.zeriBtn.onclick();
   const now = new Date();
   const zd = R.range(gc, 'contract', now.getFullYear(), now.getMonth() + 1, now.getDate(), 30);
   const zb = R.best(zd, 10);
   check(store.sheetContent.innerHTML.includes('📅 擇日') && store.sheetContent.innerHTML.includes('<b>' + zb[0].dateText + '</b>'), '擇日面板應列出最佳日');
+  check(store.sheetContent.innerHTML.includes('農民曆宜：') && store.sheetContent.innerHTML.includes('避開黃曆忌的日子'), '擇日面板應顯示黃曆宜忌與篩選開關');
   store.zeriEvent.value = 'move'; store.zeriEvent.handlers.change();
-  const zm = R.best(R.range(gc, 'move', now.getFullYear(), now.getMonth() + 1, now.getDate(), 30), 10);
+  const moveDays = R.range(gc, 'move', now.getFullYear(), now.getMonth() + 1, now.getDate(), 30);
+  const zm = R.best(moveDays, 10);
   check(store.sheetContent.innerHTML.includes('田宅、命宮、疾厄') && store.sheetContent.innerHTML.includes('<b>' + zm[0].dateText + '</b>'), '換事項應重算');
+  const skipBtn = document.getElementById('zeriSkipJi');
+  skipBtn.checked = true; skipBtn.handlers.change();
+  const zmSkip = R.best(moveDays.filter((d) => A.fit(A.day(d.y, d.m, d.d), 'move') !== '忌'), 10);
+  check(store.sheetContent.innerHTML.includes('<b>' + zmSkip[0].dateText + '</b>') && !store.sheetContent.innerHTML.includes('黃曆忌</span>'), '避開黃曆忌應排除忌日');
+  document.getElementById('zeriSkipJi').checked = false; document.getElementById('zeriSkipJi').handlers.change();
   store.zeriGo0.onclick();
   check(store.sheetContent.innerHTML.includes('流月／流日／流時') && store.sheetContent.innerHTML.includes(zm[0].dateText), '點擇日結果應開該日流日盤');
 }
@@ -945,7 +955,7 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     const ch = store.sheetContent.innerHTML;
     check(ch.includes('適合什麼工作') && ch.includes('工作舞台') && ch.includes('做事風格') && ch.includes('大耕・'), '適合什麼工作應列出三段教材說法');
     q('today');
-    check(store.sheetContent.innerHTML.includes('今天宜忌') && store.sheetContent.innerHTML.includes('四化：') && store.sheetContent.innerHTML.includes('看今天的流日盤'), '今天宜忌應列出流日四化與宜忌');
+    check(store.sheetContent.innerHTML.includes('今天宜忌') && store.sheetContent.innerHTML.includes('四化：') && store.sheetContent.innerHTML.includes('農民曆：') && store.sheetContent.innerHTML.includes('看今天的流日盤'), '今天宜忌應列出流日四化、農民曆與宜忌');
     q('hide');
     check(store.quick.innerHTML === '', '收起後首頁不顯示四個問題');
     store.schoolBtn.onclick();

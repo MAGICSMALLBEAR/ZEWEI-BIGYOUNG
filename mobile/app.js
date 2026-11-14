@@ -1241,16 +1241,29 @@
     showSheet(html);
   }
 
+  const ALM = () => window.ZiweiAlmanac;
+  function readyAlmanac(isOpen, rerender) {
+    const A = ALM();
+    if (!A) return null;
+    if (A.ready()) return A;
+    A.fetchTable().then(() => { if (isOpen()) rerender(); }).catch(() => {});
+    return null;
+  }
+
   function openToday() {
     const chart = state.chart;
     if (!chart || !DLY) return;
     const now = new Date();
     const [y, m, d] = [now.getFullYear(), now.getMonth() + 1, now.getDate()];
     const b = DLY.brief(chart, y, m, d);
+    const alm = readyAlmanac(() => !!$('tdFlow'), openToday);
+    const a = alm ? alm.day(y, m, d) : null;
+    const almHtml = a ? '<p class="alm" id="tdAlmanac">農民曆：' + escHtml(a.summary) + '<br><span class="alm-yi">宜：' +
+      escHtml(a.yi.join('、')) + '</span><br><span class="alm-ji">忌：' + escHtml(a.ji.join('、')) + '</span></p>' : '';
     const totals = new Array(12).fill(0);
     window.Zeri.EVENTS.forEach((ev) => window.Zeri.day(chart, ev.key, y, m, d).hours.forEach((h) => { totals[h.hourZhi] += h.score; }));
     const best = [...Array(12).keys()].sort((a, c) => (totals[a] !== totals[c] ? totals[c] - totals[a] : a - c)).slice(0, 3).filter((z) => totals[z] > 0);
-    showSheet('<h2>☀️ 今天宜忌　' + escHtml(b.title) + '</h2><p>' + escHtml(b.body).replace(/\n/g, '<br>') + '</p>' +
+    showSheet('<h2>☀️ 今天宜忌　' + escHtml(b.title) + '</h2><p>' + escHtml(b.body).replace(/\n/g, '<br>') + '</p>' + almHtml +
       '<p>較好的時辰：' + (best.length ? best.map((z) => window.Zeri.hourText(z)).join('、') : '今天各時辰都平平') + '</p>' +
       '<p class="meta">與擇日同一套評分（流日四化落入九種事項的相關宮位），僅供參考。</p>' +
       '<div class="row"><button type="button" class="go" id="tdFlow">看今天的流日盤</button><button type="button" id="tdZeri">擇日</button><button type="button" id="tdDaily">每天提醒我</button></div>');
@@ -2527,32 +2540,50 @@
     const R = window.Zeri;
     const { chart } = state;
     if (!chart || !R) return;
-    const sel = state.zeri || (state.zeri = { event: 'contract', span: 30 });
+    const sel = state.zeri || (state.zeri = { event: 'contract', span: 30, skipJi: false });
     const now = new Date();
     const days = R.range(chart, sel.event, now.getFullYear(), now.getMonth() + 1, now.getDate(), sel.span);
     const ev = R.EVENT_BY_KEY[sel.event];
-    const all = days;
+    const alm = readyAlmanac(() => !!$('zeriEvent'), openZeri);
+    const almCache = new Map();
+    const almOf = (d) => {
+      if (!alm) return null;
+      if (!almCache.has(d.dateText)) almCache.set(d.dateText, alm.day(d.y, d.m, d.d));
+      return almCache.get(d.dateText);
+    };
+    const all = sel.skipJi && alm ? days.filter((d) => alm.fit(almOf(d), sel.event) !== '忌') : days;
     const opt = (v, label, on) => '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + label + '</option>';
-    const card = (d, k) => '<div class="zeri ' + (d.score < 0 ? 'bad' : '') + '"><div class="zh"><b>' + d.dateText + '</b>　<span class="g g' +
-      d.grade + '">' + d.grade + ' ' + (d.score > 0 ? '+' : '') + d.score + '</span></div>' +
-      '<div class="meta">農曆' + (d.lunar.isLeap ? '閏' : '') + d.lunar.month + '月' + d.lunar.day + '日 ' + d.period.gz + '日' +
-      (d.bestHours.length ? '　宜 ' + d.bestHours.map((h) => h.hourText).join('、') : '') + '</div>' +
-      (d.reasons.length ? d.reasons.map((r) => '<div class="r">・' + escHtml(r) + '</div>').join('') : '<div class="r">流日四化沒有進入相關宮位（平日）。</div>') +
-      d.bestHours.map((h) => '<div class="r"><b>' + h.hourText + ' +' + h.score + '</b>：' + h.reasons.map(escHtml).join('；') + '</div>').join('') +
-      '<button type="button" class="mini" id="zeriGo' + k + '">看這天的流日盤</button></div>';
+    const card = (d, k) => {
+      const a = almOf(d);
+      const fit = a ? alm.fit(a, sel.event) : '';
+      return '<div class="zeri ' + (d.score < 0 ? 'bad' : '') + '"><div class="zh"><b>' + d.dateText + '</b>　<span class="g g' +
+        d.grade + '">' + d.grade + ' ' + (d.score > 0 ? '+' : '') + d.score + '</span>' +
+        (fit ? '　<span class="alm-fit ' + (fit === '宜' ? 'alm-yi' : 'alm-ji') + '">黃曆' + fit + '</span>' : '') + '</div>' +
+        '<div class="meta">農曆' + (d.lunar.isLeap ? '閏' : '') + d.lunar.month + '月' + d.lunar.day + '日 ' + d.period.gz + '日' +
+        (d.bestHours.length ? '　宜 ' + d.bestHours.map((h) => h.hourText).join('、') : '') +
+        (a ? '<br>黃曆 ' + escHtml(a.zhiXing + '日 ' + a.tianShen + (a.huangDao ? '黃道' : '黑道') + ' ' + a.chong + ' ' + a.sha) : '') + '</div>' +
+        (a ? '<div class="r alm-yi">農民曆宜：' + escHtml(a.yi.join('、')) + '</div><div class="r alm-ji">農民曆忌：' + escHtml(a.ji.join('、')) + '</div>' : '') +
+        (d.reasons.length ? d.reasons.map((r) => '<div class="r">・' + escHtml(r) + '</div>').join('') : '<div class="r">流日四化沒有進入相關宮位（平日）。</div>') +
+        d.bestHours.map((h) => '<div class="r"><b>' + h.hourText + ' +' + h.score + '</b>：' + h.reasons.map(escHtml).join('；') + '</div>').join('') +
+        '<button type="button" class="mini" id="zeriGo' + k + '">看這天的流日盤</button></div>';
+    };
     const best = R.best(all, 10), worst = R.worst(all, 5);
+    const almHelp = alm ? '<p class="meta">黃曆：每一天旁邊列出農民曆的值日（建除）、黃道黑道、沖煞與宜忌；' +
+      '「黃曆宜／忌」表示農民曆當天宜或忌「' + escHtml(ev.label) + '」相關的項目（' + escHtml(alm.TERMS[sel.event].join('、')) + '）。</p>' +
+      '<label class="row"><input type="checkbox" id="zeriSkipJi"' + (sel.skipJi ? ' checked' : '') + '> 避開黃曆忌的日子</label>' : '';
     const html = '<h2>📅 擇日</h2>' +
       '<div class="synform"><select id="zeriEvent">' + R.EVENTS.map((e) => opt(e.key, e.label, e.key === sel.event)).join('') + '</select>' +
       '<select id="zeriSpan">' + [30, 60, 90].map((n) => opt(n, n + ' 天', n === sel.span)).join('') + '</select></div>' +
       '<p class="meta">' + ev.note + '相關宮位：' + ev.palaces.join('、') + '（' + ev.palaces[0] + '為主宮，分數加倍）。</p>' +
       '<p class="meta">評分：流日（流時）化祿入 +3、化權／化科入 +2、化忌入 −4、化忌沖 −3、日祿 +1、羊陀 −1。子時依門派設定：晚子時算隔日者，' +
-      '前一晚 23 點起即屬當日子時。僅供參考，重大決定請配合本命、大限、流年整體判斷。</p>' +
+      '前一晚 23 點起即屬當日子時。僅供參考，重大決定請配合本命、大限、流年整體判斷。</p>' + almHelp +
       '<h3>最適合的日子（' + (now.getMonth() + 1) + '/' + now.getDate() + ' 起 ' + sel.span + ' 天）</h3>' +
       best.map((d, k) => card(d, k)).join('') +
       (worst.length ? '<h3 class="bad">盡量避開</h3>' + worst.map((d, k) => card(d, 100 + k)).join('') : '');
     showSheet(html);
     $('zeriEvent').addEventListener('change', () => { sel.event = $('zeriEvent').value; openZeri(); });
     $('zeriSpan').addEventListener('change', () => { sel.span = +$('zeriSpan').value; openZeri(); });
+    if ($('zeriSkipJi')) $('zeriSkipJi').addEventListener('change', () => { sel.skipJi = !!$('zeriSkipJi').checked; openZeri(); });
     const go = (d) => () => {
       // 流月流日面板以流年（農曆年）為準：先切到該農曆年，再開流日、流時
       $('year').value = String(d.lunar.year);

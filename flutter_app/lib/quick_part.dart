@@ -160,6 +160,16 @@ extension _QuickUi on _ChartPageState {
           Text('今天宜忌　${b.title}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           Text(b.body, style: const TextStyle(fontSize: 14, height: 1.6)),
+          if (AlmanacTable.instance != null) ...[
+            const SizedBox(height: 6),
+            Builder(builder: (_) {
+              final a = almanacDay(AlmanacTable.instance!, now.year, now.month, now.day);
+              return Text(
+                  '農民曆：${a.summary}\n宜：${a.yi.join('、')}\n忌：${a.ji.join('、')}',
+                  key: const ValueKey('today-almanac'),
+                  style: const TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFF5B4A2E)));
+            }),
+          ],
           const SizedBox(height: 6),
           Text('較好的時辰：${best.take(3).where((z) => totals[z] > 0).map((z) => zr.ZeriHour(z, 0, const []).hourText).join('、').ifEmpty('今天各時辰都平平')}',
               style: const TextStyle(fontSize: 13)),

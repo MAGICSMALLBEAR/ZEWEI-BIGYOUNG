@@ -70,6 +70,7 @@ import 'daily_brief.dart';
 import 'board_style.dart';
 import 'cities.dart';
 import 'career_fit.dart';
+import 'almanac.dart';
 import 'chart_link.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'daily_service.dart';
@@ -241,10 +242,20 @@ class _ChartPageState extends State<ChartPage> {
           CityTable.instance = CityTable.parse(s);
         }).catchError((Object _) {});
 
+  /// 農民曆宜忌表（擇日、今天宜忌用；載入失敗就不顯示黃曆）
+  late final Future<void> _almanacReady = AlmanacTable.instance != null
+      ? Future<void>.value()
+      : rootBundle.loadString('assets/almanac.json').then((s) {
+          AlmanacTable.instance = AlmanacTable.parse(s);
+        }).catchError((Object _) {});
+
   @override
   void initState() {
     super.initState();
     _yearCtrl = TextEditingController(text: _year?.toString() ?? '');
+    _almanacReady.then((_) {
+      if (mounted) setState(() {});
+    });
     _kbFuture = rootBundle.loadString('assets/kb.json').then(Kb.fromJsonString);
     rootBundle.loadString('assets/patterns.json').then((s) {
       if (mounted) {

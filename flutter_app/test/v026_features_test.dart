@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ziwei/ai_assistant.dart';
 import 'package:ziwei/ai_context.dart';
+import 'package:ziwei/almanac.dart';
 import 'package:ziwei/board_style.dart';
 import 'package:ziwei/career_fit.dart';
 import 'package:ziwei/chart_link.dart';
@@ -19,6 +20,7 @@ import 'package:ziwei/library_data.dart';
 import 'package:ziwei/main.dart';
 import 'package:ziwei/report_export.dart';
 import 'package:ziwei/share_templates.dart';
+import 'package:ziwei/zeri.dart' as zr;
 import 'package:ziwei/ziwei.dart' as zw;
 
 import 'ui_helpers.dart';
@@ -435,6 +437,54 @@ void main() {
       await settle(tester);
       expect(sent, isNot(contains('【相關教材條目】')));
       expect(find.byKey(const ValueKey('ai-cited-title')), findsNothing);
+    });
+  });
+
+  group('擇日黃曆宜忌', () {
+    test('與 app/fixtures/almanac_days.json 一致（1096 天）並處理諸事不宜與宜忌衝突', () {
+      final t = AlmanacTable.parse(File('assets/almanac.json').readAsStringSync());
+      final days = (fixture('almanac_days.json')['days'] as List).cast<List>();
+      expect(days.length, 1096);
+      for (final row in days) {
+        final parts = (row[0] as String).split('-').map(int.parse).toList();
+        final got = almanacDay(t, parts[0], parts[1], parts[2]).toJson();
+        expect(jsonEncode(got), jsonEncode(row[1]), reason: row[0] as String);
+      }
+      final conflict = AlmanacDay(
+          monthGan: 0, monthZhi: 2, dayGan: 0, dayZhi: 0, yi: const ['納財'], ji: const ['立券']);
+      expect(almanacFit(conflict, 'contract'), '忌');
+      final allBad = AlmanacDay(
+          monthGan: 0, monthZhi: 2, dayGan: 0, dayZhi: 0, yi: const ['諸事不宜'], ji: const ['無']);
+      expect(almanacFit(allBad, 'move'), '忌');
+    });
+
+    testWidgets('今天宜忌顯示農民曆；擇日列出黃曆宜忌並可避開忌日', (tester) async {
+      await start(tester);
+      await tap(tester, find.byKey(const ValueKey('quick-today')));
+      expect(find.byKey(const ValueKey('today-almanac')), findsOneWidget);
+      expect(find.textContaining('農民曆：'), findsWidgets);
+      await tap(tester, find.text('擇日').last);
+      expect(find.byKey(const ValueKey('zeri-skip-ji')), findsOneWidget);
+      final alm = AlmanacTable.instance!;
+      final now = DateTime.now();
+      final chart = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
+      final allDays = zr.zeriRange(chart, 'contract', now.year, now.month, now.day, 30);
+      final bestAll = zr.zeriBest(allDays, 10);
+      final firstTile = find.byKey(ValueKey('zeri-${bestAll.first.dateText}'));
+      expect(firstTile, findsOneWidget);
+      await tap(tester, firstTile);
+      expect(find.textContaining('農民曆宜：'), findsWidgets);
+      final filtered = allDays
+          .where((d) => almanacFit(almanacDay(alm, d.y, d.m, d.d), 'contract') != '忌')
+          .toList();
+      final bestFiltered = zr.zeriBest(filtered, 10);
+      await tap(tester, find.byKey(const ValueKey('zeri-skip-ji')));
+      expect(find.byKey(ValueKey('zeri-${bestFiltered.first.dateText}')), findsOneWidget);
+      for (final d in bestAll) {
+        if (almanacFit(almanacDay(alm, d.y, d.m, d.d), 'contract') == '忌') {
+          expect(find.byKey(ValueKey('zeri-${d.dateText}')), findsNothing);
+        }
+      }
     });
   });
 }

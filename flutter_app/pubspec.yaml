@@ -28,6 +28,7 @@ flutter:
     - assets/lectures.json
     - assets/lecture_pages.json
     - assets/cities.json
+    - assets/almanac.json
   # 內建字型（SIL OFL）；其餘可選字型在 App 內下載，見 lib/display_prefs.dart
   fonts:
     - family: Huninn

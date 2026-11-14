@@ -46,6 +46,9 @@
   html.dark .cell .shensha .ss-good { color:#a5d6a7; background:#1b2e1d; }
   html.dark .cell .shensha .ss-bad { color:#ef9a9a; background:#341c1c; }
   html.dark .cell .shensha .ss-mid { color:#b0bec5; background:#263036; }
+  html.dark .alm { color:#d7b46a; }
+  html.dark .alm-yi { color:#6dd58c; }
+  html.dark .alm-ji { color:#ef9a9a; }
   /* app.js 內嵌的淺色底 */
   html.dark [style*="background:#f3efe7"], html.dark [style*="background:#faf8f4"], html.dark [style*="background:#fff"] { background:#23232a !important; }
   html.dark [style*="color:#33302b"], html.dark [style*="color:#4a453f"], html.dark [style*="color:#2c3e50"], html.dark [style*="color:#5d4037"] { color:#d6d0c4 !important; }
@@ -195,6 +198,10 @@
   .zeri .g大吉, .zeri .g吉 { color:#107c41; }
   .zeri .g平 { color:#8a8378; }
   .zeri .g凶, h3.bad { color:#b3121b; }
+  .alm { font-size:calc(12.5px * var(--fs, 1)); line-height:1.55; color:#5b4a2e; }
+  .alm-fit { font-size:calc(12px * var(--fs, 1)); font-weight:700; }
+  .alm-yi { color:#107c41; }
+  .alm-ji { color:#b3121b; }
   .cell .laiyin { font-style:normal; font-size:calc(9px * var(--fs, 1)); color:#fff; background:#8e44ad; border-radius:3px; padding:0 2px; margin-left:3px; vertical-align:1px; }
   .cell .selfhua { display:flex; flex-wrap:wrap; gap:2px; font-size:calc(9px * var(--fs, 1)); margin-top:1px; }
   .cell .selfhua i { font-style:normal; color:#8e44ad; }
@@ -542,6 +549,7 @@
 <script src="cities.js"></script>
 <script src="career.js"></script>
 <script src="ai_context.js"></script>
+<script src="almanac.js"></script>
 <script src="qrcode.js"></script>
 <script src="app.js"></script>
 </body>
