@@ -39,4 +39,23 @@ assert.ok(div.explanation.includes('簡少年斷曰'), '應包含簡少年白話
 assert.ok(div.actionAdvice.length > 0, '應包含行動錦囊');
 console.log('PASS Divination 紫微占卜測試通過');
 
+console.log('Testing scanYingqi (應期查詢)...');
+const yq = Z.scanYingqi(c1, { startYear: 2026, target: Z.DEFAULT_YINGQI_TARGETS[0] });
+assert.strictEqual(yq.yearsCount, 10);
+assert.strictEqual(yq.yearlyBest.length, 10);
+assert.ok(yq.topMonths.length > 0 && yq.topMonths[0].evidence.length > 0);
+console.log('PASS scanYingqi 應期查詢測試通過');
+
+console.log('Testing compareSimilarCharts (相似命盤比對)...');
+const sim = Z.compareSimilarCharts(c1, [
+  { id: 'r1', name: '同盤測試', date: '1976-08-10', time: '12:05', gender: '男' },
+  { id: 'r2', name: '異時測試', date: '1976-08-10', time: '12:00', gender: '女' },
+], {
+  excludeKey: '1976-08-10|12:00|男',
+  events: [{ id: 'ev1', profile: 'r1', year: 2025, palace: '財帛', direction: '吉', title: '分紅進帳', outcome: '應驗' }],
+});
+assert.ok(sim.length >= 1 && sim[0].score >= 60);
+assert.strictEqual(sim[0].events.length, 1);
+console.log('PASS compareSimilarCharts 相似命盤比對測試通過');
+
 console.log('ALL v020 mobile features tests passed successfully!');

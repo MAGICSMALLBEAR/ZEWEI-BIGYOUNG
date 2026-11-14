@@ -323,6 +323,10 @@
     "huo_ling_jia"
    ],
    [
+    2,
+    "ming_wu_zheng_yao"
+   ],
+   [
     4,
     "kui_yue_jia"
    ],
@@ -333,6 +337,14 @@
    [
     8,
     "lu_ma_jiao_chi"
+   ],
+   [
+    8,
+    "liang_ma_piao_dang"
+   ],
+   [
+    10,
+    "ri_yue_fan_bei"
    ],
    [
     11,
@@ -433,6 +445,14 @@
    "yuji": [],
    "new_patterns": [
     [
+     2,
+     "san_qi_jia_hui"
+    ],
+    [
+     2,
+     "quan_lu_xun_feng"
+    ],
+    [
      5,
      "lu_feng_chong_po"
     ],
@@ -447,6 +467,10 @@
     [
      6,
      "lu_feng_chong_po"
+    ],
+    [
+     6,
+     "shi_zhong_yin_yu"
     ],
     [
      7,
@@ -1524,12 +1548,24 @@
     "chang_tan"
    ],
    [
+    3,
+    "ju_ji_tong_lin"
+   ],
+   [
     4,
     "kui_yue_jia"
    ],
    [
     4,
     "huo_ling_jia"
+   ],
+   [
+    4,
+    "jun_chen_qing_hui"
+   ],
+   [
+    4,
+    "fu_bi_gong_zhu"
    ],
    [
     5,
@@ -1540,8 +1576,20 @@
     "shuang_lu_jiao_chi"
    ],
    [
+    6,
+    "qi_sha_yang_dou"
+   ],
+   [
     7,
     "chang_qu_jia"
+   ],
+   [
+    8,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    8,
+    "xiong_su_chao_yuan"
    ]
   ],
   "year": 1998,
@@ -1658,6 +1706,10 @@
     [
      0,
      "ji_hua_jia"
+    ],
+    [
+     0,
+     "san_qi_jia_hui"
     ],
     [
      1,
@@ -2195,7 +2247,12 @@
         "大祿",
         "大限武曲化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "七殺仰斗",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -2252,6 +2309,14 @@
         [
          "火鈴夾",
          "凶"
+        ],
+        [
+         "君臣慶會",
+         "吉"
+        ],
+        [
+         "輔弼拱主",
+         "吉"
         ]
        ]
       }
@@ -2749,6 +2814,18 @@
   ],
   "patterns": [
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
+    2,
+    "zi_fu_tong_gong"
+   ],
+   [
+    2,
+    "jun_chen_qing_hui"
+   ],
+   [
     3,
     "ji_hua_jia"
    ],
@@ -2763,6 +2840,14 @@
    [
     8,
     "huo_ling_jia"
+   ],
+   [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
+    8,
+    "sha_po_lang"
    ],
    [
     11,
@@ -2919,6 +3004,14 @@
     [
      7,
      "lu_feng_chong_po"
+    ],
+    [
+     8,
+     "san_qi_jia_hui"
+    ],
+    [
+     8,
+     "quan_lu_xun_feng"
     ]
    ],
    "topics": [
@@ -3615,6 +3708,14 @@
         [
          "火鈴夾",
          "凶"
+        ],
+        [
+         "七殺仰斗",
+         "吉"
+        ],
+        [
+         "殺破狼",
+         "中"
         ]
        ]
       },
@@ -4113,6 +4214,14 @@
   ],
   "patterns": [
    [
+    0,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
     4,
     "ming_ke_an_lu"
    ],
@@ -4127,6 +4236,10 @@
    [
     8,
     "ma_luo_kong_wang"
+   ],
+   [
+    9,
+    "yang_liang_chang_lu"
    ],
    [
     10,
@@ -4287,6 +4400,10 @@
     [
      5,
      "ji_hua_jia"
+    ],
+    [
+     5,
+     "quan_lu_xun_feng"
     ],
     [
      6,
@@ -4824,7 +4941,12 @@
         "天梁化祿",
         "大限天梁化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "陽梁昌祿",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -4848,7 +4970,12 @@
         "天梁化祿",
         "大限天梁化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "陽梁昌祿",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -4871,7 +4998,12 @@
        "good": [
         "紫微化權"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -5329,12 +5461,32 @@
     "lu_feng_chong_po"
    ],
    [
+    3,
+    "ri_zhao_lei_men"
+   ],
+   [
     4,
     "kui_yue_jia"
    ],
    [
     5,
     "ji_hua_jia"
+   ],
+   [
+    6,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    6,
+    "jun_chen_qing_hui"
+   ],
+   [
+    6,
+    "ji_xiang_li_ming"
+   ],
+   [
+    7,
+    "ming_zhu_chu_hai"
    ],
    [
     11,
@@ -5988,6 +6140,10 @@
         [
          "明祿暗忌",
          "凶"
+        ],
+        [
+         "日照雷門",
+         "吉"
         ]
        ]
       },
@@ -6054,6 +6210,10 @@
         [
          "祿逢沖破",
          "凶"
+        ],
+        [
+         "日照雷門",
+         "吉"
         ]
        ]
       }
@@ -6875,6 +7035,10 @@
   ],
   "patterns": [
    [
+    0,
+    "shi_zhong_yin_yu"
+   ],
+   [
     2,
     "lu_ma_jiao_chi"
    ],
@@ -6887,12 +7051,28 @@
     "huo_ling_jia"
    ],
    [
+    2,
+    "liang_ma_piao_dang"
+   ],
+   [
     4,
     "kui_yue_jia"
    ],
    [
+    5,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    6,
+    "ji_yue_tong_liang"
+   ],
+   [
     7,
     "zuo_you_jia"
+   ],
+   [
+    7,
+    "fu_bi_gong_zhu"
    ],
    [
     8,
@@ -7046,6 +7226,10 @@
     [
      6,
      "ming_ke_an_lu"
+    ],
+    [
+     6,
+     "san_qi_jia_hui"
     ],
     [
      7,
@@ -7595,6 +7779,10 @@
         ],
         [
          "左右夾",
+         "吉"
+        ],
+        [
+         "輔弼拱主",
          "吉"
         ]
        ]
@@ -8173,6 +8361,10 @@
   ],
   "patterns": [
    [
+    0,
+    "yang_liang_chang_lu"
+   ],
+   [
     1,
     "ri_yue_jia"
    ],
@@ -8195,6 +8387,10 @@
    [
     4,
     "huo_ling_jia"
+   ],
+   [
+    6,
+    "shou_xing_ru_miao"
    ],
    [
     7,
@@ -8937,7 +9133,12 @@
        "good": [
         "天梁化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "壽星入廟",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -9373,6 +9574,10 @@
   ],
   "patterns": [
    [
+    0,
+    "ji_yue_tong_liang"
+   ],
+   [
     1,
     "huo_tan"
    ],
@@ -9381,12 +9586,24 @@
     "ri_yue_jia"
    ],
    [
+    2,
+    "ju_ri_tong_gong"
+   ],
+   [
     4,
     "kui_yue_jia"
    ],
    [
+    4,
+    "liang_ma_piao_dang"
+   ],
+   [
     7,
     "zuo_you_jia"
+   ],
+   [
+    7,
+    "fu_xiang_chao_yuan"
    ],
    [
     8,
@@ -9507,6 +9724,10 @@
     [
      0,
      "ji_hua_jia"
+    ],
+    [
+     0,
+     "san_qi_jia_hui"
     ],
     [
      1,
@@ -10055,6 +10276,14 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "三奇加會",
+         "吉"
+        ],
+        [
+         "機月同梁",
+         "吉"
         ]
        ]
       },
@@ -10081,6 +10310,10 @@
        "patterns": [
         [
          "左右夾",
+         "吉"
+        ],
+        [
+         "府相朝垣",
          "吉"
         ]
        ]
@@ -10598,6 +10831,10 @@
     "ji_hua_jia"
    ],
    [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
     2,
     "zi_fu_jia"
    ],
@@ -10642,8 +10879,28 @@
     "lu_ma_jiao_chi"
    ],
    [
+    8,
+    "liang_ma_piao_dang"
+   ],
+   [
+    9,
+    "tian_yi_gong_ming"
+   ],
+   [
+    9,
+    "sha_po_lang"
+   ],
+   [
+    10,
+    "ri_yue_fan_bei"
+   ],
+   [
     11,
     "huo_ling_jia"
+   ],
+   [
+    11,
+    "fu_xiang_chao_yuan"
    ]
   ],
   "year": 1998,
@@ -10788,6 +11045,10 @@
      "shuang_lu_jiao_chi"
     ],
     [
+     6,
+     "shi_zhong_yin_yu"
+    ],
+    [
      7,
      "ji_hua_jia"
     ],
@@ -10798,6 +11059,10 @@
     [
      8,
      "ming_ke_an_lu"
+    ],
+    [
+     9,
+     "san_qi_jia_hui"
     ],
     [
      11,
@@ -11303,6 +11568,10 @@
         [
          "巨逢四煞",
          "凶"
+        ],
+        [
+         "石中隱玉",
+         "吉"
         ]
        ]
       },
@@ -11323,7 +11592,12 @@
         "火星"
        ],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "日月反背",
+         "凶"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -11345,7 +11619,12 @@
        "good": [
         "紫微化權"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "文桂文華",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -11817,6 +12096,10 @@
   ],
   "patterns": [
    [
+    0,
+    "shi_zhong_yin_yu"
+   ],
+   [
     2,
     "lu_ma_jiao_chi"
    ],
@@ -11829,12 +12112,28 @@
     "huo_ling_jia"
    ],
    [
+    2,
+    "liang_ma_piao_dang"
+   ],
+   [
     4,
     "kui_yue_jia"
    ],
    [
+    5,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    6,
+    "ji_yue_tong_liang"
+   ],
+   [
     7,
     "zuo_you_jia"
+   ],
+   [
+    7,
+    "fu_bi_gong_zhu"
    ],
    [
     8,
@@ -11988,6 +12287,10 @@
     [
      6,
      "ming_ke_an_lu"
+    ],
+    [
+     6,
+     "san_qi_jia_hui"
     ],
     [
      7,
@@ -12605,6 +12908,10 @@
         [
          "火鈴夾",
          "凶"
+        ],
+        [
+         "梁馬飄蕩",
+         "中"
         ]
        ]
       }
@@ -12731,7 +13038,12 @@
         "祿存",
         "流年貪狼化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -12750,7 +13062,20 @@
         "大限巨門化權",
         "大祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "三奇加會",
+         "吉"
+        ],
+        [
+         "權祿巡逢",
+         "吉"
+        ],
+        [
+         "機月同梁",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -13251,6 +13576,10 @@
     "ri_yue_jia"
    ],
    [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "ji_hua_jia"
    ],
@@ -13275,8 +13604,16 @@
     "kui_yue_jia"
    ],
    [
+    6,
+    "shou_xing_ru_miao"
+   ],
+   [
     7,
     "ming_lu_an_lu"
+   ],
+   [
+    9,
+    "fu_xiang_chao_yuan"
    ],
    [
     11,
@@ -13285,6 +13622,14 @@
    [
     11,
     "yang_tuo_jia_ji"
+   ],
+   [
+    11,
+    "tian_yi_gong_ming"
+   ],
+   [
+    11,
+    "sha_po_lang"
    ]
   ],
   "year": 1998,
@@ -13927,7 +14272,12 @@
         "大限貪狼化祿",
         "流年貪狼化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -13986,7 +14336,12 @@
        "good": [
         "天梁化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "壽星入廟",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -14421,6 +14776,18 @@
     "ji_hua_jia"
    ],
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
+    2,
+    "zi_fu_tong_gong"
+   ],
+   [
     3,
     "shi_e_ge"
    ],
@@ -14443,6 +14810,14 @@
    [
     7,
     "chang_qu_jia"
+   ],
+   [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
+    9,
+    "tian_yi_gong_ming"
    ]
   ],
   "year": 1998,
@@ -14569,6 +14944,10 @@
     [
      9,
      "lu_feng_chong_po"
+    ],
+    [
+     9,
+     "san_qi_jia_hui"
     ],
     [
      10,
@@ -15385,7 +15764,12 @@
         "流年右弼化科",
         "天梁化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "左右同宮",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -15424,7 +15808,12 @@
        "good": [
         "紫微化權"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "七殺仰斗",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -15895,8 +16284,16 @@
     "ji_hua_jia"
    ],
    [
+    0,
+    "yang_liang_chang_lu"
+   ],
+   [
     1,
     "ri_yue_jia"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
    ],
    [
     2,
@@ -15919,8 +16316,16 @@
     "kui_yue_jia"
    ],
    [
+    6,
+    "shou_xing_ru_miao"
+   ],
+   [
     8,
     "huo_ling_jia"
+   ],
+   [
+    9,
+    "fu_xiang_chao_yuan"
    ],
    [
     11,
@@ -17156,12 +17561,24 @@
     "ri_yue_jia"
    ],
    [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "ji_hua_jia"
    ],
    [
     2,
     "zi_fu_jia"
+   ],
+   [
+    2,
+    "ji_yue_tong_liang"
    ],
    [
     3,
@@ -17184,8 +17601,16 @@
     "lu_feng_chong_po"
    ],
    [
+    6,
+    "shou_xing_ru_miao"
+   ],
+   [
     8,
     "ma_luo_kong_wang"
+   ],
+   [
+    9,
+    "fu_xiang_chao_yuan"
    ],
    [
     11,
@@ -17889,6 +18314,10 @@
         [
          "日月夾",
          "吉"
+        ],
+        [
+         "左右同宮",
+         "吉"
         ]
        ]
       },
@@ -18351,12 +18780,32 @@
     "ji_hua_jia"
    ],
    [
+    1,
+    "ri_yue_bing_ming"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "huo_ling_jia"
    ],
    [
+    2,
+    "qi_sha_yang_dou"
+   ],
+   [
     4,
     "kui_yue_jia"
+   ],
+   [
+    6,
+    "ying_xing_ru_miao"
+   ],
+   [
+    8,
+    "zi_fu_tong_gong"
    ],
    [
     10,
@@ -18373,6 +18822,10 @@
    [
     11,
     "yang_tuo_jia"
+   ],
+   [
+    11,
+    "tian_yi_gong_ming"
    ]
   ],
   "year": 1998,
@@ -19034,7 +19487,12 @@
         "大羊"
        ],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "英星入廟",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -19550,8 +20008,20 @@
     "feng_liu_cai_zhang"
    ],
    [
+    2,
+    "sha_po_lang"
+   ],
+   [
     3,
     "lu_feng_chong_po"
+   ],
+   [
+    3,
+    "lu_he_yuan_yang"
+   ],
+   [
+    3,
+    "ju_ji_tong_lin"
    ],
    [
     4,
@@ -19560,6 +20030,26 @@
    [
     4,
     "ji_hua_jia"
+   ],
+   [
+    4,
+    "fu_bi_gong_zhu"
+   ],
+   [
+    5,
+    "liang_ma_piao_dang"
+   ],
+   [
+    6,
+    "qi_sha_yang_dou"
+   ],
+   [
+    8,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    8,
+    "xiong_su_chao_yuan"
    ]
   ],
   "year": 2011,
@@ -20249,6 +20739,10 @@
         [
          "羊陀夾忌",
          "凶"
+        ],
+        [
+         "巨機同臨",
+         "中"
         ]
        ]
       },
@@ -20266,7 +20760,12 @@
        "hua": [],
        "bad": [],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "七殺仰斗",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -20779,6 +21278,14 @@
   ],
   "patterns": [
    [
+    0,
+    "tian_yi_gong_ming"
+   ],
+   [
+    0,
+    "ming_wu_zheng_yao"
+   ],
+   [
     3,
     "lu_feng_chong_po"
    ],
@@ -20793,6 +21300,10 @@
    [
     7,
     "chang_qu_jia"
+   ],
+   [
+    8,
+    "ju_ri_tong_gong"
    ],
    [
     10,
@@ -20939,6 +21450,10 @@
     ]
    ],
    "new_patterns": [
+    [
+     0,
+     "san_qi_jia_hui"
+    ],
     [
      7,
      "shuang_ji_jia"
@@ -21481,7 +21996,12 @@
        "hua": [],
        "bad": [],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "巨日同宮",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -21602,7 +22122,16 @@
         "鈴星"
        ],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "天乙拱命",
+         "吉"
+        ],
+        [
+         "命無正曜",
+         "中"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -22122,6 +22651,10 @@
   ],
   "patterns": [
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
     1,
     "lu_feng_chong_po"
    ],
@@ -22132,6 +22665,10 @@
    [
     2,
     "ji_hua_jia"
+   ],
+   [
+    2,
+    "zi_fu_tong_gong"
    ],
    [
     3,
@@ -22156,6 +22693,30 @@
    [
     4,
     "feng_liu_cai_zhang"
+   ],
+   [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
+    8,
+    "tian_yi_gong_ming"
+   ],
+   [
+    8,
+    "sha_po_lang"
+   ],
+   [
+    8,
+    "si_sha_chong_ming"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    10,
+    "ling_chang_tuo_wu"
    ]
   ],
   "year": 2011,
@@ -22832,6 +23393,14 @@
         [
          "明科暗祿",
          "吉"
+        ],
+        [
+         "府相朝垣",
+         "吉"
+        ],
+        [
+         "鈴昌陀武",
+         "凶"
         ]
        ]
       },
@@ -22852,6 +23421,10 @@
        "patterns": [
         [
          "吉化相夾",
+         "吉"
+        ],
+        [
+         "英星入廟",
          "吉"
         ]
        ]
@@ -23400,6 +23973,10 @@
     "ming_ke_an_lu"
    ],
    [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
     2,
     "ji_hua_jia"
    ],
@@ -23410,6 +23987,22 @@
    [
     5,
     "chang_tan"
+   ],
+   [
+    5,
+    "sha_po_lang"
+   ],
+   [
+    6,
+    "shi_zhong_yin_yu"
+   ],
+   [
+    10,
+    "ri_yue_fan_bei"
+   ],
+   [
+    11,
+    "fu_xiang_chao_yuan"
    ]
   ],
   "year": 2011,
@@ -24131,7 +24724,12 @@
        "good": [
         "天機化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "石中隱玉",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -24329,6 +24927,10 @@
        "patterns": [
         [
          "吉化相夾",
+         "吉"
+        ],
+        [
+         "府相朝垣",
          "吉"
         ]
        ]
@@ -24561,6 +25163,10 @@
         ],
         [
          "明科暗祿",
+         "吉"
+        ],
+        [
+         "文桂文華",
          "吉"
         ]
        ]
@@ -25034,12 +25640,24 @@
     "zi_fu_jia"
    ],
    [
+    2,
+    "ming_wu_zheng_yao"
+   ],
+   [
     3,
     "lu_feng_chong_po"
    ],
    [
     5,
     "huo_tan"
+   ],
+   [
+    6,
+    "shi_zhong_yin_yu"
+   ],
+   [
+    10,
+    "ri_yue_fan_bei"
    ]
   ],
   "year": 2011,
@@ -26241,6 +26859,10 @@
     "ri_yue_jia"
    ],
    [
+    2,
+    "ju_ri_tong_gong"
+   ],
+   [
     3,
     "lu_feng_chong_po"
    ],
@@ -26257,8 +26879,16 @@
     "ji_hua_jia"
    ],
    [
+    6,
+    "ming_wu_zheng_yao"
+   ],
+   [
     7,
     "zuo_you_jia"
+   ],
+   [
+    7,
+    "fu_xiang_chao_yuan"
    ]
   ],
   "year": 2011,
@@ -26366,6 +26996,10 @@
     [
      3,
      "ming_lu_an_ji"
+    ],
+    [
+     6,
+     "quan_lu_xun_feng"
     ],
     [
      11,
@@ -27351,6 +27985,10 @@
   ],
   "patterns": [
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
     1,
     "lu_feng_chong_po"
    ],
@@ -27361,6 +27999,14 @@
    [
     2,
     "ji_hua_jia"
+   ],
+   [
+    2,
+    "zi_fu_tong_gong"
+   ],
+   [
+    2,
+    "fu_bi_gong_zhu"
    ],
    [
     3,
@@ -27383,12 +28029,28 @@
     "feng_liu_cai_zhang"
    ],
    [
+    4,
+    "tian_yi_gong_ming"
+   ],
+   [
+    4,
+    "sha_po_lang"
+   ],
+   [
     7,
     "chang_qu_jia"
    ],
    [
     7,
     "zuo_you_jia"
+   ],
+   [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
    ]
   ],
   "year": 2011,
@@ -28072,6 +28734,14 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "紫府同宮",
+         "吉"
+        ],
+        [
+         "輔弼拱主",
+         "吉"
         ]
        ]
       }
@@ -28533,6 +29203,10 @@
   ],
   "patterns": [
    [
+    0,
+    "tian_yi_gong_ming"
+   ],
+   [
     2,
     "chang_tan"
    ],
@@ -28545,6 +29219,14 @@
     "yang_tuo_jia"
    ],
    [
+    3,
+    "lu_he_yuan_yang"
+   ],
+   [
+    3,
+    "ju_ji_tong_lin"
+   ],
+   [
     4,
     "cai_yin_jia_yin"
    ],
@@ -28553,8 +29235,24 @@
     "ji_hua_jia"
    ],
    [
+    5,
+    "liang_ma_piao_dang"
+   ],
+   [
+    6,
+    "qi_sha_yang_dou"
+   ],
+   [
     7,
     "zuo_you_jia"
+   ],
+   [
+    8,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    8,
+    "xiong_su_chao_yuan"
    ]
   ],
   "year": 2011,
@@ -29776,6 +30474,10 @@
     "ri_yue_jia"
    ],
    [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
     2,
     "lu_feng_chong_po"
    ],
@@ -29790,6 +30492,14 @@
    [
     7,
     "zuo_you_jia"
+   ],
+   [
+    9,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    9,
+    "ming_wu_zheng_yao"
    ]
   ],
   "year": 2011,
@@ -30618,7 +31328,16 @@
         "紫微化科",
         "大限紫微化權"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ],
+        [
+         "命無正曜",
+         "中"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -31101,8 +31820,20 @@
   ],
   "patterns": [
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
     2,
     "ji_hua_jia"
+   ],
+   [
+    2,
+    "zi_fu_tong_gong"
+   ],
+   [
+    2,
+    "fu_bi_gong_zhu"
    ],
    [
     3,
@@ -31125,8 +31856,24 @@
     "feng_liu_cai_zhang"
    ],
    [
+    6,
+    "zi_fu_chao_yuan"
+   ],
+   [
     7,
     "zuo_you_jia"
+   ],
+   [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    10,
+    "ling_chang_tuo_wu"
    ]
   ],
   "year": 2011,
@@ -31799,6 +32546,10 @@
         [
          "明祿暗忌",
          "凶"
+        ],
+        [
+         "鈴昌陀武",
+         "凶"
         ]
        ]
       },
@@ -31831,6 +32582,14 @@
         ],
         [
          "明祿暗忌",
+         "凶"
+        ],
+        [
+         "府相朝垣",
+         "吉"
+        ],
+        [
+         "鈴昌陀武",
          "凶"
         ]
        ]
@@ -32347,6 +33106,18 @@
   ],
   "patterns": [
    [
+    1,
+    "ri_yue_bing_ming"
+   ],
+   [
+    1,
+    "liang_ma_piao_dang"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "ji_hua_jia"
    ],
@@ -32355,8 +33126,20 @@
     "lu_feng_chong_po"
    ],
    [
+    4,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    6,
+    "ying_xing_ru_miao"
+   ],
+   [
     7,
     "lu_feng_chong_po"
+   ],
+   [
+    8,
+    "zi_fu_tong_gong"
    ],
    [
     9,
@@ -33010,6 +33793,10 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "府相朝垣",
+         "吉"
         ]
        ]
       },
@@ -33246,7 +34033,12 @@
        "good": [
         "紫微化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "紫府同宮",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -33880,8 +34672,16 @@
     "fan_shui_tao_hua"
    ],
    [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     3,
     "lu_feng_chong_po"
+   ],
+   [
+    3,
+    "ri_zhao_lei_men"
    ],
    [
     4,
@@ -33900,8 +34700,24 @@
     "lu_ma_jiao_chi"
    ],
    [
+    6,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    6,
+    "ji_xiang_li_ming"
+   ],
+   [
     7,
     "chang_qu_jia"
+   ],
+   [
+    7,
+    "ming_zhu_chu_hai"
+   ],
+   [
+    9,
+    "ming_wu_zheng_yao"
    ],
    [
     11,
@@ -34038,8 +34854,16 @@
      "ji_hua_jia"
     ],
     [
+     3,
+     "lu_he_yuan_yang"
+    ],
+    [
      5,
      "ming_lu_an_ji"
+    ],
+    [
+     9,
+     "san_qi_jia_hui"
     ]
    ],
    "topics": [
@@ -35076,6 +35900,10 @@
     "ri_yue_jia"
    ],
    [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "lu_feng_chong_po"
    ],
@@ -35090,6 +35918,14 @@
    [
     3,
     "yang_tuo_jia"
+   ],
+   [
+    6,
+    "shou_xing_ru_miao"
+   ],
+   [
+    9,
+    "fu_xiang_chao_yuan"
    ]
   ],
   "year": 2011,
@@ -35209,6 +36045,10 @@
    ],
    "new_patterns": [
     [
+     0,
+     "yang_liang_chang_lu"
+    ],
+    [
      1,
      "ji_hua_jia"
     ],
@@ -35223,6 +36063,10 @@
     [
      3,
      "ji_hua_jia"
+    ],
+    [
+     3,
+     "lu_he_yuan_yang"
     ],
     [
      4,
@@ -36188,12 +37032,40 @@
   ],
   "patterns": [
    [
+    1,
+    "ri_yue_bing_ming"
+   ],
+   [
+    1,
+    "liang_ma_piao_dang"
+   ],
+   [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "ji_hua_jia"
    ],
    [
+    2,
+    "sha_po_lang"
+   ],
+   [
     3,
     "lu_feng_chong_po"
+   ],
+   [
+    4,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    6,
+    "ying_xing_ru_miao"
    ],
    [
     10,
@@ -36339,6 +37211,10 @@
     [
      4,
      "ji_hua_jia"
+    ],
+    [
+     5,
+     "yang_liang_chang_lu"
     ],
     [
      6,
@@ -36900,7 +37776,20 @@
         "天機化祿",
         "大限天機化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "日月並明",
+         "吉"
+        ],
+        [
+         "梁馬飄蕩",
+         "中"
+        ],
+        [
+         "左右同宮",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -37489,6 +38378,14 @@
     "ming_ke_an_lu"
    ],
    [
+    1,
+    "fu_bi_gong_zhu"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "ji_hua_jia"
    ],
@@ -37503,6 +38400,18 @@
    [
     5,
     "huo_tan"
+   ],
+   [
+    6,
+    "shi_zhong_yin_yu"
+   ],
+   [
+    10,
+    "ri_yue_fan_bei"
+   ],
+   [
+    11,
+    "ming_wu_zheng_yao"
    ]
   ],
   "year": 2011,
@@ -38662,6 +39571,18 @@
   ],
   "patterns": [
    [
+    1,
+    "sha_po_lang"
+   ],
+   [
+    1,
+    "si_sha_chong_ming"
+   ],
+   [
+    3,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     5,
     "ma_luo_kong_wang"
    ],
@@ -38672,6 +39593,14 @@
    [
     6,
     "lu_feng_chong_po"
+   ],
+   [
+    6,
+    "yang_liang_chang_lu"
+   ],
+   [
+    6,
+    "jin_can_guang_hui"
    ],
    [
     7,
@@ -38837,6 +39766,14 @@
     ]
    ],
    "new_patterns": [
+    [
+     1,
+     "san_qi_jia_hui"
+    ],
+    [
+     1,
+     "quan_lu_xun_feng"
+    ],
     [
      5,
      "ming_ke_an_lu"
@@ -40055,6 +40992,10 @@
   ],
   "patterns": [
    [
+    2,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     5,
     "ma_luo_kong_wang"
    ],
@@ -40087,12 +41028,24 @@
     "chang_tan"
    ],
    [
+    9,
+    "ju_ji_tong_lin"
+   ],
+   [
     10,
     "xing_ji_jia_yin"
    ],
    [
     10,
     "kui_yue_jia"
+   ],
+   [
+    11,
+    "liang_ma_piao_dang"
+   ],
+   [
+    11,
+    "si_sha_chong_ming"
    ]
   ],
   "year": 2024,
@@ -40245,6 +41198,10 @@
     [
      11,
      "lu_ma_jiao_chi"
+    ],
+    [
+     11,
+     "san_qi_jia_hui"
     ]
    ],
    "topics": [
@@ -40774,6 +41731,18 @@
         [
          "祿馬交馳",
          "吉"
+        ],
+        [
+         "三奇加會",
+         "吉"
+        ],
+        [
+         "梁馬飄蕩",
+         "中"
+        ],
+        [
+         "四煞沖破",
+         "凶"
         ]
        ]
       },
@@ -40802,7 +41771,12 @@
         "天機化科",
         "大限左輔化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "巨機同臨",
+         "中"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -41290,8 +42264,16 @@
   ],
   "patterns": [
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
     2,
     "ji_hua_jia"
+   ],
+   [
+    2,
+    "zi_fu_tong_gong"
    ],
    [
     3,
@@ -41314,8 +42296,16 @@
     "xing_ji_jia_yin"
    ],
    [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
     10,
     "kui_yue_jia"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
    ]
   ],
   "year": 2024,
@@ -42032,7 +43022,12 @@
        "hua": [],
        "bad": [],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "七殺仰斗",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -42905,6 +43900,18 @@
   ],
   "patterns": [
    [
+    0,
+    "qi_sha_yang_dou"
+   ],
+   [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
+    4,
+    "sha_po_lang"
+   ],
+   [
     6,
     "lu_feng_chong_po"
    ],
@@ -42921,8 +43928,16 @@
     "shi_e_ge"
    ],
    [
+    7,
+    "yang_liang_chang_lu"
+   ],
+   [
     8,
     "ji_hua_jia"
+   ],
+   [
+    9,
+    "ju_ji_tong_lin"
    ],
    [
     10,
@@ -42931,6 +43946,10 @@
    [
     10,
     "kui_yue_jia"
+   ],
+   [
+    11,
+    "liang_ma_piao_dang"
    ]
   ],
   "year": 2024,
@@ -43600,7 +44619,12 @@
         "天機化科",
         "大限天機化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "巨機同臨",
+         "中"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -43619,7 +44643,12 @@
         "祿存",
         "大祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "七殺仰斗",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -43644,7 +44673,12 @@
        "good": [
         "天機化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "巨機同臨",
+         "中"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -44148,6 +45182,30 @@
   ],
   "patterns": [
    [
+    0,
+    "qi_sha_yang_dou"
+   ],
+   [
+    1,
+    "san_qi_jia_hui"
+   ],
+   [
+    1,
+    "quan_lu_xun_feng"
+   ],
+   [
+    1,
+    "ming_wu_zheng_yao"
+   ],
+   [
+    1,
+    "si_sha_chong_ming"
+   ],
+   [
+    2,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     5,
     "ma_luo_kong_wang"
    ],
@@ -44168,12 +45226,20 @@
     "chang_tan"
    ],
    [
+    9,
+    "ju_ji_tong_lin"
+   ],
+   [
     10,
     "xing_ji_jia_yin"
    ],
    [
     10,
     "kui_yue_jia"
+   ],
+   [
+    11,
+    "liang_ma_piao_dang"
    ]
   ],
   "year": 2024,
@@ -45347,6 +46413,10 @@
     "ming_lu_an_lu"
    ],
    [
+    3,
+    "ri_zhao_lei_men"
+   ],
+   [
     5,
     "lu_feng_chong_po"
    ],
@@ -45357,6 +46427,22 @@
    [
     6,
     "ji_hua_jia"
+   ],
+   [
+    6,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    6,
+    "ma_tou_dai_jian"
+   ],
+   [
+    7,
+    "ming_zhu_chu_hai"
+   ],
+   [
+    7,
+    "zuo_fu_you_bi"
    ]
   ],
   "year": 2024,
@@ -46068,7 +47154,12 @@
        "hua": [],
        "bad": [],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "日照雷門",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -46547,6 +47638,18 @@
     "tao_hua_fan_zhu"
    ],
    [
+    3,
+    "jun_chen_qing_hui"
+   ],
+   [
+    3,
+    "fu_bi_gong_zhu"
+   ],
+   [
+    3,
+    "sha_po_lang"
+   ],
+   [
     4,
     "ji_hua_jia"
    ],
@@ -46563,8 +47666,16 @@
     "ji_hua_jia"
    ],
    [
+    6,
+    "liang_ma_piao_dang"
+   ],
+   [
     7,
     "chang_qu_jia"
+   ],
+   [
+    7,
+    "zuo_fu_you_bi"
    ]
   ],
   "year": 2024,
@@ -46711,6 +47822,14 @@
     [
      1,
      "shuang_ji_jia"
+    ],
+    [
+     3,
+     "san_qi_jia_hui"
+    ],
+    [
+     3,
+     "quan_lu_xun_feng"
     ],
     [
      7,
@@ -47254,6 +48373,10 @@
         [
          "昌曲夾",
          "吉"
+        ],
+        [
+         "左右同宮",
+         "吉"
         ]
        ]
       }
@@ -47795,6 +48918,14 @@
     "tao_hua_fan_zhu"
    ],
    [
+    3,
+    "jun_chen_qing_hui"
+   ],
+   [
+    3,
+    "fu_bi_gong_zhu"
+   ],
+   [
     4,
     "ji_hua_jia"
    ],
@@ -47813,6 +48944,22 @@
    [
     6,
     "ji_hua_jia"
+   ],
+   [
+    6,
+    "liang_ma_piao_dang"
+   ],
+   [
+    7,
+    "zuo_fu_you_bi"
+   ],
+   [
+    9,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    11,
+    "sha_po_lang"
    ]
   ],
   "year": 2024,
@@ -47908,6 +49055,10 @@
      "lu_feng_chong_po"
     ],
     [
+     0,
+     "yang_liang_chang_lu"
+    ],
+    [
      1,
      "shuang_ji_jia"
     ],
@@ -47926,6 +49077,14 @@
     [
      11,
      "ji_hua_jia"
+    ],
+    [
+     11,
+     "san_qi_jia_hui"
+    ],
+    [
+     11,
+     "quan_lu_xun_feng"
     ]
    ],
    "topics": [
@@ -48429,6 +49588,10 @@
         [
          "祿逢沖破",
          "凶"
+        ],
+        [
+         "陽梁昌祿",
+         "吉"
         ]
        ]
       },
@@ -48478,7 +49641,12 @@
        "good": [
         "右弼化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "左右同宮",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -48608,7 +49776,12 @@
         "右弼化科",
         "流年廉貞化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "左右同宮",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -48637,6 +49810,18 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "三奇加會",
+         "吉"
+        ],
+        [
+         "權祿巡逢",
+         "吉"
+        ],
+        [
+         "殺破狼",
+         "中"
         ]
        ]
       },
@@ -49110,6 +50295,14 @@
   ],
   "patterns": [
    [
+    0,
+    "qi_sha_yang_dou"
+   ],
+   [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
     2,
     "ma_luo_kong_wang"
    ],
@@ -49126,6 +50319,10 @@
     "shi_e_ge"
    ],
    [
+    7,
+    "zuo_fu_you_bi"
+   ],
+   [
     8,
     "lu_feng_chong_po"
    ],
@@ -49136,6 +50333,14 @@
    [
     8,
     "lu_ma_jiao_chi"
+   ],
+   [
+    8,
+    "sha_po_lang"
+   ],
+   [
+    9,
+    "ju_ji_tong_lin"
    ],
    [
     10,
@@ -49281,6 +50486,10 @@
     [
      7,
      "ji_hua_jia"
+    ],
+    [
+     7,
+     "yang_liang_chang_lu"
     ],
     [
      8,
@@ -49797,7 +51006,12 @@
        "good": [
         "大祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "七殺仰斗",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -50283,12 +51497,20 @@
   ],
   "patterns": [
    [
+    3,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     5,
     "lu_feng_chong_po"
    ],
    [
     5,
     "ming_lu_an_ji"
+   ],
+   [
+    6,
+    "si_sha_chong_ming"
    ],
    [
     7,
@@ -51162,7 +52384,12 @@
        "good": [
         "貪狼化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -51260,7 +52487,12 @@
         "貪狼化祿",
         "大限紫微化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -51741,6 +52973,10 @@
     "ri_yue_jia"
    ],
    [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "ji_hua_jia"
    ],
@@ -51771,6 +53007,18 @@
    [
     5,
     "xing_ji_jia_yin"
+   ],
+   [
+    6,
+    "liang_ma_piao_dang"
+   ],
+   [
+    9,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    11,
+    "sha_po_lang"
    ]
   ],
   "year": 2024,
@@ -51892,6 +53140,10 @@
     [
      11,
      "ji_hua_jia"
+    ],
+    [
+     11,
+     "san_qi_jia_hui"
     ]
    ],
    "topics": [
@@ -52389,7 +53641,12 @@
        "good": [
         "貪狼化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -52420,6 +53677,10 @@
         ],
         [
          "日月夾",
+         "吉"
+        ],
+        [
+         "左右同宮",
          "吉"
         ]
        ]
@@ -52911,8 +54172,20 @@
   ],
   "patterns": [
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "ji_hua_jia"
+   ],
+   [
+    2,
+    "zi_fu_tong_gong"
    ],
    [
     4,
@@ -52941,6 +54214,14 @@
    [
     7,
     "chang_qu_jia"
+   ],
+   [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
    ]
   ],
   "year": 2024,
@@ -53629,7 +54910,12 @@
        "hua": [],
        "bad": [],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "七殺仰斗",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -54067,8 +55353,20 @@
   ],
   "patterns": [
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "ji_hua_jia"
+   ],
+   [
+    2,
+    "zi_fu_tong_gong"
    ],
    [
     4,
@@ -54097,6 +55395,14 @@
    [
     6,
     "cai_yin_jia_yin"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    10,
+    "ling_chang_tuo_wu"
    ]
   ],
   "year": 2024,
@@ -54744,6 +56050,10 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "紫府同宮",
+         "吉"
         ]
        ]
       },
@@ -54770,6 +56080,10 @@
         [
          "雙忌夾",
          "凶"
+        ],
+        [
+         "英星入廟",
+         "吉"
         ]
        ]
       },
@@ -55256,6 +56570,14 @@
     "ri_yue_jia"
    ],
    [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "ma_luo_kong_wang"
    ],
@@ -55266,6 +56588,10 @@
    [
     2,
     "zi_fu_jia"
+   ],
+   [
+    2,
+    "ji_yue_tong_liang"
    ],
    [
     3,
@@ -55282,6 +56608,14 @@
    [
     5,
     "xing_ji_jia_yin"
+   ],
+   [
+    6,
+    "liang_ma_piao_dang"
+   ],
+   [
+    9,
+    "fu_xiang_chao_yuan"
    ]
   ],
   "year": 2024,
@@ -55988,7 +57322,12 @@
         "擎羊"
        ],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "梁馬飄蕩",
+         "中"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -56490,6 +57829,10 @@
   ],
   "patterns": [
    [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "huo_tan"
    ],
@@ -56502,12 +57845,28 @@
     "lu_ma_jiao_chi"
    ],
    [
+    3,
+    "ju_ji_tong_lin"
+   ],
+   [
     4,
     "xing_ji_jia_yin"
    ],
    [
     5,
     "lu_feng_chong_po"
+   ],
+   [
+    6,
+    "ma_tou_dai_jian"
+   ],
+   [
+    8,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    8,
+    "xiong_su_chao_yuan"
    ]
   ],
   "year": 2024,
@@ -57890,12 +59249,28 @@
   ],
   "patterns": [
    [
+    0,
+    "shi_zhong_yin_yu"
+   ],
+   [
     2,
     "huo_ling_jia"
    ],
    [
+    2,
+    "ji_yue_tong_liang"
+   ],
+   [
+    2,
+    "liang_ma_piao_dang"
+   ],
+   [
     3,
     "ji_hua_jia"
+   ],
+   [
+    5,
+    "fu_xiang_chao_yuan"
    ],
    [
     8,
@@ -58029,6 +59404,14 @@
     [
      2,
      "ming_lu_an_ji"
+    ],
+    [
+     2,
+     "san_qi_jia_hui"
+    ],
+    [
+     2,
+     "quan_lu_xun_feng"
     ],
     [
      4,
@@ -59085,8 +60468,24 @@
     "ju_huo_yang"
    ],
    [
+    3,
+    "ju_ji_tong_lin"
+   ],
+   [
     4,
     "huo_ling_jia_ji"
+   ],
+   [
+    4,
+    "jun_chen_qing_hui"
+   ],
+   [
+    4,
+    "fu_bi_gong_zhu"
+   ],
+   [
+    6,
+    "qi_sha_yang_dou"
    ],
    [
     7,
@@ -59103,6 +60502,14 @@
    [
     8,
     "lu_ma_jiao_chi"
+   ],
+   [
+    8,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    8,
+    "xiong_su_chao_yuan"
    ]
   ],
   "year": 2026,
@@ -59936,6 +61343,10 @@
         [
          "巨火羊",
          "凶"
+        ],
+        [
+         "巨機同臨",
+         "中"
         ]
        ]
       },
@@ -59955,7 +61366,12 @@
        "good": [
         "武曲化權"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "七殺仰斗",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -60106,6 +61522,14 @@
         ],
         [
          "祿馬交馳",
+         "吉"
+        ],
+        [
+         "府相朝垣",
+         "吉"
+        ],
+        [
+         "雄宿朝元",
          "吉"
         ]
        ]
@@ -60596,6 +62020,14 @@
   ],
   "patterns": [
    [
+    0,
+    "qi_sha_yang_dou"
+   ],
+   [
+    2,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     5,
     "ming_ke_an_lu"
    ],
@@ -60622,6 +62054,22 @@
    [
     8,
     "huo_ling_jia"
+   ],
+   [
+    8,
+    "sha_po_lang"
+   ],
+   [
+    9,
+    "ju_ji_tong_lin"
+   ],
+   [
+    10,
+    "jun_chen_qing_hui"
+   ],
+   [
+    10,
+    "fu_bi_gong_zhu"
    ]
   ],
   "year": 2026,
@@ -61293,6 +62741,14 @@
         [
          "財蔭夾印",
          "吉"
+        ],
+        [
+         "君臣慶會",
+         "吉"
+        ],
+        [
+         "輔弼拱主",
+         "吉"
         ]
        ]
       },
@@ -61749,8 +63205,32 @@
   ],
   "patterns": [
    [
+    1,
+    "ri_yue_bing_ming"
+   ],
+   [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
+    2,
+    "qi_sha_yang_dou"
+   ],
+   [
     4,
     "ji_hua_jia"
+   ],
+   [
+    4,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    5,
+    "yang_liang_chang_lu"
+   ],
+   [
+    6,
+    "ying_xing_ru_miao"
    ],
    [
     8,
@@ -61918,6 +63398,14 @@
     [
      3,
      "ming_ke_an_lu"
+    ],
+    [
+     5,
+     "san_qi_jia_hui"
+    ],
+    [
+     5,
+     "quan_lu_xun_feng"
     ],
     [
      6,
@@ -62491,6 +63979,10 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "府相朝垣",
+         "吉"
         ]
        ]
       },
@@ -63023,6 +64515,26 @@
     "huo_ling_jia"
    ],
    [
+    2,
+    "sha_po_lang"
+   ],
+   [
+    3,
+    "ju_ji_tong_lin"
+   ],
+   [
+    4,
+    "jun_chen_qing_hui"
+   ],
+   [
+    4,
+    "fu_bi_gong_zhu"
+   ],
+   [
+    6,
+    "qi_sha_yang_dou"
+   ],
+   [
     8,
     "lu_feng_chong_po"
    ],
@@ -63033,6 +64545,14 @@
    [
     8,
     "lu_ma_jiao_chi"
+   ],
+   [
+    8,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    8,
+    "xiong_su_chao_yuan"
    ]
   ],
   "year": 2026,
@@ -63668,6 +65188,14 @@
         [
          "刑忌夾印",
          "凶"
+        ],
+        [
+         "君臣慶會",
+         "吉"
+        ],
+        [
+         "輔弼拱主",
+         "吉"
         ]
        ]
       },
@@ -64234,16 +65762,36 @@
   ],
   "patterns": [
    [
+    1,
+    "ri_yue_bing_ming"
+   ],
+   [
     2,
     "huo_ling_jia"
+   ],
+   [
+    2,
+    "qi_sha_yang_dou"
    ],
    [
     4,
     "ji_hua_jia"
    ],
    [
+    4,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     5,
     "lu_feng_chong_po"
+   ],
+   [
+    6,
+    "ying_xing_ru_miao"
+   ],
+   [
+    6,
+    "sha_po_lang"
    ],
    [
     7,
@@ -64260,6 +65808,14 @@
    [
     8,
     "lu_ma_jiao_chi"
+   ],
+   [
+    8,
+    "zi_fu_tong_gong"
+   ],
+   [
+    8,
+    "jun_chen_qing_hui"
    ],
    [
     10,
@@ -65489,8 +67045,20 @@
     "ju_huo_yang"
    ],
    [
+    3,
+    "ju_ji_tong_lin"
+   ],
+   [
     4,
     "huo_ling_jia_ji"
+   ],
+   [
+    4,
+    "jun_chen_qing_hui"
+   ],
+   [
+    6,
+    "qi_sha_yang_dou"
    ],
    [
     7,
@@ -65511,6 +67079,14 @@
    [
     8,
     "lu_ma_jiao_chi"
+   ],
+   [
+    8,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    8,
+    "xiong_su_chao_yuan"
    ]
   ],
   "year": 2026,
@@ -65627,6 +67203,10 @@
     [
      4,
      "ji_hua_jia"
+    ],
+    [
+     4,
+     "san_qi_jia_hui"
     ],
     [
      5,
@@ -66369,6 +67949,10 @@
         [
          "火鈴夾忌",
          "凶"
+        ],
+        [
+         "君臣慶會",
+         "吉"
         ]
        ]
       },
@@ -66832,6 +68416,26 @@
   ],
   "patterns": [
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
+    0,
+    "sha_po_lang"
+   ],
+   [
+    2,
+    "zi_fu_tong_gong"
+   ],
+   [
+    2,
+    "jun_chen_qing_hui"
+   ],
+   [
+    2,
+    "fu_bi_gong_zhu"
+   ],
+   [
     4,
     "chang_tan"
    ],
@@ -66848,12 +68452,20 @@
     "huo_ling_jia"
    ],
    [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
     9,
     "ji_hua_jia"
    ],
    [
     10,
     "ji_hua_jia"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
    ],
    [
     11,
@@ -68005,6 +69617,14 @@
   ],
   "patterns": [
    [
+    1,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
     7,
     "ji_hua_jia"
    ],
@@ -68039,6 +69659,10 @@
    [
     8,
     "yang_tuo_jia"
+   ],
+   [
+    8,
+    "ju_ri_tong_gong"
    ],
    [
     9,
@@ -69231,6 +70855,10 @@
         [
          "羊陀夾",
          "凶"
+        ],
+        [
+         "巨日同宮",
+         "吉"
         ]
        ]
       }
@@ -69699,8 +71327,16 @@
   ],
   "patterns": [
    [
+    1,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     2,
     "huo_ling_jia"
+   ],
+   [
+    6,
+    "ji_yue_tong_liang"
    ],
    [
     7,
@@ -69725,6 +71361,14 @@
    [
     8,
     "lu_ma_jiao_chi"
+   ],
+   [
+    8,
+    "ju_ri_tong_gong"
+   ],
+   [
+    8,
+    "lu_he_yuan_yang"
    ],
    [
     9,
@@ -69839,6 +71483,14 @@
     [
      6,
      "ming_ke_an_lu"
+    ],
+    [
+     6,
+     "san_qi_jia_hui"
+    ],
+    [
+     6,
+     "quan_lu_xun_feng"
     ],
     [
      7,
@@ -70397,6 +72049,14 @@
         [
          "祿馬交馳",
          "吉"
+        ],
+        [
+         "巨日同宮",
+         "吉"
+        ],
+        [
+         "祿合鴛鴦",
+         "吉"
         ]
        ]
       },
@@ -70919,6 +72579,18 @@
     "huo_ling_jia"
    ],
    [
+    3,
+    "ju_ji_tong_lin"
+   ],
+   [
+    4,
+    "jun_chen_qing_hui"
+   ],
+   [
+    6,
+    "qi_sha_yang_dou"
+   ],
+   [
     8,
     "lu_feng_chong_po"
    ],
@@ -70929,6 +72601,18 @@
    [
     8,
     "lu_ma_jiao_chi"
+   ],
+   [
+    8,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    8,
+    "xiong_su_chao_yuan"
+   ],
+   [
+    10,
+    "sha_po_lang"
    ]
   ],
   "year": 2026,
@@ -71595,6 +73279,10 @@
         [
          "祿馬交馳",
          "吉"
+        ],
+        [
+         "雄宿朝元",
+         "吉"
         ]
        ]
       },
@@ -72160,8 +73848,20 @@
   ],
   "patterns": [
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
     1,
     "zuo_you_jia"
+   ],
+   [
+    2,
+    "zi_fu_tong_gong"
+   ],
+   [
+    2,
+    "jun_chen_qing_hui"
    ],
    [
     3,
@@ -72188,12 +73888,24 @@
     "lu_ma_jiao_chi"
    ],
    [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
+    8,
+    "sha_po_lang"
+   ],
+   [
     9,
     "ji_hua_jia"
    ],
    [
     10,
     "ji_hua_jia"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
    ]
   ],
   "year": 2026,
@@ -73425,8 +75137,16 @@
   ],
   "patterns": [
    [
+    0,
+    "shi_zhong_yin_yu"
+   ],
+   [
     1,
     "zuo_you_jia"
+   ],
+   [
+    2,
+    "liang_ma_piao_dang"
    ],
    [
     3,
@@ -74650,12 +76370,24 @@
     "zuo_you_jia"
    ],
    [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
+    1,
+    "tian_yi_gong_ming"
+   ],
+   [
     2,
     "zi_fu_jia"
    ],
    [
     3,
     "tao_hua_fan_zhu"
+   ],
+   [
+    6,
+    "shou_xing_ru_miao"
    ],
    [
     8,
@@ -74680,6 +76412,10 @@
    [
     9,
     "ji_hua_jia"
+   ],
+   [
+    9,
+    "fu_xiang_chao_yuan"
    ],
    [
     11,
@@ -75413,6 +77149,10 @@
         [
          "雙忌夾",
          "凶"
+        ],
+        [
+         "壽星入廟",
+         "吉"
         ]
        ]
       },
@@ -75434,6 +77174,10 @@
        "patterns": [
         [
          "吉化相夾",
+         "吉"
+        ],
+        [
+         "府相朝垣",
          "吉"
         ]
        ]
@@ -75533,6 +77277,10 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "府相朝垣",
+         "吉"
         ]
        ]
       },
@@ -75571,6 +77319,14 @@
         ],
         [
          "左右夾",
+         "吉"
+        ],
+        [
+         "文桂文華",
+         "吉"
+        ],
+        [
+         "天乙拱命",
          "吉"
         ]
        ]
@@ -76066,6 +77822,10 @@
   ],
   "patterns": [
    [
+    0,
+    "liang_ma_piao_dang"
+   ],
+   [
     1,
     "zuo_you_jia"
    ],
@@ -76074,8 +77834,20 @@
     "huo_ling_jia"
    ],
    [
+    3,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     5,
     "ji_hua_jia"
+   ],
+   [
+    6,
+    "yang_liang_chang_lu"
+   ],
+   [
+    6,
+    "jin_can_guang_hui"
    ],
    [
     7,
@@ -76249,6 +78021,14 @@
     [
      10,
      "shuang_ji_jia"
+    ],
+    [
+     10,
+     "san_qi_jia_hui"
+    ],
+    [
+     10,
+     "quan_lu_xun_feng"
     ]
    ],
    "topics": [
@@ -77312,8 +79092,44 @@
     "cai_yin_jia_yin"
    ],
    [
+    1,
+    "ri_yue_bing_ming"
+   ],
+   [
+    2,
+    "qi_sha_yang_dou"
+   ],
+   [
+    2,
+    "tian_yi_gong_ming"
+   ],
+   [
+    2,
+    "sha_po_lang"
+   ],
+   [
+    2,
+    "si_sha_chong_ming"
+   ],
+   [
     4,
     "ming_ke_an_lu"
+   ],
+   [
+    4,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    4,
+    "ling_chang_tuo_wu"
+   ],
+   [
+    6,
+    "ying_xing_ru_miao"
+   ],
+   [
+    8,
+    "zi_fu_tong_gong"
    ],
    [
     10,
@@ -77495,6 +79311,10 @@
     [
      9,
      "ming_lu_an_ji"
+    ],
+    [
+     9,
+     "lu_he_yuan_yang"
     ]
    ],
    "topics": [
@@ -77976,6 +79796,10 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "英星入廟",
+         "吉"
         ]
        ]
       },
@@ -78154,6 +79978,22 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "七殺仰斗",
+         "吉"
+        ],
+        [
+         "天乙拱命",
+         "吉"
+        ],
+        [
+         "殺破狼",
+         "中"
+        ],
+        [
+         "四煞沖破",
+         "凶"
         ]
        ]
       },
@@ -78175,7 +80015,12 @@
         "陀羅"
        ],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "紫府同宮",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -78360,6 +80205,10 @@
         [
          "明科暗祿",
          "吉"
+        ],
+        [
+         "鈴昌陀武",
+         "凶"
         ]
        ]
       },
@@ -78422,7 +80271,12 @@
        "hua": [],
        "bad": [],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "日月並明",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -78916,6 +80770,14 @@
   ],
   "patterns": [
    [
+    0,
+    "sha_po_lang"
+   ],
+   [
+    2,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     7,
     "chang_qu_jia"
    ],
@@ -78944,8 +80806,20 @@
     "yang_tuo_jia"
    ],
    [
+    9,
+    "ju_ji_tong_lin"
+   ],
+   [
     10,
     "cai_yin_jia_yin"
+   ],
+   [
+    10,
+    "fu_bi_gong_zhu"
+   ],
+   [
+    11,
+    "liang_ma_piao_dang"
    ]
   ],
   "year": 2037,
@@ -79629,6 +81503,10 @@
         [
          "財蔭夾印",
          "吉"
+        ],
+        [
+         "輔弼拱主",
+         "吉"
         ]
        ]
       },
@@ -79648,7 +81526,12 @@
         "文昌化忌"
        ],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -80102,6 +81985,18 @@
   ],
   "patterns": [
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
+    2,
+    "zi_fu_tong_gong"
+   ],
+   [
+    2,
+    "jun_chen_qing_hui"
+   ],
+   [
     4,
     "huo_tan"
    ],
@@ -80126,6 +82021,14 @@
     "cai_yin_jia_yin"
    ],
    [
+    7,
+    "liang_ma_piao_dang"
+   ],
+   [
+    8,
+    "sha_po_lang"
+   ],
+   [
     9,
     "lu_feng_chong_po"
    ],
@@ -80140,6 +82043,10 @@
    [
     10,
     "ji_hua_jia"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
    ]
   ],
   "year": 2037,
@@ -80782,7 +82689,12 @@
        "good": [
         "流年天機化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "梁馬飄蕩",
+         "中"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -80798,7 +82710,12 @@
        "hua": [],
        "bad": [],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "梁馬飄蕩",
+         "中"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -80824,6 +82741,10 @@
        "patterns": [
         [
          "吉化相夾",
+         "吉"
+        ],
+        [
+         "府相朝垣",
          "吉"
         ]
        ]
@@ -81277,6 +83198,10 @@
    [
     8,
     "lu_feng_chong_po"
+   ],
+   [
+    8,
+    "ju_ri_tong_gong"
    ],
    [
     9,
@@ -82441,6 +84366,30 @@
   ],
   "patterns": [
    [
+    1,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    2,
+    "quan_lu_xun_feng"
+   ],
+   [
+    2,
+    "ji_yue_tong_liang"
+   ],
+   [
+    2,
+    "tian_yi_gong_ming"
+   ],
+   [
+    2,
+    "ming_wu_zheng_yao"
+   ],
+   [
+    2,
+    "si_sha_chong_ming"
+   ],
+   [
     4,
     "ming_ke_an_lu"
    ],
@@ -82451,6 +84400,10 @@
    [
     7,
     "ri_yue_jia"
+   ],
+   [
+    8,
+    "ju_ri_tong_gong"
    ],
    [
     9,
@@ -82575,6 +84528,10 @@
    ],
    "yuji": [],
    "new_patterns": [
+    [
+     2,
+     "san_qi_jia_hui"
+    ],
     [
      5,
      "ji_hua_jia"
@@ -83586,12 +85543,32 @@
   ],
   "patterns": [
    [
+    3,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     4,
     "ming_ke_an_lu"
    ],
    [
     5,
     "ji_hua_jia"
+   ],
+   [
+    6,
+    "quan_lu_xun_feng"
+   ],
+   [
+    6,
+    "yang_liang_chang_lu"
+   ],
+   [
+    6,
+    "jin_can_guang_hui"
+   ],
+   [
+    6,
+    "tian_yi_gong_ming"
    ],
    [
     7,
@@ -84418,7 +86395,24 @@
         "太陽化權",
         "大限太陽化權"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "權祿巡逢",
+         "吉"
+        ],
+        [
+         "陽梁昌祿",
+         "吉"
+        ],
+        [
+         "金燦光輝",
+         "吉"
+        ],
+        [
+         "天乙拱命",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -84882,6 +86876,18 @@
   ],
   "patterns": [
    [
+    0,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    0,
+    "fu_bi_gong_zhu"
+   ],
+   [
+    4,
+    "si_sha_chong_ming"
+   ],
+   [
     5,
     "shi_e_ge"
    ],
@@ -84920,6 +86926,10 @@
    [
     8,
     "ji_hua_jia"
+   ],
+   [
+    8,
+    "ling_chang_tuo_wu"
    ],
    [
     9,
@@ -85615,7 +87625,16 @@
         "大限文曲化科",
         "年祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ],
+        [
+         "輔弼拱主",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -85649,6 +87668,10 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "鈴昌陀武",
+         "凶"
         ]
        ]
       },
@@ -86165,6 +88188,14 @@
   ],
   "patterns": [
    [
+    0,
+    "quan_lu_xun_feng"
+   ],
+   [
+    0,
+    "yang_liang_chang_lu"
+   ],
+   [
     1,
     "ri_yue_jia"
    ],
@@ -86189,6 +88220,10 @@
     "cai_yin_jia_yin"
    ],
    [
+    6,
+    "shou_xing_ru_miao"
+   ],
+   [
     7,
     "zuo_you_jia"
    ],
@@ -86203,6 +88238,10 @@
    [
     9,
     "yang_tuo_jia"
+   ],
+   [
+    9,
+    "fu_xiang_chao_yuan"
    ],
    [
     11,
@@ -86833,7 +88872,12 @@
         "年祿",
         "太陽化權"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "壽星入廟",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -87015,7 +89059,12 @@
         "大祿",
         "太陽化權"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "壽星入廟",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -87046,6 +89095,10 @@
         [
          "羊陀夾",
          "凶"
+        ],
+        [
+         "府相朝垣",
+         "吉"
         ]
        ]
       }
@@ -87743,6 +89796,10 @@
     "ming_lu_an_ji"
    ],
    [
+    0,
+    "shi_zhong_yin_yu"
+   ],
+   [
     1,
     "cai_yin_jia_yin"
    ],
@@ -87751,8 +89808,16 @@
     "ming_ke_an_lu"
    ],
    [
+    5,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     7,
     "zuo_you_jia"
+   ],
+   [
+    7,
+    "fu_bi_gong_zhu"
    ],
    [
     8,
@@ -88976,12 +91041,44 @@
     "ji_hua_jia"
    ],
    [
+    2,
+    "ling_chang_tuo_wu"
+   ],
+   [
+    3,
+    "ri_zhao_lei_men"
+   ],
+   [
+    3,
+    "liang_ma_piao_dang"
+   ],
+   [
     4,
     "ming_ke_an_lu"
    ],
    [
+    6,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    6,
+    "jun_chen_qing_hui"
+   ],
+   [
+    6,
+    "ji_xiang_li_ming"
+   ],
+   [
+    6,
+    "tian_yi_gong_ming"
+   ],
+   [
     7,
     "zuo_you_jia"
+   ],
+   [
+    7,
+    "ming_zhu_chu_hai"
    ]
   ],
   "year": 2037,
@@ -89679,6 +91776,10 @@
         [
          "左右夾",
          "吉"
+        ],
+        [
+         "明珠出海",
+         "吉"
         ]
        ]
       },
@@ -90183,6 +92284,10 @@
     "zuo_you_jia"
    ],
    [
+    1,
+    "fu_bi_gong_zhu"
+   ],
+   [
     2,
     "zi_fu_jia"
    ],
@@ -90199,8 +92304,24 @@
     "lu_feng_chong_po"
    ],
    [
+    6,
+    "shi_zhong_yin_yu"
+   ],
+   [
     7,
     "cai_yin_jia_yin"
+   ],
+   [
+    10,
+    "san_qi_jia_hui"
+   ],
+   [
+    10,
+    "tian_yi_gong_ming"
+   ],
+   [
+    10,
+    "ri_yue_fan_bei"
    ]
   ],
   "year": 2037,
@@ -91316,8 +93437,32 @@
     "zuo_you_jia"
    ],
    [
+    1,
+    "ri_yue_bing_ming"
+   ],
+   [
+    2,
+    "qi_sha_yang_dou"
+   ],
+   [
+    4,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    4,
+    "ling_chang_tuo_wu"
+   ],
+   [
+    6,
+    "ying_xing_ru_miao"
+   ],
+   [
     7,
     "chang_qu_jia"
+   ],
+   [
+    8,
+    "fu_bi_gong_zhu"
    ],
    [
     9,
@@ -92529,6 +94674,10 @@
   ],
   "patterns": [
    [
+    0,
+    "yang_liang_chang_lu"
+   ],
+   [
     1,
     "ri_yue_jia"
    ],
@@ -92553,12 +94702,24 @@
     "lu_feng_chong_po"
    ],
    [
+    4,
+    "san_qi_jia_hui"
+   ],
+   [
+    4,
+    "si_sha_chong_ming"
+   ],
+   [
     5,
     "xing_ji_jia_yin"
    ],
    [
     5,
     "cai_yin_jia_yin"
+   ],
+   [
+    6,
+    "shou_xing_ru_miao"
    ],
    [
     9,
@@ -92571,6 +94732,10 @@
    [
     9,
     "yang_tuo_jia"
+   ],
+   [
+    9,
+    "fu_xiang_chao_yuan"
    ],
    [
     11,
@@ -93226,6 +95391,10 @@
         [
          "羊陀夾",
          "凶"
+        ],
+        [
+         "府相朝垣",
+         "吉"
         ]
        ]
       },
@@ -93247,7 +95416,12 @@
        "good": [
         "太陽化權"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "陽梁昌祿",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -93376,6 +95550,14 @@
        "patterns": [
         [
          "祿逢沖破",
+         "凶"
+        ],
+        [
+         "三奇加會",
+         "吉"
+        ],
+        [
+         "四煞沖破",
          "凶"
         ]
        ]
@@ -93933,6 +96115,18 @@
     "zuo_you_jia"
    ],
    [
+    1,
+    "sha_po_lang"
+   ],
+   [
+    3,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    6,
+    "jin_can_guang_hui"
+   ],
+   [
     7,
     "ri_yue_jia"
    ],
@@ -94081,6 +96275,10 @@
     [
      9,
      "ji_hua_jia"
+    ],
+    [
+     9,
+     "lu_he_yuan_yang"
     ],
     [
      11,
@@ -95085,8 +97283,16 @@
   ],
   "patterns": [
    [
+    0,
+    "qi_sha_yang_dou"
+   ],
+   [
     1,
     "zuo_you_jia"
+   ],
+   [
+    2,
+    "fu_xiang_chao_yuan"
    ],
    [
     4,
@@ -95105,8 +97311,24 @@
     "feng_liu_cai_zhang"
    ],
    [
+    9,
+    "lu_he_yuan_yang"
+   ],
+   [
+    9,
+    "ju_ji_tong_lin"
+   ],
+   [
     10,
     "cai_yin_jia_yin"
+   ],
+   [
+    10,
+    "tian_yi_gong_ming"
+   ],
+   [
+    11,
+    "liang_ma_piao_dang"
    ]
   ],
   "year": 2037,
@@ -95784,7 +98006,12 @@
         "地劫"
        ],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "梁馬飄蕩",
+         "中"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -95911,7 +98138,12 @@
         "大陀"
        ],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -96141,7 +98373,16 @@
         "祿存",
         "巨門化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "祿合鴛鴦",
+         "吉"
+        ],
+        [
+         "巨機同臨",
+         "中"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -96600,6 +98841,10 @@
     "ji_hua_jia"
    ],
    [
+    1,
+    "ri_yue_bing_ming"
+   ],
+   [
     2,
     "lu_ma_jiao_chi"
    ],
@@ -96608,12 +98853,36 @@
     "huo_ling_jia"
    ],
    [
+    2,
+    "qi_sha_yang_dou"
+   ],
+   [
+    2,
+    "sha_po_lang"
+   ],
+   [
     3,
     "ji_hua_jia"
    ],
    [
+    4,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     5,
     "ji_hua_jia"
+   ],
+   [
+    6,
+    "ying_xing_ru_miao"
+   ],
+   [
+    8,
+    "zi_fu_tong_gong"
+   ],
+   [
+    8,
+    "jun_chen_qing_hui"
    ],
    [
     10,
@@ -97260,7 +99529,12 @@
        "good": [
         "武曲化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -97746,12 +100020,32 @@
   ],
   "patterns": [
    [
+    0,
+    "san_qi_jia_hui"
+   ],
+   [
+    0,
+    "quan_lu_xun_feng"
+   ],
+   [
+    0,
+    "zi_fu_chao_yuan"
+   ],
+   [
     1,
     "ji_hua_jia"
    ],
    [
+    1,
+    "ri_yue_bing_ming"
+   ],
+   [
     2,
     "lu_ma_jiao_chi"
+   ],
+   [
+    2,
+    "qi_sha_yang_dou"
    ],
    [
     3,
@@ -97762,12 +100056,28 @@
     "huo_ling_jia"
    ],
    [
+    4,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     5,
     "ji_hua_jia"
    ],
    [
+    6,
+    "ying_xing_ru_miao"
+   ],
+   [
     7,
     "chang_qu_jia"
+   ],
+   [
+    8,
+    "zi_fu_tong_gong"
+   ],
+   [
+    8,
+    "jun_chen_qing_hui"
    ],
    [
     10,
@@ -98420,6 +100730,14 @@
         [
          "明祿暗祿",
          "吉"
+        ],
+        [
+         "紫府同宮",
+         "吉"
+        ],
+        [
+         "君臣慶會",
+         "吉"
         ]
        ]
       },
@@ -98470,6 +100788,10 @@
        "patterns": [
         [
          "祿馬交馳",
+         "吉"
+        ],
+        [
+         "七殺仰斗",
          "吉"
         ]
        ]
@@ -98934,12 +101256,20 @@
     "lu_ma_jiao_chi"
    ],
    [
+    2,
+    "liang_ma_piao_dang"
+   ],
+   [
     8,
     "zi_fu_jia"
    ],
    [
     8,
     "huo_ling_jia"
+   ],
+   [
+    8,
+    "ming_wu_zheng_yao"
    ],
    [
     11,
@@ -99076,6 +101406,10 @@
    ],
    "yuji": [],
    "new_patterns": [
+    [
+     0,
+     "shi_zhong_yin_yu"
+    ],
     [
      2,
      "lu_feng_chong_po"
@@ -100202,6 +102536,10 @@
     "ri_yue_jia"
    ],
    [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
     2,
     "lu_feng_chong_po"
    ],
@@ -100224,6 +102562,26 @@
    [
     3,
     "cai_yin_jia_yin"
+   ],
+   [
+    4,
+    "liang_ma_piao_dang"
+   ],
+   [
+    5,
+    "san_qi_jia_hui"
+   ],
+   [
+    5,
+    "quan_lu_xun_feng"
+   ],
+   [
+    5,
+    "sha_po_lang"
+   ],
+   [
+    7,
+    "fu_xiang_chao_yuan"
    ],
    [
     11,
@@ -101403,12 +103761,24 @@
     "huo_ling_jia"
    ],
    [
+    2,
+    "ming_wu_zheng_yao"
+   ],
+   [
     5,
     "lu_feng_chong_po"
    ],
    [
     5,
     "huo_tan"
+   ],
+   [
+    8,
+    "liang_ma_piao_dang"
+   ],
+   [
+    10,
+    "ri_yue_fan_bei"
    ]
   ],
   "year": 2050,
@@ -101521,6 +103891,18 @@
     [
      1,
      "ming_ke_an_lu"
+    ],
+    [
+     2,
+     "san_qi_jia_hui"
+    ],
+    [
+     2,
+     "quan_lu_xun_feng"
+    ],
+    [
+     6,
+     "shi_zhong_yin_yu"
     ],
     [
      8,
@@ -102051,6 +104433,18 @@
         [
          "火鈴夾",
          "凶"
+        ],
+        [
+         "三奇加會",
+         "吉"
+        ],
+        [
+         "權祿巡逢",
+         "吉"
+        ],
+        [
+         "命無正曜",
+         "中"
         ]
        ]
       },
@@ -102091,7 +104485,12 @@
         "太陽化忌"
        ],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "日月反背",
+         "凶"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -102268,6 +104667,10 @@
         [
          "火鈴夾",
          "凶"
+        ],
+        [
+         "命無正曜",
+         "中"
         ]
        ]
       },
@@ -102742,6 +105145,10 @@
   ],
   "patterns": [
    [
+    0,
+    "liang_ma_piao_dang"
+   ],
+   [
     2,
     "lu_feng_chong_po"
    ],
@@ -102756,6 +105163,14 @@
    [
     2,
     "huo_ling_jia"
+   ],
+   [
+    3,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    6,
+    "yang_liang_chang_lu"
    ],
    [
     7,
@@ -103916,6 +106331,10 @@
   ],
   "patterns": [
    [
+    0,
+    "liang_ma_piao_dang"
+   ],
+   [
     1,
     "lu_feng_chong_po"
    ],
@@ -103932,8 +106351,16 @@
     "lu_ma_jiao_chi"
    ],
    [
+    3,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     4,
     "huo_ling_jia"
+   ],
+   [
+    4,
+    "ji_yue_tong_liang"
    ],
    [
     7,
@@ -104099,6 +106526,14 @@
     [
      3,
      "ji_hua_jia"
+    ],
+    [
+     4,
+     "san_qi_jia_hui"
+    ],
+    [
+     4,
+     "quan_lu_xun_feng"
     ],
     [
      5,
@@ -104828,6 +107263,10 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "府相朝垣",
+         "吉"
         ]
        ]
       },
@@ -105050,6 +107489,10 @@
         [
          "明祿暗祿",
          "吉"
+        ],
+        [
+         "梁馬飄蕩",
+         "中"
         ]
        ]
       },
@@ -105069,7 +107512,12 @@
         "火星"
        ],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -105534,6 +107982,14 @@
   ],
   "patterns": [
    [
+    0,
+    "ji_yue_tong_liang"
+   ],
+   [
+    0,
+    "liang_ma_piao_dang"
+   ],
+   [
     1,
     "lu_feng_chong_po"
    ],
@@ -105548,6 +108004,10 @@
    [
     2,
     "lu_ma_jiao_chi"
+   ],
+   [
+    3,
+    "fu_xiang_chao_yuan"
    ],
    [
     7,
@@ -106768,6 +109228,10 @@
     "ri_yue_jia"
    ],
    [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
     2,
     "lu_feng_chong_po"
    ],
@@ -106792,8 +109256,28 @@
     "cai_yin_jia_yin"
    ],
    [
+    4,
+    "liang_ma_piao_dang"
+   ],
+   [
     7,
     "zuo_you_jia"
+   ],
+   [
+    7,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    9,
+    "san_qi_jia_hui"
+   ],
+   [
+    9,
+    "quan_lu_xun_feng"
+   ],
+   [
+    9,
+    "sha_po_lang"
    ],
    [
     11,
@@ -107940,6 +110424,10 @@
   ],
   "patterns": [
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
     1,
     "ji_hua_jia"
    ],
@@ -107956,6 +110444,18 @@
     "huo_ling_jia"
    ],
    [
+    2,
+    "zi_fu_tong_gong"
+   ],
+   [
+    2,
+    "jun_chen_qing_hui"
+   ],
+   [
+    2,
+    "fu_bi_gong_zhu"
+   ],
+   [
     3,
     "shi_e_ge"
    ],
@@ -107964,8 +110464,28 @@
     "chang_tan"
    ],
    [
+    6,
+    "san_qi_jia_hui"
+   ],
+   [
+    6,
+    "quan_lu_xun_feng"
+   ],
+   [
+    6,
+    "zi_fu_chao_yuan"
+   ],
+   [
     7,
     "zuo_you_jia"
+   ],
+   [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
    ],
    [
     11,
@@ -109120,8 +111640,16 @@
   ],
   "patterns": [
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
     1,
     "ji_hua_jia"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
    ],
    [
     2,
@@ -109136,12 +111664,24 @@
     "huo_ling_jia"
    ],
    [
+    2,
+    "zi_fu_tong_gong"
+   ],
+   [
     3,
     "shi_e_ge"
    ],
    [
     4,
     "chang_tan"
+   ],
+   [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
    ],
    [
     11,
@@ -109807,7 +112347,12 @@
         "破軍化權",
         "廉貞化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "英星入廟",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -110343,6 +112888,10 @@
     "ji_hua_jia"
    ],
    [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "chang_tan"
    ],
@@ -110355,8 +112904,16 @@
     "ju_huo_yang"
    ],
    [
+    3,
+    "ju_ji_tong_lin"
+   ],
+   [
     4,
     "huo_ling_jia"
+   ],
+   [
+    6,
+    "qi_sha_yang_dou"
    ],
    [
     7,
@@ -110371,8 +112928,24 @@
     "lu_ma_jiao_chi"
    ],
    [
+    8,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    8,
+    "xiong_su_chao_yuan"
+   ],
+   [
     9,
     "ji_hua_jia"
+   ],
+   [
+    9,
+    "ming_wu_zheng_yao"
+   ],
+   [
+    9,
+    "si_sha_chong_ming"
    ],
    [
     11,
@@ -111220,6 +113793,14 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "命無正曜",
+         "中"
+        ],
+        [
+         "四煞沖破",
+         "凶"
         ]
        ]
       },
@@ -111243,6 +113824,14 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "命無正曜",
+         "中"
+        ],
+        [
+         "四煞沖破",
+         "凶"
         ]
        ]
       },
@@ -111737,20 +114326,44 @@
     "ji_hua_jia"
    ],
    [
+    1,
+    "ri_yue_bing_ming"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "lu_ma_jiao_chi"
+   ],
+   [
+    2,
+    "qi_sha_yang_dou"
    ],
    [
     3,
     "ji_hua_jia"
    ],
    [
+    4,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     5,
     "ji_hua_jia"
    ],
    [
+    6,
+    "ying_xing_ru_miao"
+   ],
+   [
     8,
     "huo_ling_jia"
+   ],
+   [
+    8,
+    "zi_fu_tong_gong"
    ],
    [
     9,
@@ -112428,6 +115041,14 @@
         [
          "明祿暗祿",
          "吉"
+        ],
+        [
+         "日月並明",
+         "吉"
+        ],
+        [
+         "左右同宮",
+         "吉"
         ]
        ]
       },
@@ -112943,8 +115564,20 @@
   ],
   "patterns": [
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
     1,
     "ji_hua_jia"
+   ],
+   [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
    ],
    [
     2,
@@ -112973,6 +115606,14 @@
    [
     6,
     "lu_feng_chong_po"
+   ],
+   [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
    ],
    [
     11,
@@ -113085,6 +115726,10 @@
     [
      2,
      "ming_ke_an_lu"
+    ],
+    [
+     2,
+     "san_qi_jia_hui"
     ],
     [
      8,
@@ -113627,7 +116272,12 @@
         "破軍化權",
         "廉貞化祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "英星入廟",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -113832,7 +116482,12 @@
         "祿存",
         "大限紫微化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "七殺仰斗",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -114041,7 +116696,12 @@
        "good": [
         "武曲化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -114062,6 +116722,14 @@
        "patterns": [
         [
          "吉化相夾",
+         "吉"
+        ],
+        [
+         "文桂文華",
+         "吉"
+        ],
+        [
+         "左右同宮",
          "吉"
         ]
        ]
@@ -114526,12 +117194,32 @@
   ],
   "patterns": [
    [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "lu_ma_jiao_chi"
    ],
    [
     2,
     "huo_ling_jia"
+   ],
+   [
+    2,
+    "liang_ma_piao_dang"
+   ],
+   [
+    5,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    7,
+    "jun_chen_qing_hui"
+   ],
+   [
+    7,
+    "fu_bi_gong_zhu"
    ],
    [
     8,
@@ -114548,6 +117236,14 @@
    [
     11,
     "fan_shui_tao_hua"
+   ],
+   [
+    11,
+    "san_qi_jia_hui"
+   ],
+   [
+    11,
+    "sha_po_lang"
    ]
   ],
   "year": 2050,
@@ -114675,6 +117371,10 @@
      "ji_hua_jia"
     ],
     [
+     0,
+     "shi_zhong_yin_yu"
+    ],
+    [
      2,
      "shuang_ji_jia"
     ],
@@ -114685,6 +117385,10 @@
     [
      2,
      "ming_ke_an_lu"
+    ],
+    [
+     2,
+     "lu_he_yuan_yang"
     ],
     [
      3,
@@ -115203,6 +117907,14 @@
         [
          "泛水桃花",
          "凶"
+        ],
+        [
+         "三奇加會",
+         "吉"
+        ],
+        [
+         "殺破狼",
+         "中"
         ]
        ]
       },
@@ -115229,7 +117941,12 @@
         "破軍化權",
         "大限紫微化權"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "左右同宮",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -115732,12 +118449,24 @@
     "lu_feng_chong_po"
    ],
    [
+    0,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    0,
+    "jun_chen_qing_hui"
+   ],
+   [
     1,
     "ji_hua_jia"
    ],
    [
     2,
     "lu_feng_chong_po"
+   ],
+   [
+    2,
+    "sha_po_lang"
    ],
    [
     4,
@@ -115758,6 +118487,10 @@
    [
     6,
     "chang_tan"
+   ],
+   [
+    9,
+    "liang_ma_piao_dang"
    ]
   ],
   "year": 2059,
@@ -115908,6 +118641,10 @@
     ]
    ],
    "new_patterns": [
+    [
+     2,
+     "quan_lu_xun_feng"
+    ],
     [
      5,
      "shuang_ji_jia"
@@ -116946,6 +119683,14 @@
     "fan_shui_tao_hua"
    ],
    [
+    0,
+    "sha_po_lang"
+   ],
+   [
+    3,
+    "ri_zhao_lei_men"
+   ],
+   [
     4,
     "kui_yue_jia"
    ],
@@ -116954,8 +119699,24 @@
     "ma_luo_kong_wang"
    ],
    [
+    6,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    6,
+    "jun_chen_qing_hui"
+   ],
+   [
+    6,
+    "ji_xiang_li_ming"
+   ],
+   [
     7,
     "chang_qu_jia"
+   ],
+   [
+    7,
+    "ming_zhu_chu_hai"
    ],
    [
     8,
@@ -117069,6 +119830,10 @@
    ],
    "yuji": [],
    "new_patterns": [
+    [
+     0,
+     "san_qi_jia_hui"
+    ],
     [
      1,
      "lu_feng_chong_po"
@@ -117630,6 +120395,10 @@
         [
          "昌曲夾",
          "吉"
+        ],
+        [
+         "明珠出海",
+         "吉"
         ]
        ]
       },
@@ -118108,8 +120877,24 @@
     "xing_ji_jia_yin"
    ],
    [
+    1,
+    "ri_yue_bing_ming"
+   ],
+   [
+    1,
+    "liang_ma_piao_dang"
+   ],
+   [
+    2,
+    "qi_sha_yang_dou"
+   ],
+   [
     4,
     "kui_yue_jia"
+   ],
+   [
+    4,
+    "fu_xiang_chao_yuan"
    ],
    [
     5,
@@ -118122,6 +120907,18 @@
    [
     6,
     "shuang_lu_jiao_chi"
+   ],
+   [
+    6,
+    "ying_xing_ru_miao"
+   ],
+   [
+    8,
+    "zi_fu_tong_gong"
+   ],
+   [
+    8,
+    "jun_chen_qing_hui"
    ],
    [
     10,
@@ -119370,8 +122167,28 @@
     "xing_ji_jia_yin"
    ],
    [
+    1,
+    "ri_yue_bing_ming"
+   ],
+   [
+    1,
+    "liang_ma_piao_dang"
+   ],
+   [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
+    2,
+    "qi_sha_yang_dou"
+   ],
+   [
     4,
     "kui_yue_jia"
+   ],
+   [
+    4,
+    "fu_xiang_chao_yuan"
    ],
    [
     6,
@@ -119380,6 +122197,10 @@
    [
     6,
     "shuang_lu_jiao_chi"
+   ],
+   [
+    6,
+    "ying_xing_ru_miao"
    ],
    [
     10,
@@ -119516,6 +122337,10 @@
     [
      0,
      "ming_lu_an_ji"
+    ],
+    [
+     0,
+     "lu_he_yuan_yang"
     ],
     [
      1,
@@ -120099,7 +122924,20 @@
         "擎羊"
        ],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "日月並明",
+         "吉"
+        ],
+        [
+         "梁馬飄蕩",
+         "中"
+        ],
+        [
+         "文桂文華",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -120234,6 +123072,10 @@
         ],
         [
          "雙祿交馳",
+         "吉"
+        ],
+        [
+         "英星入廟",
          "吉"
         ]
        ]
@@ -120771,6 +123613,10 @@
     "zi_fu_jia"
    ],
    [
+    2,
+    "ming_wu_zheng_yao"
+   ],
+   [
     4,
     "kui_yue_jia"
    ],
@@ -120785,6 +123631,14 @@
    [
     5,
     "huo_tan"
+   ],
+   [
+    6,
+    "shi_zhong_yin_yu"
+   ],
+   [
+    10,
+    "ri_yue_fan_bei"
    ]
   ],
   "year": 2059,
@@ -121462,7 +124316,12 @@
         "太陰化科",
         "大限太陰化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "日月反背",
+         "凶"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -121486,7 +124345,12 @@
         "祿存",
         "大祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "石中隱玉",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -121979,6 +124843,10 @@
   ],
   "patterns": [
    [
+    1,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     3,
     "lu_feng_chong_po"
    ],
@@ -121991,12 +124859,28 @@
     "ma_luo_kong_wang"
    ],
    [
+    5,
+    "si_sha_chong_ming"
+   ],
+   [
     7,
     "ji_hua_jia"
    ],
    [
     7,
     "ri_yue_jia"
+   ],
+   [
+    7,
+    "zuo_fu_you_bi"
+   ],
+   [
+    8,
+    "ju_ri_tong_gong"
+   ],
+   [
+    11,
+    "fu_bi_gong_zhu"
    ]
   ],
   "year": 2059,
@@ -122887,7 +125771,12 @@
         "地劫"
        ],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "輔弼拱主",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -123081,7 +125970,12 @@
        "good": [
         "大限武曲化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -123562,6 +126456,18 @@
     "yang_tuo_jia"
    ],
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
+    0,
+    "lu_he_yuan_yang"
+   ],
+   [
+    2,
+    "zi_fu_tong_gong"
+   ],
+   [
     4,
     "ji_hua_jia"
    ],
@@ -123588,6 +126494,18 @@
    [
     7,
     "chang_qu_jia"
+   ],
+   [
+    7,
+    "zuo_fu_you_bi"
+   ],
+   [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
    ]
   ],
   "year": 2059,
@@ -124225,7 +127143,12 @@
        "good": [
         "大祿"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "七殺仰斗",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -124272,7 +127195,12 @@
        "hua": [],
        "bad": [],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "七殺仰斗",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -124744,6 +127672,18 @@
     "lu_feng_chong_po"
    ],
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
+    0,
+    "lu_he_yuan_yang"
+   ],
+   [
+    2,
+    "zi_fu_tong_gong"
+   ],
+   [
     3,
     "shi_e_ge"
    ],
@@ -124766,6 +127706,22 @@
    [
     5,
     "ma_luo_kong_wang"
+   ],
+   [
+    7,
+    "zuo_fu_you_bi"
+   ],
+   [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    11,
+    "tian_yi_gong_ming"
    ]
   ],
   "year": 2059,
@@ -124904,6 +127860,10 @@
     [
      11,
      "lu_ma_jiao_chi"
+    ],
+    [
+     11,
+     "san_qi_jia_hui"
     ]
    ],
    "topics": [
@@ -125450,6 +128410,10 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "府相朝垣",
+         "吉"
         ]
        ]
       },
@@ -125903,6 +128867,14 @@
     "lu_feng_chong_po"
    ],
    [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
+    3,
+    "fu_xiang_chao_yuan"
+   ],
+   [
     4,
     "kui_yue_jia"
    ],
@@ -125923,12 +128895,20 @@
     "ri_yue_jia"
    ],
    [
+    7,
+    "zuo_fu_you_bi"
+   ],
+   [
     8,
     "ming_ke_an_lu"
    ],
    [
     8,
     "zi_fu_jia"
+   ],
+   [
+    8,
+    "ji_yue_tong_liang"
    ],
    [
     9,
@@ -126083,6 +129063,10 @@
     [
      8,
      "lu_feng_chong_po"
+    ],
+    [
+     8,
+     "san_qi_jia_hui"
     ],
     [
      11,
@@ -126592,7 +129576,12 @@
         "貪狼化忌"
        ],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -127156,12 +130145,40 @@
     "chang_tan"
    ],
    [
+    3,
+    "ju_ji_tong_lin"
+   ],
+   [
     4,
     "kui_yue_jia"
    ],
    [
     5,
     "ma_luo_kong_wang"
+   ],
+   [
+    5,
+    "liang_ma_piao_dang"
+   ],
+   [
+    5,
+    "si_sha_chong_ming"
+   ],
+   [
+    6,
+    "qi_sha_yang_dou"
+   ],
+   [
+    7,
+    "zuo_fu_you_bi"
+   ],
+   [
+    8,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    8,
+    "xiong_su_chao_yuan"
    ],
    [
     10,
@@ -127290,6 +130307,10 @@
     [
      0,
      "ming_lu_an_ji"
+    ],
+    [
+     0,
+     "lu_he_yuan_yang"
     ],
     [
      1,
@@ -127820,7 +130841,12 @@
        "good": [
         "太陰化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "左右同宮",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "大限",
@@ -127839,7 +130865,12 @@
         "祿存",
         "大限武曲化科"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "七殺仰斗",
+         "吉"
+        ]
+       ]
       },
       {
        "layer": "本命",
@@ -128344,6 +131375,14 @@
     "lu_kong_ma_dao"
    ],
    [
+    1,
+    "fu_bi_gong_zhu"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "zi_fu_jia"
    ],
@@ -128362,6 +131401,22 @@
    [
     5,
     "huo_tan"
+   ],
+   [
+    6,
+    "shi_zhong_yin_yu"
+   ],
+   [
+    10,
+    "ri_yue_fan_bei"
+   ],
+   [
+    11,
+    "tian_yi_gong_ming"
+   ],
+   [
+    11,
+    "ming_wu_zheng_yao"
    ]
   ],
   "year": 2059,
@@ -129010,6 +132065,14 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "天乙拱命",
+         "吉"
+        ],
+        [
+         "命無正曜",
+         "中"
         ]
        ]
       },
@@ -129218,6 +132281,10 @@
         [
          "雙忌夾",
          "凶"
+        ],
+        [
+         "石中隱玉",
+         "吉"
         ]
        ]
       },
@@ -129243,6 +132310,14 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "天乙拱命",
+         "吉"
+        ],
+        [
+         "命無正曜",
+         "中"
         ]
        ]
       },
@@ -129712,12 +132787,20 @@
     "ming_ke_an_lu"
    ],
    [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "ji_hua_jia"
    ],
    [
     2,
     "chang_tan"
+   ],
+   [
+    3,
+    "ju_ji_tong_lin"
    ],
    [
     4,
@@ -129728,8 +132811,32 @@
     "ma_luo_kong_wang"
    ],
    [
+    5,
+    "liang_ma_piao_dang"
+   ],
+   [
+    6,
+    "qi_sha_yang_dou"
+   ],
+   [
     7,
     "chang_qu_jia"
+   ],
+   [
+    8,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    8,
+    "xiong_su_chao_yuan"
+   ],
+   [
+    9,
+    "tian_yi_gong_ming"
+   ],
+   [
+    9,
+    "ming_wu_zheng_yao"
    ],
    [
     10,
@@ -129840,6 +132947,10 @@
     [
      0,
      "lu_feng_chong_po"
+    ],
+    [
+     0,
+     "lu_he_yuan_yang"
     ],
     [
      1,
@@ -130405,6 +133516,10 @@
         [
          "明科暗祿",
          "吉"
+        ],
+        [
+         "左右同宮",
+         "吉"
         ]
        ]
       },
@@ -130952,12 +134067,32 @@
     "fan_shui_tao_hua"
    ],
    [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
+    3,
+    "ri_zhao_lei_men"
+   ],
+   [
     4,
     "kui_yue_jia"
    ],
    [
     5,
     "ma_luo_kong_wang"
+   ],
+   [
+    6,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    6,
+    "ji_xiang_li_ming"
+   ],
+   [
+    7,
+    "ming_zhu_chu_hai"
    ],
    [
     8,
@@ -131673,7 +134808,16 @@
        "good": [
         "祿存"
        ],
-       "patterns": []
+       "patterns": [
+        [
+         "府相朝垣",
+         "吉"
+        ],
+        [
+         "極向離明",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {
@@ -132082,6 +135226,10 @@
        "patterns": [
         [
          "吉化相夾",
+         "吉"
+        ],
+        [
+         "左右同宮",
          "吉"
         ]
        ]
@@ -132581,8 +135729,24 @@
     "lu_kong_ma_dao"
    ],
    [
+    1,
+    "wen_gui_wen_hua"
+   ],
+   [
+    1,
+    "fu_bi_gong_zhu"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
     2,
     "zi_fu_jia"
+   ],
+   [
+    2,
+    "ming_wu_zheng_yao"
    ],
    [
     4,
@@ -132595,6 +135759,18 @@
    [
     5,
     "chang_tan"
+   ],
+   [
+    6,
+    "shi_zhong_yin_yu"
+   ],
+   [
+    10,
+    "ri_yue_fan_bei"
+   ],
+   [
+    11,
+    "fu_xiang_chao_yuan"
    ]
   ],
   "year": 2059,
@@ -133760,6 +136936,22 @@
     "lu_feng_chong_po"
    ],
    [
+    0,
+    "ying_xing_ru_miao"
+   ],
+   [
+    0,
+    "lu_he_yuan_yang"
+   ],
+   [
+    1,
+    "zuo_fu_you_bi"
+   ],
+   [
+    2,
+    "zi_fu_tong_gong"
+   ],
+   [
     4,
     "ji_hua_jia"
    ],
@@ -133782,6 +136974,18 @@
    [
     5,
     "ju_huo_yang"
+   ],
+   [
+    8,
+    "qi_sha_yang_dou"
+   ],
+   [
+    10,
+    "fu_xiang_chao_yuan"
+   ],
+   [
+    11,
+    "tian_yi_gong_ming"
    ]
   ],
   "year": 2059,
@@ -133937,6 +137141,10 @@
     [
      11,
      "lu_ma_jiao_chi"
+    ],
+    [
+     11,
+     "san_qi_jia_hui"
     ]
    ],
    "topics": [
@@ -134486,6 +137694,10 @@
         [
          "吉化相夾",
          "吉"
+        ],
+        [
+         "府相朝垣",
+         "吉"
         ]
        ]
       },
@@ -134505,7 +137717,12 @@
         "擎羊"
        ],
        "good": [],
-       "patterns": []
+       "patterns": [
+        [
+         "左右同宮",
+         "吉"
+        ]
+       ]
       }
      ],
      "bad": {

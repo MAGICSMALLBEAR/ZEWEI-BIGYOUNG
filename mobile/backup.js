@@ -14,7 +14,18 @@
   const SECRET_KEYS = ['gemini_api_key', 'gemini_model', 'gemini'];
   const PALACE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
-  const SCHOOL_DEFAULT = { geng: '陽武同相', lateZi: '隔日', leap: '月中' };
+  const SCHOOL_DEFAULT = {
+    geng: '陽武同相',
+    wu: '貪陰右機',
+    ren: '梁紫左武',
+    lateZi: '隔日',
+    leap: '月中',
+    huoLing: '全書順行',
+    tianma: '年馬',
+    xiaoxian: '男順女逆',
+    shenshaRule: '通行順數',
+  };
+  const SCHOOL_KEYS = Object.keys(SCHOOL_DEFAULT);
 
   /** App 的命盤辨識：有 id 用 id，沒有用「日期｜時間｜性別｜出生地」 */
   const identity = (r) => r.id || ('legacy:' + [r.date, r.time, r.gender, r.place || ''].join('|'));
@@ -48,14 +59,16 @@
   /** PWA 命盤 → App 命盤（保留 App 帶來的其他欄位，例如 flow、privacy、placeName） */
   function toAppRecord(i, school) {
     const r = { ...i };
-    delete r.saved; delete r.twin; delete r.geng; delete r.lateZi; delete r.leap;
+    delete r.saved; delete r.twin;
+    SCHOOL_KEYS.forEach((k) => delete r[k]);
     r.id = i.id || identity(i);
     r.year = i.year === '' || i.year == null ? null : Number(i.year);
     if (!Number.isInteger(r.year)) r.year = null;
     r.place = i.place || '';
     r.placeName = i.placeName || (i.place || '未校正');
     r.twinOrder = i.twin === 2 || i.twinOrder === 2 ? 2 : 1;
-    r.school = { geng: i.geng || school.geng, lateZi: i.lateZi || school.lateZi, leap: i.leap || school.leap };
+    r.school = {};
+    SCHOOL_KEYS.forEach((k) => { r.school[k] = i[k] || school[k] || SCHOOL_DEFAULT[k]; });
     r.tags = Array.isArray(i.tags) ? i.tags : [];
     ['name', 'category', 'notes', 'centerNote'].forEach((k) => { if (r[k] == null) delete r[k]; });
     return r;
@@ -105,9 +118,7 @@
     i.id = r.id || identity(r);
     i.year = r.year == null ? '' : String(r.year);
     i.place = r.place || '';
-    i.geng = s.geng || SCHOOL_DEFAULT.geng;
-    i.lateZi = s.lateZi || SCHOOL_DEFAULT.lateZi;
-    i.leap = s.leap || SCHOOL_DEFAULT.leap;
+    SCHOOL_KEYS.forEach((k) => { i[k] = s[k] || SCHOOL_DEFAULT[k]; });
     i.twin = r.twinOrder === 2 ? 2 : 1;
     i.tags = Array.isArray(r.tags) ? r.tags : [];
     i.category = r.category || '未分類';
@@ -190,11 +201,10 @@
       const prefs = { ...(snap.prefs || {}) };
       PREF_KEYS.forEach((k) => { if (s[k] !== undefined) prefs[k] = s[k]; });
       next.prefs = prefs;
-      next.school = {
-        geng: s.geng || (snap.school || {}).geng || SCHOOL_DEFAULT.geng,
-        lateZi: s.lateZi || (snap.school || {}).lateZi || SCHOOL_DEFAULT.lateZi,
-        leap: s.leap || (snap.school || {}).leap || SCHOOL_DEFAULT.leap,
-      };
+      next.school = {};
+      SCHOOL_KEYS.forEach((k) => {
+        next.school[k] = s[k] || (snap.school || {})[k] || SCHOOL_DEFAULT[k];
+      });
       if ([0, 1, 2].includes(s.palaceLabelLayers)) next.labelLayers = s.palaceLabelLayers;
       if (typeof s.showShensha === 'boolean') next.showShensha = s.showShensha;
       if (typeof s.showTwelveGods === 'boolean') next.showGods = s.showTwelveGods;

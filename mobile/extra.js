@@ -146,7 +146,7 @@
       if (k === undefined) k = 3;
       const [gan, zhi] = b[k];
       const palace = me.palaces[zhi];
-      const quad = Z.sihuaQuad(gan, me.geng);
+      const quad = Z.sihuaQuad(gan, me.school || me.geng);
       return {
         level: LEVELS[k], gan: Z.GAN[gan], zhi: Z.ZHI[zhi], palace: palace.name,
         palace_stars: palace.stars.filter((s) => Z.MAIN_STARS.includes(s)),
@@ -172,7 +172,77 @@
       return out;
     }
 
-    return { DST, PLACES, PLACE_ALIASES, placeMatches, equationOfTime, trueSolar, nearHourBoundary, pillars, synastry, rectify };
+    const KEY_GOOD = new Set(['命宮', '財帛', '官祿', '夫妻', '交友', '遷移', '福德', '田宅']);
+    const SENSITIVE_JI = new Set(['命宮', '夫妻', '財帛', '官祿', '交友', '疾厄', '田宅']);
+    const CORE_SUIT = new Set(['命宮', '夫妻', '交友', '官祿', '財帛']);
+    const QUAN_SUIT = new Set(['官祿', '財帛', '命宮']);
+
+    function scoreDirectionalSynastry(s) {
+      let score = 62;
+      const highlights = [];
+      if (CORE_SUIT.has(s.palace)) {
+        score += 5;
+        highlights.push('太歲直入' + s.palace);
+      }
+      if (s.palace_stars && s.palace_stars.length) score += 3;
+      (s.sihua || []).forEach(([hua, star, palace]) => {
+        if (!palace) return;
+        if (hua === '祿') {
+          score += KEY_GOOD.has(palace) ? 13 : 8;
+          highlights.push('化祿(' + star + ')入' + palace);
+        } else if (hua === '權') {
+          const d = QUAN_SUIT.has(palace) ? 7 : 4;
+          score += d;
+          if (d >= 7) highlights.push('化權(' + star + ')入' + palace);
+        } else if (hua === '科') {
+          score += KEY_GOOD.has(palace) ? 9 : 5;
+          highlights.push('化科(' + star + ')入' + palace);
+        } else if (hua === '忌') {
+          score -= SENSITIVE_JI.has(palace) ? 13 : 7;
+          highlights.push('化忌(' + star + ')入' + palace);
+        }
+      });
+      const clamped = Math.max(20, Math.min(99, score));
+      const tier = clamped >= 80 ? '相生契合' : (clamped >= 68 ? '互補協力' : (clamped >= 55 ? '平順相處' : '磨合留意'));
+      return { score: clamped, tier, highlights };
+    }
+
+    /** members: [{ id, label, birth: {y,m,d,h,mi}, chart }] */
+    function buildGroupMatrix(members) {
+      const n = members.length;
+      const cells = Array.from({ length: n }, () => Array(n).fill(null));
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          if (i === j) continue;
+          const s = synastry(members[i].chart, members[i].birth, members[j].chart, members[j].birth);
+          const ev = scoreDirectionalSynastry(s);
+          cells[i][j] = {
+            from: members[i], to: members[j], synastry: s,
+            score: ev.score, tier: ev.tier, highlights: ev.highlights,
+          };
+        }
+      }
+      let sum = 0, count = 0, bestPair = null, cautionPair = null;
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const mutual = Math.round((cells[i][j].score + cells[j][i].score) / 2);
+          sum += mutual;
+          count++;
+          const pair = { i, j, aToB: cells[i][j], bToA: cells[j][i], mutualScore: mutual };
+          if (!bestPair || mutual > bestPair.mutualScore) bestPair = pair;
+          if (!cautionPair || mutual < cautionPair.mutualScore) cautionPair = pair;
+        }
+      }
+      return {
+        members,
+        cells,
+        averageScore: count ? Math.round(sum / count) : 0,
+        bestPair,
+        cautionPair,
+      };
+    }
+
+    return { DST, PLACES, PLACE_ALIASES, placeMatches, equationOfTime, trueSolar, nearHourBoundary, pillars, synastry, rectify, scoreDirectionalSynastry, buildGroupMatrix };
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = make;

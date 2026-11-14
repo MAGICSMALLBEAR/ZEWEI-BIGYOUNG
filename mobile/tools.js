@@ -17,7 +17,7 @@
   function flyingFrom(chart, source) {
     if (source < 0 || source > 11) throw new RangeError('source 應在 0–11');
     const gan = Z.GAN.indexOf(chart.palaces[source].gan);
-    const stars = Z.sihuaQuad(gan, chart.geng);
+    const stars = Z.sihuaQuad(gan, chart.school || chart.geng);
     return stars.map((star, k) => {
       const target = chart.palaces.find((p) => p.stars.includes(star)).index;
       return { source, target, hua: HUAS[k], star, self: source === target };

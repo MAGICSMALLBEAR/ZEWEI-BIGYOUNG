@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from periods import (day_period, hour_period, leap_month_of, month_period,
-                     days_in_lunar_month, solar_from_lunar)
+                     days_in_lunar_month, solar_from_lunar, xiaoxian)
 from shensha import SHENSHA_LIST, shensha_by_palace, shensha_of
 from ziwei import GAN, ZHI, chart_from_solar
 
@@ -116,17 +116,44 @@ def test_defaults_unchanged() -> int:
           "預設值改變了排盤")
     leap_birth = datetime(1990, 6, 23, 10, 15)  # 閏五月初一
     check(chart_from_solar(leap_birth, "男", leap_month_as_this=False).month == 6, "舊參數 leap_month_as_this=False 應等同下月")
-    for bad in ({"leap": "隔月"}, {"geng": "不存在"}):
+    for bad in ({"leap": "隔月"}, {"geng": "不存在"}, {"wu": "錯"}, {"huo_ling": "錯"}):
         try:
             chart_from_solar(dt, "男", **bad)
             fails.append(f"應拒絕 {bad}")
         except ValueError:
             pass
-    return 4
+    return 6
+
+
+def test_extended_schools() -> int:
+    """擴充流派（戊干、壬干、火鈴、天馬、小限、神煞順逆）各選項應切換對應星曜與位置。"""
+    d1 = datetime(1988, 8, 15, 10, 20)  # 戊辰陽女 direction=-1
+    c_wu = chart_from_solar(d1, "女", wu="貪陰陽機")
+    check({i: p.sihua for i, p in enumerate(c_wu.palaces) if p.sihua}
+          == {0: {"太陽": "科"}, 2: {"太陰": "權", "天機": "忌"}, 3: {"貪狼": "祿"}}, "戊干 貪陰陽機 不符")
+    d2 = datetime(1992, 4, 6, 7, 34)  # 壬申男
+    c_ren = chart_from_solar(d2, "男", ren="梁紫府武")
+    check({i: p.sihua for i, p in enumerate(c_ren.palaces) if p.sihua}
+          == {1: {"武曲": "忌"}, 4: {"天梁": "祿"}, 5: {"紫微": "權"}, 11: {"天府": "科"}}, "壬干 梁紫府武 不符")
+    c_hl1 = chart_from_solar(d1, "女", huo_ling="火順鈴逆")
+    check({s: i for i, p in enumerate(c_hl1.palaces) for s in p.stars if s in ("火星", "鈴星")}
+          == {"火星": 7, "鈴星": 5}, "火鈴 火順鈴逆 不符")
+    c_hl2 = chart_from_solar(d1, "女", huo_ling="陰男陽女逆")
+    check({s: i for i, p in enumerate(c_hl2.palaces) for s in p.stars if s in ("火星", "鈴星")}
+          == {"火星": 9, "鈴星": 5}, "火鈴 陰男陽女逆 不符")
+    d3 = datetime(1991, 9, 10, 14, 0)
+    check([i for i, p in enumerate(chart_from_solar(d3, "女", tianma="月馬").palaces) if "天馬" in p.stars] == [11],
+          "天馬 月馬 不符")
+    c_xx = chart_from_solar(d3, "女", xiaoxian="皆順")
+    check((xiaoxian(c_xx, 1995).ming_index, xiaoxian(c_xx, 1996).ming_index) == (3, 4), "小限 皆順 不符")
+    so_ss = shensha_of(chart_from_solar(d1, "女", shensha_rule="陰陽順逆"))
+    check({k: so_ss[k] for k in ("天才", "天壽", "三台", "八座")}
+          == {"天才": 11, "天壽": 9, "三台": 7, "八座": 7}, "雜曜 陰陽順逆 不符")
+    return 7
 
 
 if __name__ == "__main__":
-    total = test_charts() + test_flows() + test_lunar() + test_shensha() + test_defaults_unchanged()
+    total = test_charts() + test_flows() + test_lunar() + test_shensha() + test_defaults_unchanged() + test_extended_schools()
     if fails:
         print(f"FAIL {len(fails)} / {total}")
         for f in fails[:30]:

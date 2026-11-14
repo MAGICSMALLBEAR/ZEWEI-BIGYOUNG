@@ -33,6 +33,21 @@ const rc = X.rectify(y, m, d, F.rectify.gender);
 if (JSON.stringify(rc) !== JSON.stringify(F.rectify.result)) problems.push('rectify 不一致');
 if (!X.nearHourBoundary(20, 55) || X.nearHourBoundary(20, 0)) problems.push('時辰邊界');
 
+// 多人關係圖矩陣測試
+const gmMembers = [
+  { id: 'g1', label: '甲', birth: { y: 1988, m: 3, d: 10, h: 8, mi: 0 }, chart: chartOf('1988-03-10T08:00', '男') },
+  { id: 'g2', label: '乙', birth: { y: 1990, m: 7, d: 22, h: 14, mi: 0 }, chart: chartOf('1990-07-22T14:00', '女') },
+  { id: 'g3', label: '丙', birth: { y: 1993, m: 11, d: 5, h: 18, mi: 0 }, chart: chartOf('1993-11-05T18:00', '男') },
+];
+const gm = X.buildGroupMatrix(gmMembers);
+if (gm.members.length !== 3 || !gm.bestPair || !gm.cautionPair) problems.push('groupMatrix 結構不完整');
+for (let i = 0; i < 3; i++) {
+  if (gm.cells[i][i] !== null) problems.push('groupMatrix 對角線應為 null');
+  for (let j = 0; j < 3; j++) {
+    if (i !== j && (gm.cells[i][j].score < 20 || gm.cells[i][j].score > 99)) problems.push('groupMatrix 分數超界');
+  }
+}
+
 console.log((problems.length ? 'FAIL' : 'PASS') + `  ${problems.length} problems / ${F.solar.length} solar / ${F.synastry.length} synastry`);
 problems.forEach((p) => console.log(' -', p));
 process.exit(problems.length ? 1 : 0);

@@ -3,6 +3,8 @@
 /// 格局定義來自 assets/patterns.json（由 knowledge/patterns.json 複製）。
 library;
 
+import 'dart:convert';
+
 import 'ziwei.dart';
 
 typedef Board = List<List<String>>;
@@ -53,7 +55,16 @@ class PatternMatcher {
       };
 
   bool cond(Map<String, dynamic> c, Board board, int i) {
-    if (c['not'] != null) return !cond(c['not'] as Map<String, dynamic>, board, i);
+    if (c['not'] != null) return !cond(Map<String, dynamic>.from(c['not'] as Map), board, i);
+    if (c['or'] != null) {
+      return (c['or'] as List).any((s) => cond(Map<String, dynamic>.from(s as Map), board, i));
+    }
+    if (c['and'] != null) {
+      return (c['and'] as List).every((s) => cond(Map<String, dynamic>.from(s as Map), board, i));
+    }
+    if (c['zhi'] != null) {
+      return (c['zhi'] as List).cast<String>().contains(zhiChars[i]);
+    }
     if (c['pair'] != null) {
       final xy = c['pair'] == 'flank' ? flanking(i) : [i, opposite(i)];
       final a = (c['a'] as List).cast<String>();
@@ -79,7 +90,9 @@ class PatternMatcher {
     final anchor = pat['anchor'] as String;
     final zhis = (pat['anchor_zhi'] as List?)?.cast<String>();
     final pals = (pat['anchor_palace'] as List?)?.cast<String>();
-    final conds = (pat['cond'] as List).cast<Map<String, dynamic>>();
+    final conds = [
+      for (final c in (pat['cond'] as List)) Map<String, dynamic>.from(c as Map),
+    ];
     return [
       for (var i = 0; i < 12; i++)
         if ((anchor == '*' || _has(board[i], anchor)) &&
@@ -96,19 +109,131 @@ List<PatternHit> findPatterns(Chart chart, Map<String, dynamic> data, [Board? bo
   final m = PatternMatcher(data);
   final b = board ?? boardOf(chart);
   final names = [for (final p in chart.palaces) p.name];
-  final pats = (data['patterns'] as List).cast<Map<String, dynamic>>();
+  final pats = [
+    for (final p in (data['patterns'] as List)) Map<String, dynamic>.from(p as Map),
+  ];
   final hits = <(int, int, PatternHit)>[];
   for (var order = 0; order < pats.length; order++) {
     final pat = pats[order];
+    if (pat['enabled'] == false) continue;
     for (final i in m.match(pat, b, names)) {
       hits.add((
         i,
         order,
-        PatternHit(pat['id'] as String, pat['name'] as String, pat['kind'] as String, i,
-            names[i], pat['reading'] as String, pat['source'] as Map<String, dynamic>),
+        PatternHit(
+            pat['id'] as String,
+            pat['name'] as String,
+            pat['kind'] as String,
+            i,
+            names[i],
+            pat['reading'] as String,
+            Map<String, dynamic>.from((pat['source'] as Map?) ?? const {'teacher': '自訂規則'})),
       ));
     }
   }
   hits.sort((p, q) => p.$1 != q.$1 ? p.$1 - q.$1 : p.$2 - q.$2);
   return [for (final h in hits) h.$3];
+}
+
+// ------------------------------------------------------------ 自訂格局規則
+
+Map<String, dynamic>? normalizeCustomPattern(Object? raw) {
+  if (raw is! Map) return null;
+  final m = Map<String, dynamic>.from(raw);
+  final id = (m['id'] ?? '').toString().trim();
+  final name = (m['name'] ?? '').toString().trim();
+  final kind = (m['kind'] ?? '中').toString().trim();
+  final anchor = (m['anchor'] ?? '*').toString().trim();
+  final reading = (m['reading'] ?? '').toString().trim();
+  if (id.isEmpty || name.isEmpty || !['吉', '凶', '中'].contains(kind) || anchor.isEmpty) {
+    return null;
+  }
+  final condRaw = m['cond'];
+  if (condRaw is! List) return null;
+  final out = <String, dynamic>{
+    'id': id,
+    'name': name,
+    'kind': kind,
+    'anchor': anchor,
+    if (m['anchor_zhi'] is List && (m['anchor_zhi'] as List).isNotEmpty)
+      'anchor_zhi': List<String>.from((m['anchor_zhi'] as List).map((e) => e.toString())),
+    if (m['anchor_palace'] is List && (m['anchor_palace'] as List).isNotEmpty)
+      'anchor_palace': List<String>.from((m['anchor_palace'] as List).map((e) => e.toString())),
+    'cond': [for (final c in condRaw) if (c is Map) Map<String, dynamic>.from(c)],
+    'reading': reading.isEmpty ? name : reading,
+    'source': m['source'] is Map ? Map<String, dynamic>.from(m['source'] as Map) : {'teacher': '自訂規則'},
+    if (m['enabled'] == false) 'enabled': false,
+    'custom': true,
+  };
+  return out;
+}
+
+List<Map<String, dynamic>> customPatternsFromSettings(Map<String, dynamic> settings) {
+  final raw = settings['customPatterns'];
+  if (raw is! List) return const [];
+  return [
+    for (final item in raw)
+      if (normalizeCustomPattern(item) case final p?) p,
+  ];
+}
+
+Set<String> disabledPatternIds(Map<String, dynamic> settings) {
+  final raw = settings['disabledPatterns'];
+  if (raw is! List) return const {};
+  return {for (final x in raw) x.toString()};
+}
+
+/// 合併內建與自訂格局：停用的內建格局會略過，自訂同 id 覆蓋內建。
+Map<String, dynamic> mergePatternsData(
+  Map<String, dynamic> base,
+  List<Map<String, dynamic>> custom, {
+  Set<String> disabled = const {},
+}) {
+  final byId = <String, Map<String, dynamic>>{};
+  final order = <String>[];
+  for (final raw in (base['patterns'] as List? ?? const [])) {
+    final p = Map<String, dynamic>.from(raw as Map);
+    final id = p['id'] as String;
+    if (disabled.contains(id)) continue;
+    byId[id] = p;
+    order.add(id);
+  }
+  for (final p in custom) {
+    if (p['enabled'] == false) continue;
+    final id = p['id'] as String;
+    if (!byId.containsKey(id)) order.add(id);
+    byId[id] = p;
+  }
+  return {
+    ...base,
+    'patterns': [for (final id in order) byId[id]!],
+  };
+}
+
+String exportCustomRulesJson(List<Map<String, dynamic>> rules) =>
+    const JsonEncoder.withIndent('  ').convert({
+      'format': 'tw.dageng.ziwei.patterns',
+      'version': 1,
+      'patterns': rules,
+    });
+
+List<Map<String, dynamic>> parseCustomRulesJson(String raw) {
+  final decoded = jsonDecode(raw.replaceFirst('\uFEFF', '').trim());
+  final List items;
+  if (decoded is List) {
+    items = decoded;
+  } else if (decoded is Map && decoded['patterns'] is List) {
+    items = decoded['patterns'] as List;
+  } else {
+    throw const FormatException('規則集必須是陣列或包含 patterns 陣列的 JSON 物件');
+  }
+  final out = <Map<String, dynamic>>[];
+  for (final item in items) {
+    final norm = normalizeCustomPattern(item);
+    if (norm == null) {
+      throw const FormatException('部分規則缺少必要欄位（id／name／kind／anchor／cond）');
+    }
+    out.add(norm);
+  }
+  return out;
 }

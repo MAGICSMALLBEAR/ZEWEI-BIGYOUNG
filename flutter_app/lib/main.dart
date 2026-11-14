@@ -43,6 +43,12 @@ import 'calendar_ui.dart';
 import 'ai_assistant_ui.dart';
 import 'share_templates.dart';
 import 'health_map_ui.dart';
+import 'custom_patterns_ui.dart';
+import 'event_log_ui.dart';
+import 'yingqi_ui.dart';
+import 'similar_charts_ui.dart';
+import 'group_synastry.dart';
+import 'group_synastry_ui.dart';
 import 'webdav_sync.dart';
 import 'voice_birth_ui.dart';
 import 'flying_painter.dart';
@@ -185,6 +191,8 @@ class _ChartPageState extends State<ChartPage> {
   List<Map<String, dynamic>> _lectures =
       []; // 吳明光第 12–28 節課程大綱（assets/lectures.json）
   int? _flyingSource, _relativeTarget;
+  Set<int> _cardHighlightIndices = const {};
+  String? _cardHighlightLabel;
   bool _showSelfHua = false;
   /// 雙擊宮位暫時隱藏飛星箭頭、追蹤連線與飛化標記（來源保留，再雙擊還原）
   bool _flyingHidden = false;
@@ -800,6 +808,14 @@ class _ChartPageState extends State<ChartPage> {
     );
   }
 
+  Map<String, dynamic>? get _effectivePatterns => _patterns == null
+      ? null
+      : pt.mergePatternsData(
+          _patterns!,
+          pt.customPatternsFromSettings(_library.settings),
+          disabled: pt.disabledPatternIds(_library.settings),
+        );
+
   void _openTopic(Kb kb, String id) {
     TopicDiagnosticSheet.show(
       context,
@@ -807,7 +823,7 @@ class _ChartPageState extends State<ChartPage> {
       overlayYear: _overlay!.year,
       initialTopicId: id,
       topicsData: _topics!,
-      patternsData: _patterns!,
+      patternsData: _effectivePatterns ?? _patterns!,
       kb: kb,
       onExportText: (r) => _exportTopic(r, kb, 'text'),
       onSavePdf: (r) => _exportTopic(r, kb, 'pdf'),
@@ -1150,7 +1166,24 @@ class _ChartPageState extends State<ChartPage> {
 
   void _openCards() {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const ZiweiCardsPage()),
+      MaterialPageRoute(
+        builder: (_) => ZiweiCardsPage(
+          chart: _chart,
+          overlay: _overlay,
+          monthPeriod: _monthP,
+          onLocatePalaces: _chart == null
+              ? null
+              : (indices, focus, label) {
+                  setState(() {
+                    _cardHighlightIndices = indices;
+                    _cardHighlightLabel = label;
+                    _selected = focus;
+                    _flyingSource = null;
+                  });
+                  _message('已在命盤標示牌卡【$label】對應宮位');
+                },
+        ),
+      ),
     );
   }
 
@@ -1264,11 +1297,143 @@ class _ChartPageState extends State<ChartPage> {
     );
   }
 
+  void _openEventLog() {
+    if (_chart == null) return;
+    final name = (_activeRecord['name'] ?? '').toString().trim();
+    final label = name.isNotEmpty
+        ? name
+        : '${_chart!.birthY}-${_chart!.birthM}-${_chart!.birthD}';
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => EventLogPage(
+          chart: _chart!,
+          ownerKey: _eventOwner,
+          ownerLabel: label,
+          allEvents: _library.events,
+          initialYear: _year ?? DateTime.now().year,
+          onSaveEvents: (next) async {
+            setState(() => _library.events = next);
+            try {
+              await _persistLibrary();
+            } catch (_) {}
+          },
+          onJumpToPeriod: (y, m) {
+            setState(() {
+              _year = y;
+              _fm = m;
+              _fmLeap = false;
+              _fd = null;
+              _fh = null;
+            });
+            _rebuild();
+          },
+        ),
+      ),
+    );
+  }
+
+  void _openYingqi() {
+    if (_chart == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => YingqiPage(
+          chart: _chart!,
+          initialStartYear: _year ?? DateTime.now().year,
+          onSelectPeriod: (y, m) {
+            setState(() {
+              _year = y;
+              _fm = m;
+              _fmLeap = false;
+              _fd = null;
+              _fh = null;
+            });
+            _rebuild();
+          },
+        ),
+      ),
+    );
+  }
+
+  void _openSimilarCharts() {
+    if (_chart == null) return;
+    final name = (_activeRecord['name'] ?? '').toString().trim();
+    final label = name.isNotEmpty
+        ? name
+        : '${_chart!.birthY}-${_chart!.birthM}-${_chart!.birthD}';
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SimilarChartsPage(
+          baseChart: _chart!,
+          baseLabel: label,
+          records: [..._history, ..._library.partners],
+          patterns: _effectivePatterns ?? _patterns,
+          events: _library.events,
+          excludeIdentity: LibraryData.identity(_currentInput()),
+          onLoadRecord: _applyInput,
+        ),
+      ),
+    );
+  }
+
+  void _openGroupSynastry() {
+    final allSaved = [..._history, ..._library.partners];
+    GroupMember? current;
+    if (_chart != null) {
+      final name = (_activeRecord['name'] ?? '').toString().trim();
+      final label = name.isNotEmpty ? name : '目前命盤';
+      current = GroupMember(
+        id: LibraryData.identity(_currentInput()),
+        label: label,
+        date:
+            '${_birthDate.year}-${_two(_birthDate.month)}-${_two(_birthDate.day)}',
+        time: '${_two(_birthTime.hour)}:${_two(_birthTime.minute)}',
+        gender: _gender,
+        chart: _chart!,
+      );
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => GroupSynastryPage(
+          savedRecords: allSaved,
+          currentMember: current,
+          school: _school,
+        ),
+      ),
+    );
+  }
+
+  void _openCustomPatterns() {
+    if (_patterns == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CustomPatternsPage(
+          basePatterns: _patterns!,
+          customRules: pt.customPatternsFromSettings(_library.settings),
+          disabledIds: pt.disabledPatternIds(_library.settings),
+          chart: _chart,
+          overlay: _overlay,
+          onSave: (rules, disabled) async {
+            setState(() {
+              _library.settings = {
+                ..._library.settings,
+                'customPatterns': rules,
+                'disabledPatterns': disabled.toList(),
+              };
+            });
+            try {
+              await _persistLibrary();
+            } catch (_) {}
+          },
+        ),
+      ),
+    );
+  }
+
   void _openChartSearch() {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ChartSearchPage(
-          patterns: _patterns,
+          patterns: _effectivePatterns ?? _patterns,
           school: _school,
           gender: _gender,
           onPick: (hit, gender) {
@@ -1312,10 +1477,15 @@ class _ChartPageState extends State<ChartPage> {
               subtitle: Text(e.value, style: const TextStyle(fontSize: 11)),
             ),
         ]);
-    final geng = {
-      for (final MapEntry(key: v, value: q) in zw.gengVariants.entries)
-        v: '${q[0]}祿、${q[1]}權、${q[2]}科、${q[3]}忌${v == zw.defaultGeng ? '（大耕）' : ''}'
-    };
+    Map<String, String> sihuaLabels(
+        Map<String, List<String>> variants, String dflt) =>
+        {
+          for (final MapEntry(key: v, value: q) in variants.entries)
+            v: '${q[0]}祿、${q[1]}權、${q[2]}科、${q[3]}忌${v == dflt ? '（預設）' : ''}'
+        };
+    final geng = sihuaLabels(zw.gengVariants, zw.defaultGeng);
+    final wu = sihuaLabels(zw.wuVariants, zw.defaultWu);
+    final ren = sihuaLabels(zw.renVariants, zw.defaultRen);
     _sheet<void>((context, setSheet) {
       void apply(zw.School s) {
         _setSchool(s);
@@ -1329,6 +1499,10 @@ class _ChartPageState extends State<ChartPage> {
             style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
         group('庚干四化', '簡少年講義 ch7-8 列出兩種版本', geng, _school.geng,
             (v) => apply(_school.copyWith(geng: v))),
+        group('戊干四化', '部分派別戊干化科用太陽替代右弼', wu, _school.wu,
+            (v) => apply(_school.copyWith(wu: v))),
+        group('壬干四化', '部分派別壬干化科用天府替代左輔', ren, _school.ren,
+            (v) => apply(_school.copyWith(ren: v))),
         group(
             '晚子時（23:00–24:00 出生）',
             '大耕入門班 p013：晚子視為隔日',
@@ -1337,6 +1511,14 @@ class _ChartPageState extends State<ChartPage> {
             (v) => apply(_school.copyWith(lateZi: v))),
         group('閏月出生', '影響命身宮、左輔右弼、天刑天姚與流月', zw.School.leapOptions, _school.leap,
             (v) => apply(_school.copyWith(leap: v))),
+        group('火星／鈴星起法', '影響本命火星、鈴星落宮', zw.School.huoLingOptions,
+            _school.huoLing, (v) => apply(_school.copyWith(huoLing: v))),
+        group('天馬起法', '年馬依生年支、月馬依排盤用生月支', zw.School.tianmaOptions,
+            _school.tianma, (v) => apply(_school.copyWith(tianma: v))),
+        group('小限順逆', '影響各歲小限宮位走向', zw.School.xiaoxianOptions,
+            _school.xiaoxian, (v) => apply(_school.copyWith(xiaoxian: v))),
+        group('雜曜安星（天才天壽／三台八座）', '影響神煞雜曜落宮', zw.School.shenshaRuleOptions,
+            _school.shenshaRule, (v) => apply(_school.copyWith(shenshaRule: v))),
         const SizedBox(height: 12),
         const Text('盤面顯示',
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
@@ -1818,7 +2000,7 @@ class _ChartPageState extends State<ChartPage> {
 
     // 自化計算（自化忌、自化祿、自化權、自化科）
     final pGanIdx = zw.ganChars.indexOf(p.gan);
-    final pSihua = zw.sihuaQuad(pGanIdx, _chart!.geng);
+    final pSihua = zw.sihuaQuad(pGanIdx, _chart!.geng, _chart!.school);
     final selfJi = p.stars.contains(pSihua[3]);
     final selfLu = p.stars.contains(pSihua[0]);
     final selfQuan = p.stars.contains(pSihua[1]);
@@ -2103,17 +2285,20 @@ class _ChartPageState extends State<ChartPage> {
     final width = roles.contains('本宮') || roles.contains('暗合') ? 2.0 : 0.8;
     final flying = _shownFlying != null &&
         flyingFrom(_chart!, _shownFlying!).any((m) => m.target == index);
+    final onCard = _cardHighlightIndices.contains(index);
     return BoxDecoration(
         color: color,
         border: Border.all(
-            color: _relativeTarget == index
+            color: onCard
+                ? Colors.deepPurple
+                : _relativeTarget == index
                 ? Colors.teal
                 : _shownFlying == index
                     ? Colors.deepOrange
                     : flying
                         ? Colors.purple
                         : borderColor,
-            width: _relativeTarget == index || _shownFlying == index || flying
+            width: onCard || _relativeTarget == index || _shownFlying == index || flying
                 ? 2.5
                 : width));
   }
@@ -2243,13 +2428,14 @@ class _ChartPageState extends State<ChartPage> {
 
   /// 本宮格局：有流年時用三層疊盤，回傳 (格局, 是否流年才出現)
   List<(pt.PatternHit, bool)> _patternsAt(int index) {
-    if (_patterns == null) return const [];
-    final natal = pt.findPatterns(_chart!, _patterns!);
+    final pat = _effectivePatterns;
+    if (pat == null) return const [];
+    final natal = pt.findPatterns(_chart!, pat);
     final keys = {for (final h in natal) '${h.id}@${h.index}'};
     final all = _overlay == null
         ? natal
         : pt.findPatterns(
-            _chart!, _patterns!, yd.boardTokens(yd.layerItems(_overlay!)));
+            _chart!, pat, yd.boardTokens(yd.layerItems(_overlay!)));
     return [
       for (final h in all)
         if (h.index == index) (h, !keys.contains('${h.id}@${h.index}')),

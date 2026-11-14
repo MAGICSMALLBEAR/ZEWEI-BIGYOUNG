@@ -90,6 +90,7 @@
     const hz = params.hourZhi;
     const mingIndex = params.mingIndex;
     const shenIndex = params.shenIndex;
+    const stepDir = params.shenshaRule === '陰陽順逆' ? (params.dayunDirection || 1) : 1;
 
     const zuofu = _m(CHEN + m);
     const youbi = _m(XU - m);
@@ -122,14 +123,14 @@
       '天月': TIANYUE[m],
       '陰煞': [2, 0, 10, 8, 6, 4][m % 6],
       '解神': [8, 10, 0, 2, 4, 6][Math.floor(m / 2)],
-      '三台': _m(zuofu + day - 1),
-      '八座': _m(youbi - (day - 1)),
+      '三台': _m(zuofu + stepDir * (day - 1)),
+      '八座': _m(youbi - stepDir * (day - 1)),
       '恩光': _m(chang + day - 2),
       '天貴': _m(qu + day - 2),
       '台輔': _m(WU + hz),
       '封誥': _m(YIN + hz),
-      '天才': _m(mingIndex + yz),
-      '天壽': _m(shenIndex + yz),
+      '天才': _m(mingIndex + stepDir * yz),
+      '天壽': _m(shenIndex + stepDir * yz),
       '天傷': jiaoyou,
       '天使': jie,
     };
@@ -149,6 +150,8 @@
       hourZhi: chart.hourZhiIndex !== undefined ? chart.hourZhiIndex : chart.hourZhi,
       mingIndex: chart.mingIndex,
       shenIndex: chart.shenIndex,
+      shenshaRule: chart.school && chart.school.shenshaRule,
+      dayunDirection: chart.dayunDirection,
     });
 
     const out = Array.from({ length: 12 }, () => []);

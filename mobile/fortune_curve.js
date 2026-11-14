@@ -68,7 +68,7 @@
 
       // 大限天干起四化
       const ganIdx = GAN.indexOf(p.gan);
-      const sihuaStars = Z.sihuaQuad ? Z.sihuaQuad(ganIdx, chart.geng) : ['廉貞', '破軍', '武曲', '太陽'];
+      const sihuaStars = Z.sihuaQuad ? Z.sihuaQuad(ganIdx, chart.school || chart.geng) : ['廉貞', '破軍', '武曲', '太陽'];
       const dLu = sihuaStars[0];
       const dQuan = sihuaStars[1];
       const dKe = sihuaStars[2];
@@ -180,7 +180,7 @@
       const gzStr = `${GAN[gzIdx]}${ZHI[zhiIdx]}`;
 
       // 流年天干四化
-      const aSihua = Z.sihuaQuad ? Z.sihuaQuad(gzIdx, chart.geng) : ['廉貞', '破軍', '武曲', '太陽'];
+      const aSihua = Z.sihuaQuad ? Z.sihuaQuad(gzIdx, chart.school || chart.geng) : ['廉貞', '破軍', '武曲', '太陽'];
       const aLu = aSihua[0];
       const aJi = aSihua[3];
 

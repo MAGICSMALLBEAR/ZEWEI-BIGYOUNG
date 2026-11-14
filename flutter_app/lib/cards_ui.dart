@@ -1,9 +1,23 @@
 import 'package:flutter/material.dart';
+import 'cards_chart_link.dart';
 import 'cards_data.dart';
+import 'ziwei.dart' as zw;
 
 /// 大耕老師紫微牌卡抽牌與解牌介面
 class ZiweiCardsPage extends StatefulWidget {
-  const ZiweiCardsPage({super.key});
+  const ZiweiCardsPage({
+    super.key,
+    this.chart,
+    this.overlay,
+    this.monthPeriod,
+    this.onLocatePalaces,
+  });
+
+  final zw.Chart? chart;
+  final zw.Overlay? overlay;
+  final zw.Period? monthPeriod;
+  final void Function(Set<int> indices, int focusIndex, String label)?
+      onLocatePalaces;
 
   @override
   State<ZiweiCardsPage> createState() => _ZiweiCardsPageState();
@@ -297,8 +311,99 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
                 ],
               ),
             ),
+            if (widget.chart != null) ...[
+              const SizedBox(height: 8),
+              _chartLinkBox(c),
+            ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _chartLinkBox(ZiweiCard c) {
+    final link = linkCardToChart(
+      c,
+      widget.chart!,
+      overlay: widget.overlay,
+      monthPeriod: widget.monthPeriod,
+    );
+    if (link.matches.isEmpty) {
+      return Text('📍 命盤連動：${link.summary}',
+          style: const TextStyle(fontSize: 11.5, color: Colors.black54));
+    }
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEDE7F6),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0xFFB39DDB)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.my_location, size: 15, color: Color(0xFF4527A0)),
+              const SizedBox(width: 5),
+              const Text('命盤連動落點',
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF311B92))),
+              const Spacer(),
+              if (widget.onLocatePalaces != null)
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                  ),
+                  icon: const Icon(Icons.visibility, size: 14),
+                  label: const Text('在盤面高亮', style: TextStyle(fontSize: 11.5)),
+                  onPressed: () {
+                    widget.onLocatePalaces!(
+                      link.indices,
+                      link.matches.first.palaceIndex,
+                      c.name,
+                    );
+                    Navigator.of(context).pop();
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          for (final m in link.matches)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('・${m.title}',
+                      style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF1A237E))),
+                  for (final tag in m.tags)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: tag.contains('忌')
+                            ? const Color(0xFFFFCDD2)
+                            : tag.contains('祿')
+                                ? const Color(0xFFC8E6C9)
+                                : Colors.white,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(tag,
+                          style: const TextStyle(
+                              fontSize: 10.5, color: Color(0xFF212121))),
+                    ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

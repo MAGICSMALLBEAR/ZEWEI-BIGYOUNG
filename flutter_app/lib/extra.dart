@@ -257,7 +257,7 @@ Synastry synastry(zw.Chart me, zw.Chart other) {
   }
   final (gan, zhi) = b[k];
   final palace = me.palaces[zhi];
-  final quad = zw.sihuaQuad(gan, me.geng);
+  final quad = zw.sihuaQuad(gan, me.geng, me.school);
   return Synastry(
     _levels[k],
     zw.ganChars[gan],

@@ -83,6 +83,12 @@ class Matcher:
     def cond(self, c: dict, board: Board, i: int) -> bool:
         if "not" in c:
             return not self.cond(c["not"], board, i)
+        if "or" in c:
+            return any(self.cond(s, board, i) for s in c["or"])
+        if "and" in c:
+            return all(self.cond(s, board, i) for s in c["and"])
+        if "zhi" in c:
+            return ZHI[i] in c["zhi"]
         if "pair" in c:
             x, y = _pair(c["pair"], i)
             a, b = c["a"], c["b"]

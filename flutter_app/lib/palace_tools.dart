@@ -10,7 +10,7 @@ class FlyingMark {
 List<FlyingMark> flyingFrom(zw.Chart chart, int source) {
   if (source < 0 || source > 11) throw RangeError.range(source, 0, 11);
   final gan = zw.ganChars.indexOf(chart.palaces[source].gan);
-  final stars = zw.sihuaQuad(gan, chart.geng);
+  final stars = zw.sihuaQuad(gan, chart.geng, chart.school);
   return [
     for (var k = 0; k < 4; k++)
       FlyingMark(

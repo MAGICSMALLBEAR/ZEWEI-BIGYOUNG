@@ -92,6 +92,7 @@ int xunkong(int yearGan, int yearZhi) {
 }
 
 /// 原始輸入算雜曜位置（地支序，子＝0）。month 為排盤用農曆月（1–12），day 為農曆日。
+/// [shenshaRule]：「通行順數」（預設）或「陰陽順逆」（天才天壽及三台八座依 [dayunDirection]）。
 Map<String, int> shenshaPositions({
   required int yearGan,
   required int yearZhi,
@@ -100,12 +101,15 @@ Map<String, int> shenshaPositions({
   required int hourZhi,
   required int mingIndex,
   required int shenIndex,
+  String shenshaRule = '通行順數',
+  int dayunDirection = 1,
 }) {
   final yz = yearZhi, yg = yearGan, m = month - 1, hz = hourZhi;
   final zuofu = _m(zw.chen + m), youbi = _m(zw.xu - m);
   final chang = _m(zw.xu - hz), qu = _m(zw.chen + hz);
   // 交友宮、疾厄宮：命宮逆數第 7、第 5 宮
   final jiaoyou = _m(mingIndex - 7), jie = _m(mingIndex - 5);
+  final stepDir = shenshaRule == '陰陽順逆' ? dayunDirection : 1;
   return {
     '孤辰': const [2, 5, 8, 11][((yz + 1) ~/ 3) % 4],
     '寡宿': const [10, 1, 4, 7][((yz + 1) ~/ 3) % 4],
@@ -130,14 +134,14 @@ Map<String, int> shenshaPositions({
     '天月': _tianyue[m],
     '陰煞': const [2, 0, 10, 8, 6, 4][m % 6],
     '解神': const [8, 10, 0, 2, 4, 6][m ~/ 2],
-    '三台': _m(zuofu + day - 1),
-    '八座': _m(youbi - (day - 1)),
+    '三台': _m(zuofu + stepDir * (day - 1)),
+    '八座': _m(youbi - stepDir * (day - 1)),
     '恩光': _m(chang + day - 2),
     '天貴': _m(qu + day - 2),
     '台輔': _m(zw.wu + hz),
     '封誥': _m(zw.yin + hz),
-    '天才': _m(mingIndex + yz),
-    '天壽': _m(shenIndex + yz),
+    '天才': _m(mingIndex + stepDir * yz),
+    '天壽': _m(shenIndex + stepDir * yz),
     '天傷': jiaoyou,
     '天使': jie,
   };
@@ -152,6 +156,8 @@ Map<String, int> shenshaOf(zw.Chart c) => shenshaPositions(
       hourZhi: c.hourZhiIndex,
       mingIndex: c.mingIndex,
       shenIndex: c.shenIndex,
+      shenshaRule: c.school.shenshaRule,
+      dayunDirection: c.dayunDirection,
     );
 
 /// 每宮雜曜清單（依 shenshaList 順序）

@@ -50,8 +50,8 @@ check({c[0] for c in CASES} == set(PAT), f"沒有測試的格局：{set(PAT) - {
 # ------------------------------------------------- 講義 p113 範例盤（人工核對過）
 c = chart_from_solar(datetime(1992, 4, 6, 7, 34), "男")
 got = [(ZHI[h["index"]], h["name"]) for h in find_patterns(c)]
-want = [("丑", "日月夾"), ("辰", "魁鉞夾"), ("巳", "吉化相夾"),
-        ("未", "昌曲夾"), ("未", "左右夾"), ("亥", "祿逢沖破")]
+want = [("子", "機月同梁"), ("丑", "日月夾"), ("寅", "巨日同宮"), ("辰", "魁鉞夾"),
+        ("巳", "吉化相夾"), ("未", "昌曲夾"), ("未", "左右夾"), ("亥", "祿逢沖破")]
 check(got == want, f"p113 命中清單 {got}")
 
 # ------------------------------------------------- 定義檔結構
@@ -67,6 +67,12 @@ def walk_items(p):
         cnd = stack.pop()
         if "not" in cnd:
             stack.append(cnd["not"])
+            continue
+        if "or" in cnd:
+            stack.extend(cnd["or"])
+            continue
+        if "and" in cnd:
+            stack.extend(cnd["and"])
             continue
         for k in ("any", "all", "count", "a", "b"):
             yield from cnd.get(k, [])

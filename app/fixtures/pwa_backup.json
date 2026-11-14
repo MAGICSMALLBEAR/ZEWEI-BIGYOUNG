@@ -23,8 +23,14 @@
     "twinOrder": 1,
     "school": {
      "geng": "陽武同相",
+     "wu": "貪陰右機",
+     "ren": "梁紫左武",
      "lateZi": "隔日",
-     "leap": "月中"
+     "leap": "月中",
+     "huoLing": "全書順行",
+     "tianma": "年馬",
+     "xiaoxian": "男順女逆",
+     "shenshaRule": "通行順數"
     }
    },
    {
@@ -54,8 +60,14 @@
     "twinOrder": 2,
     "school": {
      "geng": "陽武陰同",
+     "wu": "貪陰右機",
+     "ren": "梁紫左武",
      "lateZi": "當日",
-     "leap": "本月"
+     "leap": "本月",
+     "huoLing": "全書順行",
+     "tianma": "年馬",
+     "xiaoxian": "男順女逆",
+     "shenshaRule": "通行順數"
     }
    },
    {
@@ -72,8 +84,14 @@
     "twinOrder": 1,
     "school": {
      "geng": "陽武同相",
+     "wu": "貪陰右機",
+     "ren": "梁紫左武",
      "lateZi": "隔日",
-     "leap": "月中"
+     "leap": "月中",
+     "huoLing": "全書順行",
+     "tianma": "年馬",
+     "xiaoxian": "男順女逆",
+     "shenshaRule": "通行順數"
     }
    }
   ],
@@ -122,6 +140,12 @@
     "user": "me"
    },
    "theme": "dark",
+   "wu": "貪陰右機",
+   "ren": "梁紫左武",
+   "huoLing": "全書順行",
+   "tianma": "年馬",
+   "xiaoxian": "男順女逆",
+   "shenshaRule": "通行順數",
    "divCategories": [
     "自建占卦分類"
    ],

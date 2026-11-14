@@ -7,6 +7,8 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const Cards = require('./cards.js');
+const Z = require('./ziwei.js');
+const Shensha = require('./shensha.js');
 
 const fails = [];
 const check = (cond, msg) => { if (!cond) fails.push(msg); };
@@ -50,6 +52,18 @@ check(timeFlow.length === 3, '時間之流應抽 3 張');
 check(timeFlow.every((c) => c.card.deck === 'main'), '時間之流應皆為主星牌');
 const uniqueIds = new Set(timeFlow.map((c) => c.card.id));
 check(uniqueIds.size === 3, '時間之流牌陣 3 張不應重複');
+
+// 7. 70 張牌卡皆能與命盤連動（至少生年/星曜/長生落點不拋錯且涵蓋全牌組）
+const ch = Z.chartFromSolar({ y: 1992, m: 4, d: 6, h: 7, mi: 34 }, '男');
+const ov = Z.overlay(ch, 2026);
+Cards.ALL_CARDS.forEach((c) => {
+  const lk = Cards.linkCardToChart(c, ch, ov, Shensha);
+  if (c.id !== 'main.空宮') {
+    check(lk.matches.length >= 1, `卡片 ${c.id} 應至少對應一個宮位`);
+  }
+});
+const luLink = Cards.linkCardToChart(Cards.ALL_CARDS.find((c) => c.id === 'aux.化祿'), ch, ov, Shensha);
+check(luLink.matches.some((m) => m.palaceIndex === 4 && m.title.includes('生年化祿')), '化祿牌應對應生年化祿宮位');
 
 if (fails.length) {
   console.error(`FAIL: ${fails.length} 項失敗：\n${fails.join('\n')}`);

@@ -788,6 +788,118 @@
     return drawn;
   }
 
+  function sihuaTagsForStar(star, chart, palace, ov) {
+    const tags = [];
+    const br = palace.brightness && palace.brightness[star];
+    if (br) tags.push('亮度：' + br);
+    const nat = palace.sihua && palace.sihua[star];
+    if (nat) tags.push('生年化' + nat);
+    if (ov) {
+      ['祿', '權', '科', '忌'].forEach((mk) => {
+        if (ov.decade && ov.decade.sihua[mk] === star) tags.push('大限化' + mk);
+        if (ov.annual && ov.annual.sihua[mk] === star) tags.push('流年化' + mk);
+      });
+    }
+    return tags;
+  }
+
+  function starMatch(star, chart, ov) {
+    const p = chart.palaces.find((q) => q.stars.includes(star)) || chart.palaces[chart.mingIndex];
+    return { palaceIndex: p.index, title: star + '落' + p.name + '（' + p.zhi + '宮）', tags: sihuaTagsForStar(star, chart, p, ov) };
+  }
+
+  /** 將抽到的牌卡對應至目前命盤落宮、星曜亮度與四化 */
+  function linkCardToChart(card, chart, ov, shenshaMod) {
+    if (!card || !chart) return { matches: [], summary: '' };
+    const id = card.id || '';
+    if (id.startsWith('aux.化') && id.length === 6) {
+      const mark = id.slice(5);
+      const matches = [];
+      const natP = chart.palaces.find((q) => Object.values(q.sihua || {}).includes(mark));
+      if (natP) {
+        const star = Object.keys(natP.sihua).find((k) => natP.sihua[k] === mark);
+        if (star) {
+          matches.push({ palaceIndex: natP.index, title: '生年化' + mark + '：' + star + ' 落 ' + natP.name + '（' + natP.zhi + '宮）', tags: sihuaTagsForStar(star, chart, natP, ov) });
+        }
+      }
+      if (ov) {
+        [['大限', ov.decade], [ov.year + ' 流年', ov.annual]].forEach(([lbl, per]) => {
+          const star = per && per.sihua && per.sihua[mark];
+          if (star) {
+            const p = chart.palaces.find((q) => q.stars.includes(star));
+            if (p) matches.push({ palaceIndex: p.index, title: lbl + '化' + mark + '：' + star + ' 落 ' + p.name + '（' + p.zhi + '宮）', tags: [lbl + '引動'] });
+          }
+        });
+      }
+      return { matches, summary: matches.map((m) => m.title).join('；') };
+    }
+    if (id === 'main.空宮') {
+      const mainSet = new Set(['紫微', '天機', '太陽', '武曲', '天同', '廉貞', '天府', '太陰', '貪狼', '巨門', '天相', '天梁', '七殺', '破軍']);
+      const matches = chart.palaces.filter((p) => !p.stars.some((s) => mainSet.has(s))).map((p) => {
+        const opp = chart.palaces[(p.index + 6) % 12];
+        return { palaceIndex: p.index, title: p.name + '（' + p.zhi + '宮）空宮', tags: ['借對宮：' + opp.name] };
+      });
+      return { matches, summary: matches.length ? '空宮落於 ' + matches.map((m) => chart.palaces[m.palaceIndex].name).join('、') : '本盤無空宮' };
+    }
+    if (id.startsWith('main.')) {
+      const body = id.slice(5);
+      if (body.length === 4) {
+        const s1 = body.slice(0, 2);
+        const s2 = body.slice(2, 4);
+        const same = chart.palaces.find((p) => p.stars.includes(s1) && p.stars.includes(s2));
+        if (same) {
+          const tags = [...sihuaTagsForStar(s1, chart, same, ov).map((t) => s1 + '·' + t), ...sihuaTagsForStar(s2, chart, same, ov).map((t) => s2 + '·' + t)];
+          const m = { palaceIndex: same.index, title: s1 + '・' + s2 + '同坐 ' + same.name + '（' + same.zhi + '宮）', tags };
+          return { matches: [m], summary: m.title };
+        }
+        const m1 = starMatch(s1, chart, ov);
+        const m2 = starMatch(s2, chart, ov);
+        return { matches: [m1, m2], summary: '本盤分宮：' + m1.title + '；' + m2.title };
+      }
+      const m = starMatch(body, chart, ov);
+      return { matches: [m], summary: m.title };
+    }
+    if (id === 'aux.空劫') {
+      const m1 = starMatch('地空', chart, ov);
+      const m2 = starMatch('地劫', chart, ov);
+      return { matches: [m1, m2], summary: m1.title + '；' + m2.title };
+    }
+    if (id === 'aux.紅鸞天喜') {
+      const m1 = starMatch('紅鸞', chart, ov);
+      const m2 = starMatch('天喜', chart, ov);
+      return { matches: [m1, m2], summary: m1.title + '；' + m2.title };
+    }
+    if (id === 'aux.陰煞' && shenshaMod && shenshaMod.shenshaPositions) {
+      const pos = shenshaMod.shenshaPositions({
+        yearGan: chart.yearGan, yearZhi: chart.yearZhi, month: chart.month, day: chart.lunar.day,
+        hourZhi: chart.hourZhiIndex !== undefined ? chart.hourZhiIndex : chart.hourZhi,
+        mingIndex: chart.mingIndex, shenIndex: chart.shenIndex,
+        shenshaRule: chart.school && chart.school.shenshaRule, dayunDirection: chart.dayunDirection,
+      });
+      const idx = pos['陰煞'];
+      if (idx != null) {
+        const p = chart.palaces[idx];
+        const m = { palaceIndex: idx, title: '陰煞落 ' + p.name + '（' + p.zhi + '宮）', tags: ['生月系雜曜'] };
+        return { matches: [m], summary: m.title };
+      }
+    }
+    if (id.startsWith('aux.')) {
+      const m = starMatch(id.slice(4), chart, ov);
+      return { matches: [m], summary: m.title };
+    }
+    if (id.startsWith('life.') && shenshaMod && shenshaMod.twelveGodsOf) {
+      const stage = id.slice(5);
+      const ring = shenshaMod.twelveGodsOf(chart).changsheng || [];
+      const idx = ring.indexOf(stage);
+      if (idx >= 0) {
+        const p = chart.palaces[idx];
+        const m = { palaceIndex: idx, title: '長生十二神【' + stage + '】落 ' + p.name + '（' + p.zhi + '宮）', tags: [chart.bureau] };
+        return { matches: [m], summary: m.title };
+      }
+    }
+    return { matches: [], summary: '' };
+  }
+
   return {
     ALL_CARDS,
     MAIN_DECK,
@@ -799,5 +911,6 @@
     drawSingleSpread,
     drawClassicThreeSpread,
     drawTimeFlowSpread,
+    linkCardToChart,
   };
 });

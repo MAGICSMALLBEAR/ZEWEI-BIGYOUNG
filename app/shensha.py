@@ -80,11 +80,13 @@ def xunkong(year_gan: int, year_zhi: int) -> int:
 
 
 def shensha_positions(year_gan: int, year_zhi: int, month: int, day: int,
-                      hour_zhi: int, ming_index: int, shen_index: int) -> dict[str, int]:
+                      hour_zhi: int, ming_index: int, shen_index: int,
+                      shensha_rule: str = "通行順數", dayun_direction: int = 1) -> dict[str, int]:
     """雜曜位置（地支序，子＝0）。month 為排盤用農曆月（1–12），day 為農曆日。"""
     yz, yg, m, hz = year_zhi, year_gan, month - 1, hour_zhi
     zuofu, youbi = (CHEN + m) % 12, (XU - m) % 12
     chang, qu = (XU - hz) % 12, (CHEN + hz) % 12
+    step_dir = dayun_direction if shensha_rule == "陰陽順逆" else 1
     return {
         "孤辰": [2, 5, 8, 11][((yz + 1) // 3) % 4],
         "寡宿": [10, 1, 4, 7][((yz + 1) // 3) % 4],
@@ -109,14 +111,14 @@ def shensha_positions(year_gan: int, year_zhi: int, month: int, day: int,
         "天月": _TIANYUE[m],
         "陰煞": [2, 0, 10, 8, 6, 4][m % 6],
         "解神": [8, 10, 0, 2, 4, 6][m // 2],
-        "三台": (zuofu + day - 1) % 12,
-        "八座": (youbi - (day - 1)) % 12,
+        "三台": (zuofu + step_dir * (day - 1)) % 12,
+        "八座": (youbi - step_dir * (day - 1)) % 12,
         "恩光": (chang + day - 2) % 12,
         "天貴": (qu + day - 2) % 12,
         "台輔": (WU + hz) % 12,
         "封誥": (YIN + hz) % 12,
-        "天才": (ming_index + yz) % 12,
-        "天壽": (shen_index + yz) % 12,
+        "天才": (ming_index + step_dir * yz) % 12,
+        "天壽": (shen_index + step_dir * yz) % 12,
         "天傷": (ming_index - 7) % 12,   # 交友宮：命宮逆數第 7 宮
         "天使": (ming_index - 5) % 12,   # 疾厄宮：命宮逆數第 5 宮
     }
@@ -125,7 +127,8 @@ def shensha_positions(year_gan: int, year_zhi: int, month: int, day: int,
 def shensha_of(chart: Chart) -> dict[str, int]:
     """命盤上的雜曜位置。"""
     return shensha_positions(chart.year_gan, chart.year_zhi, chart.month or chart.lunar.month,
-                             chart.lunar.day, chart.hour_zhi, chart.ming_index, chart.shen_index)
+                             chart.lunar.day, chart.hour_zhi, chart.ming_index, chart.shen_index,
+                             chart.shensha_rule, chart.dayun_direction)
 
 
 def shensha_by_palace(chart: Chart) -> list[list[str]]:

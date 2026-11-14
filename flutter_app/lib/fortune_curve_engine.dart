@@ -68,7 +68,7 @@ class FortuneCurveEngine {
 
       // 大限天干起大限四化
       final ganIdx = zw.ganChars.indexOf(p.gan);
-      final sihuaStars = zw.sihuaQuad(ganIdx, chart.geng);
+      final sihuaStars = zw.sihuaQuad(ganIdx, chart.geng, chart.school);
       final dLu = sihuaStars[0];
       final dQuan = sihuaStars[1];
       final dKe = sihuaStars[2];
@@ -204,7 +204,7 @@ class FortuneCurveEngine {
       final gzStr = '${zw.ganChars[gzIdx]}${zw.zhiChars[zhiIdx]}';
 
       // 流年天干四化
-      final aSihua = zw.sihuaQuad(gzIdx, chart.geng);
+      final aSihua = zw.sihuaQuad(gzIdx, chart.geng, chart.school);
       final aLu = aSihua[0];
       final aJi = aSihua[3];
 

@@ -725,7 +725,7 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   tool('kbSearchBtn');
   document.getElementById('ksQ').value = '七殺 命宮';
   document.getElementById('ksQ').handlers.input();
-  check(store.ksOut.innerHTML.includes('找到 8 筆'), '搜尋「七殺 命宮」應 8 筆（與 App 相同）：' + store.ksOut.innerHTML.slice(0, 40));
+  check(store.ksOut.innerHTML.includes('找到 9 筆'), '搜尋「七殺 命宮」應 9 筆（與 App 相同）：' + store.ksOut.innerHTML.slice(0, 40));
   act({ act: 'ksKind', v: '逐字稿' });
   check(store.ksOut.innerHTML.includes('找到 '), '分類篩選');
   const firstHit = /data-v="(\d+)"/.exec(store.ksOut.innerHTML);

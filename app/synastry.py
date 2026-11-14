@@ -43,7 +43,7 @@ def synastry(me: Chart, me_birth: datetime, other: Chart, other_birth: datetime)
     k = next((i for i in range(4) if mine[i] != theirs[i]), 3)
     gan, zhi = theirs[k]
     palace = me.palaces[zhi]
-    quad = sihua_quad(gan, me.geng)
+    quad = sihua_quad(gan, me.geng, me.wu, me.ren)
     flies = []
     for hua, star in zip(HUA, quad):
         p = next((q for q in me.palaces if star in q.stars), None)

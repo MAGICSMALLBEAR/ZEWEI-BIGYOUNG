@@ -217,6 +217,14 @@ extension _PalaceTools on _ChartPageState {
           Chip(
               label: Text('標示：${zw.pn(_chart!.palaces[_relativeTarget!].name)}'),
               onDeleted: () => _refresh(() => _relativeTarget = null)),
+        if (_cardHighlightIndices.isNotEmpty)
+          Chip(
+              avatar: const Icon(Icons.style, size: 14, color: Colors.deepPurple),
+              label: Text('牌卡標示：${_cardHighlightLabel ?? ''}'),
+              onDeleted: () => _refresh(() {
+                    _cardHighlightIndices = const {};
+                    _cardHighlightLabel = null;
+                  })),
         if (_showSelfHua)
           Chip(
               avatar: const Icon(Icons.sync, size: 14, color: Colors.purple),

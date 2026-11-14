@@ -89,6 +89,30 @@ const base = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男');
 const viaOpts = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { geng: '陽武同相', lateZi: '亂寫', leap: '隔月' });
 check(same(base.palaces, viaOpts.palaces) && same(base.school, Z.DEFAULT_SCHOOL), '預設值改變了排盤');
 
+// 擴充流派選項（戊干、壬干、火鈴、天馬、小限、神煞順逆）與 Python/Dart 版一致
+const d1 = { y: 1988, m: 8, d: 15, h: 10, mi: 20 };
+const cWu = Z.chartFromSolar(d1, '女', { wu: '貪陰陽機' });
+check(same(Object.fromEntries(cWu.palaces.map((p, i) => [i, p.sihua]).filter(([, s]) => Object.keys(s).length)),
+  { 0: { '太陽': '科' }, 2: { '太陰': '權', '天機': '忌' }, 3: { '貪狼': '祿' } }), '戊干 貪陰陽機 不符');
+const cRen = Z.chartFromSolar({ y: 1992, m: 4, d: 6, h: 7, mi: 34 }, '男', { ren: '梁紫府武' });
+check(same(Object.fromEntries(cRen.palaces.map((p, i) => [i, p.sihua]).filter(([, s]) => Object.keys(s).length)),
+  { 1: { '武曲': '忌' }, 4: { '天梁': '祿' }, 5: { '紫微': '權' }, 11: { '天府': '科' } }), '壬干 梁紫府武 不符');
+const hlPos = (ch) => Object.fromEntries(ch.palaces.flatMap((p, i) => p.stars.filter((s) => s === '火星' || s === '鈴星').map((s) => [s, i])));
+check(same(hlPos(Z.chartFromSolar(d1, '女', { huoLing: '火順鈴逆' })), { '火星': 7, '鈴星': 5 }), '火鈴 火順鈴逆 不符');
+check(same(hlPos(Z.chartFromSolar(d1, '女', { huoLing: '陰男陽女逆' })), { '火星': 9, '鈴星': 5 }), '火鈴 陰男陽女逆 不符');
+const d3 = { y: 1991, m: 9, d: 10, h: 14, mi: 0 };
+check(same(Z.chartFromSolar(d3, '女', { tianma: '月馬' }).palaces.flatMap((p, i) => p.stars.includes('天馬') ? [i] : []), [11]), '天馬 月馬 不符');
+const cXx = Z.chartFromSolar(d3, '女', { xiaoxian: '皆順' });
+check(Z.xiaoxian(cXx, 1995).mingIndex === 3 && Z.xiaoxian(cXx, 1996).mingIndex === 4, '小限 皆順 不符');
+const chSs = Z.chartFromSolar(d1, '女', { shenshaRule: '陰陽順逆' });
+const ssAlt = S.shenshaPositions({
+  yearGan: chSs.yearGan, yearZhi: chSs.yearZhi, month: chSs.month, day: chSs.lunar.day,
+  hourZhi: chSs.hourZhi, mingIndex: chSs.mingIndex, shenIndex: chSs.shenIndex,
+  shenshaRule: chSs.school.shenshaRule, dayunDirection: chSs.dayunDirection,
+});
+check(same({ 天才: ssAlt['天才'], 天壽: ssAlt['天壽'], 三台: ssAlt['三台'], 八座: ssAlt['八座'] },
+  { 天才: 11, 天壽: 9, 三台: 7, 八座: 7 }), '雜曜 陰陽順逆 不符');
+
 if (fails.length) {
   console.log(`FAIL ${fails.length} / ${total}`);
   fails.slice(0, 30).forEach((f) => console.log('  ', f));

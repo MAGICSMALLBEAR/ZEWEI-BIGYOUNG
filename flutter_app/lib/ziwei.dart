@@ -158,8 +158,26 @@ const Map<String, List<String>> gengVariants = {
 };
 const String defaultGeng = '陽武同相';
 
-List<String> sihuaQuad(int gan, [String geng = defaultGeng]) =>
-    gan == 6 ? gengVariants[geng]! : sihua[gan]!;
+/// 戊干四化兩派；預設通行「貪陰右機」，部分派別用「貪陰陽機」
+const Map<String, List<String>> wuVariants = {
+  '貪陰右機': ['貪狼', '太陰', '右弼', '天機'],
+  '貪陰陽機': ['貪狼', '太陰', '太陽', '天機'],
+};
+const String defaultWu = '貪陰右機';
+
+/// 壬干四化兩派；預設「梁紫左武」，部分派別用「梁紫府武」
+const Map<String, List<String>> renVariants = {
+  '梁紫左武': ['天梁', '紫微', '左輔', '武曲'],
+  '梁紫府武': ['天梁', '紫微', '天府', '武曲'],
+};
+const String defaultRen = '梁紫左武';
+
+List<String> sihuaQuad(int gan, [String geng = defaultGeng, School? school]) {
+  if (gan == 6) return gengVariants[school?.geng ?? geng]!;
+  if (gan == 4 && school != null) return wuVariants[school.wu]!;
+  if (gan == 8 && school != null) return renVariants[school.ren]!;
+  return sihua[gan]!;
+}
 
 const Map<int, List<int>> kuiyue = {
   0: [chou, wei],
@@ -732,13 +750,30 @@ class Palace {
   bool get isEmptyOfMain => !stars.any(mainStars.contains);
 }
 
-/// 門派設定。晚子時預設＝大耕講義（入門班 p013 晚子視為隔日）；
+/// 門派設定。預設值即大耕講義算法，舊命盤與基準盤完全不變。
+/// 晚子時預設＝大耕講義（入門班 p013 晚子視為隔日）；
 /// 閏月預設「月中」（0.23.0 起，與 iztro 等多數排盤程式相同；教材未規定）。
 class School {
-  const School({this.geng = defaultGeng, this.lateZi = '隔日', this.leap = '月中'});
+  const School({
+    this.geng = defaultGeng,
+    this.wu = defaultWu,
+    this.ren = defaultRen,
+    this.lateZi = '隔日',
+    this.leap = '月中',
+    this.huoLing = '全書順行',
+    this.tianma = '年馬',
+    this.xiaoxian = '男順女逆',
+    this.shenshaRule = '通行順數',
+  });
   final String geng; // 庚干四化，見 gengVariants
+  final String wu; // 戊干四化，見 wuVariants
+  final String ren; // 壬干四化，見 renVariants
   final String lateZi; // 晚子時 23:00–24:00：隔日／當日
   final String leap; // 閏月：本月／下月／月中
+  final String huoLing; // 火鈴起法：全書順行／火順鈴逆／陰男陽女逆
+  final String tianma; // 天馬起法：年馬／月馬
+  final String xiaoxian; // 小限順逆：男順女逆／皆順
+  final String shenshaRule; // 雜曜順逆（天才天壽、三台八座）：通行順數／陰陽順逆
 
   static const lateZiOptions = {
     '隔日': '晚子時（23:00 後）日期算隔天（大耕講義）',
@@ -749,13 +784,58 @@ class School {
     '下月': '閏月整個月視為下個月',
     '月中': '閏月 1–15 日算本月，16 日起算下個月',
   };
-  School copyWith({String? geng, String? lateZi, String? leap}) => School(
-      geng: geng ?? this.geng,
-      lateZi: lateZi ?? this.lateZi,
-      leap: leap ?? this.leap);
+  static const huoLingOptions = {
+    '全書順行': '火星、鈴星皆自起點宮順數至生時（大耕／全書通行）',
+    '火順鈴逆': '火星順數至生時，鈴星逆數至生時',
+    '陰男陽女逆': '陽男陰女火鈴順數，陰男陽女火鈴皆逆數（部分古法）',
+  };
+  static const tianmaOptions = {
+    '年馬': '依生年地支三合起天馬（通行）',
+    '月馬': '依生月地支三合起天馬（寅月申、卯月巳…）',
+  };
+  static const xiaoxianOptions = {
+    '男順女逆': '男命順行、女命逆行（通行）',
+    '皆順': '男女小限皆順行',
+  };
+  static const shenshaRuleOptions = {
+    '通行順數': '天才天壽順數年支；三台順數、八座逆數生日（全書／中州）',
+    '陰陽順逆': '天才天壽及三台八座皆依陽男陰女順、陰男陽女逆',
+  };
 
-  Map<String, String> toJson() =>
-      {'geng': geng, 'lateZi': lateZi, 'leap': leap};
+  School copyWith({
+    String? geng,
+    String? wu,
+    String? ren,
+    String? lateZi,
+    String? leap,
+    String? huoLing,
+    String? tianma,
+    String? xiaoxian,
+    String? shenshaRule,
+  }) =>
+      School(
+        geng: geng ?? this.geng,
+        wu: wu ?? this.wu,
+        ren: ren ?? this.ren,
+        lateZi: lateZi ?? this.lateZi,
+        leap: leap ?? this.leap,
+        huoLing: huoLing ?? this.huoLing,
+        tianma: tianma ?? this.tianma,
+        xiaoxian: xiaoxian ?? this.xiaoxian,
+        shenshaRule: shenshaRule ?? this.shenshaRule,
+      );
+
+  Map<String, String> toJson() => {
+        'geng': geng,
+        'wu': wu,
+        'ren': ren,
+        'lateZi': lateZi,
+        'leap': leap,
+        'huoLing': huoLing,
+        'tianma': tianma,
+        'xiaoxian': xiaoxian,
+        'shenshaRule': shenshaRule,
+      };
 
   /// 讀設定檔；不認得的值退回預設
   factory School.fromJson(Map<String, dynamic> j) {
@@ -766,12 +846,45 @@ class School {
 
     return School(
       geng: pick('geng', gengVariants.keys, defaultGeng),
+      wu: pick('wu', wuVariants.keys, defaultWu),
+      ren: pick('ren', renVariants.keys, defaultRen),
       lateZi: pick('lateZi', lateZiOptions.keys, '隔日'),
       leap: pick('leap', leapOptions.keys, '月中'),
+      huoLing: pick('huoLing', huoLingOptions.keys, '全書順行'),
+      tianma: pick('tianma', tianmaOptions.keys, '年馬'),
+      xiaoxian: pick('xiaoxian', xiaoxianOptions.keys, '男順女逆'),
+      shenshaRule: pick('shenshaRule', shenshaRuleOptions.keys, '通行順數'),
     );
   }
 
-  bool get isDefault => geng == defaultGeng && lateZi == '隔日' && leap == '月中';
+  bool get isDefault =>
+      geng == defaultGeng &&
+      wu == defaultWu &&
+      ren == defaultRen &&
+      lateZi == '隔日' &&
+      leap == '月中' &&
+      huoLing == '全書順行' &&
+      tianma == '年馬' &&
+      xiaoxian == '男順女逆' &&
+      shenshaRule == '通行順數';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is School &&
+          geng == other.geng &&
+          wu == other.wu &&
+          ren == other.ren &&
+          lateZi == other.lateZi &&
+          leap == other.leap &&
+          huoLing == other.huoLing &&
+          tianma == other.tianma &&
+          xiaoxian == other.xiaoxian &&
+          shenshaRule == other.shenshaRule;
+
+  @override
+  int get hashCode =>
+      Object.hash(geng, wu, ren, lateZi, leap, huoLing, tianma, xiaoxian, shenshaRule);
 }
 
 /// 依閏月設定取「排盤用的月份」
@@ -832,7 +945,8 @@ class Chart {
 
   Palace get ming => palaces[mingIndex];
   Palace get shen => palaces[shenIndex];
-  Map<String, String> get sihuaMap => sihuaOf(yearGan, geng);
+  List<String> sihuaQuadFor(int gan) => sihuaQuad(gan, geng, school);
+  Map<String, String> get sihuaMap => sihuaOf(yearGan, geng, school);
 }
 
 Chart chartFromSolar(int y, int m, int d, int hour, int minute, String gender,
@@ -891,9 +1005,21 @@ Chart chartFromLunar(int y, int m, int d, int hour, int minute, String gender,
   pos['祿存'] = lucun[yearGan]!;
   pos['擎羊'] = (lucun[yearGan]! + 1) % 12;
   pos['陀羅'] = (lucun[yearGan]! - 1) % 12;
-  pos['火星'] = (huoxing[yearZhi]! + hz) % 12;
-  pos['鈴星'] = (lingxing[yearZhi]! + hz) % 12;
-  pos['天馬'] = tianma[yearZhi]!;
+  final yang = const [0, 2, 4, 6, 8].contains(yearGan);
+  final male = gender == '男';
+  final dir = (yang == male) ? 1 : -1;
+  final effectiveSchool = school.copyWith(geng: gengV);
+  final huoDir = effectiveSchool.huoLing == '陰男陽女逆' ? dir : 1;
+  final lingDir = switch (effectiveSchool.huoLing) {
+    '火順鈴逆' => -1,
+    '陰男陽女逆' => dir,
+    _ => 1,
+  };
+  pos['火星'] = (huoxing[yearZhi]! + huoDir * hz) % 12;
+  pos['鈴星'] = (lingxing[yearZhi]! + lingDir * hz) % 12;
+  pos['天馬'] = effectiveSchool.tianma == '月馬'
+      ? tianma[(yin + month - 1) % 12]!
+      : tianma[yearZhi]!;
   pos['紅鸞'] = (mao - yearZhi) % 12; // 卯宮起子年，逆數至生年支
   pos['天喜'] = (pos['紅鸞']! + 6) % 12;
   pos['地空'] = (hai - hz) % 12; // 亥宮起子時，逆數為地空、順數為地劫
@@ -902,7 +1028,7 @@ Chart chartFromLunar(int y, int m, int d, int hour, int minute, String gender,
   pos['天姚'] = (chou + (month - 1)) % 12;
   pos['咸池'] = xianchi[yearZhi]!;
 
-  final quad = sihuaQuad(yearGan, gengV);
+  final quad = sihuaQuad(yearGan, gengV, effectiveSchool);
   final marks = {'祿': quad[0], '權': quad[1], '科': quad[2], '忌': quad[3]};
 
   final palaces = List<Palace>.generate(12, (i) {
@@ -923,9 +1049,6 @@ Chart chartFromLunar(int y, int m, int d, int hour, int minute, String gender,
     return p;
   });
 
-  final yang = const [0, 2, 4, 6, 8].contains(yearGan);
-  final male = gender == '男';
-  final dir = (yang == male) ? 1 : -1;
   for (var k = 0; k < 12; k++) {
     final idx = (ming + dir * k) % 12;
     final start = bn + 10 * k;
@@ -950,7 +1073,7 @@ Chart chartFromLunar(int y, int m, int d, int hour, int minute, String gender,
     palaces: palaces,
     dayunDirection: dir,
     geng: gengV,
-    school: school.copyWith(geng: gengV),
+    school: effectiveSchool,
     twinOrder: twinOrder,
     month: month,
   );
@@ -983,8 +1106,9 @@ class Period {
 Map<int, String> rotate(int ming) =>
     {for (var i = 0; i < 12; i++) i: palaceNames[(ming - i) % 12]};
 
-Map<String, String> sihuaOf(int gan, [String geng = defaultGeng]) {
-  final q = sihuaQuad(gan, geng);
+Map<String, String> sihuaOf(int gan,
+    [String geng = defaultGeng, School? school]) {
+  final q = sihuaQuad(gan, geng, school);
   return {'祿': q[0], '權': q[1], '科': q[2], '忌': q[3]};
 }
 
@@ -1000,7 +1124,7 @@ Period decadeOf(Chart chart, int age) {
         zhi: p.index,
         mingIndex: p.index,
         names: rotate(p.index),
-        sihuaMap: sihuaOf(g, chart.geng),
+        sihuaMap: sihuaOf(g, chart.geng, chart.school),
         stars: flowStars(g, p.index, '大'),
       );
     }
@@ -1008,7 +1132,7 @@ Period decadeOf(Chart chart, int age) {
   throw StateError('虛歲 $age 不在大限範圍');
 }
 
-Period yearPeriod(int year, {String geng = defaultGeng}) {
+Period yearPeriod(int year, {String geng = defaultGeng, School? school}) {
   final g = (year - 4) % 10;
   final z = (year - 4) % 12;
   return Period(
@@ -1018,7 +1142,7 @@ Period yearPeriod(int year, {String geng = defaultGeng}) {
     zhi: z,
     mingIndex: z,
     names: rotate(z),
-    sihuaMap: sihuaOf(g, geng),
+    sihuaMap: sihuaOf(g, geng, school),
     stars: flowStars(g, z, '年'),
   );
 }
@@ -1026,7 +1150,7 @@ Period yearPeriod(int year, {String geng = defaultGeng}) {
 Period xiaoxian(Chart chart, int age) {
   final start = xiaoxianStart[chart.yearZhi]!;
   var step = age - 1;
-  if (chart.gender != '男') step = -step;
+  if (chart.school.xiaoxian == '男順女逆' && chart.gender != '男') step = -step;
   final idx = (start + step) % 12;
   return Period(
     kind: '小限',
@@ -1116,7 +1240,7 @@ Period monthPeriod(Chart chart, int year, int month, {bool leap = false}) {
     zhi: z,
     mingIndex: idx,
     names: rotate(idx),
-    sihuaMap: sihuaOf(g, chart.geng),
+    sihuaMap: sihuaOf(g, chart.geng, chart.school),
     stars: luYangTuo(g, '月'),
   );
 }
@@ -1141,7 +1265,7 @@ Period monthPeriod(Chart chart, int year, int month, {bool leap = false}) {
       zhi: z,
       mingIndex: idx,
       names: rotate(idx),
-      sihuaMap: sihuaOf(g, chart.geng),
+      sihuaMap: sihuaOf(g, chart.geng, chart.school),
       stars: luYangTuo(g, '日'),
     ),
     '${s['y']!.toInt()}-${two(s['m']!)}-${two(s['d']!)}'
@@ -1159,7 +1283,7 @@ Period hourPeriod(Chart chart, Period dayP, int hz) {
     zhi: hz,
     mingIndex: idx,
     names: rotate(idx),
-    sihuaMap: sihuaOf(g, chart.geng),
+    sihuaMap: sihuaOf(g, chart.geng, chart.school),
     stars: luYangTuo(g, '時'),
   );
 }
@@ -1191,7 +1315,7 @@ Overlay overlay(Chart chart, int year) {
     chart: chart,
     age: age,
     decade: decadeOf(chart, age),
-    annual: yearPeriod(year, geng: chart.geng),
+    annual: yearPeriod(year, geng: chart.geng, school: chart.school),
     small: xiaoxian(chart, age),
     doujunIndex: doujun(chart, year),
     months: monthsOf(chart, year),

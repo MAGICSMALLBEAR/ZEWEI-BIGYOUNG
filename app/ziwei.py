@@ -65,6 +65,18 @@ GENG_VARIANTS = {
 }
 DEFAULT_GENG = "陽武同相"
 
+WU_VARIANTS = {
+    "貪陰右機": ("貪狼", "太陰", "右弼", "天機"),
+    "貪陰陽機": ("貪狼", "太陰", "太陽", "天機"),
+}
+DEFAULT_WU = "貪陰右機"
+
+REN_VARIANTS = {
+    "梁紫左武": ("天梁", "紫微", "左輔", "武曲"),
+    "梁紫府武": ("天梁", "紫微", "天府", "武曲"),
+}
+DEFAULT_REN = "梁紫左武"
+
 
 # 門派設定（與 Flutter 版 School 相同；預設值＝大耕講義，排出的盤與舊版完全相同）
 LATE_ZI_OPTIONS = {
@@ -75,6 +87,23 @@ LEAP_OPTIONS = {
     "本月": "閏月視同本月（例：閏四月＝四月）",
     "下月": "閏月整個月視為下個月",
     "月中": "閏月 1–15 日算本月，16 日起算下個月",
+}
+HUOLING_OPTIONS = {
+    "全書順行": "火星、鈴星皆自起點宮順數至生時（大耕／全書通行）",
+    "火順鈴逆": "火星順數至生時，鈴星逆數至生時",
+    "陰男陽女逆": "陽男陰女火鈴順數，陰男陽女火鈴皆逆數（部分古法）",
+}
+TIANMA_OPTIONS = {
+    "年馬": "依生年地支三合起天馬（通行）",
+    "月馬": "依生月地支三合起天馬（寅月申、卯月巳…）",
+}
+XIAOXIAN_OPTIONS = {
+    "男順女逆": "男命順行、女命逆行（通行）",
+    "皆順": "男女小限皆順行",
+}
+SHENSHA_RULE_OPTIONS = {
+    "通行順數": "天才天壽順數年支；三台順數、八座逆數生日（全書／中州）",
+    "陰陽順逆": "天才天壽及三台八座皆依陽男陰女順、陰男陽女逆",
 }
 
 
@@ -90,9 +119,16 @@ def effective_month(month: int, is_leap: bool, day: int, rule: str = "月中") -
     return month
 
 
-def sihua_quad(gan: int, geng: str = DEFAULT_GENG) -> tuple[str, str, str, str]:
-    """天干 -> (祿, 權, 科, 忌)，庚干依門派設定。"""
-    return GENG_VARIANTS[geng] if gan == 6 else SIHUA[gan]
+def sihua_quad(gan: int, geng: str = DEFAULT_GENG,
+               wu: str = DEFAULT_WU, ren: str = DEFAULT_REN) -> tuple[str, str, str, str]:
+    """天干 -> (祿, 權, 科, 忌)，依門派設定。"""
+    if gan == 6:
+        return GENG_VARIANTS[geng]
+    if gan == 4:
+        return WU_VARIANTS[wu]
+    if gan == 8:
+        return REN_VARIANTS[ren]
+    return SIHUA[gan]
 
 # 天魁天鉞：年干 -> (魁, 鉞)
 KUIYUE = {
@@ -232,6 +268,12 @@ class Chart:
     leap: str = "月中"        # 閏月規則，見 LEAP_OPTIONS（0.23.0 起預設月中，與 iztro 相同）
     twin_order: int = 1       # 1＝長胎或一般盤；2＝同性別次胎（以遷移宮立極）
     month: int = 0            # 排盤用月份（閏月依門派換算後）
+    wu: str = DEFAULT_WU
+    ren: str = DEFAULT_REN
+    huo_ling: str = "全書順行"
+    tianma: str = "年馬"
+    xiaoxian: str = "男順女逆"
+    shensha_rule: str = "通行順數"
 
     @property
     def is_twin_second(self) -> bool:
@@ -313,11 +355,18 @@ def chart_from_solar(
     geng: str = DEFAULT_GENG,
     leap: str | None = None,
     twin_order: int = 1,
+    wu: str = DEFAULT_WU,
+    ren: str = DEFAULT_REN,
+    huo_ling: str = "全書順行",
+    tianma: str = "年馬",
+    xiaoxian: str = "男順女逆",
+    shensha_rule: str = "通行順數",
 ) -> Chart:
     """西曆時間 -> 命盤。gender 為 '男' 或 '女'。
 
     門派設定（與 Flutter 版相同）：late_zi 晚子時算隔日；leap 閏月規則「月中（預設）／本月／下月」
-    （舊參數 leap_month_as_this=True 等同「本月」、False 等同「下月」）；geng 庚干四化。
+    （舊參數 leap_month_as_this=True 等同「本月」、False 等同「下月」）；geng／wu／ren 四化；
+    huo_ling 火鈴起法；tianma 天馬起法；xiaoxian 小限順逆；shensha_rule 雜曜安星順逆。
     twin_order=2：同性別雙胞胎次胎，以遷移宮立極當命宮，身宮與紫微位置不變（簡少年 Ch19）。
     """
     if leap is None:
@@ -326,6 +375,18 @@ def chart_from_solar(
         raise ValueError(f"不認識的閏月規則：{leap}")
     if geng not in GENG_VARIANTS:
         raise ValueError(f"不認識的庚干四化：{geng}")
+    if wu not in WU_VARIANTS:
+        raise ValueError(f"不認識的戊干四化：{wu}")
+    if ren not in REN_VARIANTS:
+        raise ValueError(f"不認識的壬干四化：{ren}")
+    if huo_ling not in HUOLING_OPTIONS:
+        raise ValueError(f"不認識的火鈴起法：{huo_ling}")
+    if tianma not in TIANMA_OPTIONS:
+        raise ValueError(f"不認識的天馬起法：{tianma}")
+    if xiaoxian not in XIAOXIAN_OPTIONS:
+        raise ValueError(f"不認識的小限順逆：{xiaoxian}")
+    if shensha_rule not in SHENSHA_RULE_OPTIONS:
+        raise ValueError(f"不認識的雜曜規則：{shensha_rule}")
     hour = dt.hour
     hz = hour_zhi_index(hour, dt.minute)
     d = dt.date()
@@ -365,11 +426,16 @@ def chart_from_solar(
     positions["祿存"] = LUCUN[year_gan]
     positions["擎羊"] = (LUCUN[year_gan] + 1) % 12
     positions["陀羅"] = (LUCUN[year_gan] - 1) % 12
-    # 火鈴（起點 + 時辰，順行）
-    positions["火星"] = (HUOXING_START[year_zhi] + hz) % 12
-    positions["鈴星"] = (LINGXING_START[year_zhi] + hz) % 12
+    yang = year_gan in YANG_GAN
+    male = gender == "男"
+    direction = 1 if (yang == male) else -1
+    huo_dir = direction if huo_ling == "陰男陽女逆" else 1
+    ling_dir = -1 if huo_ling == "火順鈴逆" else (direction if huo_ling == "陰男陽女逆" else 1)
+    # 火鈴
+    positions["火星"] = (HUOXING_START[year_zhi] + huo_dir * hz) % 12
+    positions["鈴星"] = (LINGXING_START[year_zhi] + ling_dir * hz) % 12
     # 天馬、紅鸞天喜
-    positions["天馬"] = TIANMA[year_zhi]
+    positions["天馬"] = TIANMA[(YIN + month - 1) % 12] if tianma == "月馬" else TIANMA[year_zhi]
     positions["紅鸞"] = (MAO - year_zhi) % 12     # 卯宮起子年，逆數至生年支
     positions["天喜"] = (positions["紅鸞"] + 6) % 12
     # 空劫：亥宮起子時，順數為地劫、逆數為地空
@@ -380,7 +446,7 @@ def chart_from_solar(
     positions["天姚"] = (CHOU + (month - 1)) % 12
     positions["咸池"] = XIANCHI[year_zhi]
 
-    sihua = sihua_quad(year_gan, geng)
+    sihua = sihua_quad(year_gan, geng, wu, ren)
     sihua_map = {"祿": sihua[0], "權": sihua[1], "科": sihua[2], "忌": sihua[3]}
 
     palaces: list[Palace] = []
@@ -398,9 +464,6 @@ def chart_from_solar(
         palaces.append(p)
 
     # 大限：陽男陰女順行、陰男陽女逆行；起運虛歲 = 局數
-    yang = year_gan in YANG_GAN
-    male = gender == "男"
-    direction = 1 if (yang == male) else -1
     for k in range(12):
         idx = (ming_index + direction * k) % 12
         start = bureau_num + 10 * k
@@ -425,6 +488,12 @@ def chart_from_solar(
         leap=leap,
         twin_order=twin_order,
         month=month,
+        wu=wu,
+        ren=ren,
+        huo_ling=huo_ling,
+        tianma=tianma,
+        xiaoxian=xiaoxian,
+        shensha_rule=shensha_rule,
     )
 
 

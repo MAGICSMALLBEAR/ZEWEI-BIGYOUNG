@@ -50,8 +50,8 @@ def _rotate(ming: int) -> dict[int, str]:
     return {i: PALACE_NAMES[(ming - i) % 12] for i in range(12)}
 
 
-def _sihua_of(gan: int, geng: str) -> dict[str, str]:
-    quad = sihua_quad(gan, geng)
+def _sihua_of(gan: int, chart: Chart) -> dict[str, str]:
+    quad = sihua_quad(gan, chart.geng, chart.wu, chart.ren)
     return {star: mark for mark, star in zip(("祿", "權", "科", "忌"), quad)}
 
 
@@ -67,7 +67,7 @@ def decade_of(chart: Chart, age: int) -> Period:
                 zhi=p.index,
                 ming_index=p.index,
                 names=_rotate(p.index),
-                sihua=_sihua_of(gan, chart.geng),
+                sihua=_sihua_of(gan, chart),
                 stars=flow_stars(gan, p.index, "大"),
             )
     raise ValueError(f"虛歲 {age} 不在此盤的大限範圍內")
@@ -84,16 +84,16 @@ def year_period(chart: Chart, year: int) -> Period:
         zhi=zhi,
         ming_index=zhi,
         names=_rotate(zhi),
-        sihua=_sihua_of(gan, chart.geng),
+        sihua=_sihua_of(gan, chart),
         stars=flow_stars(gan, zhi, "年"),
     )
 
 
 def xiaoxian(chart: Chart, age: int) -> Period:
-    """小限：以虛歲起算，男順女逆。"""
+    """小限：以虛歲起算，依門派男順女逆或皆順。"""
     start = XIAOXIAN_START[chart.year_zhi]
     step = age - 1
-    if chart.gender != "男":
+    if chart.xiaoxian == "男順女逆" and chart.gender != "男":
         step = -step
     idx = (start + step) % 12
     return Period(
@@ -183,7 +183,7 @@ def month_period(chart: Chart, year: int, month: int, leap: bool = False) -> Per
         kind="流月",
         label=f"{'閏' if leap else ''}{month}月 {GAN[g]}{ZHI[z]}",
         gan=g, zhi=z, ming_index=idx, names=_rotate(idx),
-        sihua=_sihua_of(g, chart.geng), stars=lu_yang_tuo(g, "月"),
+        sihua=_sihua_of(g, chart), stars=lu_yang_tuo(g, "月"),
     )
 
 
@@ -201,7 +201,7 @@ def day_period(chart: Chart, year: int, month: int, day: int, leap: bool = False
         kind="流日",
         label=f"{'閏' if leap else ''}{month}月{day}日 {GAN[g]}{ZHI[z]}",
         gan=g, zhi=z, ming_index=idx, names=_rotate(idx),
-        sihua=_sihua_of(g, chart.geng), stars=lu_yang_tuo(g, "日"),
+        sihua=_sihua_of(g, chart), stars=lu_yang_tuo(g, "日"),
     )
     return period, datetime_from_jd(jd + 0.5).date()
 
@@ -214,7 +214,7 @@ def hour_period(chart: Chart, day_p: Period, hz: int) -> Period:
         kind="流時",
         label=f"{ZHI[hz]}時 {GAN[g]}{ZHI[hz]}",
         gan=g, zhi=hz, ming_index=idx, names=_rotate(idx),
-        sihua=_sihua_of(g, chart.geng), stars=lu_yang_tuo(g, "時"),
+        sihua=_sihua_of(g, chart), stars=lu_yang_tuo(g, "時"),
     )
 
 
