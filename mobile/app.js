@@ -35,15 +35,48 @@
   const boardThemeOf = (p) => (BOARD_THEMES[p.boardTheme] ? p.boardTheme : 'default');
 
   // 各老師條目（knowledge/jian.json、wu.json）：依「類型｜星（排序）｜宮」索引
-  const TEACH = {};
-  ((window.TEACHERS && window.TEACHERS.entries) || []).forEach((e) => {
-    const key = e.type + '|' + (e.stars ? e.stars.slice().sort().join('+') : e.star || '') + '|' + (e.palace || e.field || '');
-    (TEACH[key] = TEACH[key] || []).push(e);
-  });
-  const teach = (type, stars, palace) => TEACH[type + '|' + stars.slice().sort().join('+') + '|' + palace] || [];
+  // teachers.js 約 860 KB，啟動時不載入：首頁畫好後背景載入，用到時還沒好就等它（loadTeachers）
+  let TEACH = null;
+  let teachersLoading = null, teachersFailed = false;
+  const teachEntries = () => (window.TEACHERS && window.TEACHERS.entries) || [];
+  function teachIndex() {
+    if (!TEACH && window.TEACHERS) {
+      TEACH = {};
+      teachEntries().forEach((e) => {
+        const key = e.type + '|' + (e.stars ? e.stars.slice().sort().join('+') : e.star || '') + '|' + (e.palace || e.field || '');
+        (TEACH[key] = TEACH[key] || []).push(e);
+      });
+    }
+    return TEACH || {};
+  }
+  const teach = (type, stars, palace) => teachIndex()[type + '|' + stars.slice().sort().join('+') + '|' + palace] || [];
+  const teachersReady = () => !!window.TEACHERS || teachersFailed;
+  function loadTeachers() {
+    if (teachersReady()) return Promise.resolve();
+    if (!teachersLoading) {
+      teachersLoading = new Promise((resolve) => {
+        const el = document.createElement('script');
+        el.src = 'teachers.js';
+        el.onload = () => resolve();
+        el.onerror = () => { teachersFailed = true; resolve(); };
+        document.head.appendChild(el);
+      });
+    }
+    return teachersLoading;
+  }
+  /** 需要三師教材的動作：已載入就直接做，否則載完再做 */
+  const withTeachers = (fn) => (teachersReady() ? fn() : loadTeachers().then(fn));
 
   /** 本宮各老師說法：主星、雙星組合、四化在宮；星性與十二宮規則收在可展開區塊 */
   function teacherHtml(chart, p) {
+    if (!teachersReady()) {
+      // 還沒載完：先放占位，載完後換成內容（宮位面板已換別宮就不動）
+      loadTeachers().then(() => {
+        const box = $('tchLoading');
+        if (box && box.dataset.palace === p.name && state.chart === chart) box.outerHTML = teacherHtml(chart, p);
+      });
+      return '<p class="meta" id="tchLoading" data-palace="' + p.name + '">三師說法載入中…</p>';
+    }
     const mains = p.stars.filter((s) => MAIN.has(s));
     const items = [];
     mains.forEach((s) => teach('star_palace', [s], p.name).forEach((e) => items.push([s + '在' + pn(p.name), e])));
@@ -63,7 +96,7 @@
     mains.forEach((s) => ['人物形象', '事件形象', chart.gender + '命'].forEach((f) =>
       teach('star_nature', [s], f).forEach((e) => nat.push(e.teacher + '・' + s + ' ' + f + '：' + e.text.join('；')))));
     if (nat.length) html += '<details class="notes"><summary>星性（' + nat.length + '）</summary>' + nat.map((x) => '<p>' + x + '</p>').join('') + '</details>';
-    const rules = ((window.TEACHERS && window.TEACHERS.entries) || []).filter((e) => e.type === 'palace_rule' && e.palace === p.name);
+    const rules = teachEntries().filter((e) => e.type === 'palace_rule' && e.palace === p.name);
     if (rules.length) {
       html += '<details class="notes"><summary>簡少年 ' + pn(p.name) + '宮規則（' + rules.length + '）</summary>' +
         rules.map((e) => '<p><b>' + e.title + '</b>：' + e.text.join('；') + '</p>').join('') + '</details>';
@@ -596,6 +629,7 @@
 
   // ---------------------------------------------------------- 教材全文搜尋
   function openKbSearch() {
+    if (!teachersReady()) { loadTeachers().then(openKbSearch); return; }
     const L = window.ZiweiLearn;
     if (!state.kbIndex) {
       state.kbIndex = L.searchIndexFrom(window.KB, window.TEACHERS || { entries: [] }, window.PATTERNS || { patterns: [] }, window.LECTURES || { episodes: [] });
@@ -678,7 +712,8 @@
     const withRefs = !$('aiRefs') || $('aiRefs').checked !== false;
     state.aiNoRefs = !withRefs;
     const A = window.ZiweiAiContext;
-    const ctx = withRefs && A ? A.build(state.chart, prompt, byId, (window.TEACHERS && window.TEACHERS.entries) || [], effectivePatterns()) : null;
+    if (withRefs) await loadTeachers();
+    const ctx = withRefs && A ? A.build(state.chart, prompt, byId, teachEntries(), effectivePatterns()) : null;
     const res = await window.ZiweiLearn.ai.askGemini({ chart: state.chart, prompt, apiKey: key, model: $('aiModel').value, context: ctx });
     let html = '<div class="tch"><span class="k">AI 智能助教解惑</span><span class="v" style="white-space:pre-wrap">' + escHtml(res) + '</span></div>';
     if (ctx) {
@@ -1289,14 +1324,16 @@
 
   function openCareer() {
     if (!state.chart || !window.ZiweiCareer) return;
-    const fit = window.ZiweiCareer.careerFit(state.chart, byId, (window.TEACHERS && window.TEACHERS.entries) || []);
+    if (!teachersReady()) { loadTeachers().then(openCareer); return; }
+    const fit = window.ZiweiCareer.careerFit(state.chart, byId, teachEntries());
     openFit('💼 適合什麼工作', '依本命盤的官祿宮（工作舞台）、命宮（做事風格）與生年四化，列出三位老師教材裡的說法。流年的工作運勢請看「事業」主題報告。', fit);
   }
 
   /** 本命主題：個性與天賦、婚姻型態、財富格局、健康體質、六親緣分 */
   function openNatal(id) {
     if (!state.chart || !window.ZiweiNatal || !window.NATAL_TOPICS) return;
-    const t = window.ZiweiNatal.natalTopic(state.chart, id, window.NATAL_TOPICS, byId, (window.TEACHERS && window.TEACHERS.entries) || [], effectivePatterns());
+    if (!teachersReady()) { loadTeachers().then(() => openNatal(id)); return; }
+    const t = window.ZiweiNatal.natalTopic(state.chart, id, window.NATAL_TOPICS, byId, teachEntries(), effectivePatterns());
     openFit((TOPIC_ICON[id] || '🧭') + ' ' + t.title, t.question + '　' + t.intro, t);
   }
 
@@ -3074,7 +3111,7 @@
       '<select id="synPlace"><option value="">不校正</option>' + opts + '</select>' +
       '<button class="go" id="synGo" type="button">帶入我的盤</button></div><div id="synOut"></div>';
     showSheet(html);
-    $('synGo').onclick = () => {
+    $('synGo').onclick = () => withTeachers(() => {
       const p = { date: $('synDate').value || p0.date, time: $('synTime').value || p0.time || '12:00',
                   gender: $('synGender').value || p0.gender, place: $('synPlace').value ?? p0.place };
       store('ziwei.partner', JSON.stringify(p));
@@ -3083,7 +3120,7 @@
       const ob = birthTime({ y, m, d, h, mi }, p.place).birth;
       const other = Z.chartFromSolar(ob, p.gender, schoolOpts(1));
       $('synOut').innerHTML = ptext(synastryHtml(X.synastry(state.chart, state.birth, other, ob)));
-    };
+    });
     if (saved) $('synGo').onclick();
   }
 
@@ -3263,9 +3300,43 @@
     renderToday();
     setBoardZoom(1);
     if (state.leapMigrated) $('hint').textContent = '閏月規則已改為「月中」（閏月 16 日起算下個月，與多數排盤程式相同）；可在門派設定改回。';
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
+    if ('serviceWorker' in navigator) registerServiceWorker();
+    // 首頁畫好後背景載入三師教材（teachers.js），點宮位時多半已經好了
+    setTimeout(() => { loadTeachers(); }, 800);
+  }
+
+  // ---------------------------------------------------------- 離線快取與新版提示
+  // sw.js 安裝新版後會立刻接手（skipWaiting＋clients.claim），但這一頁還是舊程式；
+  // 偵測到換手就在畫面底部提示「重新整理」。第一次安裝（原本沒有 controller）不提示。
+  function registerServiceWorker() {
+    const sw = navigator.serviceWorker;
+    let hadController = !!sw.controller;
+    sw.addEventListener('controllerchange', () => {
+      if (hadController) showUpdateBar();
+      hadController = true;
+    });
+    sw.register('sw.js').then((reg) => {
+      // 從背景切回來時順便檢查新版（瀏覽器預設只在開頁時檢查）
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
+    }).catch(() => {});
+  }
+
+  function showUpdateBar() {
+    if ($('updateBar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'updateBar';
+    bar.setAttribute('role', 'status');
+    bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;' +
+      'display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:10px;' +
+      'background:var(--accent);color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:15px';
+    bar.innerHTML = '<span>有新版本，重新整理即可使用</span>' +
+      '<span style="display:flex;gap:6px"><button type="button" id="updateReload" style="border:0;border-radius:8px;padding:6px 12px;font-weight:600">重新整理</button>' +
+      '<button type="button" id="updateLater" aria-label="稍後" style="border:0;background:transparent;color:#fff;font-size:18px">✕</button></span>';
+    document.body.appendChild(bar);
+    $('updateReload').onclick = () => window.location.reload();
+    $('updateLater').onclick = () => bar.remove();
   }
 
   // ---------------------------------------------------------- 分享圖／匯出
