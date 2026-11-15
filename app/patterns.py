@@ -13,7 +13,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from ziwei import ZHI, Chart, anhe, flanking, opposite, sanhe
+from ziwei import MAIN_STARS, ZHI, Chart, anhe, flanking, opposite, sanhe
 
 ROOT = Path(__file__).resolve().parent.parent
 PATTERNS_PATH = ROOT / "knowledge" / "patterns.json"
@@ -25,7 +25,31 @@ def load_patterns(path: Path = PATTERNS_PATH) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def board_of(chart: Chart) -> Board:
+def with_borrowed_main_stars(chart: Chart, base_board: Board) -> Board:
+    """空宮借入對宮主星及其四化記號。"""
+    out = [list(row) for row in base_board]
+    for i in range(12):
+        if any(s in MAIN_STARS for s in chart.palaces[i].stars):
+            continue
+        opp = opposite(i)
+        borrowed_mains = {s for s in chart.palaces[opp].stars if s in MAIN_STARS}
+        if not borrowed_mains:
+            continue
+        for s in chart.palaces[opp].stars:
+            if s in borrowed_mains and s not in out[i]:
+                out[i].append(s)
+        for tok in base_board[opp]:
+            for s in borrowed_mains:
+                if tok.startswith(s + "化"):
+                    mark_tok = "化" + tok[len(s) + 1:]
+                    if tok not in out[i]:
+                        out[i].append(tok)
+                    if mark_tok not in out[i]:
+                        out[i].append(mark_tok)
+    return out
+
+
+def board_of(chart: Chart, include_borrowed: bool = False) -> Board:
     """本命盤面：星名，加上每個四化的「化X」與「星化X」兩種記號。"""
     out: Board = []
     for p in chart.palaces:
@@ -33,7 +57,7 @@ def board_of(chart: Chart) -> Board:
         for star, mark in p.sihua.items():
             tokens += ["化" + mark, star + "化" + mark]
         out.append(tokens)
-    return out
+    return with_borrowed_main_stars(chart, out) if include_borrowed else out
 
 
 def _palaces(where: str, i: int) -> list[int]:
@@ -119,19 +143,35 @@ class Matcher:
 
 
 def find_patterns(chart: Chart, board: Board | None = None,
-                  data: dict | None = None) -> list[dict]:
-    """命中的格局：[{id, name, kind, index, palace, reading, source}]，依宮位、定義順序排列。"""
+                  data: dict | None = None, include_borrowed: bool = False) -> list[dict]:
+    """命中的格局：[{id, name, kind, index, palace, reading, source, (borrowed)}]"""
     data = data or load_patterns()
     m = Matcher(data)
-    board = board or board_of(chart)
+    direct_board = board or board_of(chart)
     names = [p.name for p in chart.palaces]
+    seen: set[tuple[str, int]] = set()
     hits = []
     for pat in data["patterns"]:
-        for i in m.match(pat, board, names):
-            hits.append({"id": pat["id"], "name": pat["name"], "kind": pat["kind"],
-                         "index": i, "palace": names[i], "reading": pat["reading"],
-                         "source": pat["source"]})
-    hits.sort(key=lambda h: (h["index"], [p["id"] for p in data["patterns"]].index(h["id"])))
+        for i in m.match(pat, direct_board, names):
+            seen.add((pat["id"], i))
+            entry = {"id": pat["id"], "name": pat["name"], "kind": pat["kind"],
+                     "index": i, "palace": names[i], "reading": pat["reading"],
+                     "source": pat["source"]}
+            if include_borrowed:
+                entry["borrowed"] = False
+            hits.append(entry)
+    if include_borrowed:
+        borrowed_board = with_borrowed_main_stars(chart, direct_board)
+        for pat in data["patterns"]:
+            for i in m.match(pat, borrowed_board, names):
+                if (pat["id"], i) in seen:
+                    continue
+                seen.add((pat["id"], i))
+                hits.append({"id": pat["id"], "name": pat["name"], "kind": pat["kind"],
+                             "index": i, "palace": names[i], "reading": pat["reading"],
+                             "source": pat["source"], "borrowed": True})
+    pat_order = {p["id"]: idx for idx, p in enumerate(data["patterns"])}
+    hits.sort(key=lambda h: (h["index"], pat_order[h["id"]]))
     return hits
 
 

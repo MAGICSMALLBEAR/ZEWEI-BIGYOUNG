@@ -243,7 +243,199 @@
       };
     }
 
-    return { DST, PLACES, PLACE_ALIASES, placeMatches, equationOfTime, trueSolar, nearHourBoundary, pillars, synastry, rectify, scoreDirectionalSynastry, buildGroupMatrix };
+    const CROSS_FLY_PALACES = ['命宮', '夫妻', '財帛', '官祿', '福德', '交友'];
+    const CORE_CROSS_TARGETS = new Set(['命宮', '夫妻', '財帛', '官祿']);
+    const WX_CYCLE = '木火土金水';
+    const starGroup = (mains) => {
+      for (const s of mains) {
+        if ('七殺破軍貪狼'.includes(s)) return '開創型';
+        if ('紫微天府武曲天相'.includes(s)) return '領導型';
+        if ('太陽巨門天機'.includes(s)) return '支援型';
+        if ('太陰天梁天同'.includes(s)) return '合作型';
+      }
+      return '綜合型';
+    };
+    const effectiveMingMains = (c) => {
+      const own = c.palaces[c.mingIndex].stars.filter((s) => Z.MAIN_STARS.includes(s));
+      if (own.length) return [own, false];
+      const opp = c.palaces[Z.opposite(c.mingIndex)].stars.filter((s) => Z.MAIN_STARS.includes(s));
+      return [opp, true];
+    };
+    const safeDecadeOf = (chart, age) => {
+      const decs = chart.palaces.filter((p) => p.decade).slice().sort((a, b) => a.decade[0] - b.decade[0]);
+      const hit = decs.find((p) => age >= p.decade[0] && age <= p.decade[1]);
+      return Z.decadeOf(chart, hit ? age : (age < decs[0].decade[0] ? decs[0].decade[0] : decs[decs.length - 1].decade[0]));
+    };
+
+    function synastryDeep(me, other, targetYear) {
+      const year = targetYear || new Date().getFullYear();
+      const crossFly = (src, dst, dirLabel, highlights) => CROSS_FLY_PALACES.map((fromPalace) => {
+        const p = src.palaces.find((x) => x.name === fromPalace);
+        const ganIdx = Z.GAN.indexOf(p.gan);
+        const quad = Z.sihuaQuad(ganIdx, src.school || src.geng);
+        const items = HUA.map((hua, i) => {
+          const star = quad[i];
+          const ti = dst.palaces.findIndex((q) => q.stars.includes(star));
+          const toPalace = ti >= 0 ? dst.palaces[ti].name : '';
+          const clashPalace = (hua === '忌' && ti >= 0) ? dst.palaces[Z.opposite(ti)].name : '';
+          const coreHit = CORE_CROSS_TARGETS.has(toPalace) || (clashPalace && CORE_CROSS_TARGETS.has(clashPalace));
+          if (coreHit && (hua === '祿' || hua === '忌')) {
+            highlights.push(dirLabel + ' ' + fromPalace + '(' + p.gan + ') 化' + hua + '(' + star + ')→' + toPalace + (clashPalace ? '（沖' + clashPalace + '）' : ''));
+          }
+          return { hua, star, toPalace, clashPalace };
+        });
+        return { fromPalace, gan: p.gan, items };
+      });
+
+      const aCrossHighlights = [], bCrossHighlights = [];
+      const aToB = crossFly(me, other, '我方', aCrossHighlights);
+      const bToA = crossFly(other, me, '對方', bCrossHighlights);
+
+      const [meStars, meBorrowed] = effectiveMingMains(me);
+      const [otherStars, otherBorrowed] = effectiveMingMains(other);
+      const meGroup = starGroup(meStars), otherGroup = starGroup(otherStars);
+      const e1 = meStars.length ? Z.starElement(meStars[0]) : '';
+      const e2 = otherStars.length ? Z.starElement(otherStars[0]) : '';
+      const i1 = e1 ? WX_CYCLE.indexOf(e1) : -1;
+      const i2 = e2 ? WX_CYCLE.indexOf(e2) : -1;
+      let wuxingRelation = '中性', bonus = 0;
+      if (i1 >= 0 && i2 >= 0) {
+        if (i1 === i2) { wuxingRelation = '同氣(' + e1 + ')'; bonus = 5; }
+        else if ((i1 + 1) % 5 === i2 || (i2 + 1) % 5 === i1) { wuxingRelation = '五行相生(' + e1 + '・' + e2 + ')'; bonus = 8; }
+        else { wuxingRelation = '五行相剋(' + e1 + '・' + e2 + ')'; bonus = -4; }
+      }
+      const groupDesc = meGroup === otherGroup ? '同為' + meGroup + '，步調與價值觀接近' : meGroup + '配' + otherGroup + '，氣質動靜互補';
+      const starMatch = { meStars, otherStars, meBorrowed, otherBorrowed, meGroup, otherGroup, wuxingRelation, summary: wuxingRelation + '；' + groupDesc, bonus };
+
+      const decadeSide = (src, dst, otherLabel) => {
+        const age = year - src.lunar.year + 1;
+        const dec = safeDecadeOf(src, age);
+        const crossHits = [];
+        HUA.forEach((hua) => {
+          const star = dec.sihua[hua];
+          const ti = dst.palaces.findIndex((q) => q.stars.includes(star));
+          if (ti < 0) return;
+          const toP = dst.palaces[ti].name;
+          const clash = hua === '忌' ? dst.palaces[Z.opposite(ti)].name : '';
+          if (CORE_CROSS_TARGETS.has(toP) || (clash && CORE_CROSS_TARGETS.has(clash)) || hua === '祿' || hua === '忌') {
+            crossHits.push('化' + hua + '(' + star + ')→' + otherLabel + toP + (clash ? '沖' + clash : ''));
+          }
+        });
+        return { age, decadeLabel: dec.label, palace: src.palaces[dec.zhi].name, ganZhi: Z.GAN[dec.gan] + Z.ZHI[dec.zhi], crossHits };
+      };
+      const meDec = decadeSide(me, other, '對方');
+      const otherDec = decadeSide(other, me, '我方');
+      const decadeNote = meDec.palace === otherDec.palace
+        ? year + ' 年雙方同走「本命' + meDec.palace + '」大限，課題與步調高度重疊'
+        : year + ' 年我方走' + meDec.palace + '（' + meDec.ganZhi + '）、對方走' + otherDec.palace + '（' + otherDec.ganZhi + '）';
+
+      let netCross = 0;
+      [...aToB, ...bToA].forEach((p) => p.items.forEach((it) => {
+        if (CORE_CROSS_TARGETS.has(it.toPalace)) {
+          if (it.hua === '祿') netCross += 2;
+          if (it.hua === '科') netCross += 1;
+          if (it.hua === '忌') netCross -= 3;
+        }
+        if (it.clashPalace && CORE_CROSS_TARGETS.has(it.clashPalace)) netCross -= 2;
+      }));
+      let composite = 64 + bonus + netCross;
+      if (me.birthSolar && other.birthSolar) {
+        const s1 = synastry(me, me.birthSolar, other, other.birthSolar);
+        const s2 = synastry(other, other.birthSolar, me, me.birthSolar);
+        [...s1.sihua, ...s2.sihua].forEach(([hua, , palace]) => {
+          if (!CORE_CROSS_TARGETS.has(palace)) return;
+          if (hua === '祿') composite += 3;
+          if (hua === '科') composite += 2;
+          if (hua === '忌') composite -= 4;
+        });
+      }
+      return {
+        aToB, bToA, aCrossHighlights, bCrossHighlights, starMatch,
+        decadeSync: { year, me: meDec, other: otherDec, note: decadeNote },
+        compositeScore: Math.max(20, Math.min(99, composite)),
+      };
+    }
+
+    const STAR_APPEARANCE = {
+      '紫微': ['中高勻稱、體格穩重厚實', '方圓飽滿、神態端重'],
+      '天機': ['偏清瘦靈活、手腳修長', '瓜子或長圓清秀、眼神活絡'],
+      '太陽': ['中等壯實（廟旺舒展、陷偏單薄）', '方圓紅潤、額頭寬廣有神'],
+      '武曲': ['骨架結實精悍、偏實幹型', '方毅輪廓、下頜與眉骨明顯'],
+      '天同': ['圓潤豐勻、線條柔和顯幼態', '圓臉和藹、眼神溫和親切'],
+      '廉貞': ['修長帶骨感、姿態挺拔', '顴骨立體、眉眼深邃鮮明'],
+      '天府': ['豐厚穩實、中高個頭有氣勢', '方圓豐潤、鼻相較挺實'],
+      '太陰': ['偏清秀柔勻、膚質多偏白淨', '鵝蛋或瓜子臉、眼神柔和'],
+      '貪狼': ['勻稱有曲線、動靜皆帶活力', '五官立體有神、眉眼富魅力'],
+      '巨門': ['中等或偏清瘦、體格帶韌性', '下巴線條分明、眼神深沉敏銳'],
+      '天相': ['中正修長、舉止儀態端整', '方圓比例均衡、五官端秀'],
+      '天梁': ['修長高挑、骨架清朗明顯', '長方清癯、氣質沉著偏成熟'],
+      '七殺': ['瘦長或精實、肌肉線條分明', '稜角剛毅、目光銳利直接'],
+      '破軍': ['精壯帶衝勁（廟旺厚實、平陷較瘦小）', '骨相鮮明、神色帶果斷感'],
+    };
+
+    function inspectCandidateProfile(chart) {
+      const byName = (n) => chart.palaces.find((p) => p.name === n);
+      const mainsOf = (p) => {
+        const own = p.stars.filter((s) => Z.MAIN_STARS.includes(s));
+        return own.length ? own : Z.borrowedStars(chart, p.index);
+      };
+      const mingP = chart.palaces[chart.mingIndex];
+      let mains = mingP.stars.filter((s) => Z.MAIN_STARS.includes(s));
+      let borrowed = false;
+      if (!mains.length) {
+        borrowed = true;
+        mains = chart.palaces[Z.opposite(chart.mingIndex)].stars.filter((s) => Z.MAIN_STARS.includes(s));
+      }
+      const lead = mains[0] || '紫微';
+      const [build, face] = STAR_APPEARANCE[lead] || ['中等勻稱', '比例平穩'];
+      const b = (mingP.brightness && mingP.brightness[lead]) ||
+        (chart.palaces[Z.opposite(chart.mingIndex)].brightness && chart.palaces[Z.opposite(chart.mingIndex)].brightness[lead]) || '平';
+      const traits = [];
+      if (borrowed) traits.push('命宮空宮借遷移主星論外貌');
+      if (b === '廟' || b === '旺') traits.push(lead + b + '氣勢足，身材與五官輪廓多偏向舒展鮮明');
+      else if (b === '陷' || b === '不') traits.push(lead + b + '氣韻較內斂，體型多偏精瘦或易顯勞累神情');
+      const mSet = new Set(mingP.stars);
+      if (['擎羊', '火星', '七殺'].some((s) => mSet.has(s))) traits.push('見剛星煞氣，眉眼銳利、筋骨感明顯');
+      if (['紅鸞', '天喜', '天姚', '咸池'].some((s) => mSet.has(s))) traits.push('見桃花輔助，五官較柔和討喜');
+      if (['文昌', '文曲', '太陰'].some((s) => mSet.has(s))) traits.push('帶書卷清秀氣質、眼神細膩');
+      const starText = (mains.join('、') || '空宮') + (borrowed ? '(借)' : '');
+
+      const bro = byName('兄弟');
+      const broSha = ['擎羊', '陀羅', '火星', '鈴星', '地空', '地劫'].filter((s) => bro.stars.includes(s));
+      const broJi = Object.values(bro.sihua || {}).includes('忌');
+      const siblingsNote = (broSha.length || broJi)
+        ? '手足：兄弟見' + [...broSha, ...(broJi ? ['化忌'] : [])].join('、') + '，常見手足較少／年距大或各奔東西少依賴'
+        : ['天府', '太陰', '天同', '左輔', '右弼'].some((s) => bro.stars.includes(s))
+          ? '手足：兄弟星情穩和（' + mainsOf(bro).join('、') + '），手足緣較厚或同輩互動多'
+          : '手足：主星 ' + mainsOf(bro).join('、') + '，手足各具個性或立場易有討論';
+
+      const mar = byName('夫妻');
+      const marHard = ['七殺', '破軍', '武曲', '巨門', '天梁', '地空', '地劫'].some((s) => mar.stars.includes(s)) ||
+        Object.values(mar.sihua || {}).includes('忌');
+      const marSoft = ['貪狼', '天同', '太陰', '紅鸞', '天喜', '天姚'].some((s) => mar.stars.includes(s)) ||
+        Object.values(mar.sihua || {}).some((h) => h === '祿' || h === '科');
+      const marParts = ['婚姻：夫妻 ' + mainsOf(mar).join('、')];
+      if (marHard) marParts.push('伴侶主見強或經歷磨合，常見晚婚較穩');
+      if (marSoft && !marHard) marParts.push('感情重互動氛圍與情調，異性緣佳');
+      if (chart.shenIndex === mar.index) marParts.push('身宮落夫妻（極重伴侶與婚姻關係）');
+
+      const car = byName('官祿');
+      const carMains = mainsOf(car);
+      let track = '人文照護、教育設計、醫護美學或穩健幕僚';
+      if (carMains.some((s) => ['紫微', '天府', '天相'].includes(s))) track = '管理統籌、行政公職或組織營運';
+      else if (carMains.some((s) => ['武曲', '七殺', '破軍'].includes(s))) track = '金融財會、技術實業、軍警工程或開創型業務';
+      else if (carMains.some((s) => ['天機', '巨門', '太陽'].includes(s))) track = '企劃顧問、文字溝通、貿易講師或法務研究';
+      const moveHint = car.stars.includes('天馬') ? '（官祿天馬：工作易走動出差或異動）' : '';
+
+      return {
+        appearance: { mains, borrowed, build, face, traits, summary: '[' + starText + '] 體型：' + build + '；臉型：' + face },
+        siblingsNote,
+        marriageNote: marParts.join('；'),
+        careerNote: '職業：官祿 ' + carMains.join('、') + ' → 傾向' + track + moveHint,
+      };
+    }
+
+    return { DST, PLACES, PLACE_ALIASES, placeMatches, equationOfTime, trueSolar, nearHourBoundary, pillars, synastry, synastryDeep, rectify, inspectCandidateProfile, scoreDirectionalSynastry, buildGroupMatrix };
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = make;

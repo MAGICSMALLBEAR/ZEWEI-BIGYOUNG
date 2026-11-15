@@ -5,7 +5,7 @@
   "counts": {
    "palace_rule": 79,
    "sihua_palace": 48,
-   "star_nature": 214,
+   "star_nature": 234,
    "star_palace": 381,
    "star_palace(雙星)": 263
   }
@@ -2779,7 +2779,8 @@
     "pages": [
      123
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.右弼化科.人物形象",
@@ -2797,7 +2798,8 @@
     "pages": [
      122
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.咸池.事件形象",
@@ -3075,7 +3077,7 @@
    "field": "人物形象",
    "text": [
     "焦慮、煩惱小事",
-    "旱受容易出問題、小孩出問題"
+    "享受容易出問題、小孩出問題"
    ],
    "source": {
     "teacher": "簡少年",
@@ -3083,7 +3085,8 @@
     "pages": [
      145
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天同化權.事件形象",
@@ -3100,7 +3103,8 @@
     "pages": [
      111
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天同化權.人物形象",
@@ -3117,7 +3121,8 @@
     "pages": [
      110
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天同化祿.事件形象",
@@ -3135,7 +3140,8 @@
     "pages": [
      99
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天同化祿.人物形象",
@@ -3144,16 +3150,16 @@
    "star": "天同化祿",
    "field": "人物形象",
    "text": [
-    "積極、好權、主觀",
-    "上進、執行力強"
+    "喜享樂、重感情、斯文"
    ],
    "source": {
     "teacher": "簡少年",
     "book": "ch7-8",
     "pages": [
-     100
+     98
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天同天梁.女命",
@@ -3482,7 +3488,8 @@
     "pages": [
      91
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天梁化權.人物形象",
@@ -3492,17 +3499,16 @@
    "field": "人物形象",
    "text": [
     "囉嗦、律己律人",
-    "長者風範、有原則",
-    "愛面子、重名譽、重知識"
+    "長者風範、有原則"
    ],
    "source": {
     "teacher": "簡少年",
     "book": "ch7-8",
     "pages": [
-     90,
-     92
+     90
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天梁化祿.事件形象",
@@ -3519,7 +3525,8 @@
     "pages": [
      162
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天梁化祿.人物形象",
@@ -3537,7 +3544,26 @@
     "pages": [
      161
     ]
-   }
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.天梁化科.事件形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "天梁化科",
+   "field": "事件形象",
+   "text": [
+    "長輩貴人相助、享有清譽"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     133
+    ]
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天梁化科.人物形象",
@@ -3555,7 +3581,8 @@
     "pages": [
      132
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天機.事件形象",
@@ -3630,6 +3657,43 @@
    }
   },
   {
+   "id": "jian.star_nature.天機化忌.事件形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "天機化忌",
+   "field": "事件形象",
+   "text": [
+    "錯失機會、心神不寧、錯誤的計畫"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     125
+    ]
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.天機化忌.人物形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "天機化忌",
+   "field": "人物形象",
+   "text": [
+    "越想越錯、交通出問題",
+    "心思較深"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     124
+    ]
+   },
+   "proofread": true
+  },
+  {
    "id": "jian.star_nature.天機化權.事件形象",
    "teacher": "簡少年",
    "type": "star_nature",
@@ -3644,7 +3708,27 @@
     "pages": [
      101
     ]
-   }
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.天機化權.人物形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "天機化權",
+   "field": "人物形象",
+   "text": [
+    "積極、好權、主觀",
+    "上進、執行力強"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     100
+    ]
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天機化祿.事件形象",
@@ -3662,7 +3746,8 @@
     "pages": [
      89
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天機化祿.人物形象",
@@ -3679,7 +3764,8 @@
     "pages": [
      88
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天機化科.事件形象",
@@ -3697,7 +3783,8 @@
     "pages": [
      113
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天機化科.人物形象",
@@ -3714,7 +3801,8 @@
     "pages": [
      112
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天機天梁.女命",
@@ -3905,7 +3993,8 @@
     "pages": [
      148
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天相化忌.人物形象",
@@ -3923,7 +4012,8 @@
     "pages": [
      147
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.天鉞.事件形象",
@@ -4113,7 +4203,26 @@
     "pages": [
      95
     ]
-   }
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.太陰化忌.人物形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "太陰化忌",
+   "field": "人物形象",
+   "text": [
+    "內耗、不安、自怨自艾"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     94
+    ]
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.太陰化權.事件形象",
@@ -4150,7 +4259,8 @@
     "pages": [
      120
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.太陰化祿.事件形象",
@@ -4168,7 +4278,8 @@
     "pages": [
      109
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.太陰化祿.人物形象",
@@ -4185,7 +4296,8 @@
     "pages": [
      108
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.太陰化科.事件形象",
@@ -4204,7 +4316,8 @@
      144,
      176
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.太陰化科.人物形象",
@@ -4314,7 +4427,8 @@
     "pages": [
      85
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.太陽化忌.人物形象",
@@ -4331,7 +4445,8 @@
     "pages": [
      84
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.太陽化權.事件形象",
@@ -4348,7 +4463,26 @@
     "pages": [
      154
     ]
-   }
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.太陽化權.人物形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "太陽化權",
+   "field": "人物形象",
+   "text": [
+    "開創力、喜熱鬧、男子氣概、重地位"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     153
+    ]
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.太陽化祿.事件形象",
@@ -4366,7 +4500,8 @@
     "pages": [
      140
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.太陽化祿.人物形象",
@@ -4384,7 +4519,8 @@
     "pages": [
      139
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.太陽天梁.女命",
@@ -4595,7 +4731,8 @@
     "pages": [
      165
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.巨門.事件形象",
@@ -4674,17 +4811,16 @@
    "star": "巨門化忌",
    "field": "事件形象",
    "text": [
-    "口舌是非、背面衝擊、人事問題",
-    "交際、橫發、娛樂得財、尾段有益"
+    "口舌是非、背面衝擊、人事問題"
    ],
    "source": {
     "teacher": "簡少年",
     "book": "ch7-8",
     "pages": [
-     115,
-     119
+     115
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.巨門化忌.人物形象",
@@ -4694,18 +4830,35 @@
    "field": "人物形象",
    "text": [
     "難以看透、追求完美",
-    "負面想法、說話傷人",
-    "桃花旺、喜歡玩、慾望多",
-    "有嗜好、健談"
+    "負面想法、說話傷人"
    ],
    "source": {
     "teacher": "簡少年",
     "book": "ch7-8",
     "pages": [
-     114,
-     118
+     114
     ]
-   }
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.巨門化權.事件形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "巨門化權",
+   "field": "事件形象",
+   "text": [
+    "兩條理財路線、說話得權",
+    "用力爭取、為了一口氣"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     174
+    ]
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.巨門化權.人物形象",
@@ -4723,7 +4876,8 @@
     "pages": [
      173
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.巨門化祿.事件形象",
@@ -4740,7 +4894,26 @@
     "pages": [
      152
     ]
-   }
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.巨門化祿.人物形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "巨門化祿",
+   "field": "人物形象",
+   "text": [
+    "好表現、說話討喜、溝通力好"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     151
+    ]
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.廉貞.事件形象",
@@ -4847,7 +5020,8 @@
     "pages": [
      105
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.廉貞化忌.人物形象",
@@ -4865,7 +5039,8 @@
     "pages": [
      104
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.廉貞化祿.事件形象",
@@ -4903,7 +5078,8 @@
     "pages": [
      78
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.廉貞天府.女命",
@@ -5075,7 +5251,8 @@
     "pages": [
      158
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.文昌化忌.人物形象",
@@ -5093,7 +5270,8 @@
     "pages": [
      157
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.文昌化科.事件形象",
@@ -5111,7 +5289,8 @@
     "pages": [
      103
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.文昌化科.人物形象",
@@ -5128,7 +5307,8 @@
     "pages": [
      102
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.文曲.事件形象",
@@ -5199,6 +5379,61 @@
    }
   },
   {
+   "id": "jian.star_nature.文曲化忌.事件形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "文曲化忌",
+   "field": "事件形象",
+   "text": [
+    "爽約、精神困擾、信用問題"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     135
+    ]
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.文曲化忌.人物形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "文曲化忌",
+   "field": "人物形象",
+   "text": [
+    "口頭被騙、藝術煩惱",
+    "相思病、信用問題"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     134
+    ]
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.文曲化科.事件形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "文曲化科",
+   "field": "事件形象",
+   "text": [
+    "口才出名、出風頭、計畫推進"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     156
+    ]
+   },
+   "proofread": true
+  },
+  {
    "id": "jian.star_nature.文曲化科.人物形象",
    "teacher": "簡少年",
    "type": "star_nature",
@@ -5213,7 +5448,8 @@
     "pages": [
      155
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.武曲.事件形象",
@@ -5334,7 +5570,8 @@
     "pages": [
      168
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.武曲化忌.人物形象",
@@ -5351,7 +5588,8 @@
     "pages": [
      167
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.武曲化權.事件形象",
@@ -5369,7 +5607,8 @@
     "pages": [
      142
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.武曲化權.人物形象",
@@ -5386,7 +5625,8 @@
     "pages": [
      141
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.武曲化祿.事件形象",
@@ -5396,17 +5636,16 @@
    "field": "事件形象",
    "text": [
     "即時求財、身體力行賺錢",
-    "熱衷賺錢",
-    "交際生財、追求物慾、暴起暴跌"
+    "熱衷賺錢"
    ],
    "source": {
     "teacher": "簡少年",
     "book": "ch7-8",
     "pages": [
-     129,
-     131
+     129
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.武曲化祿.人物形象",
@@ -5415,17 +5654,16 @@
    "star": "武曲化祿",
    "field": "人物形象",
    "text": [
-    "非常實際、生意人、不浪漫",
-    "非常實際、強硬、物慾強、有才華"
+    "非常實際、生意人、不浪漫"
    ],
    "source": {
     "teacher": "簡少年",
     "book": "ch7-8",
     "pages": [
-     128,
-     130
+     128
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.武曲化科.事件形象",
@@ -5442,7 +5680,8 @@
     "pages": [
      83
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.武曲化科.人物形象",
@@ -5759,7 +5998,8 @@
     "pages": [
      81
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.破軍化權.人物形象",
@@ -5796,7 +6036,8 @@
     "pages": [
      172
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.破軍化祿.人物形象",
@@ -5814,7 +6055,8 @@
     "pages": [
      171
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.祿存.事件形象",
@@ -6025,21 +6267,78 @@
    }
   },
   {
+   "id": "jian.star_nature.紫微化權.事件形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "紫微化權",
+   "field": "事件形象",
+   "text": [
+    "事情極致發展、要出力爭取",
+    "獨立性、金錢透支"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     164
+    ]
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.紫微化權.人物形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "紫微化權",
+   "field": "人物形象",
+   "text": [
+    "積極、好權、主觀",
+    "偏激、任性、自尊強"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     163
+    ]
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.紫微化科.事件形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "紫微化科",
+   "field": "事件形象",
+   "text": [
+    "高貴、喜歡表演"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     93
+    ]
+   },
+   "proofread": true
+  },
+  {
    "id": "jian.star_nature.紫微化科.人物形象",
    "teacher": "簡少年",
    "type": "star_nature",
    "star": "紫微化科",
    "field": "人物形象",
    "text": [
-    "內耗、不安、自怨自艾"
+    "愛面子、重名譽、重知識"
    ],
    "source": {
     "teacher": "簡少年",
     "book": "ch7-8",
     "pages": [
-     94
+     92
     ]
-   }
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.紫微天府.女命",
@@ -6259,6 +6558,117 @@
      228
     ]
    }
+  },
+  {
+   "id": "jian.star_nature.貪狼化忌.事件形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "貪狼化忌",
+   "field": "事件形象",
+   "text": [
+    "不如理想、壓抑的痛苦",
+    "挫折、溝通不良、不顧大局"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     178
+    ]
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.貪狼化忌.人物形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "貪狼化忌",
+   "field": "人物形象",
+   "text": [
+    "不良嗜好、不正常的習慣",
+    "品味特別、慾望不能滿足"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     177
+    ]
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.貪狼化權.事件形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "貪狼化權",
+   "field": "事件形象",
+   "text": [
+    "交際生財、追求物慾、暴起暴跌"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     131
+    ]
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.貪狼化權.人物形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "貪狼化權",
+   "field": "人物形象",
+   "text": [
+    "非常實際、強硬、物慾強、有才華"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     130
+    ]
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.貪狼化祿.事件形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "貪狼化祿",
+   "field": "事件形象",
+   "text": [
+    "交際、橫發、娛樂得財、尾段有益"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     119
+    ]
+   },
+   "proofread": true
+  },
+  {
+   "id": "jian.star_nature.貪狼化祿.人物形象",
+   "teacher": "簡少年",
+   "type": "star_nature",
+   "star": "貪狼化祿",
+   "field": "人物形象",
+   "text": [
+    "桃花旺、喜歡玩、慾望多",
+    "有嗜好、健談"
+   ],
+   "source": {
+    "teacher": "簡少年",
+    "book": "ch7-8",
+    "pages": [
+     118
+    ]
+   },
+   "proofread": true
   },
   {
    "id": "jian.star_nature.鈴星.事件形象",

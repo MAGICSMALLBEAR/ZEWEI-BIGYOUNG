@@ -409,11 +409,189 @@
     return out;
   }
 
+  // ------------------------------------------------------------ 星曜男女陰陽（欽天四化）
+  const STAR_YINYANG = {
+    '紫微': '男（陽）', '天機': '男（陽）', '太陽': '男（陽）', '天同': '男（陽）',
+    '廉貞': '男（陽）', '七殺': '男（陽）', '破軍': '男（陽）', '左輔': '男（陽）',
+    '文昌': '男（陽）', '天梁': '男（陽）',
+    '武曲': '女（陰）', '太陰': '女（陰）', '貪狼': '女（陰）', '巨門': '女（陰）',
+    '天府': '女（陰）', '天相': '女（陰）', '右弼': '女（陰）', '文曲': '女（陰）',
+  };
+  const starGenderLabel = (star) => STAR_YINYANG[star] || '中性';
+
+  // ------------------------------------------------------------ 生年四化 × 自化交感
+  function birthSelfReactions(chart) {
+    const allSelf = selfHuaOf(chart);
+    const out = [];
+    for (let i = 0; i < 12; i++) {
+      const births = chart.palaces[i].sihua || {};
+      const entries = Object.entries(births);
+      if (!entries.length) continue;
+      const selfs = allSelf.filter((s) => s.palace === i);
+      if (!selfs.length) continue;
+      for (const [bStar, bHua] of entries) {
+        for (const sh of selfs) {
+          let kind, summary;
+          const pair = new Set([bHua, sh.hua]);
+          if (bHua === sh.hua) {
+            if (sh.centripetal) {
+              kind = '同象聚氣';
+              summary = '生年' + bHua + '（' + bStar + '）逢對宮向心自化' + sh.hua + '（' + sh.star + '）：氣聚本宮、疊象加強，應在實質落實。';
+            } else {
+              kind = '同象' + bHua + '出';
+              summary = bHua === '忌'
+                ? '生年忌（' + bStar + '）逢離心自化忌（' + sh.star + '）：為「忌出」，主消散、破耗或心態放手不執著。'
+                : '生年' + bHua + '（' + bStar + '）逢離心自化' + sh.hua + '（' + sh.star + '）：為「' + bHua + '出」，有資源外流、付出不留之象。';
+            }
+          } else if (pair.has('祿') && pair.has('忌')) {
+            kind = '祿忌交戰';
+            summary = sh.centripetal
+              ? '生年' + bHua + '（' + bStar + '）逢向心自化' + sh.hua + '（' + sh.star + '）：祿忌對沖後折衷或先成後破，須看飛忌最終落點。'
+              : '生年' + bHua + '（' + bStar + '）逢離心自化' + sh.hua + '（' + sh.star + '）：祿隨忌走、由有變無或雙忌破象，需防反覆耗損。';
+          } else {
+            kind = '雙象交感';
+            summary = '生年' + bHua + '（' + bStar + '）遇' + (sh.centripetal ? '向心' : '離心') + '自化' + sh.hua + '（' + sh.star + '）：「' + bHua + '×' + sh.hua + '」聯動，事象隨大限流年引動而顯化。';
+          }
+          out.push({ palace: i, birthStar: bStar, birthHua: bHua, selfHua: sh, kind, summary });
+        }
+      }
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------ 同組／同象自化串聯與並聯
+  function selfHuaChains(chart) {
+    const all = selfHuaOf(chart);
+    const out = [];
+    const placeNames = (list) => list.map((s) => pn(chart.palaces[s.palace].name) + '(' + (s.centripetal ? '向心' : '離心') + s.hua + ')').join(' ↔ ');
+    for (const h of ['祿', '權', '科', '忌']) {
+      const hits = all.filter((s) => s.hua === h);
+      if (hits.length >= 2) {
+        out.push({
+          group: '同象' + h + '串聯',
+          items: hits,
+          summary: hits.length + ' 宮同見自化' + h + '（' + placeNames(hits) + '）：同象共振，相關宮位事件容易連動發生。',
+        });
+      }
+    }
+    const addPairGroup = (title, a, b, note) => {
+      if (!all.some((s) => s.hua === a) || !all.some((s) => s.hua === b)) return;
+      const hits = all.filter((s) => s.hua === a || s.hua === b);
+      out.push({ group: title, items: hits, summary: title + '串聯（' + placeNames(hits) + '）：' + note });
+    };
+    addPairGroup('祿忌組', '祿', '忌', '陰陽消長、財福得失與破耗因果相連');
+    addPairGroup('權科組', '權', '科', '名實相權、制度掌控與貴人解厄相依');
+    return out;
+  }
+
+  // ------------------------------------------------------------ 來因宮體用展開
+  function laiyinDetail(chart) {
+    const idx = laiyinIndex(chart);
+    const opp = Z.opposite(idx);
+    const qishu = ((idx - 8) % 12 + 12) % 12;
+    const pName = chart.palaces[idx].name;
+    const oppName = chart.palaces[opp].name;
+    const qsName = chart.palaces[qishu].name;
+    const orderMap = { '祿': 0, '權': 1, '科': 2, '忌': 3 };
+    const birthStars = [];
+    for (const p of chart.palaces) {
+      for (const [star, hua] of Object.entries(p.sihua || {})) {
+        birthStars.push({ star, hua, yinYang: starGenderLabel(star) });
+      }
+    }
+    birthStars.sort((a, b) => (orderMap[a.hua] ?? 9) - (orderMap[b.hua] ?? 9));
+    const hasOpp = birthStars.map((b) => b.hua + ':' + b.star + '(' + b.yinYang + ')').join('、');
+    return {
+      palace: idx,
+      palaceName: pName,
+      meaning: LAIYIN_MEANING[pName] || '',
+      oppositePalace: opp,
+      qishuPalace: qishu,
+      birthStars,
+      tiYongSummary: '體位為「' + pn(pName) + '」，對宮用位在「' + pn(oppName) + '」，氣數位在「' + pn(qsName) + '」；來因四化主導（' + hasOpp + '）。',
+    };
+  }
+
+  // ------------------------------------------------------------ 運限活盤宮干跨層飛化
+  function periodFlyingFrom(chart, source, layers) {
+    const marks = flyingFrom(chart, source);
+    const rolesAt = (palaceIdx) => layers.map(([layer, period]) => ({
+      layer,
+      palaceName: period == null ? chart.palaces[palaceIdx].name : (period.names[palaceIdx] || chart.palaces[palaceIdx].name),
+    }));
+    return marks.map((mark) => ({
+      mark,
+      sourceRoles: rolesAt(mark.source),
+      targetRoles: rolesAt(mark.target),
+      clashRoles: rolesAt(Z.opposite(mark.target)),
+    }));
+  }
+
+  // ------------------------------------------------------------ 河洛共宗與暗合互照
+  const HELUO_ROLE_PAIRS = {
+    0: [5, '一六共宗（命宮↔疾厄：身心一體、體用互通）'],
+    5: [0, '一六共宗（疾厄↔命宮：身心一體、體用互通）'],
+    1: [6, '二七同道（兄弟↔遷移：人脈與外出表現連動）'],
+    6: [1, '二七同道（遷移↔兄弟：外緣與手足朋友互映）'],
+    2: [7, '三八為朋（夫妻↔交友：伴侶與異性眾生緣牽動）'],
+    7: [2, '三八為朋（交友↔夫妻：人際圈影響婚姻感情）'],
+    3: [8, '四九作友（子女↔官祿：合夥投資與事業氣數共振）'],
+    8: [3, '四九作友（官祿↔子女：事業擴張與晚輩合夥互應）'],
+    4: [9, '五十同途（財帛↔田宅：現金流與家產庫位一線牽）'],
+    9: [4, '五十同途（田宅↔財帛：資產守成與營收用度互通）'],
+  };
+
+  function heluoAndAnheOf(chart, palaceIndex) {
+    const roleIdx = Z.PALACE_NAMES.indexOf(chart.palaces[palaceIndex].name);
+    const heluoInfo = HELUO_ROLE_PAIRS[roleIdx] || null;
+    const heluoPartner = heluoInfo == null ? null : ((chart.mingIndex - heluoInfo[0]) % 12 + 12) % 12;
+    const heluoLinks = heluoPartner == null ? [] : [
+      ...flyingFrom(chart, palaceIndex).filter((m) => m.target === heluoPartner),
+      ...flyingFrom(chart, heluoPartner).filter((m) => m.target === palaceIndex),
+    ];
+    const anhePartner = Z.anhe(palaceIndex);
+    const anheLinks = [
+      ...flyingFrom(chart, palaceIndex).filter((m) => m.target === anhePartner),
+      ...flyingFrom(chart, anhePartner).filter((m) => m.target === palaceIndex),
+    ];
+    const sharedTargets = [];
+    const selfOut = flyingFrom(chart, palaceIndex);
+    const anheOut = flyingFrom(chart, anhePartner);
+    for (const m of selfOut) {
+      for (const n of anheOut) {
+        if (m.target === n.target && (m.hua === n.hua || (new Set([m.hua, n.hua]).has('祿') && new Set([m.hua, n.hua]).has('忌')))) {
+          sharedTargets.push('與暗合宮同飛入【' + pn(chart.palaces[m.target].name) + '】（本宮化' + m.hua + '、暗合化' + n.hua + '）');
+        }
+      }
+    }
+    if (heluoPartner != null) {
+      const heluoOut = flyingFrom(chart, heluoPartner);
+      for (const m of selfOut) {
+        for (const n of heluoOut) {
+          if (m.target === n.target && m.hua === n.hua) {
+            sharedTargets.push('與共宗宮同化' + m.hua + '入【' + pn(chart.palaces[m.target].name) + '】');
+          }
+        }
+      }
+    }
+    return {
+      palace: palaceIndex,
+      heluoPartner,
+      heluoLabel: heluoInfo ? heluoInfo[1] : null,
+      heluoLinks,
+      anhePartner,
+      anheLinks,
+      sharedTargets,
+    };
+  }
+
   const api = {
     HUAS, flyingFrom, trace, traceTopic, TRACE_TOPICS, compareLuJi, narrative, remedyTips, clashImpact, stepAction,
     SEARCH_STARS, SEARCH_TYPES, BUREAUS, criterionLabel, matchCriterion, matchAll, makeSearch, runSearch, hourText,
     suggestTags, STAT_DIMENSIONS, distribution, tagsOf, normalizeTags,
     laiyinIndex, LAIYIN_MEANING, selfHuaOf,
+    STAR_YINYANG, starGenderLabel, birthSelfReactions, selfHuaChains,
+    laiyinDetail, periodFlyingFrom, heluoAndAnheOf,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ZiweiTools = api;

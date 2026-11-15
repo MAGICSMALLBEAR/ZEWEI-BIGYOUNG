@@ -52,6 +52,7 @@ class _FlyingTableViewState extends State<FlyingTableView> {
               _head('宮位'),
               if (_incoming) _head('生年'),
               for (final h in huaOrder) _head('化$h', color: arrowNotifier.value.color(h)),
+              if (_incoming) _head('忌沖', color: arrowNotifier.value.color('忌')),
             ],
           ),
           for (final i in t.order) _incoming ? _inRow(t, i) : _outRow(t, i),
@@ -68,10 +69,13 @@ class _FlyingTableViewState extends State<FlyingTableView> {
 
   List<Widget> _summary(FlyingTable t) {
     String names(List<int> ps) => ps.map((i) => zw.pn(t.chart.palaces[i].name)).join('、');
-    final ji = t.mostHit('忌'), lu = t.mostHit('祿');
+    final ji = t.mostHit('忌'), lu = t.mostHit('祿'), clash = t.mostClashed();
     return [
       if (ji.isNotEmpty)
         Text('忌入最多：${names(ji)}（${t.count(ji.first, '忌')} 次）',
+            style: TextStyle(fontSize: 13, color: arrowNotifier.value.color('忌'))),
+      if (clash.isNotEmpty)
+        Text('被忌沖最多：${names(clash)}（${t.clashCount(clash.first)} 次）',
             style: TextStyle(fontSize: 13, color: arrowNotifier.value.color('忌'))),
       if (lu.isNotEmpty)
         Text('祿入最多：${names(lu)}（${t.count(lu.first, '祿')} 次）',
@@ -132,6 +136,26 @@ class _FlyingTableViewState extends State<FlyingTableView> {
             ),
           );
         }(),
+      () {
+        final cn = t.clashCount(i);
+        final strong = cn >= 2;
+        return Tooltip(
+          message: [
+            for (final m in t.clashInto(i))
+              '${zw.pn(t.chart.palaces[m.source].name)}干 ${m.star}化忌入對宮（${zw.pn(t.chart.palaces[m.target].name)}）沖本宮'
+          ].join('\n'),
+          child: Container(
+            color: strong ? const Color(0x33D83B01) : null,
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Text(cn == 0 ? '·' : '$cn',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: strong ? FontWeight.w700 : FontWeight.normal,
+                    color: cn == 0 ? _muted : null)),
+          ),
+        );
+      }(),
     ]);
   }
 

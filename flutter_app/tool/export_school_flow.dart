@@ -26,6 +26,7 @@ Map<String, Object?> chartJson(Chart c) => {
             'gan': p.gan,
             'stars': [...p.stars]..sort(),
             'sihua': p.sihuaMarks,
+            'brightness': p.brightness,
             'decade': p.decade,
           }
       ],
@@ -48,9 +49,14 @@ void main() {
     School(leap: '本月'),
     School(geng: '陽武陰同'),
     School(geng: '陽武陰同', lateZi: '當日', leap: '月中'),
+    School(gui: '破巨陽貪'),
+    School(yearSwitch: '立春'),
+    School(brightnessSchool: '中州'),
+    School(chartMode: '地盤'),
+    School(chartMode: '人盤'),
   ];
 
-  // 出生資料：一般、晚子時、庚年、閏月月初與月底（各門派的閏月處理會不同）
+  // 出生資料：一般、晚子時、庚年、立春當日交節前後、閏月月初與月底
   final births = <List<Object>>[
     [1990, 7, 12, 4, 56, '男'],
     [1985, 3, 2, 23, 30, '女'],
@@ -58,6 +64,8 @@ void main() {
     [1980, 8, 20, 13, 0, '女'], // 庚申年
     [1962, 2, 13, 0, 30, '女'],
     [2023, 12, 31, 23, 59, '男'], // 跨年晚子時
+    [2024, 2, 4, 10, 0, '男'], // 2024 立春前（16:27 前）
+    [2024, 2, 4, 20, 0, '男'], // 2024 立春後（16:27 後）
   ];
   for (final (y, m, d) in [(1990, 5, 3), (1990, 5, 20), (2004, 2, 16), (2006, 7, 1), (2012, 4, 15), (2017, 6, 28), (2020, 4, 9), (2023, 2, 30)]) {
     try {
@@ -89,7 +97,12 @@ void main() {
   // 流月／流日／流時：取幾張盤、幾個流年（含閏月年）
   final flows = <Map<String, Object?>>[];
   for (final b in births.take(4)) {
-    for (final school in [const School(), const School(leap: '下月'), const School(leap: '本月', geng: '陽武陰同')]) {
+    for (final school in [
+      const School(),
+      const School(leap: '下月'),
+      const School(leap: '本月', geng: '陽武陰同'),
+      const School(flowStarLevel: '完整十流曜', gui: '破巨陽貪'),
+    ]) {
       final c = chartFromSolar(b[0] as int, b[1] as int, b[2] as int,
           b[3] as int, b[4] as int, b[5] as String,
           school: school);

@@ -30,12 +30,12 @@ extension _PalaceDetailUi on _ChartPageState {
   List<(pt.PatternHit, bool)> _patternsAt(int index) {
     final pat = _effectivePatterns;
     if (pat == null) return const [];
-    final natal = pt.findPatterns(_chart!, pat);
+    final natal = pt.findPatterns(_chart!, pat, null, true);
     final keys = {for (final h in natal) '${h.id}@${h.index}'};
     final all = _overlay == null
         ? natal
         : pt.findPatterns(
-            _chart!, pat, yd.boardTokens(yd.layerItems(_overlay!)));
+            _chart!, pat, yd.boardTokens(yd.layerItems(_overlay!)), true);
     return [
       for (final h in all)
         if (h.index == index) (h, !keys.contains('${h.id}@${h.index}')),
@@ -121,6 +121,12 @@ extension _PalaceDetailUi on _ChartPageState {
         for (final f in ['人物形象', '事件形象', '${_chart!.gender}命'])
           for (final e in _teachOf('star_nature', [s], f))
             zw.PalaceNaming.text('${e['teacher']}・$s $f：${(e['text'] as List).join('；')}'),
+      // 本宮生年四化的四化牌卡（簡少年 ch7-8）
+      for (final m in p.sihuaMarks.entries)
+        for (final f in ['人物形象', '事件形象'])
+          for (final e in _teachOf('star_nature', ['${m.key}化${m.value}'], f))
+            zw.PalaceNaming.text(
+                '${e['teacher']}・${m.key}化${m.value} $f：${(e['text'] as List).join('；')}'),
     ];
     final rules = _teachAll
         .where((e) => e['type'] == 'palace_rule' && e['palace'] == p.name)
@@ -185,7 +191,8 @@ extension _PalaceDetailUi on _ChartPageState {
     final gods = ss.twelveGodsOf(_chart!);
     b.writeln('十二神：${[for (final g in ss.twelveGodGroups) gods[g.key]![p.index]].join('、')}。');
     for (final (h, flow) in _patternsAt(p.index)) {
-      b.writeln('${flow ? '流年格局' : '格局'}${h.name}。${h.reading}');
+      final tag = flow ? (h.borrowed ? '流年借星格局' : '流年格局') : (h.borrowed ? '借星格局' : '格局');
+      b.writeln('$tag${h.name}。${h.reading}');
     }
     for (final c in combos) {
       b.writeln('組合${c.title}。${c.summary}');
@@ -283,7 +290,7 @@ extension _PalaceDetailUi on _ChartPageState {
             ..._yindongAt(p),
             for (final (h, flow) in _patternsAt(p.index)) ...[
               const Divider(),
-              Text('${flow ? '流年格局' : '格局'} ${h.name}（${h.kind}）',
+              Text('${flow ? (h.borrowed ? '流年借星格局' : '流年格局') : (h.borrowed ? '借星格局' : '格局')} ${h.name}（${h.kind}）',
                   style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,

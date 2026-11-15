@@ -3,6 +3,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'extra.dart' as ex;
 import 'group_synastry.dart';
 import 'ziwei.dart' as zw;
 
@@ -262,6 +263,32 @@ class _GroupSynastryPageState extends State<GroupSynastryPage> {
             const SizedBox(height: 12),
             sideCard(aToB),
             sideCard(bToA),
+            Builder(builder: (_) {
+              final deep = ex.synastryDeep(aToB.from.chart, bToA.from.chart);
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('進階合盤（綜合 ${deep.compositeScore} 分）',
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      Text('主星配對：${deep.starMatch.summary}',
+                          style: const TextStyle(fontSize: 12.5)),
+                      Text('大限同步：${deep.decadeSync.note}',
+                          style: const TextStyle(fontSize: 12.5)),
+                      if (deep.aCrossHighlights.isNotEmpty || deep.bCrossHighlights.isNotEmpty)
+                        for (final h in [
+                          ...deep.aCrossHighlights.take(4),
+                          ...deep.bCrossHighlights.take(4),
+                        ])
+                          Text('・$h', style: const TextStyle(fontSize: 12, height: 1.5)),
+                    ],
+                  ),
+                ),
+              );
+            }),
           ],
         ),
       ),

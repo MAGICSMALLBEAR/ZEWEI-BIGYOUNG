@@ -39,6 +39,7 @@ extension _SettingsUi on _ChartPageState {
     final geng = sihuaLabels(zw.gengVariants, zw.defaultGeng);
     final wu = sihuaLabels(zw.wuVariants, zw.defaultWu);
     final ren = sihuaLabels(zw.renVariants, zw.defaultRen);
+    final gui = sihuaLabels(zw.guiVariants, zw.defaultGui);
     _sheet<void>((context, setSheet) {
       void apply(zw.School s) {
         _setSchool(s);
@@ -56,6 +57,14 @@ extension _SettingsUi on _ChartPageState {
             (v) => apply(_school.copyWith(wu: v))),
         group('壬干四化', '部分派別壬干化科用天府替代左輔', ren, _school.ren,
             (v) => apply(_school.copyWith(ren: v))),
+        group('癸干四化', '部分派別癸干化科用太陽替代太陰', gui, _school.gui,
+            (v) => apply(_school.copyWith(gui: v))),
+        group(
+            '換年分界（正月初一／立春）',
+            '影響立春前後出生的年干支、五虎遁、五行局與生年四化',
+            zw.School.yearSwitchOptions,
+            _school.yearSwitch,
+            (v) => apply(_school.copyWith(yearSwitch: v))),
         group(
             '晚子時（23:00–24:00 出生）',
             '大耕入門班 p013：晚子視為隔日',
@@ -72,6 +81,15 @@ extension _SettingsUi on _ChartPageState {
             _school.xiaoxian, (v) => apply(_school.copyWith(xiaoxian: v))),
         group('雜曜安星（天才天壽／三台八座）', '影響神煞雜曜落宮', zw.School.shenshaRuleOptions,
             _school.shenshaRule, (v) => apply(_school.copyWith(shenshaRule: v))),
+        group('流月／流日／流時流曜', '精簡祿羊陀或排齊十流曜（含魁鉞昌曲馬鸞喜）',
+            zw.School.flowStarLevelOptions, _school.flowStarLevel,
+            (v) => apply(_school.copyWith(flowStarLevel: v))),
+        group('星曜亮度流派', '影響各宮主星廟旺利陷標示與強弱權重',
+            zw.School.brightnessSchoolOptions, _school.brightnessSchool,
+            (v) => apply(_school.copyWith(brightnessSchool: v))),
+        group('中州天地人三盤立極', '切換天盤（命宮）／地盤（身宮）／人盤（福德宮）重排十二宮職稱',
+            zw.School.chartModeOptions, _school.chartMode,
+            (v) => apply(_school.copyWith(chartMode: v))),
         const SizedBox(height: 12),
         const Text('盤面顯示',
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),

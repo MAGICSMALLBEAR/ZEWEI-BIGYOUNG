@@ -56,26 +56,34 @@ extension _SheetsUi on _ChartPageState {
               style: TextStyle(
                   fontSize: 11, height: 1.6, color: Color(0xFF8A8378))),
           const SizedBox(height: 8),
-          for (var z = 0; z < 12; z++)
-            Card(
-              color: z == c.hourZhiIndex ? const Color(0xFFFBF3DF) : null,
-              child: ListTile(
-                dense: true,
-                title: Text(
-                    '${list[z].zhi}時（${_ChartPageState._two(z == 0 ? 23 : z * 2 - 1)}:00–${_ChartPageState._two(z * 2 + 1)}:00）'
-                    '　命宮${list[z].ming}：${names(list[z].mingStars)}'),
-                subtitle: Text(
-                    '身宮 ${zw.pn(list[z].shen)}　${list[z].bureau}　父母 ${names(list[z].parents)}　'
-                    '兄弟 ${names(list[z].siblings)}'),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  _birthDate = DateTime(c.birthY, c.birthM, c.birthD);
-                  _birthTime = TimeOfDay(hour: z * 2, minute: z == 0 ? 30 : 0);
-                  _place = '';
-                  _rebuild();
-                },
-              ),
-            ),
+          for (var z = 0; z < 12; z++) ...[
+            () {
+              final candChart = zw.chartFromSolar(
+                  c.birthY, c.birthM, c.birthD, z * 2, 0, _gender,
+                  geng: _geng, school: _school);
+              final prof = inspectCandidateProfile(candChart);
+              return Card(
+                color: z == c.hourZhiIndex ? const Color(0xFFFBF3DF) : null,
+                child: ListTile(
+                  dense: true,
+                  title: Text(
+                      '${list[z].zhi}時（${_ChartPageState._two(z == 0 ? 23 : z * 2 - 1)}:00–${_ChartPageState._two(z * 2 + 1)}:00）'
+                      '　命宮${list[z].ming}：${names(list[z].mingStars)}'),
+                  subtitle: Text(
+                      '身宮 ${zw.pn(list[z].shen)}　${list[z].bureau}　父母 ${names(list[z].parents)}　兄弟 ${names(list[z].siblings)}\n'
+                      '外貌：${prof.appearance.summary}\n'
+                      '${prof.siblingsNote}\n${prof.marriageNote}\n${prof.careerNote}'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    _birthDate = DateTime(c.birthY, c.birthM, c.birthD);
+                    _birthTime = TimeOfDay(hour: z * 2, minute: z == 0 ? 30 : 0);
+                    _place = '';
+                    _rebuild();
+                  },
+                ),
+              );
+            }(),
+          ],
         ]));
   }
 

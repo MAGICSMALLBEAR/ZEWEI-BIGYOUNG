@@ -51,7 +51,7 @@ def _rotate(ming: int) -> dict[int, str]:
 
 
 def _sihua_of(gan: int, chart: Chart) -> dict[str, str]:
-    quad = sihua_quad(gan, chart.geng, chart.wu, chart.ren)
+    quad = sihua_quad(gan, chart.geng, chart.wu, chart.ren, chart.gui)
     return {star: mark for mark, star in zip(("祿", "權", "科", "忌"), quad)}
 
 
@@ -131,9 +131,13 @@ def months_of(chart: Chart, year: int, rule: str = "school") -> dict[int, int]:
 # 四化查農民曆天干（月干五虎遁、日干支、時干五鼠遁），並落祿羊陀。與 Flutter 版 monthPeriod 等逐條對應。
 
 def lu_yang_tuo(gan: int, prefix: str) -> dict[str, int]:
-    """流月、流日、流時只落祿存、擎羊、陀羅。"""
+    """流月、流日、流時精簡模式只落祿存、擎羊、陀羅。"""
     lu = LUCUN[gan]
     return {f"{prefix}祿": lu, f"{prefix}羊": (lu + 1) % 12, f"{prefix}陀": (lu - 1) % 12}
+
+
+def _flow_stars_for(chart: Chart, gan: int, zhi: int, prefix: str) -> dict[str, int]:
+    return flow_stars(gan, zhi, prefix) if chart.flow_star_level == "完整十流曜" else lu_yang_tuo(gan, prefix)
 
 
 def lunar_month_of(lunar_year: int, month: int, leap: bool = False):
@@ -183,7 +187,7 @@ def month_period(chart: Chart, year: int, month: int, leap: bool = False) -> Per
         kind="流月",
         label=f"{'閏' if leap else ''}{month}月 {GAN[g]}{ZHI[z]}",
         gan=g, zhi=z, ming_index=idx, names=_rotate(idx),
-        sihua=_sihua_of(g, chart), stars=lu_yang_tuo(g, "月"),
+        sihua=_sihua_of(g, chart), stars=_flow_stars_for(chart, g, z, "月"),
     )
 
 
@@ -201,7 +205,7 @@ def day_period(chart: Chart, year: int, month: int, day: int, leap: bool = False
         kind="流日",
         label=f"{'閏' if leap else ''}{month}月{day}日 {GAN[g]}{ZHI[z]}",
         gan=g, zhi=z, ming_index=idx, names=_rotate(idx),
-        sihua=_sihua_of(g, chart), stars=lu_yang_tuo(g, "日"),
+        sihua=_sihua_of(g, chart), stars=_flow_stars_for(chart, g, z, "日"),
     )
     return period, datetime_from_jd(jd + 0.5).date()
 
@@ -214,7 +218,7 @@ def hour_period(chart: Chart, day_p: Period, hz: int) -> Period:
         kind="流時",
         label=f"{ZHI[hz]}時 {GAN[g]}{ZHI[hz]}",
         gan=g, zhi=hz, ming_index=idx, names=_rotate(idx),
-        sihua=_sihua_of(g, chart), stars=lu_yang_tuo(g, "時"),
+        sihua=_sihua_of(g, chart), stars=_flow_stars_for(chart, g, hz, "時"),
     )
 
 

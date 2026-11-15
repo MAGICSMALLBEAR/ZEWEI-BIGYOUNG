@@ -321,3 +321,292 @@ List<Candidate> rectify(int y, int m, int d, String gender,
               mains('兄弟'));
         }(),
     ];
+
+const List<String> _crossFlyPalaces = ['命宮', '夫妻', '財帛', '官祿', '福德', '交友'];
+const Set<String> _coreCrossTargets = {'命宮', '夫妻', '財帛', '官祿'};
+const String _wxCycle = '木火土金水';
+
+String _starGroup(List<String> mains) {
+  for (final s in mains) {
+    if (const {'七殺', '破軍', '貪狼'}.contains(s)) return '開創型';
+    if (const {'紫微', '天府', '武曲', '天相'}.contains(s)) return '領導型';
+    if (const {'太陽', '巨門', '天機'}.contains(s)) return '支援型';
+    if (const {'太陰', '天梁', '天同'}.contains(s)) return '合作型';
+  }
+  return '綜合型';
+}
+
+class CrossFlyItem {
+  const CrossFlyItem(this.hua, this.star, this.toPalace, this.clashPalace);
+  final String hua;
+  final String star;
+  final String toPalace;
+  final String clashPalace;
+
+  Map<String, dynamic> toJson() => {
+        'hua': hua,
+        'star': star,
+        'to_palace': toPalace,
+        'clash_palace': clashPalace,
+      };
+}
+
+class CrossFlyPalace {
+  const CrossFlyPalace(this.fromPalace, this.gan, this.items);
+  final String fromPalace;
+  final String gan;
+  final List<CrossFlyItem> items;
+
+  Map<String, dynamic> toJson() => {
+        'from_palace': fromPalace,
+        'gan': gan,
+        'items': [for (final x in items) x.toJson()],
+      };
+}
+
+class StarMatchResult {
+  const StarMatchResult({
+    required this.meStars,
+    required this.otherStars,
+    required this.meBorrowed,
+    required this.otherBorrowed,
+    required this.meGroup,
+    required this.otherGroup,
+    required this.wuxingRelation,
+    required this.summary,
+    required this.bonus,
+  });
+
+  final List<String> meStars;
+  final List<String> otherStars;
+  final bool meBorrowed;
+  final bool otherBorrowed;
+  final String meGroup;
+  final String otherGroup;
+  final String wuxingRelation;
+  final String summary;
+  final int bonus;
+}
+
+class DecadeSyncSide {
+  const DecadeSyncSide({
+    required this.age,
+    required this.decadeLabel,
+    required this.palace,
+    required this.ganZhi,
+    required this.crossHits,
+  });
+
+  final int age;
+  final String decadeLabel;
+  final String palace;
+  final String ganZhi;
+  final List<String> crossHits;
+}
+
+class DecadeSyncResult {
+  const DecadeSyncResult({
+    required this.year,
+    required this.me,
+    required this.other,
+    required this.note,
+  });
+
+  final int year;
+  final DecadeSyncSide me;
+  final DecadeSyncSide other;
+  final String note;
+}
+
+class SynastryDeepResult {
+  const SynastryDeepResult({
+    required this.aToB,
+    required this.bToA,
+    required this.aCrossHighlights,
+    required this.bCrossHighlights,
+    required this.starMatch,
+    required this.decadeSync,
+    required this.compositeScore,
+  });
+
+  final List<CrossFlyPalace> aToB;
+  final List<CrossFlyPalace> bToA;
+  final List<String> aCrossHighlights;
+  final List<String> bCrossHighlights;
+  final StarMatchResult starMatch;
+  final DecadeSyncResult decadeSync;
+  final int compositeScore;
+}
+
+(List<String>, bool) _effectiveMingMains(zw.Chart c) {
+  final own = c.palaces[c.mingIndex].stars.where(zw.mainStars.contains).toList();
+  if (own.isNotEmpty) return (own, false);
+  final opp = c.palaces[zw.opposite(c.mingIndex)].stars
+      .where(zw.mainStars.contains)
+      .toList();
+  return (opp, true);
+}
+
+List<CrossFlyPalace> _crossFly(
+    zw.Chart src, zw.Chart dst, String dirLabel, List<String> highlights) {
+  final out = <CrossFlyPalace>[];
+  for (final pName in _crossFlyPalaces) {
+    final p = src.palaces.firstWhere((x) => x.name == pName);
+    final ganIdx = zw.ganChars.indexOf(p.gan);
+    final quad = zw.sihuaQuad(ganIdx, src.geng, src.school);
+    final items = <CrossFlyItem>[];
+    for (var i = 0; i < 4; i++) {
+      final hua = _hua[i];
+      final star = quad[i];
+      final ti = dst.palaces.indexWhere((q) => q.stars.contains(star));
+      final toPalace = ti >= 0 ? dst.palaces[ti].name : '';
+      final clash =
+          (hua == '忌' && ti >= 0) ? dst.palaces[zw.opposite(ti)].name : '';
+      items.add(CrossFlyItem(hua, star, toPalace, clash));
+      final coreHit = _coreCrossTargets.contains(toPalace) ||
+          (clash.isNotEmpty && _coreCrossTargets.contains(clash));
+      if (coreHit && (hua == '祿' || hua == '忌')) {
+        final clashText = clash.isNotEmpty ? '（沖${zw.pn(clash)}）' : '';
+        highlights.add(
+            '$dirLabel ${zw.pn(pName)}(${p.gan}) 化$hua($star)→${zw.pn(toPalace)}$clashText');
+      }
+    }
+    out.add(CrossFlyPalace(pName, p.gan, items));
+  }
+  return out;
+}
+
+zw.Period _safeDecadeOf(zw.Chart chart, int age) {
+  final decs = chart.palaces
+      .where((p) => p.decade != null)
+      .toList()
+    ..sort((a, b) => a.decade![0].compareTo(b.decade![0]));
+  for (final p in decs) {
+    if (age >= p.decade![0] && age <= p.decade![1]) {
+      return zw.decadeOf(chart, age);
+    }
+  }
+  final fallback = age < decs.first.decade![0] ? decs.first : decs.last;
+  return zw.decadeOf(chart, fallback.decade![0]);
+}
+
+DecadeSyncSide _decadeSide(
+    zw.Chart src, zw.Chart dst, int year, String otherLabel) {
+  final age = year - src.lunar.year + 1;
+  final dec = _safeDecadeOf(src, age);
+  final natalName = src.palaces[dec.zhi].name;
+  final crossHits = <String>[];
+  for (final hua in _hua) {
+    final star = dec.sihuaMap[hua]!;
+    final ti = dst.palaces.indexWhere((q) => q.stars.contains(star));
+    if (ti < 0) continue;
+    final toP = dst.palaces[ti].name;
+    final clash = hua == '忌' ? dst.palaces[zw.opposite(ti)].name : '';
+    if (_coreCrossTargets.contains(toP) ||
+        (clash.isNotEmpty && _coreCrossTargets.contains(clash)) ||
+        hua == '祿' ||
+        hua == '忌') {
+      crossHits.add(
+          '化$hua($star)→$otherLabel${zw.pn(toP)}${clash.isEmpty ? '' : '沖${zw.pn(clash)}'}');
+    }
+  }
+  return DecadeSyncSide(
+    age: age,
+    decadeLabel: dec.label,
+    palace: natalName,
+    ganZhi: '${zw.ganChars[dec.gan]}${zw.zhiChars[dec.zhi]}',
+    crossHits: crossHits,
+  );
+}
+
+/// 合盤進階：雙向宮干交叉飛星＋忌沖判定、主星五行／型態配對、指定年份大限同步對照。
+SynastryDeepResult synastryDeep(zw.Chart me, zw.Chart other, {int? targetYear}) {
+  final year = targetYear ?? DateTime.now().year;
+  final aHighlights = <String>[];
+  final bHighlights = <String>[];
+  final aToB = _crossFly(me, other, '我方', aHighlights);
+  final bToA = _crossFly(other, me, '對方', bHighlights);
+
+  final (meMains, meBorrowed) = _effectiveMingMains(me);
+  final (otherMains, otherBorrowed) = _effectiveMingMains(other);
+  final meGroup = _starGroup(meMains);
+  final otherGroup = _starGroup(otherMains);
+  final e1 = meMains.isNotEmpty ? zw.starElement(meMains.first) : '';
+  final e2 = otherMains.isNotEmpty ? zw.starElement(otherMains.first) : '';
+  final i1 = e1.isEmpty ? -1 : _wxCycle.indexOf(e1);
+  final i2 = e2.isEmpty ? -1 : _wxCycle.indexOf(e2);
+
+  var wxRel = '中性';
+  var wxBonus = 0;
+  if (i1 >= 0 && i2 >= 0) {
+    if (i1 == i2) {
+      wxRel = '同氣($e1)';
+      wxBonus = 5;
+    } else if ((i1 + 1) % 5 == i2 || (i2 + 1) % 5 == i1) {
+      wxRel = '五行相生($e1・$e2)';
+      wxBonus = 8;
+    } else {
+      wxRel = '五行相剋($e1・$e2)';
+      wxBonus = -4;
+    }
+  }
+  final groupDesc = meGroup == otherGroup
+      ? '同為$meGroup，步調與價值觀接近'
+      : '$meGroup配$otherGroup，氣質動靜互補';
+  final starMatch = StarMatchResult(
+    meStars: meMains,
+    otherStars: otherMains,
+    meBorrowed: meBorrowed,
+    otherBorrowed: otherBorrowed,
+    meGroup: meGroup,
+    otherGroup: otherGroup,
+    wuxingRelation: wxRel,
+    summary: '$wxRel；$groupDesc',
+    bonus: wxBonus,
+  );
+
+  final meDec = _decadeSide(me, other, year, '對方');
+  final otherDec = _decadeSide(other, me, year, '我方');
+  final syncNote = meDec.palace == otherDec.palace
+      ? '$year 年雙方同走「本命${zw.pn(meDec.palace)}」大限，課題與步調高度重疊'
+      : '$year 年我方走${zw.pn(meDec.palace)}（${meDec.ganZhi}）、對方走${zw.pn(otherDec.palace)}（${otherDec.ganZhi}）';
+  final decadeSync = DecadeSyncResult(
+    year: year,
+    me: meDec,
+    other: otherDec,
+    note: syncNote,
+  );
+
+  var netCross = 0;
+  for (final p in [...aToB, ...bToA]) {
+    for (final it in p.items) {
+      if (_coreCrossTargets.contains(it.toPalace)) {
+        if (it.hua == '祿') netCross += 2;
+        if (it.hua == '科') netCross += 1;
+        if (it.hua == '忌') netCross -= 3;
+      }
+      if (it.clashPalace.isNotEmpty && _coreCrossTargets.contains(it.clashPalace)) {
+        netCross -= 2;
+      }
+    }
+  }
+  final baseForward = synastry(me, other);
+  final baseBack = synastry(other, me);
+  var base = 64 + wxBonus + netCross;
+  for (final (hua, _, palace) in [...baseForward.sihua, ...baseBack.sihua]) {
+    if (!_coreCrossTargets.contains(palace)) continue;
+    if (hua == '祿') base += 3;
+    if (hua == '科') base += 2;
+    if (hua == '忌') base -= 4;
+  }
+
+  return SynastryDeepResult(
+    aToB: aToB,
+    bToA: bToA,
+    aCrossHighlights: aHighlights,
+    bCrossHighlights: bHighlights,
+    starMatch: starMatch,
+    decadeSync: decadeSync,
+    compositeScore: base.clamp(20, 99),
+  );
+}

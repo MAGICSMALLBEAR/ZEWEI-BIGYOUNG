@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from patterns import Matcher, find_patterns, load_patterns
-from ziwei import PALACE_NAMES, ZHI, chart_from_solar
+from ziwei import MAIN_STARS, PALACE_NAMES, ZHI, anhe, chart_from_solar, flanking, sanfang_sizheng
 
 FAILS: list[str] = []
 
@@ -53,6 +53,18 @@ got = [(ZHI[h["index"]], h["name"]) for h in find_patterns(c)]
 want = [("子", "機月同梁"), ("丑", "日月夾"), ("寅", "巨日同宮"), ("辰", "魁鉞夾"),
         ("巳", "吉化相夾"), ("未", "昌曲夾"), ("未", "左右夾"), ("亥", "祿逢沖破")]
 check(got == want, f"p113 命中清單 {got}")
+with_b = find_patterns(c, include_borrowed=True)
+check(
+    len(with_b) >= len(got)
+    and all(
+        any(
+            not any(s in MAIN_STARS for s in c.palaces[k].stars)
+            for k in (*sanfang_sizheng(h["index"]), *flanking(h["index"]), anhe(h["index"]))
+        )
+        for h in with_b if h["borrowed"]
+    ),
+    "p113 借星格局應與空宮借星相關",
+)
 
 # ------------------------------------------------- 定義檔結構
 ids = [p["id"] for p in DATA["patterns"]]

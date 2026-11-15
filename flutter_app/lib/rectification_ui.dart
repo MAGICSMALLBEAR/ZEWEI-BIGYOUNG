@@ -160,6 +160,32 @@ extension _RectificationFeatures on _ChartPageState {
                                                                 subtitle: Text(
                                                                     '命宮 ${zw.zhiChars[r.chart.mingIndex]}　${r.chart.bureau}'),
                                                                 children: [
+                                                                  () {
+                                                                    final prof = inspectCandidateProfile(r.chart);
+                                                                    return Container(
+                                                                      width: double.infinity,
+                                                                      margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                                                                      padding: const EdgeInsets.all(10),
+                                                                      decoration: BoxDecoration(
+                                                                        color: const Color(0xFFF8F4EC),
+                                                                        borderRadius: BorderRadius.circular(8),
+                                                                      ),
+                                                                      child: Column(
+                                                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                                                        children: [
+                                                                          const Text('外貌與專項特徵核對',
+                                                                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                                                                          Text('・外貌：${prof.appearance.summary}',
+                                                                              style: const TextStyle(fontSize: 11.5, height: 1.5)),
+                                                                          for (final t in prof.appearance.traits)
+                                                                            Text('　($t)', style: const TextStyle(fontSize: 11, color: Color(0xFF6E675C))),
+                                                                          Text('・${prof.siblingsNote}', style: const TextStyle(fontSize: 11.5, height: 1.5)),
+                                                                          Text('・${prof.marriageNote}', style: const TextStyle(fontSize: 11.5, height: 1.5)),
+                                                                          Text('・${prof.careerNote}', style: const TextStyle(fontSize: 11.5, height: 1.5)),
+                                                                        ],
+                                                                      ),
+                                                                    );
+                                                                  }(),
                                                                   for (final evidence in r
                                                                       .evidence)
                                                                     Padding(

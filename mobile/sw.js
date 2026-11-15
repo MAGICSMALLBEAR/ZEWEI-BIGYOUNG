@@ -1,5 +1,5 @@
 /* 離線快取：第一次載入後即可飛航模式使用 */
-const CACHE = 'ziwei-v28';  // teachers.js 改為延遲載入、新版提示橫條
+const CACHE = 'ziwei-v29';  // 四批深化功能上線、新版提示橫條
 const ASSETS = ['./', './index.html', './ziwei.js', './kb.js', './patterns.js', './topics.js', './teachers.js', './app.js', './share.js', './extra.js', './lectures.js', './shensha.js', './fortune_curve.js', './divination.js', './tools.js', './zeri.js', './almanac.js', './almanac.json', './bazi.js', './prefs.js', './flying.js', './learn.js', './backup.js', './cards.js', './health.js', './calendar.js', './daily.js', './link.js', './qrcode.js', './cities.js', './cities.json', './career.js', './natal_topics.js', './natal.js', './ai_context.js', './lecture_pages.json',
                 './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 

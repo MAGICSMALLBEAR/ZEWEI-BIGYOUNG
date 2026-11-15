@@ -234,7 +234,7 @@ extension _PeriodBarUi on _ChartPageState {
           padding: const EdgeInsets.only(left: 2, top: 6),
           child: Row(children: options),
         ),
-        if (_monthP != null)
+        if (_monthP != null) ...[
           Padding(
             padding: const EdgeInsets.only(left: 2, top: 2),
             child: Text(
@@ -247,6 +247,24 @@ extension _PeriodBarUi on _ChartPageState {
               style: muted,
             ),
           ),
+          () {
+            final activeP = _hourP ?? _dayP ?? _monthP!;
+            final stemLabel = '${activeP.kind}${zw.ganChars[activeP.gan]}干';
+            final sihuaStr = ['祿', '權', '科', '忌']
+                .map((mk) => '${activeP.sihuaMap[mk]}$mk')
+                .join('・');
+            final starsStr = activeP.stars.entries
+                .map((e) => '${e.key}${zw.zhiChars[e.value]}')
+                .join(' ');
+            return Padding(
+              padding: const EdgeInsets.only(left: 2, top: 1),
+              child: Text(
+                '$stemLabel四化：$sihuaStr　流曜：$starsStr',
+                style: muted.copyWith(fontSize: 10.5),
+              ),
+            );
+          }(),
+        ],
       ]),
     );
   }

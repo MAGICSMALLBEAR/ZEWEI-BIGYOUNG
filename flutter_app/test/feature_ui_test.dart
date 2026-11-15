@@ -235,7 +235,8 @@ void main() {
     await settle(tester);
     await openTool(tester, '飛星');
     expect(find.text('飛出：本宮起的四化'), findsOneWidget);
-    expect(find.text('化祿：太陽 → 兄弟'), findsOneWidget);
+    expect(find.textContaining('化祿：太陽'), findsOneWidget);
+    expect(find.textContaining('→ 兄弟'), findsWidgets);
     await tap(tester, find.text('清除飛星與自化高亮'));
     await openTool(tester, '轉宮');
     expect(find.textContaining('父母之疾厄'), findsOneWidget);

@@ -14,11 +14,13 @@ extension _ZeriUi on _ChartPageState {
     var eventKey = 'contract';
     var span = 30;
     var skipAlmanacJi = false;
+    var advancedMode = true;
     final today = DateTime.now();
     final alm = AlmanacTable.instance;
     _sheet<void>((ctx, update) {
       final ev = zr.zeriEventByKey[eventKey]!;
-      final allDays = zr.zeriRange(chart, eventKey, today.year, today.month, today.day, span);
+      final allDays = zr.zeriRange(chart, eventKey, today.year, today.month, today.day, span,
+          advanced: advancedMode);
       AlmanacDay? almOf(zr.ZeriDay d) => alm == null ? null : almanacDay(alm, d.y, d.m, d.d);
       // 「避開黃曆忌」：最適合的日子排除農民曆當天忌這件事的
       final days = skipAlmanacJi && alm != null
@@ -126,6 +128,14 @@ extension _ZeriUi on _ChartPageState {
             '評分：流日（流時）化祿入 +3、化權／化科入 +2、化忌入 −4、化忌沖 −3、日祿 +1、羊陀 −1。'
             '子時依門派設定：晚子時算隔日者，前一晚 23 點起即屬當日子時。僅供參考，重大決定請配合本命、大限、流年整體判斷。',
             style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+        SwitchListTile(
+          key: const ValueKey('zeri-advanced'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          value: advancedMode,
+          onChanged: (v) => update(() => advancedMode = v),
+          title: const Text('納入生肖／日柱避沖與大限流年連動', style: TextStyle(fontSize: 13)),
+        ),
         if (alm != null) ...[
           Text('黃曆：每一天旁邊列出農民曆的值日（建除）、黃道黑道、沖煞與宜忌；'
               '「黃曆宜／忌」表示農民曆當天宜或忌「${ev.label}」相關的項目（${almanacTerms[eventKey]!.join('、')}）。',

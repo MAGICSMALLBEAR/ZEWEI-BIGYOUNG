@@ -141,7 +141,7 @@ check(store.sheet._class.has('open'), '面板未開啟');
 
 // 格局：逐宮打開，面板中的格局應與引擎結果一致（有流年 2026 時用三層疊盤，含流年才出現的格局）
 const ch0 = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '本月' });
-const want = Z.findPatterns(ch0, window.PATTERNS, Z.boardTokens(Z.layerItems(Z.overlay(ch0, 2026))));
+const want = Z.findPatterns(ch0, window.PATTERNS, Z.boardTokens(Z.layerItems(Z.overlay(ch0, 2026))), true);
 let shown = 0, flowShown = 0, ydShown = 0;
 cells.forEach((c) => {
   press(c);

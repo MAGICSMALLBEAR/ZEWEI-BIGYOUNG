@@ -6,7 +6,8 @@
   const Z = isNode ? require('./ziwei.js') : root.Ziwei;
 
   const APP_BASE = 'ziwei://chart';
-  const SCHOOL_KEYS = ['geng', 'wu', 'ren', 'lateZi', 'leap', 'huoLing', 'tianma', 'xiaoxian', 'shenshaRule'];
+  const SCHOOL_KEYS = ['geng', 'wu', 'ren', 'gui', 'lateZi', 'leap', 'huoLing', 'tianma', 'xiaoxian', 'shenshaRule',
+    'yearSwitch', 'flowStarLevel', 'brightnessSchool', 'chartMode'];
 
   function b64urlEncode(str) {
     const bytes = new TextEncoder().encode(str);

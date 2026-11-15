@@ -117,9 +117,9 @@ void main() {
     final out = t.out[c.mingIndex];
     expect(find.text(out.first.star), findsWidgets);
 
-    await tester.tap(find.text('命宮').last);
+    await tester.tap(find.descendant(of: find.byType(Table), matching: find.text('命宮')).first);
     await settle(tester);
-    expect(find.text('宮干飛星／自化'), findsOneWidget);
+    expect(find.textContaining('宮干飛星／自化'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

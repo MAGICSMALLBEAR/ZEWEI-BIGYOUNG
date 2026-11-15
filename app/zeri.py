@@ -12,8 +12,9 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
 from lunar import to_lunar
-from periods import Period, day_period, hour_period
-from ziwei import ZHI, Chart, LunarDate, chart_from_solar
+from periods import Period, day_period, decade_of, hour_period, year_period
+from ziwei import (GAN, ZHI, Chart, LunarDate, anhe, chart_from_solar,
+                   opposite, sanhe, wuxing_relation)
 
 EVENTS: list[dict] = [
     {"key": "contract", "label": "簽約／投資", "palaces": ["財帛", "官祿", "命宮"],
@@ -69,6 +70,23 @@ def score(chart: Chart, p: Period, ev: dict) -> tuple[int, list[str]]:
                 v = HUA_SCORE[hua] * w
                 total += v
                 reasons.append(f"{where}：{star}化{hua}入 {'+' if v > 0 else ''}{v}")
+                b = chart.palaces[i].brightness.get(star, "")
+                if hua != "忌" and b in ("廟", "旺"):
+                    total += 1
+                    reasons.append(f"{where}：{star}{b}助旺 +1")
+                elif hua != "忌" and b == "陷":
+                    total -= 1
+                    reasons.append(f"{where}：{star}陷減力 -1")
+                elif hua == "忌" and b in ("陷", "不"):
+                    total -= 1
+                    reasons.append(f"{where}：{star}{b}化忌加重 -1")
+                wx_rel, _ = wuxing_relation(star, i)
+                if hua != "忌" and wx_rel == "宮生星":
+                    total += 1
+                    reasons.append(f"{where}：五行宮生{star} +1")
+                elif wx_rel == "宮剋星":
+                    total -= 1
+                    reasons.append(f"{where}：五行宮剋{star} -1")
             elif hua == "忌" and at == (i + 6) % 12:
                 v = JI_CLASH * w
                 total += v
@@ -115,18 +133,82 @@ class ZeriDay:
         return [h for h in self.hours if h.score > 0][:3]
 
 
-def zeri_day(chart: Chart, event_key: str, d: date) -> ZeriDay:
+def _birth_day_gz(chart: Chart) -> tuple[int, int]:
+    bh = int(str(chart.birth_time or "0:0").split(":")[0])
+    bd = chart.birth_solar + (timedelta(days=1) if chart.late_zi and bh == 23 else timedelta())
+    gz = (bd.toordinal() - date(1949, 10, 1).toordinal()) % 60
+    return gz % 10, gz % 12
+
+
+def _apply_advanced_zeri(chart: Chart, lun: LunarDate, dp: Period, ev: dict,
+                         base_score: int, base_reasons: list[str]) -> tuple[int, list[str]]:
+    total = base_score
+    reasons = list(base_reasons)
+    day_zhi, day_gan, yz = dp.zhi, dp.gan, chart.year_zhi
+    if day_zhi == opposite(yz):
+        total -= 3
+        reasons.append(f"避沖：當日{ZHI[day_zhi]}沖命主生年生肖{ZHI[yz]}（歲破日忌大事） -3")
+    elif anhe(yz) == day_zhi:
+        total += 1
+        reasons.append(f"合太歲：當日{ZHI[day_zhi]}與生年{ZHI[yz]}六合 +1")
+    elif day_zhi in sanhe(yz):
+        total += 1
+        reasons.append(f"三合日：當日{ZHI[day_zhi]}與生年{ZHI[yz]}三合 +1")
+
+    b_gan, b_zhi = _birth_day_gz(chart)
+    if day_zhi == opposite(b_zhi):
+        if abs(b_gan - day_gan) == 6:
+            total -= 4
+            reasons.append(f"避沖：當日天剋地沖出生日柱（{GAN[b_gan]}{ZHI[b_zhi]}） -4")
+        else:
+            total -= 2
+            reasons.append(f"避沖：當日{ZHI[day_zhi]}沖出生日支{ZHI[b_zhi]} -2")
+    elif anhe(b_zhi) == day_zhi:
+        total += 1
+        reasons.append(f"日柱六合：當日{ZHI[day_zhi]}與出生日支{ZHI[b_zhi]}六合 +1")
+
+    main_name = ev["palaces"][0]
+    main_idx = next(x for x, n in dp.names.items() if n == main_name)
+    age = lun.year - chart.lunar.year + 1
+    layers: list[Period] = []
+    if any(p.decade and p.decade[0] <= age <= p.decade[1] for p in chart.palaces):
+        layers.append(decade_of(chart, age))
+    layers.append(year_period(chart, lun.year))
+    for layer in layers:
+        by_hua = {h: s for s, h in layer.sihua.items()}
+        for hua in ("祿", "權", "科", "忌"):
+            star = by_hua[hua]
+            at = _star_index(chart, star)
+            if at == main_idx:
+                if hua == "祿":
+                    total += 2
+                    reasons.append(f"{layer.kind}連動：{star}化祿護持流日{main_name} +2")
+                elif hua in ("權", "科"):
+                    total += 1
+                    reasons.append(f"{layer.kind}連動：{star}化{hua}照應流日{main_name} +1")
+                else:
+                    total -= 2
+                    reasons.append(f"{layer.kind}警示：{star}化忌入流日{main_name} -2")
+            elif hua == "忌" and at == opposite(main_idx):
+                total -= 2
+                reasons.append(f"{layer.kind}警示：{star}化忌沖流日{main_name} -2")
+    return total, reasons
+
+
+def zeri_day(chart: Chart, event_key: str, d: date, advanced: bool = False) -> ZeriDay:
     ev = EVENT_BY_KEY[event_key]
     lun = to_lunar(d)
     dp, _ = day_period(chart, lun.year, lun.month, lun.day, lun.is_leap)
     s, reasons = score(chart, dp, ev)
+    if advanced:
+        s, reasons = _apply_advanced_zeri(chart, lun, dp, ev, s, reasons)
     hours = [ZeriHour(hz, *score(chart, hour_period(chart, dp, hz), ev)) for hz in range(12)]
     hours.sort(key=lambda h: (-h.score, h.hour_zhi))
     return ZeriDay(d, lun, dp, s, reasons, hours)
 
 
-def zeri_range(chart: Chart, event_key: str, start: date, days: int) -> list[ZeriDay]:
-    return [zeri_day(chart, event_key, start + timedelta(days=k)) for k in range(days)]
+def zeri_range(chart: Chart, event_key: str, start: date, days: int, advanced: bool = False) -> list[ZeriDay]:
+    return [zeri_day(chart, event_key, start + timedelta(days=k), advanced=advanced) for k in range(days)]
 
 
 def zeri_best(days: list[ZeriDay], n: int = 10) -> list[ZeriDay]:

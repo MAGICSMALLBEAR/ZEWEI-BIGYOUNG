@@ -323,8 +323,25 @@ extension _LayoutUi on _ChartPageState {
     final baziDiffers = bz.pillarsText(baziPillars) != bz.pillarsText(ziweiPillars);
     final term = bz.birthTerm(chart);
     final noteCtrl = TextEditingController(text: _activeRecord['centerNote'] as String? ?? '');
+    final schoolParts = <String>[
+      if (chart.school.chartMode != '天盤') '中州${chart.school.chartMode}',
+      if (chart.school.yearSwitch != '正月初一') '${chart.school.yearSwitch}換年',
+      if (chart.school.brightnessSchool != '全書') '${chart.school.brightnessSchool}亮度',
+      if (chart.school.flowStarLevel != '精簡祿羊陀') chart.school.flowStarLevel,
+      if (chart.school.gui != zw.defaultGui) '癸${chart.school.gui}',
+      if (chart.school.geng != zw.defaultGeng) '庚${chart.school.geng}',
+      if (chart.school.wu != zw.defaultWu) '戊${chart.school.wu}',
+      if (chart.school.ren != zw.defaultRen) '壬${chart.school.ren}',
+      if (chart.school.lateZi != '隔日') '晚子${chart.school.lateZi}',
+      if (chart.school.leap != '月中') '閏月${chart.school.leap}',
+      if (chart.school.huoLing != '全書順行') '火鈴${chart.school.huoLing}',
+      if (chart.school.tianma != '年馬') chart.school.tianma,
+      if (chart.school.xiaoxian != '男順女逆') '小限${chart.school.xiaoxian}',
+      if (chart.school.shenshaRule != '通行順數') '雜曜${chart.school.shenshaRule}',
+    ];
     final rows = <(String, String)>[
       ('命局', '${chart.yearGz}年　${chart.gender}命　${chart.bureau}'),
+      if (schoolParts.isNotEmpty) ('門派', schoolParts.join('、')),
       ('西曆',
           _privacyMode ? '****-**-**  ${chart.birthTime}' : '${chart.birthY}-${chart.birthM}-${chart.birthD}  ${chart.birthTime}'),
       (

@@ -67,3 +67,130 @@ def rectify(d: date, gender: str, geng: str | None = None) -> list[dict]:
                     "shen": c.palaces[c.shen_index].name, "bureau": c.bureau,
                     "parents": mains("父母"), "siblings": mains("兄弟")})
     return out
+
+
+_CROSS_FLY_PALACES = ("命宮", "夫妻", "財帛", "官祿", "福德", "交友")
+_CORE_CROSS_TARGETS = {"命宮", "夫妻", "財帛", "官祿"}
+_WX_CYCLE = "木火土金水"
+
+
+def _star_group(mains: list[str]) -> str:
+    for s in mains:
+        if s in {"七殺", "破軍", "貪狼"}:
+            return "開創型"
+        if s in {"紫微", "天府", "武曲", "天相"}:
+            return "領導型"
+        if s in {"太陽", "巨門", "天機"}:
+            return "支援型"
+        if s in {"太陰", "天梁", "天同"}:
+            return "合作型"
+    return "綜合型"
+
+
+def _effective_ming_mains(chart: Chart) -> tuple[list[str], bool]:
+    own = [s for s in chart.palaces[chart.ming_index].stars if s in MAIN_STARS]
+    if own:
+        return own, False
+    opp = [s for s in chart.palaces[(chart.ming_index + 6) % 12].stars if s in MAIN_STARS]
+    return opp, True
+
+
+def synastry_deep(me: Chart, me_birth: datetime, other: Chart, other_birth: datetime,
+                  target_year: int | None = None) -> dict:
+    """合盤進階：雙向宮干交叉飛星＋忌沖、主星五行配對、大限同步對照。"""
+    from periods import decade_of
+    from ziwei import star_element
+
+    year = target_year or datetime.now().year
+
+    def cross_fly(src: Chart, dst: Chart, label: str, highlights: list[str]) -> list[dict]:
+        rows = []
+        for pname in _CROSS_FLY_PALACES:
+            p = next(x for x in src.palaces if x.name == pname)
+            g_idx = GAN.index(p.gan)
+            quad = sihua_quad(g_idx, src.geng, src.wu, src.ren, src.gui)
+            items = []
+            for hua, star in zip(HUA, quad):
+                ti = next((q.index for q in dst.palaces if star in q.stars), -1)
+                to_p = dst.palaces[ti].name if ti >= 0 else ""
+                clash = dst.palaces[(ti + 6) % 12].name if (hua == "忌" and ti >= 0) else ""
+                core_hit = to_p in _CORE_CROSS_TARGETS or (clash in _CORE_CROSS_TARGETS)
+                if core_hit and hua in ("祿", "忌"):
+                    highlights.append(
+                        f"{label} {pname}({p.gan}) 化{hua}({star})→{to_p}" + (f"（沖{clash}）" if clash else "")
+                    )
+                items.append({"hua": hua, "star": star, "to_palace": to_p, "clash_palace": clash})
+            rows.append({"from_palace": pname, "gan": p.gan, "items": items})
+        return rows
+
+    a_hl, b_hl = [], []
+    a_to_b = cross_fly(me, other, "我方", a_hl)
+    b_to_a = cross_fly(other, me, "對方", b_hl)
+
+    me_stars, me_b = _effective_ming_mains(me)
+    ot_stars, ot_b = _effective_ming_mains(other)
+    mg, og = _star_group(me_stars), _star_group(ot_stars)
+    e1 = star_element(me_stars[0]) if me_stars else ""
+    e2 = star_element(ot_stars[0]) if ot_stars else ""
+    i1, i2 = (_WX_CYCLE.find(e1) if e1 else -1), (_WX_CYCLE.find(e2) if e2 else -1)
+    wx_rel, bonus = "中性", 0
+    if i1 >= 0 and i2 >= 0:
+        if i1 == i2:
+            wx_rel, bonus = f"同氣({e1})", 5
+        elif (i1 + 1) % 5 == i2 or (i2 + 1) % 5 == i1:
+            wx_rel, bonus = f"五行相生({e1}・{e2})", 8
+        else:
+            wx_rel, bonus = f"五行相剋({e1}・{e2})", -4
+    group_desc = f"同為{mg}，步調與價值觀接近" if mg == og else f"{mg}配{og}，氣質動靜互補"
+
+    def dec_side(src: Chart, dst: Chart, other_label: str) -> dict:
+        age = year - src.lunar.year + 1
+        decs = sorted((p for p in src.palaces if p.decade), key=lambda p: p.decade[0])
+        hit = next((p for p in decs if p.decade[0] <= age <= p.decade[1]), None)
+        dec = decade_of(src, age if hit else (decs[0].decade[0] if age < decs[0].decade[0] else decs[-1].decade[0]))
+        hits = []
+        by_hua = {h: s for s, h in dec.sihua.items()}
+        for hua in HUA:
+            star = by_hua[hua]
+            ti = next((q.index for q in dst.palaces if star in q.stars), -1)
+            if ti < 0:
+                continue
+            to_p = dst.palaces[ti].name
+            clash = dst.palaces[(ti + 6) % 12].name if hua == "忌" else ""
+            if to_p in _CORE_CROSS_TARGETS or clash in _CORE_CROSS_TARGETS or hua in ("祿", "忌"):
+                hits.append(f"化{hua}({star})→{other_label}{to_p}" + (f"沖{clash}" if clash else ""))
+        return {
+            "age": age, "decade_label": dec.label, "palace": src.palaces[dec.zhi].name,
+            "gan_zhi": GAN[dec.gan] + ZHI[dec.zhi], "cross_hits": hits,
+        }
+
+    m_dec, o_dec = dec_side(me, other, "對方"), dec_side(other, me, "我方")
+    dec_note = (f"{year} 年雙方同走「本命{m_dec['palace']}」大限，課題與步調高度重疊"
+                if m_dec["palace"] == o_dec["palace"]
+                else f"{year} 年我方走{m_dec['palace']}（{m_dec['gan_zhi']}）、對方走{o_dec['palace']}（{o_dec['gan_zhi']}）")
+
+    net_cross = 0
+    for row in (*a_to_b, *b_to_a):
+        for it in row["items"]:
+            if it["to_palace"] in _CORE_CROSS_TARGETS:
+                net_cross += {"祿": 2, "科": 1, "忌": -3}.get(it["hua"], 0)
+            if it["clash_palace"] in _CORE_CROSS_TARGETS:
+                net_cross -= 2
+    comp = 64 + bonus + net_cross
+    for s in (synastry(me, me_birth, other, other_birth), synastry(other, other_birth, me, me_birth)):
+        for hua, _, pal in s["sihua"]:
+            if pal in _CORE_CROSS_TARGETS:
+                comp += {"祿": 3, "科": 2, "忌": -4}.get(hua, 0)
+
+    return {
+        "a_to_b": a_to_b, "b_to_a": b_to_a,
+        "a_cross_highlights": a_hl, "b_cross_highlights": b_hl,
+        "star_match": {
+            "me_stars": me_stars, "other_stars": ot_stars,
+            "me_borrowed": me_b, "other_borrowed": ot_b,
+            "me_group": mg, "other_group": og,
+            "wuxing_relation": wx_rel, "summary": f"{wx_rel}；{group_desc}", "bonus": bonus,
+        },
+        "decade_sync": {"year": year, "me": m_dec, "other": o_dec, "note": dec_note},
+        "composite_score": max(20, min(99, comp)),
+    }

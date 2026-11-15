@@ -209,7 +209,17 @@
       const top = Math.max(...n);
       return top === 0 ? [] : order.filter((i) => n[i] === top);
     };
-    return { out, order, into, count, birthHua, mostHit };
+    const clashInto = (target) => {
+      const opp = (target + 6) % 12;
+      return out.flat().filter((m) => m.hua === '忌' && m.target === opp);
+    };
+    const clashCount = (target) => clashInto(target).length;
+    const mostClashed = () => {
+      const n = Array.from({ length: 12 }, (_, i) => clashCount(i));
+      const top = Math.max(...n);
+      return top === 0 ? [] : order.filter((i) => n[i] === top);
+    };
+    return { out, order, into, count, birthHua, mostHit, clashInto, clashCount, mostClashed };
   }
 
   const api = {

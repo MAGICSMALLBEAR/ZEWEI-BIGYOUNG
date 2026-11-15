@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
-from lunar import LunarDate, to_lunar
+from lunar import LunarDate, jd_from_datetime, solar_term_local, to_lunar
 
 GAN = "甲乙丙丁戊己庚辛壬癸"
 ZHI = "子丑寅卯辰巳午未申酉戌亥"
@@ -77,6 +77,12 @@ REN_VARIANTS = {
 }
 DEFAULT_REN = "梁紫左武"
 
+GUI_VARIANTS = {
+    "破巨陰貪": ("破軍", "巨門", "太陰", "貪狼"),
+    "破巨陽貪": ("破軍", "巨門", "太陽", "貪狼"),
+}
+DEFAULT_GUI = "破巨陰貪"
+
 
 # 門派設定（與 Flutter 版 School 相同；預設值＝大耕講義，排出的盤與舊版完全相同）
 LATE_ZI_OPTIONS = {
@@ -105,6 +111,23 @@ SHENSHA_RULE_OPTIONS = {
     "通行順數": "天才天壽順數年支；三台順數、八座逆數生日（全書／中州）",
     "陰陽順逆": "天才天壽及三台八座皆依陽男陰女順、陰男陽女逆",
 }
+YEAR_SWITCH_OPTIONS = {
+    "正月初一": "年干支與安星以農曆正月初一為界（傳統紫微通行）",
+    "立春": "依太陽到達黃經 315° 立春時刻換年干支（部分派別／與八字同步）",
+}
+FLOW_STAR_LEVEL_OPTIONS = {
+    "精簡祿羊陀": "流月／流日／流時只排祿存、擎羊、陀羅（大耕入門班／預設）",
+    "完整十流曜": "流月／流日／流時排齊祿羊陀魁鉞昌曲馬鸞喜十流曜",
+}
+BRIGHTNESS_SCHOOL_OPTIONS = {
+    "全書": "依《紫微斗數全書》傳統廟旺利陷表（預設）",
+    "中州": "依中州派調整後廟旺利陷（強化太陽太陰日夜及四墓差異）",
+}
+CHART_MODE_OPTIONS = {
+    "天盤": "以本命命宮立極排十二宮（標準本命盤）",
+    "地盤": "中州地盤（後天盤）：以身宮作命宮立極重排十二宮職稱",
+    "人盤": "中州人盤（精神盤）：以原命福德宮作命宮立極重排十二宮職稱",
+}
 
 
 def effective_month(month: int, is_leap: bool, day: int, rule: str = "月中") -> int:
@@ -119,8 +142,13 @@ def effective_month(month: int, is_leap: bool, day: int, rule: str = "月中") -
     return month
 
 
-def sihua_quad(gan: int, geng: str = DEFAULT_GENG,
-               wu: str = DEFAULT_WU, ren: str = DEFAULT_REN) -> tuple[str, str, str, str]:
+def sihua_quad(
+    gan: int,
+    geng: str = DEFAULT_GENG,
+    wu: str = DEFAULT_WU,
+    ren: str = DEFAULT_REN,
+    gui: str = DEFAULT_GUI,
+) -> tuple[str, str, str, str]:
     """天干 -> (祿, 權, 科, 忌)，依門派設定。"""
     if gan == 6:
         return GENG_VARIANTS[geng]
@@ -128,6 +156,8 @@ def sihua_quad(gan: int, geng: str = DEFAULT_GENG,
         return WU_VARIANTS[wu]
     if gan == 8:
         return REN_VARIANTS[ren]
+    if gan == 9:
+        return GUI_VARIANTS[gui]
     return SIHUA[gan]
 
 # 天魁天鉞：年干 -> (魁, 鉞)
@@ -195,6 +225,24 @@ BRIGHTNESS = {
     "陀羅": "-廟陷-廟陷-廟陷-廟陷",
 }
 
+ZHONGZHOU_BRIGHTNESS = {
+    **BRIGHTNESS,
+    "紫微": "平廟廟旺得旺廟廟廟平得旺",
+    "天機": "廟陷旺旺利平廟陷旺旺利平",
+    "太陽": "陷陷旺廟旺旺廟得得平陷陷",
+    "武曲": "旺廟得利廟平旺廟得利廟平",
+    "天同": "旺不平旺平廟陷不旺平平廟",
+    "天府": "廟廟廟得廟得廟廟得旺廟得",
+    "太陰": "廟得旺陷陷陷陷陷利旺旺廟",
+    "巨門": "旺陷廟廟陷旺旺陷廟廟陷旺",
+    "天梁": "廟旺廟廟廟陷廟旺得得廟陷",
+    "七殺": "旺廟廟得旺平旺廟廟得旺平",
+}
+
+
+def brightness_table_for(brightness_school: str = "全書") -> dict[str, str]:
+    return ZHONGZHOU_BRIGHTNESS if brightness_school == "中州" else BRIGHTNESS
+
 # 星曜五行（陰陽＋五行）。主星與六吉六煞依簡少年講義各星首頁；
 # 天刑、咸池講義未載，採古籍通行說法。貪狼講義作「陽木、陰水」，取第一個為主。
 STAR_WUXING = {
@@ -212,6 +260,71 @@ STAR_WUXING = {
 
 # 地支五行（子起）
 ZHI_WUXING = "水土木木土火火土金金土水"
+
+BRIGHTNESS_WEIGHTS = {
+    "廟": 2.0,
+    "旺": 1.5,
+    "得": 1.0,
+    "利": 0.5,
+    "平": 0.0,
+    "不": -1.0,
+    "陷": -2.0,
+}
+_WUXING_CYCLE = "木火土金水"
+
+
+def brightness_score(b: str) -> float:
+    return BRIGHTNESS_WEIGHTS.get(b, 0.0)
+
+
+def star_element(star: str) -> str:
+    wx = STAR_WUXING.get(star, "")
+    return wx[1:2] if len(wx) >= 2 else ""
+
+
+def wuxing_relation(star: str, palace_index: int) -> tuple[str, float]:
+    se = star_element(star)
+    pe = ZHI_WUXING[palace_index % 12]
+    si = _WUXING_CYCLE.find(se) if se else -1
+    pi = _WUXING_CYCLE.find(pe) if pe else -1
+    if si < 0 or pi < 0:
+        return ("", 0.0)
+    if si == pi:
+        return ("比旺", 0.5)
+    if (pi + 1) % 5 == si:
+        return ("宮生星", 1.0)
+    if (si + 1) % 5 == pi:
+        return ("星生宮", 0.5)
+    if (si + 2) % 5 == pi:
+        return ("星剋宮", -0.5)
+    return ("宮剋星", -1.0)
+
+
+def palace_strength_summary(chart: Chart, palace_index: int, title: str = "") -> tuple[float, str]:
+    p = chart.palaces[palace_index]
+    mains = [s for s in p.stars if s in MAIN_STARS]
+    borrowed = False
+    if not mains:
+        borrowed = True
+        mains = [s for s in chart.palaces[opposite(palace_index)].stars if s in MAIN_STARS]
+    if not mains:
+        return (0.0, "")
+    total = 0.0
+    parts: list[str] = []
+    for s in mains:
+        b = p.brightness.get(s, "")
+        if not b:
+            t = brightness_table_for(chart.brightness_school).get(s, "")
+            if palace_index < len(t) and t[palace_index] != "-":
+                b = t[palace_index]
+        rel, w = wuxing_relation(s, palace_index)
+        total += (brightness_score(b) + w) * (0.7 if borrowed else 1.0)
+        parts.append(f"{s}{b}({rel or '平'})")
+    tier = "得地助旺" if total >= 2.5 else "平穩順氣" if total >= 0.5 else "中性微耗" if total > -1.5 else "落陷受剋"
+    label = title or p.name
+    prefix = "借 " if borrowed else ""
+    note = f"【廟旺五行】{label}（{ZHI[palace_index]}{ZHI_WUXING[palace_index]}）：{prefix}{'、'.join(parts)} → {tier}"
+    return (total, note)
 
 # 流曜：流昌、流曲依天干（甲巳乙午、丙戊申、丁己酉、庚亥辛子、壬寅癸卯；流曲對稱）
 LIU_CHANG = {0: SI, 1: WU, 2: SHEN, 3: YOU, 4: SHEN, 5: YOU, 6: HAI, 7: ZI, 8: YIN, 9: MAO}
@@ -270,10 +383,20 @@ class Chart:
     month: int = 0            # 排盤用月份（閏月依門派換算後）
     wu: str = DEFAULT_WU
     ren: str = DEFAULT_REN
+    gui: str = DEFAULT_GUI
     huo_ling: str = "全書順行"
     tianma: str = "年馬"
     xiaoxian: str = "男順女逆"
     shensha_rule: str = "通行順數"
+    year_switch: str = "正月初一"
+    flow_star_level: str = "精簡祿羊陀"
+    brightness_school: str = "全書"
+    chart_mode: str = "天盤"
+    orig_ming_index: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.orig_ming_index is None:
+            self.orig_ming_index = self.ming_index
 
     @property
     def is_twin_second(self) -> bool:
@@ -346,6 +469,23 @@ def star_positions(ziwei: int) -> dict[str, int]:
     return pos
 
 
+_LICHUN_JD_CACHE: dict[int, float] = {}
+
+
+def lichun_jd(year: int) -> float:
+    """某西曆年份立春（太陽黃經 315°）當地 JD（UTC+8）。"""
+    if year not in _LICHUN_JD_CACHE:
+        guess = jd_from_datetime(datetime(year - 1, 3, 20, 12)) + 21 * 365.2422 / 24
+        _LICHUN_JD_CACHE[year] = solar_term_local(guess, 315.0)
+    return _LICHUN_JD_CACHE[year]
+
+
+def effective_stem_branch_year(dt: datetime, lunar_year: int, year_switch: str = "正月初一") -> int:
+    if year_switch != "立春":
+        return lunar_year
+    return dt.year - 1 if jd_from_datetime(dt) < lichun_jd(dt.year) else dt.year
+
+
 def chart_from_solar(
     dt: datetime,
     gender: str = "男",
@@ -357,16 +497,23 @@ def chart_from_solar(
     twin_order: int = 1,
     wu: str = DEFAULT_WU,
     ren: str = DEFAULT_REN,
+    gui: str = DEFAULT_GUI,
     huo_ling: str = "全書順行",
     tianma: str = "年馬",
     xiaoxian: str = "男順女逆",
     shensha_rule: str = "通行順數",
+    year_switch: str = "正月初一",
+    flow_star_level: str = "精簡祿羊陀",
+    brightness_school: str = "全書",
+    chart_mode: str = "天盤",
 ) -> Chart:
     """西曆時間 -> 命盤。gender 為 '男' 或 '女'。
 
     門派設定（與 Flutter 版相同）：late_zi 晚子時算隔日；leap 閏月規則「月中（預設）／本月／下月」
-    （舊參數 leap_month_as_this=True 等同「本月」、False 等同「下月」）；geng／wu／ren 四化；
-    huo_ling 火鈴起法；tianma 天馬起法；xiaoxian 小限順逆；shensha_rule 雜曜安星順逆。
+    （舊參數 leap_month_as_this=True 等同「本月」、False 等同「下月」）；geng／wu／ren／gui 四化；
+    huo_ling 火鈴起法；tianma 天馬起法；xiaoxian 小限順逆；shensha_rule 雜曜安星順逆；
+    year_switch 換年分界（正月初一／立春）；flow_star_level 流曜精簡／完整十流曜；
+    brightness_school 亮度流派（全書／中州）；chart_mode 天盤／地盤／人盤立極。
     twin_order=2：同性別雙胞胎次胎，以遷移宮立極當命宮，身宮與紫微位置不變（簡少年 Ch19）。
     """
     if leap is None:
@@ -379,6 +526,8 @@ def chart_from_solar(
         raise ValueError(f"不認識的戊干四化：{wu}")
     if ren not in REN_VARIANTS:
         raise ValueError(f"不認識的壬干四化：{ren}")
+    if gui not in GUI_VARIANTS:
+        raise ValueError(f"不認識的癸干四化：{gui}")
     if huo_ling not in HUOLING_OPTIONS:
         raise ValueError(f"不認識的火鈴起法：{huo_ling}")
     if tianma not in TIANMA_OPTIONS:
@@ -387,6 +536,14 @@ def chart_from_solar(
         raise ValueError(f"不認識的小限順逆：{xiaoxian}")
     if shensha_rule not in SHENSHA_RULE_OPTIONS:
         raise ValueError(f"不認識的雜曜規則：{shensha_rule}")
+    if year_switch not in YEAR_SWITCH_OPTIONS:
+        raise ValueError(f"不認識的換年分界：{year_switch}")
+    if flow_star_level not in FLOW_STAR_LEVEL_OPTIONS:
+        raise ValueError(f"不認識的流曜選項：{flow_star_level}")
+    if brightness_school not in BRIGHTNESS_SCHOOL_OPTIONS:
+        raise ValueError(f"不認識的亮度流派：{brightness_school}")
+    if chart_mode not in CHART_MODE_OPTIONS:
+        raise ValueError(f"不認識的天地人三盤：{chart_mode}")
     hour = dt.hour
     hz = hour_zhi_index(hour, dt.minute)
     d = dt.date()
@@ -394,8 +551,9 @@ def chart_from_solar(
         d = date.fromordinal(d.toordinal() + 1)   # 晚子時視為隔日
     lun = to_lunar(d)
 
-    year_gan = (lun.year - 4) % 10
-    year_zhi = (lun.year - 4) % 12
+    eff_year = effective_stem_branch_year(dt, lun.year, year_switch)
+    year_gan = (eff_year - 4) % 10
+    year_zhi = (eff_year - 4) % 12
     month = effective_month(lun.month, lun.is_leap, lun.day, leap)
 
     orig_ming = (YIN + (month - 1) - hz) % 12
@@ -407,12 +565,18 @@ def chart_from_solar(
     to_bureau = {"水": "水二局", "木": "木三局", "金": "金四局",
                  "土": "土五局", "火": "火六局"}
 
-    # 紫微依原命宮的五行局起；雙胞胎次胎改以遷移宮立極，五行局與大限依新命宮
+    # 紫微依原命宮的五行局起；雙胞胎次胎／中州地盤／人盤調整命宮立極
     orig_bureau = to_bureau[nayin(gans[orig_ming], orig_ming)]
     zw = ziwei_position(BUREAU[orig_bureau], lun.day)
     positions = star_positions(zw)
 
-    ming_index = (orig_ming + 6) % 12 if twin_order == 2 else orig_ming
+    base_ming = (orig_ming + 6) % 12 if twin_order == 2 else orig_ming
+    if chart_mode == "地盤":
+        ming_index = shen_index
+    elif chart_mode == "人盤":
+        ming_index = (base_ming + 2) % 12
+    else:
+        ming_index = base_ming
     bureau = to_bureau[nayin(gans[ming_index], ming_index)]
     bureau_num = BUREAU[bureau]
     # 六吉
@@ -446,9 +610,10 @@ def chart_from_solar(
     positions["天姚"] = (CHOU + (month - 1)) % 12
     positions["咸池"] = XIANCHI[year_zhi]
 
-    sihua = sihua_quad(year_gan, geng, wu, ren)
+    sihua = sihua_quad(year_gan, geng, wu, ren, gui)
     sihua_map = {"祿": sihua[0], "權": sihua[1], "科": sihua[2], "忌": sihua[3]}
 
+    b_table = brightness_table_for(brightness_school)
     palaces: list[Palace] = []
     for i in range(12):
         p = Palace(index=i, zhi=ZHI[i], gan=GAN[gans[i]])
@@ -458,7 +623,7 @@ def chart_from_solar(
             if positions.get(star) == i:
                 p.sihua[star] = mark
         for s in p.stars:
-            b = BRIGHTNESS.get(s, "")[i:i + 1]
+            b = b_table.get(s, "")[i:i + 1]
             if b and b != "-":
                 p.brightness[s] = b
         palaces.append(p)
@@ -490,10 +655,16 @@ def chart_from_solar(
         month=month,
         wu=wu,
         ren=ren,
+        gui=gui,
         huo_ling=huo_ling,
         tianma=tianma,
         xiaoxian=xiaoxian,
         shensha_rule=shensha_rule,
+        year_switch=year_switch,
+        flow_star_level=flow_star_level,
+        brightness_school=brightness_school,
+        chart_mode=chart_mode,
+        orig_ming_index=base_ming,
     )
 
 

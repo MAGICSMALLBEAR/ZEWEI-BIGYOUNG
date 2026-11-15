@@ -88,6 +88,7 @@ TYPO = [("咅畒", "喜歡"), ("壴歡", "喜歡"), ("討咅", "討喜"), ("亻�
         ("穩疋", "穩定"), ("認戠", "認識"), ("晩", "晚"), ("曖昩", "曖昧"), ("名聱", "名聲"), ("冫月潔", "清潔"),
         ("靈魂貫現", "靈魂實現")]
 FIXES = ROOT / "knowledge" / "jian_fixes.json"
+CARDS = ROOT / "knowledge" / "jian_sihua_cards.json"   # 四化牌卡人工謄寫，取代 OCR 結果
 PANEL_TXT = ROOT / "ocr" / "jian_panel_txt"   # tools/reocr_jian.py 裁出的文字區 OCR
 ODD = re.compile(r"[咅壴畒亻冫乚亠宀爿卩疋戠旯昩聱乄ㄠ亅戔彔扌罙昷圭宁曰匕乡阝暃丨冖~:：0-9A-Za-z]")
 
@@ -227,6 +228,19 @@ def main() -> None:
             if k in entries:   # 值可以是 text 陣列，或 {"title": …, "text": […]}
                 entries[k].update(v if isinstance(v, dict) else {"text": v})
                 entries[k]["proofread"] = True
+
+    # 四化牌卡（ch7-8 p78–178）：整份以人工謄寫為準，OCR 抽到的四化星性條目全部換掉
+    cards = json.loads(CARDS.read_text(encoding="utf-8"))
+    for k in [k for k, e in entries.items()
+              if e["type"] == "star_nature" and re.fullmatch(r"\S{2}化[祿權科忌]", e["star"])]:
+        del entries[k]
+    for star, faces in cards["cards"].items():
+        for field, (page, *text) in faces.items():
+            pages = [page] + cards["repeats"].get(star, {}).get(field, [])
+            key = f"jian.star_nature.{star}.{field}"
+            entries[key] = {"id": key, "teacher": "簡少年", "type": "star_nature", "star": star, "field": field,
+                            "text": text, "source": {"teacher": "簡少年", "book": "ch7-8", "pages": pages},
+                            "proofread": True}
 
     data = sorted(entries.values(), key=lambda e: e["id"])
     counts: dict[str, int] = {}

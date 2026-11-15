@@ -79,20 +79,64 @@ void main() {
       }
   ];
 
-  // 飛化總表：每宮飛入次數、生年四化、忌入／祿入最多
+  // 飛化總表與欽天飛星：每宮飛入／忌沖次數、生年×自化交感、同組串聯、來因體用、活盤飛星、河洛暗合
   final tableCases = [
     for (final b in births)
       () {
         final c = zw.chartFromSolar(b[0] as int, b[1] as int, b[2] as int, b[3] as int, b[4] as int, b[5] as String);
         final t = FlyingTable(c);
+        final ly = laiyinDetail(c);
+        final layers = [
+          ('本命', null),
+          ('大限', zw.decadeOf(c, 25)),
+          ('流年', zw.yearPeriod(2025)),
+        ];
         return {
           'input': b,
           'order': t.order,
           'out': [for (final row in t.out) [for (final m in row) [m.target, m.hua, m.star]]],
           'count': [for (var i = 0; i < 12; i++) [for (final h in huaOrder) t.count(i, h)]],
+          'clashCount': [for (var i = 0; i < 12; i++) t.clashCount(i)],
           'birth': [for (var i = 0; i < 12; i++) t.birthHua(i)],
           'mostJi': t.mostHit('忌'),
           'mostLu': t.mostHit('祿'),
+          'mostClashed': t.mostClashed(),
+          'reactions': [
+            for (final r in birthSelfReactions(c))
+              [r.palace, r.kind, r.birthStar, r.birthHua, r.selfHua.star, r.selfHua.hua, r.selfHua.centripetal],
+          ],
+          'chains': [
+            for (final ch in selfHuaChains(c))
+              {'group': ch.group, 'items': [for (final s in ch.items) [s.palace, s.hua, s.centripetal]]},
+          ],
+          'laiyin': {
+            'palace': ly.palace,
+            'opp': ly.oppositePalace,
+            'qishu': ly.qishuPalace,
+            'stars': [for (final s in ly.birthStars) [s.$1, s.$2, s.$3]],
+          },
+          'heluoAnhe': [
+            for (var i = 0; i < 12; i++)
+              () {
+                final h = heluoAndAnheOf(c, i);
+                return {
+                  'heluo': h.heluoPartner,
+                  'anhe': h.anhePartner,
+                  'heluoLinks': [for (final m in h.heluoLinks) [m.source, m.target, m.hua, m.star]],
+                  'anheLinks': [for (final m in h.anheLinks) [m.source, m.target, m.hua, m.star]],
+                  'shared': h.sharedTargets.length,
+                };
+              }(),
+          ],
+          'periodFly': [
+            for (final pm in periodFlyingFrom(c, 0, layers))
+              {
+                'hua': pm.mark.hua,
+                'target': pm.mark.target,
+                'targetRoles': [for (final r in pm.targetRoles) r.$2],
+                'clashRoles': [for (final r in pm.clashRoles) r.$2],
+              },
+          ],
         };
       }(),
   ];

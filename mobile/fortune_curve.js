@@ -88,12 +88,47 @@
         const curP = chart.palaces[idx];
         const isMing = idx === mingIdx;
         const isQian = idx === qianIdx;
+        const posW = isMing ? 1.0 : 0.6;
+
+        // 主星廟旺利陷與五行生剋（本宮空宮時借對宮主星，權重 0.7）
+        let curMains = curP.stars.filter(s => MAIN_STARS.has(s));
+        let mainAtten = 1.0;
+        if (isMing && curMains.length === 0) {
+          curMains = chart.palaces[(idx + 6) % 12].stars.filter(s => MAIN_STARS.has(s));
+          mainAtten = 0.7;
+        }
+        curMains.forEach(s => {
+          let b = (curP.brightness && curP.brightness[s]) || '';
+          if (!b) {
+            const bTable = Z.brightnessTableFor ? Z.brightnessTableFor(chart.school && chart.school.brightnessSchool) : Z.BRIGHTNESS;
+            const t = (bTable && bTable[s]) || '';
+            const ch = t.charAt(idx);
+            if (ch && ch !== '-') b = ch;
+          }
+          const bw = Z.brightnessScore(b);
+          const rel = Z.wuxingRelation(s, idx);
+          rawScore += (bw * 0.8 + rel.weight * 0.8) * posW * mainAtten;
+          if (isMing) {
+            if (bw >= 1.5 && !highlights.includes('主星廟旺')) highlights.push('主星廟旺');
+            if (bw <= -1.0 && !highlights.includes('主星落陷')) highlights.push('主星落陷');
+            if (rel.label === '宮生星' && !highlights.includes('宮生主星')) highlights.push('宮生主星');
+            if (rel.label === '宮剋星' && !highlights.includes('宮剋主星')) highlights.push('宮剋主星');
+          }
+        });
 
         // 本命四化
-        const smValues = Object.values(curP.sihuaMarks || {});
+        const smEntries = Object.entries(curP.sihuaMarks || curP.sihua || {});
+        const smValues = smEntries.map(e => e[1]);
         if (smValues.includes('祿')) {
           rawScore += isMing ? 6 : 4;
           highlights.push(`${pn(curP.name)}生年祿`);
+          smEntries.forEach(([st, mk]) => {
+            if (mk === '祿') {
+              const b = (curP.brightness && curP.brightness[st]) || '';
+              if (b === '廟' || b === '旺') rawScore += 1.2;
+              if (b === '陷') rawScore -= 1.0;
+            }
+          });
         }
         if (smValues.includes('權')) {
           rawScore += isMing ? 4 : 3;
@@ -105,12 +140,21 @@
         if (smValues.includes('忌')) {
           rawScore -= isMing ? 8 : (isQian ? 7 : 4);
           highlights.push(`${pn(curP.name)}生年忌`);
+          smEntries.forEach(([st, mk]) => {
+            if (mk === '忌') {
+              const b = (curP.brightness && curP.brightness[st]) || '';
+              if (b === '陷' || b === '不') rawScore -= 1.5;
+            }
+          });
         }
 
-        // 大限四化落宮
+        // 大限四化落宮（兼顧星曜廟旺）
         if (curP.stars.includes(dLu)) {
           rawScore += isMing ? 8 : 5;
           highlights.push(`大限化祿(${dLu})`);
+          const b = (curP.brightness && curP.brightness[dLu]) || '';
+          if (b === '廟' || b === '旺') rawScore += 1.2;
+          else if (b === '陷') rawScore -= 1.0;
         }
         if (curP.stars.includes(dQuan)) {
           rawScore += isMing ? 5 : 3;
@@ -121,18 +165,21 @@
         if (curP.stars.includes(dJi)) {
           rawScore -= isMing ? 10 : (isQian ? 9 : 5);
           highlights.push(`大限化忌(${dJi})`);
+          const b = (curP.brightness && curP.brightness[dJi]) || '';
+          if (b === '陷' || b === '不') rawScore -= 1.5;
         }
 
-        // 吉星加分 / 煞星減分
+        // 吉星／煞星加減（含廟旺調幅）
         curP.stars.forEach(s => {
+          const sbw = Z.brightnessScore(curP.brightness && curP.brightness[s]);
           if (['左輔', '右弼', '天魁', '天鉞', '祿存'].includes(s)) {
             rawScore += 2.0;
           } else if (['文昌', '文曲'].includes(s)) {
-            rawScore += 1.0;
+            rawScore += 1.0 + sbw * 0.4;
           } else if (['擎羊', '陀羅'].includes(s)) {
-            rawScore -= 3.0;
+            rawScore -= 3.0 - sbw * 0.35;
           } else if (['火星', '鈴星'].includes(s)) {
-            rawScore -= 2.5;
+            rawScore -= 2.5 - sbw * 0.35;
           } else if (['地空', '地劫'].includes(s)) {
             rawScore -= 2.0;
           }
@@ -189,15 +236,30 @@
       let aScore = 58.0;
       const aHighlights = [];
 
+      const tsSummary = Z.palaceStrengthSummary(chart, zhiIdx);
+      aScore += tsSummary.score * 0.9;
+      if (tsSummary.score >= 2.0) aHighlights.push('得地助旺');
+      if (tsSummary.score <= -1.5) aHighlights.push('落陷受剋');
+
       if (taiSuiPalace.stars.includes(aLu)) {
         aScore += 12;
         aHighlights.push('流年化祿');
+        const b = (taiSuiPalace.brightness && taiSuiPalace.brightness[aLu]) || '';
+        if (b === '廟' || b === '旺') {
+          aScore += 2;
+          aHighlights.push('廟旺化祿');
+        }
       }
       if (taiSuiPalace.stars.includes(aJi)) {
         aScore -= 14;
         aHighlights.push('流年化忌');
+        const b = (taiSuiPalace.brightness && taiSuiPalace.brightness[aJi]) || '';
+        if (b === '陷' || b === '不') {
+          aScore -= 2;
+          aHighlights.push('落陷化忌');
+        }
       }
-      const tmValues = Object.values(taiSuiPalace.sihuaMarks || {});
+      const tmValues = Object.values(taiSuiPalace.sihuaMarks || taiSuiPalace.sihua || {});
       if (tmValues.includes('祿')) {
         aScore += 8;
         aHighlights.push('疊本命祿');

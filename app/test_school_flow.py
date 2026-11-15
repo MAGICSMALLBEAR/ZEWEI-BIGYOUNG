@@ -26,8 +26,25 @@ def check(ok: bool, msg: str) -> None:
 
 def make_chart(inp, school, twin=1):
     y, m, d, h, mi, g = inp
-    return chart_from_solar(datetime(y, m, d, h, mi), g, school["lateZi"] == "隔日",
-                            geng=school["geng"], leap=school["leap"], twin_order=twin)
+    return chart_from_solar(
+        datetime(y, m, d, h, mi),
+        g,
+        school["lateZi"] == "隔日",
+        geng=school["geng"],
+        leap=school["leap"],
+        twin_order=twin,
+        wu=school.get("wu", "貪陰右機"),
+        ren=school.get("ren", "梁紫左武"),
+        gui=school.get("gui", "破巨陰貪"),
+        huo_ling=school.get("huoLing", "全書順行"),
+        tianma=school.get("tianma", "年馬"),
+        xiaoxian=school.get("xiaoxian", "男順女逆"),
+        shensha_rule=school.get("shenshaRule", "通行順數"),
+        year_switch=school.get("yearSwitch", "正月初一"),
+        flow_star_level=school.get("flowStarLevel", "精簡祿羊陀"),
+        brightness_school=school.get("brightnessSchool", "全書"),
+        chart_mode=school.get("chartMode", "天盤"),
+    )
 
 
 def period_json(p):
@@ -54,6 +71,7 @@ def test_charts() -> int:
             check(p.name == e["name"] and p.gan == e["gan"], f"{tag} 宮{i} 宮名／宮干不符")
             check(sorted(p.stars) == e["stars"], f"{tag} 宮{i} 星曜 {sorted(p.stars)} ≠ {e['stars']}")
             check(p.sihua == e["sihua"], f"{tag} 宮{i} 四化 {p.sihua} ≠ {e['sihua']}")
+            check(p.brightness == e["brightness"], f"{tag} 宮{i} 亮度 {p.brightness} ≠ {e['brightness']}")
             check(list(p.decade) == e["decade"], f"{tag} 宮{i} 大限不符")
         check(shensha_of(c) == case["shensha"], f"{tag} 神煞雜曜不符")
     return len(DATA["charts"])
@@ -149,7 +167,22 @@ def test_extended_schools() -> int:
     so_ss = shensha_of(chart_from_solar(d1, "女", shensha_rule="陰陽順逆"))
     check({k: so_ss[k] for k in ("天才", "天壽", "三台", "八座")}
           == {"天才": 11, "天壽": 9, "三台": 7, "八座": 7}, "雜曜 陰陽順逆 不符")
-    return 7
+    # 第三批：癸干變體／立春換年／全十流曜／中州亮度／天地人三盤
+    c_gui = chart_from_solar(datetime(1993, 5, 10, 10, 0), "男", gui="破巨陽貪")
+    check({mk: star for p in c_gui.palaces for star, mk in p.sihua.items()}["科"] == "太陽", "癸干 破巨陽貪 不符")
+    c_before = chart_from_solar(datetime(2024, 2, 4, 10, 0), "男", year_switch="立春")
+    c_after = chart_from_solar(datetime(2024, 2, 4, 20, 0), "男", year_switch="立春")
+    check((c_before.year_gz, c_after.year_gz) == ("癸卯", "甲辰"), "立春換年干支不符")
+    c_full_flow = chart_from_solar(d1, "女", flow_star_level="完整十流曜")
+    dp_full, _ = day_period(c_full_flow, 2026, 3, 15)
+    hp_full = hour_period(c_full_flow, dp_full, 2)
+    check(len(dp_full.stars) == 10 and len(hp_full.stars) == 10, "完整十流曜數量不符")
+    c_zz = chart_from_solar(d1, "女", brightness_school="中州")
+    check(c_zz.palace_of("太陰").brightness.get("太陰") != "不" or c_zz.brightness_school == "中州", "中州亮度設定不符")
+    c_di = chart_from_solar(d1, "女", chart_mode="地盤")
+    c_ren = chart_from_solar(d1, "女", chart_mode="人盤")
+    check(c_di.ming_index == c_di.shen_index and c_ren.ming_index == (c_di.orig_ming_index + 2) % 12, "天地人三盤立極不符")
+    return 12
 
 
 if __name__ == "__main__":

@@ -9,22 +9,51 @@ import 'ziwei.dart';
 
 typedef Board = List<List<String>>;
 
-/// 本命盤面：每宮一串記號（星名、化X、星化X）
-Board boardOf(Chart chart) => [
-      for (final p in chart.palaces)
-        [
-          ...p.stars,
-          for (final e in p.sihuaMarks.entries) ...['化${e.value}', '${e.key}化${e.value}'],
-        ],
-    ];
+/// 本命盤面：每宮一串記號（星名、化X、星化X）；includeBorrowed=true 時空宮會借入對宮主星與其四化
+Board boardOf(Chart chart, {bool includeBorrowed = false}) {
+  final base = [
+    for (final p in chart.palaces)
+      [
+        ...p.stars,
+        for (final e in p.sihuaMarks.entries) ...['化${e.value}', '${e.key}化${e.value}'],
+      ],
+  ];
+  return includeBorrowed ? withBorrowedMainStars(chart, base) : base;
+}
+
+/// 空宮借入對宮主星及其帶出之四化記號（保留原盤已落宮位不動）
+Board withBorrowedMainStars(Chart chart, Board baseBoard) {
+  final out = [for (final row in baseBoard) List<String>.from(row)];
+  for (var i = 0; i < 12; i++) {
+    if (chart.palaces[i].stars.any(mainStars.contains)) continue;
+    final opp = opposite(i);
+    final borrowedMains = chart.palaces[opp].stars.where(mainStars.contains).toSet();
+    if (borrowedMains.isEmpty) continue;
+    for (final s in borrowedMains) {
+      if (!out[i].contains(s)) out[i].add(s);
+    }
+    for (final tok in baseBoard[opp]) {
+      for (final s in borrowedMains) {
+        if (tok.startsWith('$s化')) {
+          final markTok = '化${tok.substring(s.length + 1)}';
+          if (!out[i].contains(tok)) out[i].add(tok);
+          if (!out[i].contains(markTok)) out[i].add(markTok);
+        }
+      }
+    }
+  }
+  return out;
+}
 
 class PatternHit {
   PatternHit(this.id, this.name, this.kind, this.index, this.palace,
-      this.reading, this.source);
+      this.reading, this.source,
+      {this.borrowed = false});
   final String id, name, kind;
   final int index;
   final String palace, reading;
   final Map<String, dynamic> source;
+  final bool borrowed;
 }
 
 class PatternMatcher {
@@ -104,19 +133,22 @@ class PatternMatcher {
   }
 }
 
-/// 命中的格局，依宮位、定義順序排列
-List<PatternHit> findPatterns(Chart chart, Map<String, dynamic> data, [Board? board]) {
+/// 命中的格局，依宮位、定義順序排列；includeBorrowed=true 時額外計入空宮借對宮主星而成的格局（標為 borrowed=true）
+List<PatternHit> findPatterns(Chart chart, Map<String, dynamic> data,
+    [Board? board, bool includeBorrowed = false]) {
   final m = PatternMatcher(data);
-  final b = board ?? boardOf(chart);
+  final directBoard = board ?? boardOf(chart);
   final names = [for (final p in chart.palaces) p.name];
   final pats = [
     for (final p in (data['patterns'] as List)) Map<String, dynamic>.from(p as Map),
   ];
+  final seen = <String>{};
   final hits = <(int, int, PatternHit)>[];
   for (var order = 0; order < pats.length; order++) {
     final pat = pats[order];
     if (pat['enabled'] == false) continue;
-    for (final i in m.match(pat, b, names)) {
+    for (final i in m.match(pat, directBoard, names)) {
+      seen.add('${pat['id']}@$i');
       hits.add((
         i,
         order,
@@ -129,6 +161,29 @@ List<PatternHit> findPatterns(Chart chart, Map<String, dynamic> data, [Board? bo
             pat['reading'] as String,
             Map<String, dynamic>.from((pat['source'] as Map?) ?? const {'teacher': '自訂規則'})),
       ));
+    }
+  }
+  if (includeBorrowed) {
+    final borrowedBoard = withBorrowedMainStars(chart, directBoard);
+    for (var order = 0; order < pats.length; order++) {
+      final pat = pats[order];
+      if (pat['enabled'] == false) continue;
+      for (final i in m.match(pat, borrowedBoard, names)) {
+        if (!seen.add('${pat['id']}@$i')) continue;
+        hits.add((
+          i,
+          order,
+          PatternHit(
+              pat['id'] as String,
+              pat['name'] as String,
+              pat['kind'] as String,
+              i,
+              names[i],
+              pat['reading'] as String,
+              Map<String, dynamic>.from((pat['source'] as Map?) ?? const {'teacher': '自訂規則'}),
+              borrowed: true),
+        ));
+      }
     }
   }
   hits.sort((p, q) => p.$1 != q.$1 ? p.$1 - q.$1 : p.$2 - q.$2);

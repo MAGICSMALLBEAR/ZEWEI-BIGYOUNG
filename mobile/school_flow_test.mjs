@@ -40,6 +40,7 @@ for (const c of D.charts) {
     check(p.name === x.name && p.gan === x.gan, `${tag} 宮${i} 宮名／宮干不符`);
     check(same(p.stars.slice().sort(), x.stars), `${tag} 宮${i} 星曜不符`);
     check(same(p.sihua, x.sihua), `${tag} 宮${i} 四化不符`);
+    check(same(p.brightness, x.brightness), `${tag} 宮${i} 亮度不符`);
     check(same(p.decade, x.decade), `${tag} 宮${i} 大限不符`);
   });
 }
@@ -112,6 +113,21 @@ const ssAlt = S.shenshaPositions({
 });
 check(same({ 天才: ssAlt['天才'], 天壽: ssAlt['天壽'], 三台: ssAlt['三台'], 八座: ssAlt['八座'] },
   { 天才: 11, 天壽: 9, 三台: 7, 八座: 7 }), '雜曜 陰陽順逆 不符');
+
+// 第三批：癸干變體／立春換年／全十流曜／中州亮度／天地人三盤
+const cGui = Z.chartFromSolar({ y: 1993, m: 5, d: 10, h: 10, mi: 0 }, '男', { gui: '破巨陽貪' });
+check(cGui.palaces.flatMap((p) => Object.entries(p.sihua)).find(([, mk]) => mk === '科')[0] === '太陽', '癸干 破巨陽貪 不符');
+const cBefore = Z.chartFromSolar({ y: 2024, m: 2, d: 4, h: 10, mi: 0 }, '男', { yearSwitch: '立春' });
+const cAfter = Z.chartFromSolar({ y: 2024, m: 2, d: 4, h: 20, mi: 0 }, '男', { yearSwitch: '立春' });
+check(Z.GAN[cBefore.yearGan] + Z.ZHI[cBefore.yearZhi] === '癸卯' &&
+  Z.GAN[cAfter.yearGan] + Z.ZHI[cAfter.yearZhi] === '甲辰', '立春換年干支不符');
+const cFullFlow = Z.chartFromSolar(d1, '女', { flowStarLevel: '完整十流曜' });
+const dpFull = Z.dayPeriod(cFullFlow, 2026, 3, 15).period;
+const hpFull = Z.hourPeriod(cFullFlow, dpFull, 2);
+check(Object.keys(dpFull.stars).length === 10 && Object.keys(hpFull.stars).length === 10, '完整十流曜數量不符');
+const cDi = Z.chartFromSolar(d1, '女', { chartMode: '地盤' });
+const cRenP = Z.chartFromSolar(d1, '女', { chartMode: '人盤' });
+check(cDi.mingIndex === cDi.shenIndex && cRenP.mingIndex === (cDi.origMingIndex + 2) % 12, '天地人三盤立極不符');
 
 if (fails.length) {
   console.log(`FAIL ${fails.length} / ${total}`);

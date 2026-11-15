@@ -52,6 +52,29 @@ for (const c of DATA.table) {
   eq(Array.from({ length: 12 }, (_, i) => t.birthHua(i)), c.birth, tag + ' birth');
   eq(t.mostHit('忌'), c.mostJi, tag + ' 忌');
   eq(t.mostHit('祿'), c.mostLu, tag + ' 祿');
+  eq(Array.from({ length: 12 }, (_, i) => t.clashCount(i)), c.clashCount, tag + ' clashCount');
+  eq(t.mostClashed(), c.mostClashed, tag + ' mostClashed');
+  eq(T.birthSelfReactions(chart).map((r) => [r.palace, r.kind, r.birthStar, r.birthHua, r.selfHua.star, r.selfHua.hua, r.selfHua.centripetal]), c.reactions, tag + ' reactions');
+  eq(T.selfHuaChains(chart).map((ch) => ({ group: ch.group, items: ch.items.map((s) => [s.palace, s.hua, s.centripetal]) })), c.chains, tag + ' chains');
+  const ly = T.laiyinDetail(chart);
+  eq({ palace: ly.palace, opp: ly.oppositePalace, qishu: ly.qishuPalace, stars: ly.birthStars.map((s) => [s.star, s.hua, s.yinYang]) }, c.laiyin, tag + ' laiyin');
+  eq(Array.from({ length: 12 }, (_, i) => {
+    const h = T.heluoAndAnheOf(chart, i);
+    return {
+      heluo: h.heluoPartner,
+      anhe: h.anhePartner,
+      heluoLinks: h.heluoLinks.map((m) => [m.source, m.target, m.hua, m.star]),
+      anheLinks: h.anheLinks.map((m) => [m.source, m.target, m.hua, m.star]),
+      shared: h.sharedTargets.length,
+    };
+  }), c.heluoAnhe, tag + ' heluoAnhe');
+  const layers = [['本命', null], ['大限', Z.decadeOf(chart, 25)], ['流年', Z.yearPeriod(chart, 2025)]];
+  eq(T.periodFlyingFrom(chart, 0, layers).map((pm) => ({
+    hua: pm.mark.hua,
+    target: pm.mark.target,
+    targetRoles: pm.targetRoles.map((r) => r.palaceName),
+    clashRoles: pm.clashRoles.map((r) => r.palaceName),
+  })), c.periodFly, tag + ' periodFly');
 }
 
 // 箭頭樣式：與 Dart ArrowStyle.fromJson 相同的規則

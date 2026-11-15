@@ -279,7 +279,7 @@ extension _BoardUi on _ChartPageState {
                       ),
                   ],
                   Text(
-                    '${zw.pn(p.name)}${p.index == _chart!.shenIndex ? '・身' : ''}',
+                    '${zw.pn(p.name)}${p.index == _chart!.shenIndex ? '・身' : ''}${p.name == '命宮' && _chart!.school.chartMode != '天盤' ? '(${_chart!.school.chartMode.substring(0, 1)})' : ''}',
                     style: TextStyle(
                         fontSize: 11, fontWeight: FontWeight.w600, color: pal.palaceName),
                   ),
@@ -366,6 +366,28 @@ extension _BoardUi on _ChartPageState {
                         fontSize: 6.5, height: 1.15, color: Color(0xFF8A6D3B)),
                   ),
                 ),
+              if (_monthP != null && _activeTrace == null) ...[
+                () {
+                  final activeFlow = _hourP ?? _dayP ?? _monthP!;
+                  final flowHere = [
+                    for (final e in activeFlow.stars.entries)
+                      if (e.value == p.index) e.key,
+                  ];
+                  if (flowHere.isEmpty) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Text(
+                      flowHere.join(' '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 7,
+                          fontWeight: FontWeight.w600,
+                          color: _labelColor[activeFlow.kind] ?? const Color(0xFF7D3C98)),
+                    ),
+                  );
+                }(),
+              ],
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [

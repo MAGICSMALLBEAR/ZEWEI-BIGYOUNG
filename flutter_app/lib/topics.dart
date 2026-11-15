@@ -241,6 +241,8 @@ TopicReport topicReport(Chart chart, int year, String topicId, Map<String, dynam
     final dm = chart.palaces[ov.decade.mingIndex].stars.where(_shapolang.contains).toList();
     if (dm.isNotEmpty) notes.add('大限命宮有${dm.join('、')}（殺破狼），這十年工作波動加劇。');
   }
+  final (_, strengthNote) = palaceStrengthSummary(chart, idxIn(top, main.name), '$top${main.name}');
+  if (strengthNote.isNotEmpty) notes.add(strengthNote);
   return TopicReport(
     t['id'] as String,
     t['title'] as String,

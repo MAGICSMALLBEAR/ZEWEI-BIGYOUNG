@@ -88,11 +88,43 @@ class FortuneCurveEngine {
         final curP = chart.palaces[idx];
         final isMing = idx == mingIdx;
         final isQian = idx == qianIdx;
+        final posW = isMing ? 1.0 : 0.6;
+
+        // 主星廟旺利陷與五行生剋（本宮空宮時借對宮主星，權重 0.7）
+        var curMains = curP.stars.where(zw.mainStars.contains).toList();
+        var mainAtten = 1.0;
+        if (isMing && curMains.isEmpty) {
+          curMains = chart.palaces[zw.opposite(idx)].stars.where(zw.mainStars.contains).toList();
+          mainAtten = 0.7;
+        }
+        for (final s in curMains) {
+          var b = curP.brightness[s] ?? '';
+          if (b.isEmpty) {
+            final t = zw.brightnessTableFor(chart.school.brightnessSchool)[s] ?? '';
+            if (idx < t.length && t[idx] != '-') b = t[idx];
+          }
+          final bw = zw.brightnessScore(b);
+          final (wxRel, wxW) = zw.wuxingRelation(s, idx);
+          rawScore += (bw * 0.8 + wxW * 0.8) * posW * mainAtten;
+          if (isMing) {
+            if (bw >= 1.5 && !highlights.contains('主星廟旺')) highlights.add('主星廟旺');
+            if (bw <= -1.0 && !highlights.contains('主星落陷')) highlights.add('主星落陷');
+            if (wxRel == '宮生星' && !highlights.contains('宮生主星')) highlights.add('宮生主星');
+            if (wxRel == '宮剋星' && !highlights.contains('宮剋主星')) highlights.add('宮剋主星');
+          }
+        }
 
         // 本命四化
         if (curP.sihuaMarks.values.contains('祿')) {
           rawScore += (isMing ? 6 : 4);
           highlights.add('${zw.pn(curP.name)}生年祿');
+          for (final e in curP.sihuaMarks.entries) {
+            if (e.value == '祿') {
+              final b = curP.brightness[e.key] ?? '';
+              if (b == '廟' || b == '旺') rawScore += 1.2;
+              if (b == '陷') rawScore -= 1.0;
+            }
+          }
         }
         if (curP.sihuaMarks.values.contains('權')) {
           rawScore += (isMing ? 4 : 3);
@@ -104,12 +136,24 @@ class FortuneCurveEngine {
         if (curP.sihuaMarks.values.contains('忌')) {
           rawScore -= (isMing ? 8 : (isQian ? 7 : 4));
           highlights.add('${zw.pn(curP.name)}生年忌');
+          for (final e in curP.sihuaMarks.entries) {
+            if (e.value == '忌') {
+              final b = curP.brightness[e.key] ?? '';
+              if (b == '陷' || b == '不') rawScore -= 1.5;
+            }
+          }
         }
 
-        // 大限四化落宮
+        // 大限四化落宮（兼顧星曜廟旺）
         if (curP.stars.contains(dLu)) {
           rawScore += (isMing ? 8 : 5);
           highlights.add('大限化祿($dLu)');
+          final b = curP.brightness[dLu] ?? '';
+          if (b == '廟' || b == '旺') {
+            rawScore += 1.2;
+          } else if (b == '陷') {
+            rawScore -= 1.0;
+          }
         }
         if (curP.stars.contains(dQuan)) {
           rawScore += (isMing ? 5 : 3);
@@ -120,18 +164,21 @@ class FortuneCurveEngine {
         if (curP.stars.contains(dJi)) {
           rawScore -= (isMing ? 10 : (isQian ? 9 : 5));
           highlights.add('大限化忌($dJi)');
+          final b = curP.brightness[dJi] ?? '';
+          if (b == '陷' || b == '不') rawScore -= 1.5;
         }
 
-        // 吉星加分
+        // 吉星／煞星加減（含廟旺調幅）
         for (final s in curP.stars) {
+          final sbw = zw.brightnessScore(curP.brightness[s]);
           if (s == '左輔' || s == '右弼' || s == '天魁' || s == '天鉞' || s == '祿存') {
             rawScore += 2.0;
           } else if (s == '文昌' || s == '文曲') {
-            rawScore += 1.0;
+            rawScore += 1.0 + sbw * 0.4;
           } else if (s == '擎羊' || s == '陀羅') {
-            rawScore -= 3.0;
+            rawScore -= 3.0 - sbw * 0.35;
           } else if (s == '火星' || s == '鈴星') {
-            rawScore -= 2.5;
+            rawScore -= 2.5 - sbw * 0.35;
           } else if (s == '地空' || s == '地劫') {
             rawScore -= 2.0;
           }
@@ -139,7 +186,7 @@ class FortuneCurveEngine {
       }
 
       // 歸一化分數至 30~95
-      final clampedScore = rawScore.clamp(30.0, 95.0);
+      final clampedScore = (rawScore.clamp(30.0, 95.0) * 10).round() / 10.0;
 
       final mainNames = p.stars.where(zw.mainStars.contains).toList();
       final stageName = '大限【${zw.pn(p.name)}】${mainNames.isEmpty ? '借星' : mainNames.join()}';
@@ -213,13 +260,28 @@ class FortuneCurveEngine {
       double aScore = 58.0;
       final aHighlights = <String>[];
 
+      final (tsStrength, _) = zw.palaceStrengthSummary(chart, zhiIdx);
+      aScore += tsStrength * 0.9;
+      if (tsStrength >= 2.0) aHighlights.add('得地助旺');
+      if (tsStrength <= -1.5) aHighlights.add('落陷受剋');
+
       if (taiSuiPalace.stars.contains(aLu)) {
         aScore += 12;
         aHighlights.add('流年化祿');
+        final b = taiSuiPalace.brightness[aLu] ?? '';
+        if (b == '廟' || b == '旺') {
+          aScore += 2;
+          aHighlights.add('廟旺化祿');
+        }
       }
       if (taiSuiPalace.stars.contains(aJi)) {
         aScore -= 14;
         aHighlights.add('流年化忌');
+        final b = taiSuiPalace.brightness[aJi] ?? '';
+        if (b == '陷' || b == '不') {
+          aScore -= 2;
+          aHighlights.add('落陷化忌');
+        }
       }
       if (taiSuiPalace.sihuaMarks.values.contains('祿')) {
         aScore += 8;
@@ -230,7 +292,7 @@ class FortuneCurveEngine {
         aHighlights.add('疊本命忌');
       }
 
-      final clampedAScore = aScore.clamp(35.0, 92.0);
+      final clampedAScore = (aScore.clamp(35.0, 92.0) * 10).round() / 10.0;
       annualPoints.add(FortuneCurvePoint(
         age: age,
         year: yr,

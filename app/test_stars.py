@@ -2,7 +2,9 @@
 
 三種外部標準答案：
   1. 簡少年講義範例盤（文墨天機）：ch11-26 p113 整張盤逐星比對
-  2. 簡少年講義 24 張範例盤的五行局（fixtures/jian_examples.json，由 OCR 盤頭擷取）
+  2. 簡少年講義 46 張範例盤（fixtures/jian_examples.json）：五行局、命身宮、主星與六吉六煞
+     等 33 顆星落宮、主星廟旺、生年四化。逐張對照講義截圖人工核對（2026-11-15），
+     存的是講義上印的值；與本專案預設不同的三處派別差異寫在 JIAN_SCHOOL 註解。
   3. iztro（獨立的開源實作）300 張盤的全部星曜位置與廟旺（fixtures/iztro_300.json）
 另含宮位關係（三方四正、夾宮、暗合、借對宮、宮位轉換）的規則測試。
 """
@@ -60,11 +62,47 @@ for zhi, want in P113.items():
 check(at(c, "辰").sihua.get("天梁") == "祿" and at(c, "丑").sihua.get("武曲") == "忌",
       "p113 壬干四化")
 
-# ------------------------------------------------- 2. 講義 24 張範例盤的五行局
-for e in json.loads((FIX / "jian_examples.json").read_text(encoding="utf-8")):
+# ------------------------------------------------- 2. 講義 46 張範例盤
+# 講義用文墨天機排盤，與本專案預設有三處派別差異（App 的門派設定可切換的只有第 1 項）：
+#   1. 庚干四化：文墨為「陽武陰同」，本專案預設「陽武同相」（大耕、吳明光）→ 用 geng 參數對齊
+#   2. 辛年魁鉞：文墨為天魁寅、天鉞午；本專案與 iztro 為天魁午、天鉞寅
+#   3. 天梁在巳的亮度：文墨為「得」；本專案與 iztro 為「陷」（亥宮兩者皆為陷）
+JIAN_SCHOOL = {"辛年魁鉞": {"天魁": ("寅", "午"), "天鉞": ("午", "寅")},   # 星: (講義, 本專案)
+               "天梁巳": ("得", "陷")}
+JIAN_STARS = set(MAIN_STARS) | {"左輔", "右弼", "文昌", "文曲", "天魁", "天鉞", "擎羊", "陀羅",
+                                "火星", "鈴星", "地空", "地劫", "祿存", "天馬", "紅鸞", "天喜",
+                                "天姚", "天刑", "咸池"}
+jian_diffs = {"辛年魁鉞": 0, "天梁巳": 0}
+JIAN = json.loads((FIX / "jian_examples.json").read_text(encoding="utf-8"))
+for e in JIAN:
+    tag = f"{e['v']} p{e['p']} {e['dt']}"
     ch = chart_from_solar(datetime(*e["dt"]), e["g"])
-    check(ch.bureau[0] == e["ju"],
-          f"{e['v']} p{e['p']} {e['dt']} 文墨為{e['ju']}局，引擎為{ch.bureau}")
+    check(ch.bureau[0] == e["ju"], f"{tag} 文墨為{e['ju']}局，引擎為{ch.bureau}")
+    ch = chart_from_solar(datetime(*e["dt"]), e["g"], twin_order=e.get("twin", 1),
+                          geng="陽武陰同")
+    check(ZHI[ch.ming_index] == e["ming"] and ZHI[ch.shen_index] == e["shen"],
+          f"{tag} 命身宮應為{e['ming']}／{e['shen']}")
+    want = {s: z for z, ss in e["stars"].items() for s in ss}
+    if ch.year_gan == 7:
+        jian_diffs["辛年魁鉞"] += 1
+        for s, (lecture, ours) in JIAN_SCHOOL["辛年魁鉞"].items():
+            check(want[s] == lecture, f"{tag} 講義{s}應在{lecture}")
+            want[s] = ours
+    got = {s: p.zhi for p in ch.palaces for s in p.stars if s in JIAN_STARS}
+    check(got == want, f"{tag} 星曜位置不符：" +
+          str({s: (want.get(s), got.get(s)) for s in want.keys() | got.keys()
+               if want.get(s) != got.get(s)}))
+    bright = {s: p.brightness[s] for p in ch.palaces for s in p.stars
+              if s in MAIN_STARS and s in p.brightness}
+    lecture_bright = dict(e["bright"])
+    if want.get("天梁") == "巳":
+        jian_diffs["天梁巳"] += 1
+        check(lecture_bright["天梁"] == JIAN_SCHOOL["天梁巳"][0], f"{tag} 講義天梁巳應為得")
+        lecture_bright["天梁"] = JIAN_SCHOOL["天梁巳"][1]
+    check(bright == lecture_bright, f"{tag} 主星亮度不符")
+    sihua = {s: p.sihua[s] for p in ch.palaces for s in p.sihua}
+    check(sihua == e["sihua"], f"{tag} 生年四化應為{e['sihua']}，實得{sihua}")
+check(jian_diffs == {"辛年魁鉞": 2, "天梁巳": 4}, f"講義派別差異張數 {jian_diffs}")
 
 # ------------------------------------------------- 3. iztro 300 張盤
 iz = json.loads((FIX / "iztro_300.json").read_text(encoding="utf-8"))
@@ -138,7 +176,7 @@ for geng, quad in GENG_VARIANTS.items():
     ov = overlay(c, 2030)                                                 # 庚戌流年
     check(ov.annual.sihua == dict(zip(quad, "祿權科忌")), f"{geng} 流年四化")
 
-n = 1 + 24 + len(iz) + len(flow)
+n = 1 + len(JIAN) + len(iz) + len(flow)
 print(f"{'PASS' if not FAILS else 'FAIL'}  {len(FAILS)} problems / {n} charts")
 for f in FAILS[:20]:
     print(" -", f)

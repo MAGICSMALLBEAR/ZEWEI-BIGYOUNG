@@ -79,5 +79,94 @@ extension _ComparisonFeatures on _ChartPageState {
                   Text('${back.gan}干化$hua：$star → 對方$palace宮'),
               ]);
         }),
+        const SizedBox(height: 12),
+        _DeepSynastrySection(
+          me: _chart!,
+          other: other,
+          otherLabel: partnerName.isEmpty ? '對方' : partnerName,
+        ),
       ]);
+}
+
+class _DeepSynastrySection extends StatefulWidget {
+  const _DeepSynastrySection({
+    required this.me,
+    required this.other,
+    required this.otherLabel,
+  });
+
+  final zw.Chart me;
+  final zw.Chart other;
+  final String otherLabel;
+
+  @override
+  State<_DeepSynastrySection> createState() => _DeepSynastrySectionState();
+}
+
+class _DeepSynastrySectionState extends State<_DeepSynastrySection> {
+  int _year = DateTime.now().year;
+
+  @override
+  Widget build(BuildContext context) {
+    final deep = ex.synastryDeep(widget.me, widget.other, targetYear: _year);
+    final sm = deep.starMatch;
+    final ds = deep.decadeSync;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '進階合盤解析（綜合 ${deep.compositeScore} 分）',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: '前一年大限',
+                  icon: const Icon(Icons.chevron_left, size: 18),
+                  onPressed: () => setState(() => _year--),
+                ),
+                Text('$_year年', style: const TextStyle(fontSize: 12)),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: '下一年大限',
+                  icon: const Icon(Icons.chevron_right, size: 18),
+                  onPressed: () => setState(() => _year++),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '主星配對：我方 ${sm.meStars.isEmpty ? '空宮' : sm.meStars.join('・')}${sm.meBorrowed ? '(借)' : ''}[${sm.meGroup}] ↔ '
+              '${widget.otherLabel} ${sm.otherStars.isEmpty ? '空宮' : sm.otherStars.join('・')}${sm.otherBorrowed ? '(借)' : ''}[${sm.otherGroup}]',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
+            Text('・${sm.summary}', style: const TextStyle(fontSize: 12, height: 1.5)),
+            const SizedBox(height: 6),
+            Text('大限同步：${ds.note}',
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+            if (ds.me.crossHits.isNotEmpty)
+              Text('・我大限（${ds.me.decadeLabel} ${ds.me.ganZhi}）→ ${ds.me.crossHits.join('、')}',
+                  style: const TextStyle(fontSize: 12, height: 1.5)),
+            if (ds.other.crossHits.isNotEmpty)
+              Text('・對方大限（${ds.other.decadeLabel} ${ds.other.ganZhi}）→ ${ds.other.crossHits.join('、')}',
+                  style: const TextStyle(fontSize: 12, height: 1.5)),
+            if (deep.aCrossHighlights.isNotEmpty || deep.bCrossHighlights.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              const Text('宮干交叉飛星重點（含忌沖）：',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+              for (final h in [...deep.aCrossHighlights.take(6), ...deep.bCrossHighlights.take(6)])
+                Text('・$h', style: const TextStyle(fontSize: 12, height: 1.5)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }

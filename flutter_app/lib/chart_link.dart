@@ -19,7 +19,20 @@ import 'ziwei.dart' as zw;
 const appLinkBase = 'ziwei://chart';
 
 const List<String> schoolKeys = [
-  'geng', 'wu', 'ren', 'lateZi', 'leap', 'huoLing', 'tianma', 'xiaoxian', 'shenshaRule'
+  'geng',
+  'wu',
+  'ren',
+  'gui',
+  'lateZi',
+  'leap',
+  'huoLing',
+  'tianma',
+  'xiaoxian',
+  'shenshaRule',
+  'yearSwitch',
+  'flowStarLevel',
+  'brightnessSchool',
+  'chartMode',
 ];
 
 /// 自訂出生地（不在內建清單）：名稱、經度，以及 IANA 時區或固定 UTC 時差（分鐘）

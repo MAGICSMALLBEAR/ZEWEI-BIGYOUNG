@@ -15,7 +15,7 @@ from pathlib import Path
 from patterns import find_patterns, load_patterns
 from periods import overlay
 from yindong import board_tokens, chain_items, scope_chain, signs, topic_check
-from ziwei import MAIN_STARS, ZHI, Chart, opposite, sanfang_sizheng
+from ziwei import MAIN_STARS, ZHI, Chart, opposite, palace_strength_summary, sanfang_sizheng
 
 ROOT = Path(__file__).resolve().parent.parent
 TOPICS_PATH = ROOT / "knowledge" / "topics.json"
@@ -131,6 +131,10 @@ def topic_report(chart: Chart, year: int, topic_id: str,
         dm = [s for s in chart.palaces[ov.decade.ming_index].stars if s in SHAPOLANG]
         if dm:
             notes.append(f"大限命宮有{'、'.join(dm)}（殺破狼），這十年工作波動加劇。")
+    primary_top_idx = next(k for k, n in names[top].items() if n == main["name"])
+    _, strength_note = palace_strength_summary(chart, primary_top_idx, f"{top}{main['name']}")
+    if strength_note:
+        notes.append(strength_note)
 
     return {
         "id": t["id"], "title": t["title"], "question": t["question"], "year": year, "age": ov.age,

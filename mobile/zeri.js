@@ -42,6 +42,25 @@
           const v = HUA_SCORE[hua] * w;
           total += v;
           reasons.push(where + '：' + star + '化' + hua + '入 ' + (v > 0 ? '+' : '') + v);
+          const b = (chart.palaces[i].brightness && chart.palaces[i].brightness[star]) || '';
+          if (hua !== '忌' && (b === '廟' || b === '旺')) {
+            total += 1;
+            reasons.push(where + '：' + star + b + '助旺 +1');
+          } else if (hua !== '忌' && b === '陷') {
+            total -= 1;
+            reasons.push(where + '：' + star + '陷減力 -1');
+          } else if (hua === '忌' && (b === '陷' || b === '不')) {
+            total -= 1;
+            reasons.push(where + '：' + star + b + '化忌加重 -1');
+          }
+          const wxRel = Z.wuxingRelation(star, i).label;
+          if (hua !== '忌' && wxRel === '宮生星') {
+            total += 1;
+            reasons.push(where + '：五行宮生' + star + ' +1');
+          } else if (wxRel === '宮剋星') {
+            total -= 1;
+            reasons.push(where + '：五行宮剋' + star + ' -1');
+          }
         } else if (hua === '忌' && at === (i + 6) % 12) {
           const v = JI_CLASH * w;
           total += v;
@@ -58,12 +77,86 @@
     return [total, reasons];
   }
 
+  function birthDayGz(chart) {
+    const bs = chart.birthSolar;
+    const bh = Number(String(chart.birthTime || '0:0').split(':')[0]);
+    const lateDay = (chart.school && chart.school.lateZi === '算隔日' && bh === 23) ? 1 : 0;
+    const gz = Z.dayGanzhiIndex(Z.jdFromYmd(bs.y, bs.m, bs.d) + lateDay);
+    return [gz % 10, gz % 12];
+  }
+
+  function applyAdvancedZeri(chart, lunar, dp, ev, baseScore, baseReasons) {
+    let s = baseScore;
+    const reasons = baseReasons.slice();
+    const dayZhi = dp.zhi, dayGan = dp.gan, yz = chart.yearZhi;
+    if (dayZhi === Z.opposite(yz)) {
+      s -= 3;
+      reasons.push('避沖：當日' + Z.ZHI[dayZhi] + '沖命主生年生肖' + Z.ZHI[yz] + '（歲破日忌大事） -3');
+    } else if (Z.anhe(yz) === dayZhi) {
+      s += 1;
+      reasons.push('合太歲：當日' + Z.ZHI[dayZhi] + '與生年' + Z.ZHI[yz] + '六合 +1');
+    } else if (Z.sanhe(yz).includes(dayZhi)) {
+      s += 1;
+      reasons.push('三合日：當日' + Z.ZHI[dayZhi] + '與生年' + Z.ZHI[yz] + '三合 +1');
+    }
+
+    if (chart.birthSolar) {
+      const [bGan, bZhi] = birthDayGz(chart);
+      if (dayZhi === Z.opposite(bZhi)) {
+        if (Math.abs(bGan - dayGan) === 6) {
+          s -= 4;
+          reasons.push('避沖：當日天剋地沖出生日柱（' + Z.GAN[bGan] + Z.ZHI[bZhi] + '） -4');
+        } else {
+          s -= 2;
+          reasons.push('避沖：當日' + Z.ZHI[dayZhi] + '沖出生日支' + Z.ZHI[bZhi] + ' -2');
+        }
+      } else if (Z.anhe(bZhi) === dayZhi) {
+        s += 1;
+        reasons.push('日柱六合：當日' + Z.ZHI[dayZhi] + '與出生日支' + Z.ZHI[bZhi] + '六合 +1');
+      }
+    }
+
+    const mainIdx = Number(Object.keys(dp.names).find((x) => dp.names[x] === ev.palaces[0]));
+    const mainLabel = pn(ev.palaces[0]);
+    const age = lunar.year - chart.lunar.year + 1;
+    const layers = [];
+    if (chart.palaces.some((p) => p.decade && age >= p.decade[0] && age <= p.decade[1])) {
+      layers.push(Z.decadeOf(chart, age));
+    }
+    layers.push(Z.yearPeriod(chart, lunar.year));
+    layers.forEach((layer) => {
+      for (const hua of ['祿', '權', '科', '忌']) {
+        const star = layer.sihua[hua];
+        const at = starIndex(chart, star);
+        if (at === mainIdx) {
+          if (hua === '祿') {
+            s += 2;
+            reasons.push(layer.kind + '連動：' + star + '化祿護持流日' + mainLabel + ' +2');
+          } else if (hua === '權' || hua === '科') {
+            s += 1;
+            reasons.push(layer.kind + '連動：' + star + '化' + hua + '照應流日' + mainLabel + ' +1');
+          } else {
+            s -= 2;
+            reasons.push(layer.kind + '警示：' + star + '化忌入流日' + mainLabel + ' -2');
+          }
+        } else if (hua === '忌' && at === Z.opposite(mainIdx)) {
+          s -= 2;
+          reasons.push(layer.kind + '警示：' + star + '化忌沖流日' + mainLabel + ' -2');
+        }
+      }
+    });
+    return [s, reasons];
+  }
+
   /** 某國曆日的擇日結果 */
-  function day(chart, eventKey, y, m, d) {
+  function day(chart, eventKey, y, m, d, opts) {
     const ev = EVENT_BY_KEY[eventKey];
     const lunar = Z.toLunar({ y, m, d });
     const dp = Z.dayPeriod(chart, lunar.year, lunar.month, lunar.day, lunar.isLeap).period;
-    const [s, reasons] = score(chart, dp, ev);
+    let [s, reasons] = score(chart, dp, ev);
+    if (opts && opts.advanced) {
+      [s, reasons] = applyAdvancedZeri(chart, lunar, dp, ev, s, reasons);
+    }
     const hours = [];
     for (let hz = 0; hz < 12; hz++) {
       const [hs, hr] = score(chart, Z.hourPeriod(chart, dp, hz), ev);
@@ -78,12 +171,12 @@
   }
 
   /** 自 y-m-d 起連續 days 天（依日期排序） */
-  function range(chart, eventKey, y, m, d, days) {
+  function range(chart, eventKey, y, m, d, days, opts) {
     const out = [];
     const t0 = Date.UTC(y, m - 1, d);
     for (let k = 0; k < days; k++) {
       const t = new Date(t0 + k * 86400000);
-      out.push(day(chart, eventKey, t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()));
+      out.push(day(chart, eventKey, t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate(), opts));
     }
     return out;
   }

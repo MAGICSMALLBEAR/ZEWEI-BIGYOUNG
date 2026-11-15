@@ -59,6 +59,11 @@
     '梁紫府武': ['天梁', '紫微', '天府', '武曲'],
   };
   const DEFAULT_REN = '梁紫左武';
+  const GUI_VARIANTS = {
+    '破巨陰貪': ['破軍', '巨門', '太陰', '貪狼'],
+    '破巨陽貪': ['破軍', '巨門', '太陽', '貪狼'],
+  };
+  const DEFAULT_GUI = '破巨陰貪';
 
   function sihuaQuad(gan, gengOrSchool, school) {
     const sch = school || (gengOrSchool && typeof gengOrSchool === 'object' ? gengOrSchool : null);
@@ -66,6 +71,7 @@
     if (gan === 6) return GENG_VARIANTS[geng || DEFAULT_GENG];
     if (gan === 4 && sch && WU_VARIANTS[sch.wu]) return WU_VARIANTS[sch.wu];
     if (gan === 8 && sch && REN_VARIANTS[sch.ren]) return REN_VARIANTS[sch.ren];
+    if (gan === 9 && sch && GUI_VARIANTS[sch.gui]) return GUI_VARIANTS[sch.gui];
     return SIHUA[gan];
   }
 
@@ -96,17 +102,39 @@
     '通行順數': '天才天壽順數年支；三台順數、八座逆數生日（全書／中州）',
     '陰陽順逆': '天才天壽及三台八座皆依陽男陰女順、陰男陽女逆',
   };
+  const YEAR_SWITCH_OPTIONS = {
+    '正月初一': '年干支與安星以農曆正月初一為界（傳統紫微通行）',
+    '立春': '依太陽到達黃經 315° 立春時刻換年干支（部分派別／與八字同步）',
+  };
+  const FLOW_STAR_LEVEL_OPTIONS = {
+    '精簡祿羊陀': '流月／流日／流時只排祿存、擎羊、陀羅（大耕入門班／預設）',
+    '完整十流曜': '流月／流日／流時排齊祿羊陀魁鉞昌曲馬鸞喜十流曜',
+  };
+  const BRIGHTNESS_SCHOOL_OPTIONS = {
+    '全書': '依《紫微斗數全書》傳統廟旺利陷表（預設）',
+    '中州': '依中州派調整後廟旺利陷（強化太陽太陰日夜及四墓差異）',
+  };
+  const CHART_MODE_OPTIONS = {
+    '天盤': '以本命命宮立極排十二宮（標準本命盤）',
+    '地盤': '中州地盤（後天盤）：以身宮作命宮立極重排十二宮職稱',
+    '人盤': '中州人盤（精神盤）：以原命福德宮作命宮立極重排十二宮職稱',
+  };
   // 閏月預設「月中」（0.23.0 起，與 iztro 等多數排盤程式相同；教材未規定）
   const DEFAULT_SCHOOL = {
     geng: DEFAULT_GENG,
     wu: DEFAULT_WU,
     ren: DEFAULT_REN,
+    gui: DEFAULT_GUI,
     lateZi: '隔日',
     leap: '月中',
     huoLing: '全書順行',
     tianma: '年馬',
     xiaoxian: '男順女逆',
     shenshaRule: '通行順數',
+    yearSwitch: '正月初一',
+    flowStarLevel: '精簡祿羊陀',
+    brightnessSchool: '全書',
+    chartMode: '天盤',
   };
 
   /** 讀設定；不認得的值退回預設 */
@@ -117,12 +145,17 @@
       geng: pick('geng', GENG_VARIANTS, DEFAULT_GENG),
       wu: pick('wu', WU_VARIANTS, DEFAULT_WU),
       ren: pick('ren', REN_VARIANTS, DEFAULT_REN),
+      gui: pick('gui', GUI_VARIANTS, DEFAULT_GUI),
       lateZi: pick('lateZi', LATE_ZI_OPTIONS, '隔日'),
       leap: pick('leap', LEAP_OPTIONS, '月中'),
       huoLing: pick('huoLing', HUOLING_OPTIONS, '全書順行'),
       tianma: pick('tianma', TIANMA_OPTIONS, '年馬'),
       xiaoxian: pick('xiaoxian', XIAOXIAN_OPTIONS, '男順女逆'),
       shenshaRule: pick('shenshaRule', SHENSHA_RULE_OPTIONS, '通行順數'),
+      yearSwitch: pick('yearSwitch', YEAR_SWITCH_OPTIONS, '正月初一'),
+      flowStarLevel: pick('flowStarLevel', FLOW_STAR_LEVEL_OPTIONS, '精簡祿羊陀'),
+      brightnessSchool: pick('brightnessSchool', BRIGHTNESS_SCHOOL_OPTIONS, '全書'),
+      chartMode: pick('chartMode', CHART_MODE_OPTIONS, '天盤'),
     };
   }
 
@@ -171,6 +204,20 @@
     '火星': '陷得廟利陷得廟利陷得廟利', '鈴星': '陷得廟利陷得廟利陷得廟利',
     '擎羊': '陷廟-陷廟-陷廟-陷廟-', '陀羅': '-廟陷-廟陷-廟陷-廟陷',
   };
+  const ZHONGZHOU_BRIGHTNESS = {
+    ...BRIGHTNESS,
+    '紫微': '平廟廟旺得旺廟廟廟平得旺',
+    '天機': '廟陷旺旺利平廟陷旺旺利平',
+    '太陽': '陷陷旺廟旺旺廟得得平陷陷',
+    '武曲': '旺廟得利廟平旺廟得利廟平',
+    '天同': '旺不平旺平廟陷不旺平平廟',
+    '天府': '廟廟廟得廟得廟廟得旺廟得',
+    '太陰': '廟得旺陷陷陷陷陷利旺旺廟',
+    '巨門': '旺陷廟廟陷旺旺陷廟廟陷旺',
+    '天梁': '廟旺廟廟廟陷廟旺得得廟陷',
+    '七殺': '旺廟廟得旺平旺廟廟得旺平',
+  };
+  const brightnessTableFor = (brightnessSchool) => (brightnessSchool === '中州' ? ZHONGZHOU_BRIGHTNESS : BRIGHTNESS);
   const STAR_WUXING = {
     '紫微': '陰土', '天機': '陰木', '太陽': '陽火', '武曲': '陰金',
     '天同': '陽水', '廉貞': '陰火', '天府': '陽土', '太陰': '陰水',
@@ -183,6 +230,56 @@
     '紅鸞': '陰水', '天喜': '陽水', '天姚': '陰水', '天刑': '陽火', '咸池': '陰水',
   };
   const ZHI_WUXING = '水土木木土火火土金金土水';
+
+  const BRIGHTNESS_WEIGHTS = {
+    '廟': 2.0, '旺': 1.5, '得': 1.0, '利': 0.5, '平': 0.0, '不': -1.0, '陷': -2.0,
+  };
+  const brightnessScore = (b) => (b && BRIGHTNESS_WEIGHTS[b] != null ? BRIGHTNESS_WEIGHTS[b] : 0.0);
+  const WUXING_CYCLE = '木火土金水';
+  const starElement = (star) => {
+    const wx = STAR_WUXING[star];
+    return wx && wx.length >= 2 ? wx.charAt(1) : '';
+  };
+  function wuxingRelation(star, palaceIndex) {
+    const se = starElement(star);
+    const pe = ZHI_WUXING.charAt(palaceIndex % 12);
+    const si = se ? WUXING_CYCLE.indexOf(se) : -1;
+    const pi = pe ? WUXING_CYCLE.indexOf(pe) : -1;
+    if (si < 0 || pi < 0) return { label: '', weight: 0.0 };
+    if (si === pi) return { label: '比旺', weight: 0.5 };
+    if ((pi + 1) % 5 === si) return { label: '宮生星', weight: 1.0 };
+    if ((si + 1) % 5 === pi) return { label: '星生宮', weight: 0.5 };
+    if ((si + 2) % 5 === pi) return { label: '星剋宮', weight: -0.5 };
+    return { label: '宮剋星', weight: -1.0 };
+  }
+  function palaceStrengthSummary(chart, palaceIndex, title) {
+    const p = chart.palaces[palaceIndex];
+    let mains = p.stars.filter((s) => MAIN_STARS.includes(s));
+    let borrowed = false;
+    if (!mains.length) {
+      borrowed = true;
+      mains = chart.palaces[opposite(palaceIndex)].stars.filter((s) => MAIN_STARS.includes(s));
+    }
+    if (!mains.length) return { score: 0.0, note: '' };
+    let total = 0.0;
+    const parts = [];
+    mains.forEach((s) => {
+      let b = (p.brightness && p.brightness[s]) || '';
+      if (!b) {
+        const bTable = brightnessTableFor(chart.school && chart.school.brightnessSchool);
+        const t = bTable[s] || '';
+        const ch = t.charAt(palaceIndex);
+        if (ch && ch !== '-') b = ch;
+      }
+      const rel = wuxingRelation(s, palaceIndex);
+      total += (brightnessScore(b) + rel.weight) * (borrowed ? 0.7 : 1.0);
+      parts.push(s + b + '(' + (rel.label || '平') + ')');
+    });
+    const tier = total >= 2.5 ? '得地助旺' : total >= 0.5 ? '平穩順氣' : total > -1.5 ? '中性微耗' : '落陷受剋';
+    const label = title || p.name;
+    const note = '【廟旺五行】' + label + '（' + ZHI[palaceIndex] + ZHI_WUXING.charAt(palaceIndex) + '）：' + (borrowed ? '借 ' : '') + parts.join('、') + ' → ' + tier;
+    return { score: total, note };
+  }
 
   // ------------------------------------------------------------ JD / 曆法
   const TZ = 8 / 24;
@@ -421,14 +518,29 @@
    * 已知農曆日期時直接排盤（反查尋盤逐日掃描用，避免重複換算農曆）。
    * lun 必須是「排盤日」的農曆：晚子時依門派已換成隔日者，傳隔日的農曆。
    */
+  const _lichunCache = {};
+  function lichunJd(year) {
+    if (_lichunCache[year] == null) {
+      const guess = jdFromYmd(year - 1, 3, 20, 12) + 21 * 365.2422 / 24;
+      _lichunCache[year] = solarTermLocal(guess, 315.0);
+    }
+    return _lichunCache[year];
+  }
+  function effectiveStemBranchYear(dt, lunarYear, yearSwitch) {
+    if (yearSwitch !== '立春') return lunarYear;
+    const birthJd = jdFromYmd(dt.y, dt.m, dt.d, (dt.h || 0) + (dt.mi || 0) / 60.0);
+    return birthJd < lichunJd(dt.y) ? dt.y - 1 : dt.y;
+  }
+
   function chartFromLunar(dt, gender, lun, opts) {
     const school = schoolFrom(opts);
     const geng = school.geng;
     const twinOrder = opts && opts.twinOrder === 2 ? 2 : 1;
     const hour = dt.h, minute = dt.mi || 0;
     const hz = hourZhi(hour);
-    const yearGan = (lun.year - 4 + 10) % 10;
-    const yearZhi = (lun.year - 4 + 12) % 12;
+    const effYear = effectiveStemBranchYear(dt, lun.year, school.yearSwitch);
+    const yearGan = ((effYear - 4) % 10 + 10) % 10;
+    const yearZhi = ((effYear - 4) % 12 + 12) % 12;
     const month = effectiveMonth(lun.month, lun.isLeap, lun.day, school.leap);
 
     const origMing = (YIN + (month - 1) - hz + 24) % 12;
@@ -439,10 +551,11 @@
     for (let i = 0; i < 12; i++) gans.push((yinGan + ((i - YIN + 12) % 12)) % 10);  // 子丑接在亥之後
     const toBureau = { '水': '水二局', '木': '木三局', '金': '金四局', '土': '土五局', '火': '火六局' };
 
-    // 紫微依原命宮的五行局起；雙胞胎次胎改以遷移宮立極，五行局與大限依新命宮
+    // 紫微依原命宮的五行局起；雙胞胎次胎／中州地盤／人盤調整立極命宮
     const zw = ziweiPosition(BUREAU[toBureau[nayin(gans[origMing], origMing)]], lun.day);
     const pos = starPositions(zw);
-    const ming = twinOrder === 2 ? (origMing + 6) % 12 : origMing;
+    const baseMing = twinOrder === 2 ? (origMing + 6) % 12 : origMing;
+    const ming = school.chartMode === '地盤' ? shen : (school.chartMode === '人盤' ? (baseMing + 2) % 12 : baseMing);
     const bureau = toBureau[nayin(gans[ming], ming)];
     const bureauNum = BUREAU[bureau];
 
@@ -475,6 +588,7 @@
     const quad = sihuaQuad(yearGan, school);
     const sihuaMap = { '祿': quad[0], '權': quad[1], '科': quad[2], '忌': quad[3] };
 
+    const bTable = brightnessTableFor(school.brightnessSchool);
     const palaces = [];
     for (let i = 0; i < 12; i++) {
       const p = {
@@ -483,7 +597,7 @@
       };
       Object.keys(pos).forEach((s) => { if (pos[s] === i) p.stars.push(s); });
       p.stars.forEach((s) => {
-        const b = (BRIGHTNESS[s] || '').charAt(i);
+        const b = (bTable[s] || '').charAt(i);
         if (b && b !== '-') p.brightness[s] = b;
       });
       Object.keys(sihuaMap).forEach((mark) => {
@@ -501,7 +615,7 @@
     return {
       birthSolar: dt, birthTime: hour + ':' + minute,
       gender, lunar: lun, yearGan, yearZhi, hourZhi: hz,
-      mingIndex: ming, shenIndex: shen, bureau, ziweiIndex: zw,
+      mingIndex: ming, origMingIndex: baseMing, shenIndex: shen, bureau, ziweiIndex: zw,
       palaces, dayunDirection: dir, geng, school, twinOrder, month,
     };
   }
@@ -616,9 +730,12 @@
   /** 日干支（0＝甲子）：JDN + 49 對 60 取餘 */
   const dayGanzhiIndex = (civilMidnightJd) => (Math.round(civilMidnightJd + 0.5) + 49) % 60;
 
+  function flowStarsFor(chart, g, z, prefix) {
+    return (chart.school && chart.school.flowStarLevel === '完整十流曜') ? flowStars(g, z, prefix) : luYangTuo(g, prefix);
+  }
   function flowPeriod(kind, label, chart, g, z, idx, prefix) {
     return { kind, label, gan: g, zhi: z, mingIndex: idx, names: rotate(idx),
-             sihua: periodOf(g, chart.school || chart.geng), gz: GAN[g] + ZHI[z], stars: luYangTuo(g, prefix) };
+             sihua: periodOf(g, chart.school || chart.geng), gz: GAN[g] + ZHI[z], stars: flowStarsFor(chart, g, z, prefix) };
   }
 
   function monthPeriod(chart, year, month, leap) {
@@ -703,15 +820,38 @@
   }
 
   // ------------------------------------------------------------ 格局判斷式（對應 app/patterns.py）
+  /** 空宮借入對宮主星及其四化記號 */
+  function withBorrowedMainStars(chart, baseBoard) {
+    const out = baseBoard.map((row) => row.slice());
+    for (let i = 0; i < 12; i++) {
+      if (chart.palaces[i].stars.some((s) => MAIN_STARS.includes(s))) continue;
+      const opp = opposite(i);
+      const borrowedMains = chart.palaces[opp].stars.filter((s) => MAIN_STARS.includes(s));
+      if (!borrowedMains.length) continue;
+      borrowedMains.forEach((s) => { if (!out[i].includes(s)) out[i].push(s); });
+      baseBoard[opp].forEach((tok) => {
+        borrowedMains.forEach((s) => {
+          if (tok.startsWith(s + '化')) {
+            const markTok = '化' + tok.slice(s.length + 1);
+            if (!out[i].includes(tok)) out[i].push(tok);
+            if (!out[i].includes(markTok)) out[i].push(markTok);
+          }
+        });
+      });
+    }
+    return out;
+  }
+
   /** 本命盤面：每宮一串記號（星名、化X、星化X） */
-  function boardOf(chart) {
-    return chart.palaces.map((p) => {
+  function boardOf(chart, includeBorrowed) {
+    const base = chart.palaces.map((p) => {
       const tokens = p.stars.slice();
       Object.keys(p.sihua).forEach((star) => {
         tokens.push('化' + p.sihua[star], star + '化' + p.sihua[star]);
       });
       return tokens;
     });
+    return includeBorrowed ? withBorrowedMainStars(chart, base) : base;
   }
 
   function palacesOf(where, i) {
@@ -765,19 +905,41 @@
     return { match, cond };
   }
 
-  /** 命中的格局：[{id, name, kind, index, palace, reading, source}]，依宮位、定義順序 */
-  function findPatterns(chart, data, board) {
+  /** 命中的格局：[{id, name, kind, index, palace, reading, source, (borrowed)}]，依宮位、定義順序 */
+  function findPatterns(chart, data, board, includeBorrowed) {
     const m = makeMatcher(data);
-    const b = board || boardOf(chart);
+    const directBoard = board || boardOf(chart);
     const names = chart.palaces.map((p) => p.name);
+    const seen = new Set();
     const hits = [];
     data.patterns.forEach((pat, order) => {
       if (pat.enabled === false) return;
-      m.match(pat, b, names).forEach((i) => hits.push({
-        id: pat.id, name: pat.name, kind: pat.kind, index: i, palace: names[i],
-        reading: pat.reading, source: pat.source || { teacher: '自訂規則' }, order,
-      }));
+      m.match(pat, directBoard, names).forEach((i) => {
+        seen.add(pat.id + '@' + i);
+        const entry = {
+          id: pat.id, name: pat.name, kind: pat.kind, index: i, palace: names[i],
+          reading: pat.reading, source: pat.source || { teacher: '自訂規則' }, order,
+        };
+        if (includeBorrowed) entry.borrowed = false;
+        hits.push(entry);
+      });
     });
+    if (includeBorrowed) {
+      const borrowedBoard = withBorrowedMainStars(chart, directBoard);
+      data.patterns.forEach((pat, order) => {
+        if (pat.enabled === false) return;
+        m.match(pat, borrowedBoard, names).forEach((i) => {
+          const key = pat.id + '@' + i;
+          if (seen.has(key)) return;
+          seen.add(key);
+          hits.push({
+            id: pat.id, name: pat.name, kind: pat.kind, index: i, palace: names[i],
+            reading: pat.reading, source: pat.source || { teacher: '自訂規則' },
+            borrowed: true, order,
+          });
+        });
+      });
+    }
     hits.sort((p, q) => p.index - q.index || p.order - q.order);
     hits.forEach((h) => { delete h.order; });
     return hits;
@@ -1089,6 +1251,9 @@
       const dm = chart.palaces[ov.decade.mingIndex].stars.filter((s) => SHAPOLANG.includes(s));
       if (dm.length) notes.push('大限命宮有' + dm.join('、') + '（殺破狼），這十年工作波動加劇。');
     }
+    const primaryTopIdx = indexOfName(names[top], main.name);
+    const strengthNote = palaceStrengthSummary(chart, primaryTopIdx, top + main.name).note;
+    if (strengthNote) notes.push(strengthNote);
     return { id: t.id, title: t.title, question: t.question, year, age: ov.age,
              scope, label: scope === '流年' ? String(year) : topPer.label, directions,
              verdict: scopeVerdict(verdict(goodScore, main.bad.score, data), scope), palaces, related, notes,
@@ -1413,15 +1578,17 @@
     huaOf, LAYER_COLOR: { '本命': '#c0392b', '大限': '#1e8449', '流年': '#1f5fa8' },
     topicReport, verdict, annualReview, DEFAULT_YINGQI_TARGETS, scanYingqi, compareSimilarCharts,
     layerItems, boardTokens, yearOverview, topicCheck, disasterPalaces, yuji,
-    boardOf, makeMatcher, findPatterns, normalizeCustomPattern, mergePatternsData,
+    boardOf, withBorrowedMainStars, makeMatcher, findPatterns, normalizeCustomPattern, mergePatternsData,
     GAN, ZHI, PALACE_NAMES, MAIN_STARS, BUREAU, SIHUA,
-    GENG_VARIANTS, DEFAULT_GENG, WU_VARIANTS, DEFAULT_WU, REN_VARIANTS, DEFAULT_REN,
+    GENG_VARIANTS, DEFAULT_GENG, WU_VARIANTS, DEFAULT_WU, REN_VARIANTS, DEFAULT_REN, GUI_VARIANTS, DEFAULT_GUI,
     sihuaQuad, flowStars, FLOW_STARS,
     LATE_ZI_OPTIONS, LEAP_OPTIONS, HUOLING_OPTIONS, TIANMA_OPTIONS, XIAOXIAN_OPTIONS, SHENSHA_RULE_OPTIONS,
-    DEFAULT_SCHOOL, schoolFrom, effectiveMonth,
+    YEAR_SWITCH_OPTIONS, FLOW_STAR_LEVEL_OPTIONS, BRIGHTNESS_SCHOOL_OPTIONS, CHART_MODE_OPTIONS,
+    DEFAULT_SCHOOL, schoolFrom, effectiveMonth, lichunJd, effectiveStemBranchYear,
     luYangTuo, lunarMonthOf, leapMonthOf, daysInLunarMonth, solarFromLunar, dayGanzhiIndex,
     monthPeriod, dayPeriod, hourPeriod,
-    MINOR_STARS, BRIGHTNESS, STAR_WUXING, ZHI_WUXING, INFLUENCE_WEIGHTS,
+    MINOR_STARS, BRIGHTNESS, ZHONGZHOU_BRIGHTNESS, brightnessTableFor, STAR_WUXING, ZHI_WUXING, INFLUENCE_WEIGHTS,
+    BRIGHTNESS_WEIGHTS, brightnessScore, starElement, wuxingRelation, palaceStrengthSummary,
     opposite, sanhe, sanfangSizheng, flanking, anhe, influence,
     borrowedStars, palaceName, relativePalace,
     toLunar, chartFromSolar, chartFromLunar, labeledMonths, jdFromYmd, dateFromJd, solarTermLocal, starPositions, ziweiPosition, hourZhi,

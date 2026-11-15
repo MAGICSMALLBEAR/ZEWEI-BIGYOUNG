@@ -93,6 +93,25 @@ int _starIndex(zw.Chart c, String star) =>
         final v = huaScore[hua]! * w;
         score += v;
         reasons.add('$where：$star化$hua入 ${v > 0 ? '+' : ''}$v');
+        final b = chart.palaces[i].brightness[star] ?? '';
+        if (hua != '忌' && (b == '廟' || b == '旺')) {
+          score += 1;
+          reasons.add('$where：$star$b助旺 +1');
+        } else if (hua != '忌' && b == '陷') {
+          score -= 1;
+          reasons.add('$where：$star陷減力 -1');
+        } else if (hua == '忌' && (b == '陷' || b == '不')) {
+          score -= 1;
+          reasons.add('$where：$star$b化忌加重 -1');
+        }
+        final (wxRel, _) = zw.wuxingRelation(star, i);
+        if (hua != '忌' && wxRel == '宮生星') {
+          score += 1;
+          reasons.add('$where：五行宮生$star +1');
+        } else if (wxRel == '宮剋星') {
+          score -= 1;
+          reasons.add('$where：五行宮剋$star -1');
+        }
       } else if (hua == '忌' && at == zw.opposite(i)) {
         final v = jiClashScore * w;
         score += v;
@@ -109,12 +128,99 @@ int _starIndex(zw.Chart c, String star) =>
   return (score, reasons);
 }
 
+(int, int) _birthDayGz(zw.Chart chart) {
+  final lateDay = (chart.school.lateZi == '算隔日' && chart.hour == 23) ? 1 : 0;
+  final gz = zw.dayGanzhiIndex(zw.jdFromYmd(chart.birthY, chart.birthM, chart.birthD, 0.0) + lateDay);
+  return (gz % 10, gz % 12);
+}
+
+zw.Period? _safeDecadeOf(zw.Chart chart, int age) {
+  for (final p in chart.palaces) {
+    final dec = p.decade;
+    if (dec != null && age >= dec[0] && age <= dec[1]) {
+      return zw.decadeOf(chart, age);
+    }
+  }
+  return null;
+}
+
+(int, List<String>) _applyAdvancedZeri(
+    zw.Chart chart, zw.LunarDate lunar, zw.Period dp, ZeriEvent ev, int baseScore, List<String> baseReasons) {
+  var score = baseScore;
+  final reasons = [...baseReasons];
+
+  // 1. 生年地支（生肖）沖合
+  final dayZhi = dp.zhi;
+  final dayGan = dp.gan;
+  final yz = chart.yearZhi;
+  if (dayZhi == zw.opposite(yz)) {
+    score -= 3;
+    reasons.add('避沖：當日${zw.zhiChars[dayZhi]}沖命主生年生肖${zw.zhiChars[yz]}（歲破日忌大事） -3');
+  } else if (zw.anhe(yz) == dayZhi) {
+    score += 1;
+    reasons.add('合太歲：當日${zw.zhiChars[dayZhi]}與生年${zw.zhiChars[yz]}六合 +1');
+  } else if (zw.sanhe(yz).contains(dayZhi)) {
+    score += 1;
+    reasons.add('三合日：當日${zw.zhiChars[dayZhi]}與生年${zw.zhiChars[yz]}三合 +1');
+  }
+
+  // 2. 出生日柱沖合（含天剋地沖）
+  final (bGan, bZhi) = _birthDayGz(chart);
+  if (dayZhi == zw.opposite(bZhi)) {
+    if ((bGan - dayGan).abs() == 6) {
+      score -= 4;
+      reasons.add('避沖：當日天剋地沖出生日柱（${zw.ganChars[bGan]}${zw.zhiChars[bZhi]}） -4');
+    } else {
+      score -= 2;
+      reasons.add('避沖：當日${zw.zhiChars[dayZhi]}沖出生日支${zw.zhiChars[bZhi]} -2');
+    }
+  } else if (zw.anhe(bZhi) == dayZhi) {
+    score += 1;
+    reasons.add('日柱六合：當日${zw.zhiChars[dayZhi]}與出生日支${zw.zhiChars[bZhi]}六合 +1');
+  }
+
+  // 3. 連動流年／大限護持與化忌警示（對照本日事象主宮）
+  final mainIdx = dp.names.entries.firstWhere((e) => e.value == ev.palaces.first).key;
+  final mainLabel = zw.pn(ev.palaces.first);
+  final age = lunar.year - chart.lunar.year + 1;
+  final layers = <zw.Period>[
+    if (_safeDecadeOf(chart, age) case final dec?) dec,
+    zw.yearPeriod(lunar.year, geng: chart.geng, school: chart.school),
+  ];
+  for (final layer in layers) {
+    for (final hua in const ['祿', '權', '科', '忌']) {
+      final star = layer.sihuaMap[hua]!;
+      final at = _starIndex(chart, star);
+      if (at == mainIdx) {
+        if (hua == '祿') {
+          score += 2;
+          reasons.add('${layer.kind}連動：$star化祿護持流日$mainLabel +2');
+        } else if (hua == '權' || hua == '科') {
+          score += 1;
+          reasons.add('${layer.kind}連動：$star化$hua照應流日$mainLabel +1');
+        } else {
+          score -= 2;
+          reasons.add('${layer.kind}警示：$star化忌入流日$mainLabel -2');
+        }
+      } else if (hua == '忌' && at == zw.opposite(mainIdx)) {
+        score -= 2;
+        reasons.add('${layer.kind}警示：$star化忌沖流日$mainLabel -2');
+      }
+    }
+  }
+
+  return (score, reasons);
+}
+
 /// 某國曆日的擇日結果
-ZeriDay zeriDay(zw.Chart chart, String eventKey, int y, int m, int d) {
+ZeriDay zeriDay(zw.Chart chart, String eventKey, int y, int m, int d, {bool advanced = false}) {
   final ev = zeriEventByKey[eventKey]!;
   final lunar = zw.toLunar(y, m, d);
   final (dp, _) = zw.dayPeriod(chart, lunar.year, lunar.month, lunar.day, leap: lunar.isLeap);
-  final (score, reasons) = zeriScore(chart, dp, ev);
+  var (score, reasons) = zeriScore(chart, dp, ev);
+  if (advanced) {
+    (score, reasons) = _applyAdvancedZeri(chart, lunar, dp, ev, score, reasons);
+  }
   final hours = [
     for (var hz = 0; hz < 12; hz++)
       () {
@@ -126,13 +232,13 @@ ZeriDay zeriDay(zw.Chart chart, String eventKey, int y, int m, int d) {
 }
 
 /// 自 (y, m, d) 起連續 [days] 天的擇日結果（依日期排序）
-List<ZeriDay> zeriRange(zw.Chart chart, String eventKey, int y, int m, int d, int days) {
+List<ZeriDay> zeriRange(zw.Chart chart, String eventKey, int y, int m, int d, int days, {bool advanced = false}) {
   final start = DateTime.utc(y, m, d);
   return [
     for (var k = 0; k < days; k++)
       () {
         final t = start.add(Duration(days: k));
-        return zeriDay(chart, eventKey, t.year, t.month, t.day);
+        return zeriDay(chart, eventKey, t.year, t.month, t.day, advanced: advanced);
       }(),
   ];
 }
