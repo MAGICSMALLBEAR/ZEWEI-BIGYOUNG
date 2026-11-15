@@ -1,0 +1,363 @@
+part of 'main.dart';
+
+// 宮位解讀：四化與流曜、格局、引動、三師說法、朗讀稿（自 main.dart 拆出；與 _ChartPageState 共用狀態）
+
+const _kindColor = {
+  '吉': Color(0xFF0A7D32),
+  '凶': Color(0xFFB3121B),
+  '中': Color(0xFF8A6D1F),
+};
+
+// 各老師條目索引：類型｜星（排序）｜宮或欄位（對應 mobile/app.js teach()）
+String _teachKey(Map<String, dynamic> e) {
+  final stars = (e['stars'] as List?)?.cast<String>().toList() ??
+      [if (e['star'] != null) e['star'] as String];
+  stars.sort();
+  return '${e['type']}|${stars.join('+')}|${e['palace'] ?? e['field'] ?? ''}';
+}
+
+extension _PalaceDetailUi on _ChartPageState {
+  /// 大限／流年的四化落在本宮哪顆星，以及本宮有哪些流曜
+  List<String> _periodHere(zw.Period per, zw.Palace p) => [
+        for (final e in per.sihuaMap.entries)
+          if (p.stars.contains(e.value)) '${e.value}化${e.key}',
+        for (final e in per.stars.entries)
+          if (e.value == p.index) e.key,
+      ];
+
+
+  /// 本宮格局：有流年時用三層疊盤，回傳 (格局, 是否流年才出現)
+  List<(pt.PatternHit, bool)> _patternsAt(int index) {
+    final pat = _effectivePatterns;
+    if (pat == null) return const [];
+    final natal = pt.findPatterns(_chart!, pat);
+    final keys = {for (final h in natal) '${h.id}@${h.index}'};
+    final all = _overlay == null
+        ? natal
+        : pt.findPatterns(
+            _chart!, pat, yd.boardTokens(yd.layerItems(_overlay!)));
+    return [
+      for (final h in all)
+        if (h.index == index) (h, !keys.contains('${h.id}@${h.index}')),
+    ];
+  }
+
+  /// 三代判斷式與本宮引動（有流年時）
+  List<Widget> _yindongAt(zw.Palace p) {
+    final ov = _overlay;
+    if (ov == null) return const [];
+    const small =
+        TextStyle(fontSize: 12, height: 1.6, color: Color(0xFF8A8378));
+    const smallOk =
+        TextStyle(fontSize: 12, height: 1.6, color: Color(0xFF33302B));
+    final out = <Widget>[];
+    for (final dir in const ['凶', '吉']) {
+      final tc = yd.topicCheck(_chart!, ov.year, p.name, dir);
+      out.addAll([
+        const Divider(),
+        Text('${ov.year} ${tc.topic}・$dir　判斷式 ${tc.score}/4',
+            style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: _kindColor[dir])),
+        for (final r in tc.rules)
+          Text('${r.ok ? '✓ ' : '・'}${r.rule}：${r.detail}',
+              style: r.ok ? smallOk : small),
+      ]);
+    }
+    final o = yd.yearOverview(_chart!, ov.year);
+    final stacks = o.stacks.where((s) => s.index == p.index).toList();
+    final yj = o.yuji.where((y) => y.$1 == p.index).toList();
+    if (stacks.isNotEmpty || yj.isNotEmpty) {
+      out.addAll([
+        const Divider(),
+        const Text('本宮引動',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        for (final s in stacks)
+          Text('${s.kind}：${s.items.join('、')}', style: smallOk),
+        for (final y in yj)
+          Text(
+              '雙忌找餘忌：${y.$2.map((r) => '${r.$2}（${zw.zhiChars[r.$1]}宮）').join('、')}',
+              style: smallOk),
+      ]);
+    }
+    return out;
+  }
+
+
+  List<Map<String, dynamic>> _teachOf(
+      String type, List<String> stars, String palace) {
+    final s = [...stars]..sort();
+    return _teach['$type|${s.join('+')}|$palace'] ?? const [];
+  }
+
+  /// 本宮各老師說法：主星、雙星組合、輔星、四化在宮；星性與宮位規則可展開
+  List<Widget> _teacherWidgets(zw.Palace p) {
+    const purple = Color(0xFF6B3FA0);
+    final mains = p.stars.where(zw.mainStars.contains).toList();
+    final seen = <String>{};
+    final items = <(String, Map<String, dynamic>)>[
+      if (mains.length == 2)
+        for (final e in _teachOf('combo_nature', mains, '特點'))
+          ('${mains.join()} 特點', e),
+      for (final s in mains)
+        for (final e in _teachOf('star_palace', [s], p.name))
+          ('$s在${zw.pn(p.name)}', e),
+      if (mains.length == 2)
+        for (final e in _teachOf('star_palace', mains, p.name))
+          (
+            '${mains.join()}在${zw.pn(p.name)}${e['topic'] != null ? '（${e['topic']}）' : ''}',
+            e
+          ),
+      for (final s in p.stars.where((s) => !zw.mainStars.contains(s)))
+        for (final e in _teachOf('star_palace', [s], p.name))
+          ('${e['topic'] ?? s}在${zw.pn(p.name)}', e),
+      for (final m in p.sihuaMarks.entries)
+        for (final e in _teachOf('sihua_palace', ['化${m.value}'], p.name))
+          ('化${m.value}在${zw.pn(p.name)}（${m.key}）', e),
+    ].where((it) => seen.add(it.$2['id'] as String)).toList();
+    final natures = <String>[
+      for (final s in mains)
+        for (final f in ['人物形象', '事件形象', '${_chart!.gender}命'])
+          for (final e in _teachOf('star_nature', [s], f))
+            zw.PalaceNaming.text('${e['teacher']}・$s $f：${(e['text'] as List).join('；')}'),
+    ];
+    final rules = _teachAll
+        .where((e) => e['type'] == 'palace_rule' && e['palace'] == p.name)
+        .toList();
+    const body = TextStyle(fontSize: 13, height: 1.7);
+    return [
+      for (final (title, e) in items) ...[
+        const SizedBox(height: 6),
+        Text('${e['teacher']}・$title',
+            style: const TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w600, color: purple)),
+        Text(zw.PalaceNaming.text((e['text'] as List).join('；')), style: body),
+        SourceLinks(source: e['source'] as Map, onPlayVideo: _playCourseVideo),
+        if (e['detail'] != null)
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text('逐字稿',
+                style: TextStyle(fontSize: 11, color: purple)),
+            children: [
+              Text(e['detail'] as String,
+                  style: const TextStyle(fontSize: 12, height: 1.7))
+            ],
+          ),
+      ],
+      if (natures.isNotEmpty)
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: Text('星性（${natures.length}）',
+              style: const TextStyle(fontSize: 12, color: purple)),
+          children: [
+            for (final n in natures)
+              Text(n, style: const TextStyle(fontSize: 12, height: 1.7))
+          ],
+        ),
+      if (rules.isNotEmpty)
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: Text('簡少年 ${zw.pn(p.name)}宮規則（${rules.length}）',
+              style: const TextStyle(fontSize: 12, color: purple)),
+          children: [
+            for (final e in rules)
+              Text(zw.PalaceNaming.text('${e['title']}：${(e['text'] as List).join('；')}'),
+                  style: const TextStyle(fontSize: 12, height: 1.7)),
+          ],
+        ),
+    ];
+  }
+
+  /// 宮位面板的朗讀稿：宮義 → 星曜 → 雜曜 → 格局 → 組合
+  String _palaceSpeech(Kb kb, zw.Palace p, List combos) {
+    final b = StringBuffer('${zw.pn(p.name)}，${p.zhi}宮。')
+      ..writeln(kb.palaceMeaning(p.name)?.summary ?? '');
+    for (final s in p.stars.where((s) => kb.isMain(s) || kb.isSha(s))) {
+      final mk = p.sihuaMarks[s];
+      b.writeln('$s${mk == null ? '' : '化$mk'}。${kb.starPalace(s, p.name)?.summary ?? ''}');
+    }
+    final sha = ss.shenshaByPalace(_chart!)[p.index];
+    if (sha.isNotEmpty) {
+      b.writeln('雜曜：${[for (final n in sha) '$n，${ss.shenshaByName[n]!.meaning}'].join('')}');
+    }
+    final gods = ss.twelveGodsOf(_chart!);
+    b.writeln('十二神：${[for (final g in ss.twelveGodGroups) gods[g.key]![p.index]].join('、')}。');
+    for (final (h, flow) in _patternsAt(p.index)) {
+      b.writeln('${flow ? '流年格局' : '格局'}${h.name}。${h.reading}');
+    }
+    for (final c in combos) {
+      b.writeln('組合${c.title}。${c.summary}');
+    }
+    return zw.PalaceNaming.text(b.toString());
+  }
+
+  /// 宮位解讀內容：手機放在底部面板，寬螢幕放在右欄。run 包住會開新畫面的動作（面板先關再開）。
+  List<Widget> _palaceDetail(Kb kb, zw.Palace p, void Function(VoidCallback) run) {
+    final chart = _chart!;
+    final opp = chart.palaces[(p.index + 6) % 12];
+    final here = p.stars.where(kb.isMain).toList();
+    final there = opp.stars.where(kb.isMain).toList();
+    final combos = kb.combosFor(here, there);
+    return [
+            Text('${zw.pn(p.name)}（${p.zhi}${p.gan}）',
+                style: const TextStyle(
+                    fontSize: 17, fontWeight: FontWeight.w700)),
+            if (_overlay != null)
+              Text(
+                [
+                  for (final (l, per) in [
+                    ('流時', _hourP),
+                    ('流日', _dayP),
+                    ('流月', _monthP)
+                  ])
+                    if (per != null) '$l ${zw.pn(per.nameAt(p.index))}',
+                  '流年 ${zw.pn(_overlay!.annual.nameAt(p.index))}',
+                  '大限 ${zw.pn(_overlay!.decade.nameAt(p.index))}',
+                  '小限 ${zw.pn(_overlay!.small.nameAt(p.index))}',
+                ].join('／'),
+                style:
+                    const TextStyle(fontSize: 11, color: Color(0xFF888888)),
+              ),
+            if (_overlay != null)
+              for (final (label, per) in [
+                ('大限', _overlay!.decade),
+                ('流年', _overlay!.annual),
+                if (_monthP != null) ('流月', _monthP!),
+                if (_dayP != null) ('流日', _dayP!),
+                if (_hourP != null) ('流時', _hourP!),
+              ])
+                if (_periodHere(per, p).isNotEmpty)
+                  Text('$label：${_periodHere(per, p).join('、')}',
+                      style: const TextStyle(
+                          fontSize: 11, color: Color(0xFF888888))),
+            _palaceNoteBox(p),
+            const SizedBox(height: 4),
+            Wrap(spacing: 8, children: [
+              TextButton(
+                  onPressed: () => run(() => _openFlying(p.index)),
+                  child: const Text('宮干飛星／自化')),
+              TextButton(
+                  onPressed: () => run(() => _openSihuaTrace(p.index)),
+                  child: const Text('四化追蹤鏈（追忌/追祿）')),
+              TextButton(
+                  onPressed: () => run(() => _openRelativePalace(p.name)),
+                  child: const Text('以此宮轉宮')),
+              SpeakButton(
+                  label: '朗讀本宮',
+                  text: () => _palaceSpeech(kb, p, combos)),
+            ]),
+            Text(zw.PalaceNaming.text(kb.palaceMeaning(p.name)?.summary ?? ''),
+                style: const TextStyle(fontSize: 13, height: 1.6)),
+            const SizedBox(height: 12),
+            for (final s
+                in p.stars.where((s) => kb.isMain(s) || kb.isSha(s)))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      (kb.isSha(s) ? '煞星 ' : '') +
+                          s +
+                          (p.sihuaMarks[s] == null
+                              ? ''
+                              : '（${p.sihuaMarks[s]}）'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: kb.isSha(s)
+                            ? const Color(0xFFB3121B)
+                            : const Color(0xFF14508C),
+                      ),
+                    ),
+                    Text(zw.PalaceNaming.text(kb.starPalace(s, p.name)?.summary ?? ''),
+                        style: const TextStyle(fontSize: 13, height: 1.7)),
+                    if (kb.starPalace(s, p.name)?.raw['source'] case final Map src)
+                      SourceLinks(source: src, teacher: '大耕'),
+                  ],
+                ),
+              ),
+            ..._shenshaAt(p),
+            ..._yindongAt(p),
+            for (final (h, flow) in _patternsAt(p.index)) ...[
+              const Divider(),
+              Text('${flow ? '流年格局' : '格局'} ${h.name}（${h.kind}）',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: _kindColor[h.kind])),
+              const SizedBox(height: 4),
+              Text(zw.PalaceNaming.text(h.reading),
+                  style: const TextStyle(fontSize: 13, height: 1.7)),
+              SourceLinks(source: h.source, onPlayVideo: _playCourseVideo),
+            ],
+            ..._teacherWidgets(p),
+            for (final c in combos) ...[
+              const Divider(),
+              Text('組合 ${c.title}',
+                  style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFFB3862C))),
+              const SizedBox(height: 4),
+              Text(zw.PalaceNaming.text(c.summary),
+                  style: const TextStyle(fontSize: 13, height: 1.7)),
+              if (c.notes.isNotEmpty)
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: Text('補充 ${c.notes.length} 段',
+                      style: const TextStyle(
+                          fontSize: 12, color: Color(0xFF14508C))),
+                  children: [
+                    for (final n in c.notes)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(n,
+                            style:
+                                const TextStyle(fontSize: 12, height: 1.7)),
+                      ),
+                  ],
+                ),
+              Text('初階班 p${c.page}',
+                  style: const TextStyle(
+                      fontSize: 10, color: Color(0xFFBBBBBB))),
+            ],
+            ..._selfHuaAt(p),
+            ..._twelveGodsAt(p),
+    ];
+  }
+
+  void _openPalace(Kb kb, zw.Palace p) {
+    _refresh(() => _selected = p.index);
+    if (_wide) return; // 寬螢幕：右欄即時顯示，不開面板
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      // 半透明遮罩，讓盤面高亮仍看得到
+      barrierColor: Colors.black12,
+      builder: (context) {
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.7,
+          maxChildSize: 0.92,
+          builder: (context, controller) {
+            return ListView(
+              controller: controller,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              children: _palaceDetail(kb, p, (action) {
+                Navigator.pop(context);
+                action();
+              }),
+            );
+          },
+        );
+      },
+    ).whenComplete(() {
+      if (mounted) _refresh(() => _selected = null);
+    });
+  }
+}

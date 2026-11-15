@@ -1,0 +1,158 @@
+part of 'main.dart';
+
+// 主題報告按鈕列與生辰輸入表單（自 main.dart 拆出；與 _ChartPageState 共用狀態）
+
+extension _TopicFormUi on _ChartPageState {
+  /// 主題報告按鈕列：要有流年才能做三代判斷
+  Widget _buildTopicBar(Kb kb, {bool safeBottom = true}) {
+    if (_overlay == null || _topics == null || _patterns == null) {
+      return const SizedBox.shrink();
+    }
+    // 單列、可左右滑，固定在底部只佔一列高度
+    return SafeArea(
+      top: false,
+      bottom: safeBottom,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+        child: Row(
+          children: [
+            Text('${_overlay!.year} 主題',
+                style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+            // 14 個主題分「生活」「關係」兩組，同一列左右滑
+            for (final (group, topics) in tp.topicGroupsOf(
+                (_topics!['topics'] as List).cast<Map<String, dynamic>>())) ...[
+              Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: Text(group,
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF8A6D3B))),
+              ),
+              for (final t in topics)
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: ActionChip(
+                    key: ValueKey('topic-${t['id']}'),
+                    label: Text(t['title'] as String),
+                    onPressed: () => _openTopic(kb, t['id'] as String),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Map<String, dynamic>? get _effectivePatterns => _patterns == null
+      ? null
+      : pt.mergePatternsData(
+          _patterns!,
+          pt.customPatternsFromSettings(_library.settings),
+          disabled: pt.disabledPatternIds(_library.settings),
+        );
+
+  void _openTopic(Kb kb, String id) {
+    TopicDiagnosticSheet.show(
+      context,
+      chart: _chart!,
+      overlayYear: _overlay!.year,
+      initialTopicId: id,
+      topicsData: _topics!,
+      patternsData: _effectivePatterns ?? _patterns!,
+      kb: kb,
+      onExportText: (r) => _exportTopic(r, kb, 'text'),
+      onSavePdf: (r) => _exportTopic(r, kb, 'pdf'),
+      onSharePdf: (r) => _exportTopic(r, kb, 'share'),
+      lectureTiles: _lectureTiles,
+    );
+  }
+
+  /// 生辰輸入（手機版點摘要列「修改」展開；寬螢幕常駐左欄）
+  Widget _buildForm(Kb kb) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          ActionChip(
+            avatar: const Icon(Icons.calendar_today, size: 16),
+            label: Text('${_birthDate.year}-'
+                '${_birthDate.month.toString().padLeft(2, '0')}-'
+                '${_birthDate.day.toString().padLeft(2, '0')}'),
+            onPressed: _pickDate,
+          ),
+          ActionChip(
+            avatar: const Icon(Icons.schedule, size: 16),
+            label: Text('${_birthTime.hour.toString().padLeft(2, '0')}:'
+                '${_birthTime.minute.toString().padLeft(2, '0')}'),
+            onPressed: _pickTime,
+          ),
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: '男', label: Text('男')),
+              ButtonSegment(value: '女', label: Text('女')),
+            ],
+            selected: {_gender},
+            onSelectionChanged: (s) {
+              _gender = s.first;
+              _rebuild();
+            },
+          ),
+          ActionChip(
+              label: const Text('農曆輸入'),
+              onPressed: () async {
+                final d = await showDialog<DateTime>(
+                    context: context,
+                    builder: (_) => LunarBirthdayDialog(initial: _birthDate));
+                if (d != null && mounted) {
+                  _birthDate = d;
+                  _rebuild();
+                }
+              }),
+          ActionChip(
+            avatar: const Icon(Icons.mic, size: 16),
+            label: const Text('語音生辰'),
+            tooltip: '語音輸入生辰（支援國語、台語、英文）',
+            onPressed: _openVoiceBirth,
+          ),
+          FilterChip(
+            label: Text(_twinOrder == 2 ? '次胎（遷移立極）' : '長胎/單生'),
+            selected: _twinOrder == 2,
+            tooltip: '雙胞胎排盤（同性別弟妹以遷移立極為命宮，身宮不換）',
+            onSelected: (val) {
+              _refresh(() {
+                _twinOrder = val ? 2 : 1;
+                _rebuild();
+              });
+            },
+          ),
+          DropdownButton<String>(
+            value: _place,
+            items: [
+              const DropdownMenuItem(value: '', child: Text('出生地：不校正')),
+              for (final k in ex.places.keys)
+                DropdownMenuItem(value: k, child: Text(k)),
+              for (final p in _library.places)
+                DropdownMenuItem<String>(
+                    value: p['id'] as String,
+                    child: Text((p['name'] as String).length > 20
+                        ? '${(p['name'] as String).substring(0, 20)}…'
+                        : p['name'] as String)),
+              // 離線城市表選的城市（city:… 鍵）
+              if (_place.startsWith('city:') && _customPlace(_place) != null)
+                DropdownMenuItem<String>(
+                    value: _place, child: Text(_customPlace(_place)!['name'] as String)),
+            ],
+            onChanged: (v) {
+              _place = v ?? '';
+              _rebuild();
+            },
+          ),
+          ActionChip(label: const Text('搜尋／自訂出生地'), onPressed: _openPlaces),
+        ],
+      ),
+    );
+  }
+}

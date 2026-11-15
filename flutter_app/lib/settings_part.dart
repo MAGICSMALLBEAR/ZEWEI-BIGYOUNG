@@ -1,0 +1,232 @@
+part of 'main.dart';
+
+// 門派設定（自 main.dart 拆出；與 _ChartPageState 共用狀態）
+
+extension _SettingsUi on _ChartPageState {
+  // ------------------------------------------------------------ 門派設定
+  void _openSettings() {
+    Widget group(String title, String note, Map<String, String> options,
+            String current, void Function(String) pick) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const SizedBox(height: 12),
+          Text(title,
+              style:
+                  const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          if (note.isNotEmpty)
+            Text(note,
+                style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+          for (final e in options.entries)
+            RadioListTile<String>(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              value: e.key,
+              groupValue: current,
+              onChanged: (v) => pick(v!),
+              title: Text(e.key),
+              subtitle: Text(e.value, style: const TextStyle(fontSize: 11)),
+            ),
+        ]);
+    Map<String, String> sihuaLabels(
+        Map<String, List<String>> variants, String dflt) =>
+        {
+          for (final MapEntry(key: v, value: q) in variants.entries)
+            v: '${q[0]}祿、${q[1]}權、${q[2]}科、${q[3]}忌${v == dflt ? '（預設）' : ''}'
+        };
+    final geng = sihuaLabels(zw.gengVariants, zw.defaultGeng);
+    final wu = sihuaLabels(zw.wuVariants, zw.defaultWu);
+    final ren = sihuaLabels(zw.renVariants, zw.defaultRen);
+    _sheet<void>((context, setSheet) {
+      void apply(zw.School s) {
+        _setSchool(s);
+        setSheet(() {});
+      }
+
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('門派設定',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        const Text('預設值即大耕講義的算法。改了會立即重排，並記住設定。',
+            style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+        group('庚干四化', '簡少年講義 ch7-8 列出兩種版本', geng, _school.geng,
+            (v) => apply(_school.copyWith(geng: v))),
+        group('戊干四化', '部分派別戊干化科用太陽替代右弼', wu, _school.wu,
+            (v) => apply(_school.copyWith(wu: v))),
+        group('壬干四化', '部分派別壬干化科用天府替代左輔', ren, _school.ren,
+            (v) => apply(_school.copyWith(ren: v))),
+        group(
+            '晚子時（23:00–24:00 出生）',
+            '大耕入門班 p013：晚子視為隔日',
+            zw.School.lateZiOptions,
+            _school.lateZi,
+            (v) => apply(_school.copyWith(lateZi: v))),
+        group('閏月出生', '影響命身宮、左輔右弼、天刑天姚與流月', zw.School.leapOptions, _school.leap,
+            (v) => apply(_school.copyWith(leap: v))),
+        group('火星／鈴星起法', '影響本命火星、鈴星落宮', zw.School.huoLingOptions,
+            _school.huoLing, (v) => apply(_school.copyWith(huoLing: v))),
+        group('天馬起法', '年馬依生年支、月馬依排盤用生月支', zw.School.tianmaOptions,
+            _school.tianma, (v) => apply(_school.copyWith(tianma: v))),
+        group('小限順逆', '影響各歲小限宮位走向', zw.School.xiaoxianOptions,
+            _school.xiaoxian, (v) => apply(_school.copyWith(xiaoxian: v))),
+        group('雜曜安星（天才天壽／三台八座）', '影響神煞雜曜落宮', zw.School.shenshaRuleOptions,
+            _school.shenshaRule, (v) => apply(_school.copyWith(shenshaRule: v))),
+        const SizedBox(height: 12),
+        const Text('盤面顯示',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(children: [
+            const Expanded(child: Text('盤面精簡度', style: TextStyle(fontSize: 13))),
+            SegmentedButton<String>(
+              key: const ValueKey('board-density'),
+              segments: [
+                for (final e in boardDensities.entries) ButtonSegment(value: e.key, label: Text(e.value)),
+              ],
+              selected: {_density},
+              onSelectionChanged: (v) async {
+                _library.settings = {..._library.settings, ...densityPreset(v.first)};
+                await _persistLibrary();
+                setSheet(() {});
+              },
+            ),
+          ]),
+        ),
+        Text(boardDensityDesc[_density]!, style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(children: [
+            const Expanded(child: Text('盤面配色', style: TextStyle(fontSize: 13))),
+            SegmentedButton<String>(
+              key: const ValueKey('board-theme'),
+              segments: [
+                for (final e in boardThemes.entries) ButtonSegment(value: e.key, label: Text(e.value)),
+              ],
+              selected: {themeOf(_library.settings)},
+              onSelectionChanged: (v) async {
+                _library.settings = {..._library.settings, 'boardTheme': v.first};
+                await _persistLibrary();
+                setSheet(() {});
+              },
+            ),
+          ]),
+        ),
+        const Text('深色模式下一律用深色配色；分享圖跟著盤面配色。',
+            style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+        SwitchListTile(
+          key: const ValueKey('quick-bar-switch'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          value: _showQuickBar,
+          onChanged: (v) async {
+            await _setQuickBar(v);
+            setSheet(() {});
+          },
+          title: const Text('首頁四個問題'),
+          subtitle: const Text('盤面上方的四個大按鈕（預設今年感情、今年財運、適合什麼工作、今天宜忌）',
+              style: TextStyle(fontSize: 11)),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const ValueKey('quick-pick'),
+            icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
+            label: const Text('自選四個按鈕（也可長按首頁按鈕）'),
+            onPressed: _pickQuickButtons,
+          ),
+        ),
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          value: _showShensha,
+          onChanged: (v) {
+            _setShowShensha(v);
+            setSheet(() {});
+          },
+          title: const Text('顯示神煞雜曜'),
+          subtitle: const Text('孤辰、寡宿、華蓋、旬空、截空等 33 顆，以小字列在宮格；點宮位看意涵',
+              style: TextStyle(fontSize: 11)),
+        ),
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          value: _showTwelveGods,
+          onChanged: (v) {
+            _setShowTwelveGods(v);
+            setSheet(() {});
+          },
+          title: const Text('顯示十二神'),
+          subtitle: const Text('長生、博士、歲前、將前四組，以小字列在宮格底部；點宮位看意涵',
+              style: TextStyle(fontSize: 11)),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(children: [
+            const Expanded(
+                child: Text('宮格下方的運限宮名', style: TextStyle(fontSize: 13))),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 2, label: Text('兩層')),
+                ButtonSegment(value: 1, label: Text('一層')),
+                ButtonSegment(value: 0, label: Text('不顯示')),
+              ],
+              selected: {_palaceLabelCount},
+              onSelectionChanged: (v) {
+                _setPalaceLabelCount(v.first);
+                setSheet(() {});
+              },
+            ),
+          ]),
+        ),
+        for (final (key, label, options) in [
+          ('palaceFriend', '交友宮名稱', zw.PalaceNaming.friendOptions),
+          ('palaceCareer', '官祿宮名稱', zw.PalaceNaming.careerOptions),
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(children: [
+              Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
+              SegmentedButton<String>(
+                segments: [for (final o in options) ButtonSegment(value: o, label: Text(o))],
+                selected: {key == 'palaceFriend' ? zw.PalaceNaming.friend : zw.PalaceNaming.career},
+                onSelectionChanged: (v) {
+                  _setPalaceNaming(key, v.first);
+                  setSheet(() {});
+                },
+              ),
+            ]),
+          ),
+        Row(children: [
+          const Text('朗讀語速', style: TextStyle(fontSize: 13)),
+          const SizedBox(width: 12),
+          SegmentedButton<double>(
+            segments: [
+              for (final (v, t) in TtsService.rateOptions)
+                ButtonSegment(value: v, label: Text(t)),
+            ],
+            selected: {TtsService.instance.rate},
+            onSelectionChanged: (v) {
+              TtsService.instance.rate = v.first;
+              _library.settings = {..._library.settings, 'ttsRate': v.first};
+              _persistLibrary().catchError((_) => false);
+              setSheet(() {});
+            },
+          ),
+        ]),
+        TextButton.icon(
+            onPressed: _chart == null
+                ? null
+                : () {
+                    Navigator.pop(context);
+                    _openShenshaTable();
+                  },
+            icon: const Icon(Icons.table_rows_outlined, size: 18),
+            label: const Text('神煞雜曜與十二神一覽')),
+        const SizedBox(height: 8),
+        const Text('斗君：講義法（本命寅宮宮名找流年同名宮）與古法（流年命宮逆數生月、順數生時）結果必定相同，不需設定。',
+            style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+        if (!_school.isDefault)
+          TextButton(
+              onPressed: () => apply(const zw.School()),
+              child: const Text('恢復大耕預設')),
+      ]);
+    });
+  }
+}
