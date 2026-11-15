@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'daily_brief.dart';
@@ -169,7 +169,7 @@ class _DailyReminderPageState extends State<DailyReminderPage> {
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           key: const ValueKey('daily-profile'),
-          value: _selectedKey,
+          initialValue: _selectedKey,
           isExpanded: true,
           decoration: const InputDecoration(labelText: '提醒哪一張命盤', border: OutlineInputBorder()),
           items: [

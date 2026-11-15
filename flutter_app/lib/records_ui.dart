@@ -393,7 +393,7 @@ extension _RecordFeatures on _ChartPageState {
       final dir = await getTemporaryDirectory();
       final f = await File('${dir.path}/ziwei-backup.json')
           .writeAsString(_library.backup());
-      await Share.shareXFiles([XFile(f.path)], text: '紫微斗數使用者資料備份');
+      await SharePlus.instance.share(ShareParams(files: [XFile(f.path)], text: '紫微斗數使用者資料備份'));
     } catch (e) {
       _message('無法匯出備份：$e');
     }
@@ -415,7 +415,7 @@ extension _RecordFeatures on _ChartPageState {
         try {
           text = await DeviceServices.readBackup();
         } on MissingPluginException {
-          return _restoreLibrary(paste: true);
+          return await _restoreLibrary(paste: true);
         }
       }
       if (text == null || text.trim().isEmpty || !mounted) return;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'device_services.dart';
 import 'voice_birth_parser.dart';
@@ -245,7 +245,7 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                           boxShadow: [
                             BoxShadow(
                               color: (_isListening ? Colors.red : theme.colorScheme.primary)
-                                  .withOpacity(0.35),
+                                  .withValues(alpha: 0.35),
                               blurRadius: 10,
                               spreadRadius: 2,
                             ),

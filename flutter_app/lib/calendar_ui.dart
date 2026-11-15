@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'tts_service.dart';
 import 'ziwei.dart' as zw;
@@ -493,7 +493,7 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: const Color(0xFF1565C0).withOpacity(0.1),
+              color: const Color(0xFF1565C0).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(4),
             ),
             child: Text('${zw.zhiChars[hz]}時', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF1565C0))),
@@ -538,7 +538,7 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         border: Border.all(color: color),
         borderRadius: BorderRadius.circular(6),
       ),

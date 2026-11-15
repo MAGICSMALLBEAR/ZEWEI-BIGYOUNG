@@ -21,8 +21,8 @@ extension _BoardUi on _ChartPageState {
         void zoomTo(double s) {
           s = s.clamp(1.0, 3.0);
           _zoomCtrl.value = Matrix4.identity()
-            ..translate(-(s - 1) * boardW / 2, -(s - 1) * boardH / 2)
-            ..scale(s);
+            ..translateByDouble(-(s - 1) * boardW / 2, -(s - 1) * boardH / 2, 0, 1)
+            ..scaleByDouble(s, s, s, 1);
           _refresh(() => _zoomed = s > 1.01);
         }
 

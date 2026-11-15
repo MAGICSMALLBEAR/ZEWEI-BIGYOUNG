@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'arrow_style.dart';
 
@@ -99,7 +99,7 @@ class ArrowSettingsSection extends StatelessWidget {
             child: Wrap(spacing: 6, runSpacing: 6, children: [
               for (final c in huaPalette)
                 InkWell(
-                  key: ValueKey('color-$hua-${c.value}'),
+                  key: ValueKey('color-$hua-${c.toARGB32()}'),
                   customBorder: const CircleBorder(),
                   onTap: () => _set(s.copyWith(colors: {...s.colors, hua: c})),
                   child: Container(
@@ -145,7 +145,7 @@ class ArrowPreviewPainter extends CustomPainter {
         canvas.drawPath(
             path,
             Paint()
-              ..color = color.withOpacity(0.3)
+              ..color = color.withValues(alpha: 0.3)
               ..style = PaintingStyle.stroke
               ..strokeWidth = style.width + 2.8
               ..strokeCap = StrokeCap.round);

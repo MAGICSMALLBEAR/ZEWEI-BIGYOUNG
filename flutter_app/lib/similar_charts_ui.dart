@@ -1,7 +1,7 @@
 /// 相似命盤比對介面：搜尋同命宮主星、同格局或同大限走向的命盤，並交叉對照個人經歷與事件日誌。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'patterns.dart' as pt;
 import 'similar_charts.dart';

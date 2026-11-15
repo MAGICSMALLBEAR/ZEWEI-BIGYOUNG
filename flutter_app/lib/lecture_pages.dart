@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 /// 講義逐頁 OCR 文字（assets/lecture_pages.json，由 tools/build_lecture_pages.py 產生）。

@@ -1,7 +1,7 @@
 // 宮名切換（交友／僕役、官祿／事業）：只換顯示，內部查表仍用原名
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

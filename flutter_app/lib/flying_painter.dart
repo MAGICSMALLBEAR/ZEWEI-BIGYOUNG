@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'arrow_style.dart';
 import 'palace_tools.dart';
 import 'ziwei.dart' as zw;
@@ -116,7 +116,7 @@ class FlyingLinesPainter extends CustomPainter {
     if (selfJi) {
       canvas.drawRRect(
           RRect.fromRectAndRadius(area.inflate(3), const Radius.circular(12)),
-          Paint()..color = Colors.red.withOpacity(0.35));
+          Paint()..color = Colors.red.withValues(alpha: 0.35));
     }
     var y = area.top;
     for (var i = 0; i < rows.length; i++) {
@@ -130,7 +130,7 @@ class FlyingLinesPainter extends CustomPainter {
       canvas.drawRRect(
           rr,
           Paint()
-            ..color = Colors.white.withOpacity(0.7)
+            ..color = Colors.white.withValues(alpha: 0.7)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1);
       tp.paint(canvas,
@@ -152,7 +152,7 @@ class FlyingLinesPainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromRectAndRadius(sourceRect.deflate(2), const Radius.circular(4)),
       Paint()
-        ..color = Colors.deepOrange.withOpacity(0.85)
+        ..color = Colors.deepOrange.withValues(alpha: 0.85)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3.5,
     );
@@ -205,7 +205,7 @@ class FlyingLinesPainter extends CustomPainter {
           canvas.drawPath(
               path,
               Paint()
-                ..color = color.withOpacity(0.3)
+                ..color = color.withValues(alpha: 0.3)
                 ..style = PaintingStyle.stroke
                 ..strokeWidth = style.width + 2.8
                 ..strokeCap = StrokeCap.round);

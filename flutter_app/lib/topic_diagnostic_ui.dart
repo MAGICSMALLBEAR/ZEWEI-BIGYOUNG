@@ -2,7 +2,7 @@
 // 一鍵主題式診斷報告介面（感情／事業／財運走勢與化解方案）
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'kb.dart';
 import 'topics.dart' as tp;
@@ -140,14 +140,13 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
       minChildSize: 0.5,
       maxChildSize: 0.95,
       builder: (ctx, scrollController) {
-        return Container(
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFFAF8F4),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            boxShadow: const [
-              BoxShadow(color: Colors.black26, blurRadius: 16, offset: Offset(0, -4)),
-            ],
-          ),
+        // 用 Material 當底（不是有底色的 Container），裡面 ListTile／ExpansionTile 的點擊水波紋才看得到
+        return Material(
+          color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFFAF8F4),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          clipBehavior: Clip.antiAlias,
+          elevation: 8,
+          shadowColor: Colors.black54,
           child: Column(
             children: [
               // 頂部拖曳把手

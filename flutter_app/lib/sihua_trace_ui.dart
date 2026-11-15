@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'sihua_trace.dart';
 import 'sihua_trace_meanings.dart';
 import 'sihua_trace_painter.dart';
@@ -178,7 +178,7 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: themeColor.withOpacity(0.15),
+                  color: themeColor.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(Icons.hub, color: themeColor, size: 22),
@@ -343,7 +343,7 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: isStepActive
-                              ? stepBaseColor.withOpacity(0.12)
+                              ? stepBaseColor.withValues(alpha: 0.12)
                               : Colors.white,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(

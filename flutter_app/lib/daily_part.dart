@@ -82,7 +82,7 @@ extension _DailyUi on _ChartPageState {
             final dir = await getTemporaryDirectory();
             final file = File('${dir.path}/$name');
             await file.writeAsString(ics);
-            await Share.shareXFiles([XFile(file.path, mimeType: 'text/calendar')], text: '紫微流日運勢行事曆');
+            await SharePlus.instance.share(ShareParams(files: [XFile(file.path, mimeType: 'text/calendar')], text: '紫微流日運勢行事曆'));
           } catch (e) {
             _message('無法分享行事曆檔：$e');
           }

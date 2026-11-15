@@ -15,16 +15,20 @@ extension _SettingsUi on _ChartPageState {
           if (note.isNotEmpty)
             Text(note,
                 style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
-          for (final e in options.entries)
-            RadioListTile<String>(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              value: e.key,
-              groupValue: current,
-              onChanged: (v) => pick(v!),
-              title: Text(e.key),
-              subtitle: Text(e.value, style: const TextStyle(fontSize: 11)),
-            ),
+          RadioGroup<String>(
+            groupValue: current,
+            onChanged: (v) => pick(v!),
+            child: Column(children: [
+              for (final e in options.entries)
+                RadioListTile<String>(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: e.key,
+                  title: Text(e.key),
+                  subtitle: Text(e.value, style: const TextStyle(fontSize: 11)),
+                ),
+            ]),
+          ),
         ]);
     Map<String, String> sihuaLabels(
         Map<String, List<String>> variants, String dflt) =>

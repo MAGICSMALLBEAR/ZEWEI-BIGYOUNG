@@ -1,7 +1,7 @@
 /// 多人關係圖介面：三人以上（家庭／團隊）兩兩合盤評分矩陣，點擊格子查看雙向太歲入卦。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'group_synastry.dart';
 import 'ziwei.dart' as zw;

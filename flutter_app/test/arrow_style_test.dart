@@ -2,7 +2,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -111,7 +111,7 @@ void main() {
     await tester.ensureVisible(preset);
     await tester.tap(preset);
     await settle(tester);
-    final red = find.byKey(ValueKey('color-忌-${huaPalette[4].value}'));
+    final red = find.byKey(ValueKey('color-忌-${huaPalette[4].toARGB32()}'));
     await tester.ensureVisible(red);
     await tester.tap(red);
     await settle(tester);

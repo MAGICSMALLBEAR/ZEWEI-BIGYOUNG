@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'fortune_curve_engine.dart';
 import 'ziwei.dart' as zw;
 
@@ -297,8 +297,8 @@ class _FortuneChartPainter extends CustomPainter {
     final fillPaint = Paint()
       ..shader = LinearGradient(
         colors: [
-          Colors.purple.withOpacity(isDark ? 0.35 : 0.22),
-          Colors.purple.withOpacity(0.0),
+          Colors.purple.withValues(alpha: isDark ? 0.35 : 0.22),
+          Colors.purple.withValues(alpha: 0.0),
         ],
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,

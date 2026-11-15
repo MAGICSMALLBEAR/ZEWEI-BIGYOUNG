@@ -1,5 +1,5 @@
 // 0.23.0 版面的測試輔助：功能收進底部五組、生辰表單預設收合、運限列分頁
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 功能名稱 → 底部導覽列分組

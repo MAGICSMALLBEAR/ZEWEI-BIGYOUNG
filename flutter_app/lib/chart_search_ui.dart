@@ -1,6 +1,6 @@
 import 'dart:isolate';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'chart_search.dart';
 import 'ziwei.dart' as zw;
@@ -299,7 +299,7 @@ class CriterionDialogState extends State<CriterionDialog> {
   DropdownButtonFormField<T> _dd<T>(
           String label, T value, List<(T, String)> items, void Function(T?) onChanged) =>
       DropdownButtonFormField<T>(
-        value: value,
+        initialValue: value,
         isExpanded: true,
         decoration: InputDecoration(labelText: label, isDense: true),
         items: [for (final (v, t) in items) DropdownMenuItem(value: v, child: Text(t))],

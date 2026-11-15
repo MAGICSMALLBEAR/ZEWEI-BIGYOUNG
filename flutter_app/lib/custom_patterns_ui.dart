@@ -4,7 +4,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -165,7 +165,7 @@ class _CustomPatternsPageState extends State<CustomPatternsPage> {
                 final dir = await getTemporaryDirectory();
                 final f = await File('${dir.path}/ziwei_custom_patterns.json')
                     .writeAsString(text);
-                await Share.shareXFiles([XFile(f.path)], text: '紫微自訂格局規則集');
+                await SharePlus.instance.share(ShareParams(files: [XFile(f.path)], text: '紫微自訂格局規則集'));
               } catch (e) {
                 if (ctx.mounted) {
                   ScaffoldMessenger.of(ctx)
@@ -632,7 +632,7 @@ class _PatternRuleEditorDialogState extends State<_PatternRuleEditorDialog> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _locationLabels.containsKey(loc) ? loc : 'szz',
+                    initialValue: _locationLabels.containsKey(loc) ? loc : 'szz',
                     decoration: const InputDecoration(
                         labelText: '檢查範圍', isDense: true),
                     items: [
@@ -647,7 +647,7 @@ class _PatternRuleEditorDialogState extends State<_PatternRuleEditorDialog> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: mode,
+                    initialValue: mode,
                     decoration: const InputDecoration(
                         labelText: '比對方式', isDense: true),
                     items: [
@@ -739,7 +739,7 @@ class _PatternRuleEditorDialogState extends State<_PatternRuleEditorDialog> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _kind,
+                      initialValue: _kind,
                       decoration: const InputDecoration(
                           labelText: '性質', isDense: true),
                       items: const [
@@ -767,7 +767,7 @@ class _PatternRuleEditorDialogState extends State<_PatternRuleEditorDialog> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _tokenPresets.contains(_anchor) || _anchor == '*'
+                      initialValue: _tokenPresets.contains(_anchor) || _anchor == '*'
                           ? _anchor
                           : '*',
                       decoration: const InputDecoration(

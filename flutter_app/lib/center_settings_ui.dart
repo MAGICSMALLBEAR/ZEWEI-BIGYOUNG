@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'center_panel.dart';
 
@@ -75,10 +75,11 @@ class _CenterSettingsSectionState extends State<CenterSettingsSection> {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           buildDefaultDragHandles: false,
-          onReorder: (from, to) {
+          // onReorderItem 的 to 已扣掉被移走的那一格
+          onReorderItem: (from, to) {
             final items = [..._items];
             final it = items.removeAt(from);
-            items.insert(to > from ? to - 1 : to, it);
+            items.insert(to, it);
             _saveLayout(items);
           },
           children: [

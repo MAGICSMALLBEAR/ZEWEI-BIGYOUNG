@@ -1,6 +1,6 @@
 // 介面 smoke test：啟動 App（預設 1990-07-12 04:56 男、流年為今年），
 // 點命宮，確認詳情頁出現三代判斷式、本命或流年格局。
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 

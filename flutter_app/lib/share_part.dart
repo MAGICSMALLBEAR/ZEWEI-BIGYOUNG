@@ -100,7 +100,7 @@ extension _ShareUi on _ChartPageState {
     final file = File(
         '${dir.path}/ziwei-$selectedTemplate-${_privacyMode ? 'anonymous' : _birthDate.toIso8601String().substring(0, 10)}.png');
     await file.writeAsBytes(data.buffer.asUint8List());
-    await Share.shareXFiles([XFile(file.path)],
-        text: '紫微斗數命盤${_privacyMode ? '（隱私遮罩）' : ''}');
+    await SharePlus.instance.share(ShareParams(files: [XFile(file.path)],
+        text: '紫微斗數命盤${_privacyMode ? '（隱私遮罩）' : ''}'));
   }
 }

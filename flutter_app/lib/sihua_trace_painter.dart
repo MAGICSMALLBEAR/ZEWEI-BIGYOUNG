@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'sihua_trace.dart';
 import 'ziwei.dart' as zw;
 
@@ -89,7 +89,7 @@ class SihuaTracePainter extends CustomPainter {
       final isCurrent = (activeStep == 0) || (step.stepIndex == activeStep);
       final opacity = isCurrent ? 1.0 : 0.22;
       final baseColor = getStepColor(step.stepIndex);
-      final stepColor = baseColor.withOpacity(opacity);
+      final stepColor = baseColor.withValues(alpha: opacity);
 
       final pSource = _anchor(step.sourcePalace);
       final pTarget = _anchor(step.targetPalace);
@@ -141,7 +141,7 @@ class SihuaTracePainter extends CustomPainter {
       // 當前焦點步繪製加寬外暈光
       if (isCurrent) {
         final haloPaint = Paint()
-          ..color = stepColor.withOpacity(0.35)
+          ..color = stepColor.withValues(alpha: 0.35)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 6.0
           ..strokeCap = StrokeCap.round;

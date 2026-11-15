@@ -1,7 +1,7 @@
 // 0.18.0 新功能：神煞雜曜、反查尋盤、語音朗讀、寬螢幕三欄、命盤多標籤與統計
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

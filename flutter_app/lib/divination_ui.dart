@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'divination_engine.dart';
 import 'divination_records.dart';
 import 'ziwei.dart' as zw;
@@ -243,7 +243,7 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.purple.withOpacity(0.4),
+                              color: Colors.purple.withValues(alpha: 0.4),
                               blurRadius: 16,
                               spreadRadius: 2,
                             ),
@@ -311,10 +311,10 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E1E26) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: verdictColor.withOpacity(0.5), width: 1.8),
+        border: Border.all(color: verdictColor.withValues(alpha: 0.5), width: 1.8),
         boxShadow: [
           BoxShadow(
-            color: verdictColor.withOpacity(0.12),
+            color: verdictColor.withValues(alpha: 0.12),
             blurRadius: 16,
             spreadRadius: 2,
           ),

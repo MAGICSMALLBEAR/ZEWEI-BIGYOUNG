@@ -108,7 +108,7 @@ extension _LinkUi on _ChartPageState {
           OutlinedButton.icon(
             icon: const Icon(Icons.share, size: 18),
             label: const Text('分享'),
-            onPressed: () => Share.share('紫微命盤${withName && hasName ? '：${_activeRecord['name']}' : ''}\n$url'),
+            onPressed: () => SharePlus.instance.share(ShareParams(text: '紫微命盤${withName && hasName ? '：${_activeRecord['name']}' : ''}\n$url')),
           ),
         ]),
         const Divider(height: 28),

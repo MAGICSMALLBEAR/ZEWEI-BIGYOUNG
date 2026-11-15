@@ -1,7 +1,7 @@
 /// 個人事件日誌與年度回顧介面（事件管理 ＋ 12 流月引動與實際事件並列對照）。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'event_log.dart';
 import 'ziwei.dart' as zw;
@@ -522,7 +522,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: DropdownButtonFormField<int?>(
-                      value: _month,
+                      initialValue: _month,
                       decoration: const InputDecoration(labelText: '農曆月份'),
                       items: [
                         const DropdownMenuItem<int?>(value: null, child: Text('不指定月份')),
@@ -539,7 +539,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _palace,
+                      initialValue: _palace,
                       decoration: const InputDecoration(labelText: '對應宮位'),
                       items: [
                         for (final p in zw.palaceNames)
@@ -553,7 +553,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _direction,
+                      initialValue: _direction,
                       decoration: const InputDecoration(labelText: '吉凶方向'),
                       items: const [
                         DropdownMenuItem(value: '吉', child: Text('吉（順遂收穫）')),
@@ -568,7 +568,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: _outcomes.contains(_outcome) ? _outcome : '待驗證',
+                initialValue: _outcomes.contains(_outcome) ? _outcome : '待驗證',
                 decoration: const InputDecoration(labelText: '驗證狀態'),
                 items: [
                   for (final o in _outcomes)

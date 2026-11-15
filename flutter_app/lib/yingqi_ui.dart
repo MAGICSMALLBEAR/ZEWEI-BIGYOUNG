@@ -1,7 +1,7 @@
 /// 應期查詢介面：掃描未來 10 年流年與 120 個流月，列出最強祿忌引動年月與判斷式依據。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'yingqi.dart';
 import 'ziwei.dart' as zw;
@@ -106,7 +106,7 @@ class _YingqiPageState extends State<YingqiPage> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _customPalace ?? '夫妻',
+                    initialValue: _customPalace ?? '夫妻',
                     decoration:
                         const InputDecoration(labelText: '目標宮位', isDense: true),
                     items: [
@@ -121,7 +121,7 @@ class _YingqiPageState extends State<YingqiPage> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _customDir,
+                    initialValue: _customDir,
                     decoration:
                         const InputDecoration(labelText: '搜尋引動方向', isDense: true),
                     items: const [

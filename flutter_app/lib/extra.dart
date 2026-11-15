@@ -200,7 +200,9 @@ bool nearHourBoundary(int h, int mi, [int margin = 10]) {
   for (var b = 60; b <= 1380; b += 120) {
     if ((x - b).abs() < margin ||
         (x + 1440 - b).abs() < margin ||
-        (x - 1440 - b).abs() < margin) return true;
+        (x - 1440 - b).abs() < margin) {
+      return true;
+    }
   }
   return false;
 }

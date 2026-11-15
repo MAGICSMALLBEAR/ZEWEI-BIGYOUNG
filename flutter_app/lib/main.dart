@@ -7,7 +7,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart'
     show rootBundle, MissingPluginException, Clipboard, ClipboardData, KeyDownEvent, KeyRepeatEvent, KeyEvent, LogicalKeyboardKey;
@@ -161,7 +161,7 @@ class ZiweiApp extends StatelessWidget {
             useMaterial3: true,
             scaffoldBackgroundColor: const Color(0xFF141418),
             cardColor: const Color(0xFF1E1E24),
-            dialogBackgroundColor: const Color(0xFF23232A),
+            dialogTheme: const DialogThemeData(backgroundColor: Color(0xFF23232A)),
             fontFamily: family,
           ),
           home: ChartPage(loadLibrary: loadLibrary, saveLibrary: saveLibrary),

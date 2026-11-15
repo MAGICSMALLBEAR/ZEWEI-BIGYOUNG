@@ -10,7 +10,7 @@
 /// 深色模式一律用深色配色。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const Map<String, String> boardDensities = {
   'compact': '精簡',

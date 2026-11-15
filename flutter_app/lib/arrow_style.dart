@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 宮干飛出箭頭的樣式與四化顏色（設定存在 settings['arrowStyle']）
 enum ArrowHead { swallow, triangle, open, dot }
@@ -88,7 +88,7 @@ class ArrowStyle {
         'head': head.name,
         'curved': curved,
         'halo': halo,
-        'colors': {for (final e in colors.entries) e.key: e.value.value},
+        'colors': {for (final e in colors.entries) e.key: e.value.toARGB32()},
       };
 
   static ArrowStyle fromJson(Object? raw) {
