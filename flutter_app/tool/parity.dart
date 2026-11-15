@@ -58,9 +58,9 @@ Map<String, Object?> reportJson(TopicReport r) {
 }
 
 int main() {
-  final file = File('assets/expected.json');
+  final file = File('../app/fixtures/expected.json');
   if (!file.existsSync()) {
-    stderr.writeln('找不到 assets/expected.json');
+    stderr.writeln('找不到 ../app/fixtures/expected.json（先跑 python tools/make_parity_cases.py）');
     return 2;
   }
   final cases = jsonDecode(file.readAsStringSync()) as List;

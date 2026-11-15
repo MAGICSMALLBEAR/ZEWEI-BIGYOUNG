@@ -33,7 +33,7 @@ def suites(which: set[str]) -> list[tuple[str, list[str], Path]]:
             sys.exit("找不到 node，無法跑 mobile/ 的測試")
         for f in sorted((ROOT / "mobile").glob("*_test.mjs")):
             out.append((f"node {f.name}", [node, f.name], ROOT / "mobile"))
-        # 三語言對跑（Python 產生 mobile/expected.json，JS 逐盤比對，含主題報告三種時間層）
+        # 三語言對跑（Python 產生 app/fixtures/expected.json，JS 逐盤比對，含主題報告三種時間層）
         out.append(("node parity.mjs", [node, "parity.mjs"], ROOT / "mobile"))
     return out
 

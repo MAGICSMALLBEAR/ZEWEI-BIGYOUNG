@@ -13,7 +13,7 @@ const canon = (v) => (Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' :
   v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' :
   JSON.stringify(v));
 const PAT = JSON.parse(readFileSync(new URL('../knowledge/patterns.json', import.meta.url), 'utf8'));
-const cases = JSON.parse(readFileSync(new URL('./expected.json', import.meta.url), 'utf8'));
+const cases = JSON.parse(readFileSync(new URL('../app/fixtures/expected.json', import.meta.url), 'utf8'));
 const fails = [];
 const check = (cond, msg) => { if (!cond) fails.push(msg); };
 

@@ -35,7 +35,7 @@ void main() {
   final patterns = jsonDecode(File('assets/patterns.json').readAsStringSync()) as Map<String, dynamic>;
 
   test('大限版、流月版與 Python 基準一致（判斷式、結論、步驟、時間標籤）', () {
-    final cases = (jsonDecode(File('assets/expected.json').readAsStringSync()) as List).cast<Map<String, dynamic>>();
+    final cases = (jsonDecode(File('../app/fixtures/expected.json').readAsStringSync()) as List).cast<Map<String, dynamic>>();
     var n = 0;
     for (final c in cases.take(30)) {
       final i = c['input'] as Map<String, dynamic>;
@@ -57,7 +57,7 @@ void main() {
       }
     }
     expect(n, 60);
-  }, skip: !File('assets/expected.json').existsSync());
+  }, skip: !File('../app/fixtures/expected.json').existsSync());
 
   testWidgets('主題報告切到大限、流月，文字跟著換', (tester) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

@@ -16,7 +16,8 @@ from yindong import topic_check, year_overview
 from ziwei import (MAIN_STARS, ZHI, borrowed_stars, chart_from_solar, influence,
                    relative_palace)
 
-OUTS = [ROOT / "mobile" / "expected.json", ROOT / "flutter_app" / "assets" / "expected.json"]
+# 三語言對照基準：放在 app/fixtures（不在會部署的 mobile/，也不進 App 的 assets）
+OUTS = [ROOT / "app" / "fixtures" / "expected.json"]
 
 CASES = []
 for y in (1962, 1975, 1988, 1990, 2001, 2014, 2023):
