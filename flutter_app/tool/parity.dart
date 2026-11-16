@@ -180,6 +180,22 @@ int main() {
     check(jsonEncode(stackGot) == jsonEncode(ovr['stack']), '$tag 疊宮規則命中不符 ${jsonEncode(stackGot)}');
     check(jsonEncode(orl.anheRuleIndex(chart, ovrData)) == jsonEncode(ovr['anhe']), '$tag 暗合示例不符');
     check(ov.age == ovPy['age'], '$tag 虛歲不符');
+    // 童限（起運前虛歲 1–5）
+    for (var age = 1; age <= 6; age++) {
+      final t = tongxianOf(chart, age);
+      final py = (c['tongxian'] as List)[age - 1] as List?;
+      final ok = t == null
+          ? py == null
+          : py != null &&
+              t.mingIndex == py[1] &&
+              t.gz == py[2] &&
+              t.label == py[3] &&
+              (py[4] as Map).entries.every((e) => t.sihuaMap[e.value] == e.key) &&
+              (py[5] as Map).length == t.stars.length &&
+              (py[5] as Map).entries.every((e) => t.stars[e.key] == e.value);
+      check(ok, '$tag 童限虛歲$age不符');
+    }
+    check(overlay(chart, chart.lunar.year).decade.label == c['birth_year_decade'], '$tag 出生年疊盤大限標籤不符');
     check(ov.decade.mingIndex == (ovPy['decade'] as List)[0], '$tag 大限命宮不符');
     check(ov.decade.gz == (ovPy['decade'] as List)[1], '$tag 大限干支不符');
     check(ov.decade.label == (ovPy['decade'] as List)[2], '$tag 大限標籤不符');

@@ -69,6 +69,9 @@ extension _PeriodBarUi on _ChartPageState {
         : decades
             .where((p) => age >= p.decade![0] && age <= p.decade![1])
             .firstOrNull;
+    // 童限：起大限前（虛歲 1 到局數減 1），依《紫微斗數全書》安童限訣取宮
+    final start = decades.first.decade![0];
+    final inTong = age != null && age >= 1 && age < start;
     const muted = TextStyle(fontSize: 11, color: Color(0xFF8A8378));
 
     Widget chip(String text, bool sel, VoidCallback onTap) {
@@ -98,7 +101,7 @@ extension _PeriodBarUi on _ChartPageState {
         : zw.daysInLunarMonth(_year!, _fm!, leap: _fmLeap);
 
     final tabs = <(String, String, bool)>[
-      ('大限', cur == null ? '—' : '${cur.decade![0]}–${cur.decade![1]}', true),
+      ('大限', inTong ? '童限' : cur == null ? '—' : '${cur.decade![0]}–${cur.decade![1]}', true),
       ('流年', _year == null ? '不疊' : '$_year', true),
       (
         '流月',
@@ -114,6 +117,14 @@ extension _PeriodBarUi on _ChartPageState {
 
     final List<Widget> options = switch (tab) {
       '大限' => [
+          if (start > 1)
+            Tooltip(
+              message: '起大限前的童限（《紫微斗數全書》安童限訣）：一歲命宮、二歲財帛、三歲疾厄、四歲夫妻、五歲福德、六歲官祿',
+              child: chip('童限 1-${start - 1}', inTong, () {
+                _periodTab = '流年';
+                inTong ? _refresh(() {}) : _setYear(c.lunar.year);
+              }),
+            ),
           for (final p in decades)
             chip('${p.decade![0]}-${p.decade![1]} ${p.gan}${p.zhi}', p == cur, () {
               _periodTab = '流年';
@@ -147,6 +158,12 @@ extension _PeriodBarUi on _ChartPageState {
           // 快捷鍵：今年依農曆年（春節前仍是前一年），可跳出目前大限
           for (final (label, y) in [('去年', thisYear - 1), ('今年', thisYear), ('明年', thisYear + 1)])
             chip('$label ${gz(y)}', y == _year, () => _setYear(y)),
+          if (inTong) ...[
+            const SizedBox(height: 22, child: VerticalDivider(width: 10)),
+            for (var a = 1; a < start; a++)
+              chip('${c.lunar.year + a - 1} ${gz(c.lunar.year + a - 1)}',
+                  c.lunar.year + a - 1 == _year, () => _setYear(c.lunar.year + a - 1)),
+          ],
           if (cur != null) ...[
             const SizedBox(height: 22, child: VerticalDivider(width: 10)),
             for (var a = cur.decade![0]; a <= cur.decade![1]; a++)

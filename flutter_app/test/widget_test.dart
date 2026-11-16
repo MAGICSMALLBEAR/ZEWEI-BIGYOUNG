@@ -190,6 +190,26 @@ void main() {
     expect(find.textContaining('2035　乙卯年'), findsOneWidget);
   });
 
+  testWidgets('童限：起大限前可選，盤面以安童限訣的宮位當大限層', (WidgetTester tester) async {
+    await boot(tester);
+    Future<void> tapChip(String t) async {
+      await tester.ensureVisible(find.text(t));
+      await tester.pump();
+      await tester.tap(find.text(t));
+      await tester.pump();
+    }
+
+    // 金四局 4 歲起大限：虛歲 1–3 為童限（1990–1992）
+    await periodTab(tester, '大限');
+    await tapChip('童限 1-3');
+    expect(find.text('1990 庚午'), findsOneWidget);
+    expect(find.text('1992 壬申'), findsOneWidget);
+    expect(find.textContaining('童限 虛歲1'), findsWidgets); // 中央大限列
+    await tapChip('1992 壬申');
+    expect(find.textContaining('童限 虛歲3'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('流月→流日→流時：盤面換成最內三層', (WidgetTester tester) async {
     await boot(tester);
     Future<void> tapChip(String t) async {

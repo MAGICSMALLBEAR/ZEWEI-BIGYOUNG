@@ -329,12 +329,15 @@
     if (!chart || !$('ptabs')) return;
     const decs = chart.palaces.filter((p) => p.decade).sort((a, b) => a.decade[0] - b.decade[0]);
     const cur = ov ? decs.find((p) => ov.age >= p.decade[0] && ov.age <= p.decade[1]) : null;
+    // 童限：起大限前（虛歲 1 到局數減 1），依《紫微斗數全書》安童限訣取宮
+    const start = decs[0].decade[0];
+    const inTong = !!ov && ov.age >= 1 && ov.age < start;
     const tab = state.ptab === '大限' ? '大限' : '流年';
     const t = (k, cls, v) => '<button type="button" class="ptab ' + cls + (k === tab ? ' on' : '') + '" data-pt="' + k + '"><small>' +
       k + '</small><b>' + v + '</b></button>';
     const flowPers = activeFlowPeriods(chart, ov);
     const activeFlow = flowPers.length ? flowPers[flowPers.length - 1] : null;
-    $('ptabs').innerHTML = t('大限', 'd', cur ? cur.decade[0] + '–' + cur.decade[1] : '—') + t('流年', 'a', ov ? ov.year : '不疊') +
+    $('ptabs').innerHTML = t('大限', 'd', inTong ? '童限' : cur ? cur.decade[0] + '–' + cur.decade[1] : '—') + t('流年', 'a', ov ? ov.year : '不疊') +
       '<button type="button" class="ptab f' + (activeFlow ? ' on' : '') + '" data-pt="flow"' + (ov ? '' : ' disabled') + '><small>流月・日・時</small><b>' +
       (activeFlow ? escHtml(activeFlow.label) : '查看 ›') + '</b></button>';
     const ly = chart.lunar.year;
@@ -343,11 +346,15 @@
       (k ? ' data-k="' + k + '"' : '') + '>' + label + '</button>';
     let html = '';
     if (tab === '大限') {
-      html = decs.map((p) => chip(p.decade[0] + '-' + p.decade[1] + ' ' + p.gan + p.zhi, p === cur, ly + p.decade[0] - 1, 'd')).join('');
+      html = (start > 1 ? chip('童限 1-' + (start - 1), inTong, ly, 'd') : '') + decs.map((p) => chip(p.decade[0] + '-' + p.decade[1] + ' ' + p.gan + p.zhi, p === cur, ly + p.decade[0] - 1, 'd')).join('');
     } else {
       // 快捷鍵：今年依農曆年（春節前仍是前一年），可跳出目前大限
       const ty = thisLunarYear();
       html = [['去年', ty - 1], ['今年', ty], ['明年', ty + 1]].map(([l, y]) => chip(l + ' ' + gz(y), !!ov && ov.year === y, y, 'q')).join('');
+      if (inTong) {
+        html += '<span class="psep"></span>';
+        for (let a = 1; a < start; a++) html += chip((ly + a - 1) + ' ' + gz(ly + a - 1), ly + a - 1 === ov.year, ly + a - 1);
+      }
       if (cur) {
         html += '<span class="psep"></span>';
         for (let a = cur.decade[0]; a <= cur.decade[1]; a++) html += chip((ly + a - 1) + ' ' + gz(ly + a - 1), ly + a - 1 === ov.year, ly + a - 1);
@@ -971,6 +978,7 @@
       ['healthBtn', '全息身心健康', '簡少年 Ch9 宮位人體對照，生年忌臟腑與養生處方'],
       ['shenshaBtn', '神煞雜曜與十二神', '每宮神煞、十二神一覽與盤面顯示開關'],
       ['rectifyBtn', '定盤', '時辰不確定時，用十二時辰比對'],
+      ['unknownHourBtn', '時辰不詳', '不知道出生時辰：列出 12 個時辰都一樣的部分與各宮可能的主星'],
       ['synBtn', '合盤', '兩人命盤互看（太歲入卦）'],
       ['groupSynBtn', '多人關係圖', '三人以上兩兩合盤評分矩陣，點擊查看雙向太歲入卦'],
       ['natalBtn', '本命主題', '個性、婚姻、財富、工作、健康、六親：一生的傾向（三師教材整理）'],
@@ -984,7 +992,8 @@
     ]],
     ['學習', '📚', [['lecBtn', '課程', '吳明光課程大綱、收藏、已讀、筆記與影片跳播'],
       ['kbSearchBtn', '教材全文搜尋', '搜尋星曜、宮位、課程或逐字稿'],
-      ['aiBtn', 'AI 助教', '三師本地論斷與 Gemini 問答']]],
+      ['aiBtn', 'AI 助教', '三師本地論斷與 Gemini 問答'],
+      ['copyChartTextBtn', '複製命盤給 AI', '整張盤與目前運限轉成文字，貼到 ChatGPT、Claude 等提問']]],
     ['我的', '👤', [['histBtn', '命盤紀錄', '存過的命盤，點一筆重新排盤'],
       ['dailyBtn', '每日運勢提醒', '今日流日四化與宜忌卡片、匯出行事曆每天提醒'],
       ['eventLogBtn', '事件日誌與年度回顧', '長期追蹤事件，年底對照 12 流月引動與應驗率'],
@@ -1003,6 +1012,8 @@
     if (id === 'flyTableBtn') { openFlyTable(); return; }
     if (id === 'kbSearchBtn') { openKbSearch(); return; }
     if (id === 'aiBtn') { openAi(); return; }
+    if (id === 'copyChartTextBtn') { copyChartText(); return; }
+    if (id === 'unknownHourBtn') { openUnknownHour(); return; }
     if (id === 'turnBtn') { openRelativePalace(); return; }
     if (id === 'customPatternsBtn') { openCustomPatterns(); return; }
     if (id === 'yingqiBtn') { openYingqiModal(); return; }
@@ -1015,6 +1026,54 @@
     if (id === 'linkBtn') { openLink(); return; }
     const b = $(id);
     if (b && b.onclick) b.onclick();
+  }
+
+  /** 整張盤（含目前疊上的運限）轉成結構化文字，複製後貼到外部 AI */
+  function currentChartText() {
+    const chart = state.chart, ov = state.ov;
+    const periods = ov ? [ov.decade, ov.annual, ov.small, ...activeFlowPeriods(chart, ov)] : [];
+    return window.ZiweiChartText.chartText(chart, { periods, year: ov ? ov.year : null, age: ov ? ov.age : null });
+  }
+
+  function copyChartText() {
+    if (!state.chart || !window.ZiweiChartText) return;
+    const text = currentChartText();
+    const msg = state.ov ? '已複製命盤文字（含' + state.ov.year + '年運限），可貼到 ChatGPT、Claude 等 AI' : '已複製命盤文字，可貼到 ChatGPT、Claude 等 AI';
+    const done = () => { $('hint').textContent = msg; closeSheet(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => { $('hint').textContent = '無法存取剪貼簿'; });
+  }
+
+  /** 時辰不詳：12 時辰都成立的部分、生年四化落宮與各宮主星的可能分布 */
+  function openUnknownHour() {
+    const U = window.ZiweiUnknownHour;
+    const dateStr = $('date').value;
+    if (!U || !dateStr) return;
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const gender = $('gender').value;
+    const u = U.unknownHour(y, m, d, gender, schoolOpts());
+    const c0 = u.charts[0];
+    const pnx = (n) => (window.ZiweiPrefs ? window.ZiweiPrefs.pn(n) : n);
+    const lunar = c0.lunar.year + '年' + (c0.lunar.isLeap ? '閏' : '') + c0.lunar.month + '月' + c0.lunar.day + '日';
+    const pillars = window.Bazi ? window.Bazi.pillarsText(window.Bazi.baziPillars(c0).slice(0, 3)) : '';
+    const row = (k, v) => '<div class="uh-row"><b>' + escHtml(k) + '</b>　' + escHtml(v) + '</div>';
+    let html = '<h2>時辰不詳</h2>' +
+      '<p class="meta">' + escHtml(dateStr + '　' + gender) + '：把子時到亥時 12 張盤都排出來比較。宮位要靠時辰才能定，下面先列出不論哪個時辰都成立的部分，' +
+      '再列各宮在 12 個時辰下可能的主星。想確定時辰請用「定盤」。</p>' +
+      '<button type="button" class="pchip" id="uhRectify">去定盤（十二時辰逐一比對、以人生事件驗證）</button>' +
+      '<h3 class="tp">一、不論哪個時辰都一樣</h3>' +
+      row('農曆', lunar + '，' + Z.GAN[c0.yearGan] + Z.ZHI[c0.yearZhi] + '年') +
+      (pillars ? row('八字', pillars + '（年月日三柱；時柱未知）') : '') +
+      row('生年四化', u.sihua.map(([h, s]) => s + '化' + h).join('、')) +
+      Object.keys(u.fixedStars).map((i) => row(Z.ZHI[i] + '宮', u.fixedStars[i].join('、'))).join('') +
+      '<p class="meta">以上星曜不論哪個時辰都落在同一地支；落在哪個宮名，要看時辰決定的命宮。</p>' +
+      '<h3 class="tp">二、生年四化落在哪一宮（12 個時辰中有幾個）</h3>' +
+      u.sihua.map(([h, s, t]) => row(s + '化' + h, U.tallyText(t))).join('') +
+      '<h3 class="tp">三、各宮主星的可能（12 個時辰中有幾個）</h3>' +
+      u.palaces.map(([n, t]) => row(pnx(n), U.tallyText(t))).join('') +
+      '<p class="meta">次數越多，表示越多時辰會得到這個組合；但每個時辰的機率相同，仍須以定盤確認。</p>';
+    showSheet(html);
+    const go = $('uhRectify');
+    if (go) go.onclick = () => openRectify();
   }
 
   function openGroup(k) {

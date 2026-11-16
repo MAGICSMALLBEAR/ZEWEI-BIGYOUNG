@@ -87,6 +87,56 @@ extension _SheetsUi on _ChartPageState {
         ]));
   }
 
+  /// 時辰不詳：12 時辰都成立的部分、生年四化落宮與各宮主星的可能分布
+  void _openUnknownHour() {
+    final u = uh.unknownHour(_birthDate.year, _birthDate.month, _birthDate.day, _gender,
+        school: _school, twinOrder: _twinOrder);
+    final c0 = u.charts.first;
+    final pillars = bz.baziPillars(c0).take(3).map(bz.gz).join(' ');
+    const muted = TextStyle(fontSize: 11, height: 1.6, color: Color(0xFF8A8378));
+    const head = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
+    Widget row(String k, String v) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(width: 64, child: Text(k, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+            Expanded(child: Text(v, style: const TextStyle(fontSize: 13, height: 1.5))),
+          ]),
+        );
+    _sheet<void>((context, setSheet) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('時辰不詳', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          Text(
+              '${_birthDate.year}-${_ChartPageState._two(_birthDate.month)}-${_ChartPageState._two(_birthDate.day)}　$_gender：'
+              '把子時到亥時 12 張盤都排出來比較。宮位要靠時辰才能定，下面先列出不論哪個時辰都成立的部分，'
+              '再列各宮在 12 個時辰下可能的主星。想確定時辰請用「定盤」。',
+              style: muted),
+          TextButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                _openRectify();
+              },
+              icon: const Icon(Icons.manage_history),
+              label: const Text('去定盤（十二時辰逐一比對、以人生事件驗證）')),
+          const Divider(),
+          const Text('一、不論哪個時辰都一樣', style: head),
+          const SizedBox(height: 4),
+          row('農曆', '${c0.lunar}，${c0.yearGz}年'),
+          row('八字', '$pillars（年月日三柱；時柱未知）'),
+          row('生年四化', [for (final s in u.sihua) '${s.$2}化${s.$1}'].join('、')),
+          for (final e in u.fixedStars.entries)
+            row('${zw.zhiChars[e.key]}宮', e.value.join('、')),
+          const Text('以上星曜不論哪個時辰都落在同一地支；落在哪個宮名，要看時辰決定的命宮。', style: muted),
+          const Divider(),
+          const Text('二、生年四化落在哪一宮（12 個時辰中有幾個）', style: head),
+          const SizedBox(height: 4),
+          for (final s in u.sihua) row('${s.$2}化${s.$1}', uh.tallyText(s.$3)),
+          const Divider(),
+          const Text('三、各宮主星的可能（12 個時辰中有幾個）', style: head),
+          const SizedBox(height: 4),
+          for (final p in u.palaces) row(zw.pn(p.$1), uh.tallyText(p.$2)),
+          const Text('次數越多，表示越多時辰會得到這個組合；但每個時辰的機率相同，仍須以定盤確認。', style: muted),
+        ]));
+  }
+
   void _openSynastry() {
     var date = DateTime(1990, 1, 1);
     var time = const TimeOfDay(hour: 12, minute: 0);

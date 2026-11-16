@@ -29,7 +29,7 @@ XIAOXIAN_START = {
 @dataclass
 class Period:
     """一層盤（大限／流年／小限）。"""
-    kind: str                  # '大限' / '流年' / '小限'
+    kind: str                  # '大限' / '童限' / '流年' / '小限'
     label: str
     gan: int
     zhi: int
@@ -55,8 +55,35 @@ def _sihua_of(gan: int, chart: Chart) -> dict[str, str]:
     return {star: mark for mark, star in zip(("祿", "權", "科", "忌"), quad)}
 
 
+# 童限（《紫微斗數全書》卷二「安童限訣」）：一命二財三疾厄，四妻五福六官祿。
+# 起大限前（虛歲小於五行局數）依虛歲取本命宮位，當作這一年的「大限」層。
+TONGXIAN_PALACES = ("命宮", "財帛", "疾厄", "夫妻", "福德", "官祿")
+
+
+def tongxian_of(chart: Chart, age: int) -> Period | None:
+    """起運前的童限盤；虛歲已入大限或不在 1 歲以上時回傳 None。"""
+    start = min(p.decade[0] for p in chart.palaces if p.decade)
+    if not 1 <= age < start:
+        return None
+    p = next(x for x in chart.palaces if x.name == TONGXIAN_PALACES[age - 1])
+    gan = GAN.index(p.gan)
+    return Period(
+        kind="童限",
+        label=f"童限 虛歲{age}",
+        gan=gan,
+        zhi=p.index,
+        ming_index=p.index,
+        names=_rotate(p.index),
+        sihua=_sihua_of(gan, chart),
+        stars=flow_stars(gan, p.index, "大"),
+    )
+
+
 def decade_of(chart: Chart, age: int) -> Period:
-    """依虛歲取大限盤。"""
+    """依虛歲取大限盤；起運前回傳童限盤。"""
+    tx = tongxian_of(chart, age)
+    if tx is not None:
+        return tx
     for p in chart.palaces:
         if p.decade and p.decade[0] <= age <= p.decade[1]:
             gan = GAN.index(p.gan)

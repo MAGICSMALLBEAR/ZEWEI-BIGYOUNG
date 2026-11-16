@@ -632,7 +632,26 @@
     return { '祿': q[0], '權': q[1], '科': q[2], '忌': q[3] };
   }
 
+  /** 童限（《紫微斗數全書》卷二「安童限訣」）：一命二財三疾厄，四妻五福六官祿。
+   *  起大限前（虛歲小於五行局數）依虛歲取本命宮位，當作這一年的「大限」層。 */
+  const TONGXIAN_PALACES = ['命宮', '財帛', '疾厄', '夫妻', '福德', '官祿'];
+
+  /** 起運前的童限盤；虛歲已入大限或小於 1 時回傳 null */
+  function tongxianOf(chart, age) {
+    const start = Math.min(...chart.palaces.filter((x) => x.decade).map((x) => x.decade[0]));
+    if (age < 1 || age >= start) return null;
+    const p = chart.palaces.find((x) => x.name === TONGXIAN_PALACES[age - 1]);
+    const gan = GAN.indexOf(p.gan);
+    return { kind: '童限', label: '童限 虛歲' + age,
+             gan, zhi: p.index, mingIndex: p.index, names: rotate(p.index),
+             sihua: periodOf(gan, chart.school || chart.geng), gz: GAN[gan] + ZHI[p.index],
+             stars: flowStars(gan, p.index, '大') };
+  }
+
+  /** 依虛歲取大限盤；起運前回傳童限盤 */
   function decadeOf(chart, age) {
+    const tx = tongxianOf(chart, age);
+    if (tx) return tx;
     const p = chart.palaces.find((x) => x.decade && age >= x.decade[0] && age <= x.decade[1]);
     if (!p) throw new Error('虛歲超出大限範圍');
     const gan = GAN.indexOf(p.gan);
@@ -1624,7 +1643,7 @@
     opposite, sanhe, sanfangSizheng, flanking, anhe, influence,
     borrowedStars, palaceName, relativePalace,
     toLunar, chartFromSolar, chartFromLunar, labeledMonths, jdFromYmd, dateFromJd, solarTermLocal, starPositions, ziweiPosition, hourZhi,
-    decadeOf, yearPeriod, xiaoxian, doujun, overlay,
+    TONGXIAN_PALACES, tongxianOf, decadeOf, yearPeriod, xiaoxian, doujun, overlay,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

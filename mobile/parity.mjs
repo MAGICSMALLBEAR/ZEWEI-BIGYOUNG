@@ -86,6 +86,14 @@ for (const c of cases) {
   check(same(stackGot, c.overlay_rules.stack), `${tag} 疊宮規則命中不符 ${JSON.stringify(stackGot)}`);
   check(same(Z.anheRuleIndex(chart, OVR), c.overlay_rules.anhe), `${tag} 暗合示例不符`);
   check(ov.age === c.overlay.age, `${tag} 虛歲不符`);
+  // 童限（起運前虛歲 1–5）
+  for (let age = 1; age <= 6; age++) {
+    const t = Z.tongxianOf(chart, age), py = c.tongxian[age - 1];
+    const got = t && [age, t.mingIndex, t.gz, t.label, Object.fromEntries(Object.entries(t.sihua).map(([k, v]) => [v, k])), t.stars];
+    check(JSON.stringify(got && [got[0], got[1], got[2], got[3]]) === JSON.stringify(py && [py[0], py[1], py[2], py[3]]) &&
+      (!py || (Object.keys(py[4]).every((k) => got[4][k] === py[4][k]) && same(got[5], py[5]))), `${tag} 童限虛歲${age}不符 ${JSON.stringify(got)}`);
+  }
+  check(Z.overlay(chart, chart.lunar.year).decade.label === c.birth_year_decade, `${tag} 出生年疊盤大限標籤不符`);
   check(ov.decade.mingIndex === c.overlay.decade[0], `${tag} 大限命宮不符`);
   check(ov.decade.gz === c.overlay.decade[1], `${tag} 大限干支不符 ${ov.decade.gz} vs ${c.overlay.decade[1]}`);
   check(ov.decade.label === c.overlay.decade[2], `${tag} 大限標籤不符`);

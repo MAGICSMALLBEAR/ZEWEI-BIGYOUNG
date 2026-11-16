@@ -1,0 +1,92 @@
+/**
+ * 結構化命盤文字（PWA 版）：整張盤排成純文字，方便複製貼到外部 AI 提問。
+ * 逐行對應 flutter_app/lib/chart_text.dart；以 flutter_app/tool/export_chart_text.dart 產生的
+ * app/fixtures/chart_text.json 對跑（chart_text_test.mjs）。依賴 ziwei.js、bazi.js、tools.js、prefs.js。
+ */
+(function (root) {
+  'use strict';
+  const isNode = typeof module !== 'undefined' && module.exports;
+  const Z = isNode ? require('./ziwei.js') : root.Ziwei;
+  const T = isNode ? require('./tools.js') : root.ZiweiTools;
+  const B = isNode ? require('./bazi.js')(Z) : root.Bazi;
+  const P = () => globalThis.ZiweiPrefs || (isNode ? require('./prefs.js') : null);
+  const pn = (n) => { const p = P(); return p ? p.pn(n) : n; };
+  const palaceText = (s) => { const p = P(); return p ? p.palaceText(s) : s; };
+  const HUAS = ['祿', '權', '科', '忌'];
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const full = (n) => (n.endsWith('宮') ? n : n + '宮');
+  const pnFull = (n) => full(pn(n));
+
+  function star(p, s) {
+    const b = (p.brightness || {})[s];
+    const h = (p.sihua || {})[s];
+    return s + (b ? '(' + b + ')' : '') + (h ? '化' + h : '');
+  }
+
+  function whereNatal(c, s) {
+    const p = c.palaces.find((x) => x.stars.includes(s));
+    return p ? pnFull(p.name) + '（' + p.zhi + '）' : '（盤上無此星）';
+  }
+
+  const schoolLine = (s) => '派別設定：庚干' + s.geng + '、戊干' + s.wu + '、壬干' + s.ren + '、癸干' + s.gui + '、' +
+    '閏月' + s.leap + '、晚子時' + s.lateZi + '、換年' + s.yearSwitch + '、火鈴' + s.huoLing + '、天馬' + s.tianma + '、' +
+    '小限' + s.xiaoxian + '、亮度' + s.brightnessSchool + '、' + s.chartMode;
+
+  function periodLines(c, p) {
+    const label = p.label.startsWith(p.kind + ' ') ? p.label.slice(p.kind.length + 1) : p.label;
+    const head = p.kind + '：' + label + (p.kind === '小限' || !p.gz || p.label.includes(p.gz) ? '' : '（' + p.gz + '）') + '，' +
+      p.kind + '命宮在' + Z.ZHI[p.mingIndex] + '（本命' + pnFull(c.palaces[p.mingIndex].name) + '）';
+    const sh = p.sihua || {};
+    if (!Object.keys(sh).length) return [head];
+    const hua = HUAS.filter((h) => sh[h]).map((h) => sh[h] + '化' + h + '入' + whereNatal(c, sh[h]));
+    return [head, '　' + p.kind + '四化：' + hua.join('、')];
+  }
+
+  /** opts: { periods: [Period...]（大限→流年→小限→流月→流日→流時）, year, age } */
+  function chartText(c, opts) {
+    const o = opts || {};
+    const periods = o.periods || [];
+    const quad = Z.sihuaQuad(c.yearGan, c.school || c.geng);
+    const sihua = HUAS.map((h, k) => quad[k] + '化' + h + '入' + whereNatal(c, quad[k]));
+    const selfHua = T.selfHuaOf(c);
+    const b = c.birthSolar;
+    const lunar = c.lunar.year + '年' + (c.lunar.isLeap ? '閏' : '') + c.lunar.month + '月' + c.lunar.day + '日';
+    const shen = c.palaces[c.shenIndex];
+    const lines = [
+      '【紫微斗數命盤】',
+      '性別：' + c.gender,
+      '公曆：' + b.y + '-' + pad2(b.m) + '-' + pad2(b.d) + ' ' + pad2(b.h) + ':' + pad2(b.mi),
+      '農曆：' + lunar + '（' + Z.ZHI[c.hourZhi] + '時），' + Z.GAN[c.yearGan] + Z.ZHI[c.yearZhi] + '年',
+      '八字：' + B.pillarsText(B.baziPillars(c)),
+      '五行局：' + c.bureau,
+      '命宮：' + c.palaces[c.mingIndex].zhi + '；身宮：' + shen.zhi + '（' + pnFull(shen.name) + '）',
+      '生年四化：' + sihua.join('、'),
+      schoolLine(c.school),
+    ];
+    if (c.twinOrder === 2) lines.push('雙胞胎：次胎（以遷移立極）');
+    lines.push('', '【十二宮】（星曜後括號為亮度；化祿權科忌為生年四化）');
+    for (const name of Z.PALACE_NAMES) {
+      const i = c.palaces.findIndex((p) => p.name === name);
+      const p = c.palaces[i];
+      const mains = p.stars.filter((s) => Z.MAIN_STARS.includes(s)).map((s) => star(p, s));
+      const others = p.stars.filter((s) => !Z.MAIN_STARS.includes(s)).map((s) => star(p, s));
+      const dec = p.decade ? '｜大限' + p.decade[0] + '-' + p.decade[1] + '歲' : '';
+      const sh = selfHua.filter((h) => h.palace === i).map((h) => h.kind + '自化' + h.hua + '（' + h.star + '）');
+      lines.push(pnFull(p.name) + '（' + p.gan + p.zhi + '）' + dec +
+        (i === c.shenIndex ? '｜身宮' : '') +
+        '｜主星：' + (mains.length ? mains.join('、') : '無（空宮）') +
+        '｜其他：' + (others.length ? others.join('、') : '無') +
+        (sh.length ? '｜' + sh.join('、') : ''));
+    }
+    if (periods.length) {
+      lines.push('', '【運限】' + (o.year == null ? '' : o.year + '年') + (o.age == null ? '' : '（虛歲' + o.age + '）'));
+      for (const p of periods) lines.push(...periodLines(c, p));
+    }
+    lines.push('', '（以上由紫微斗數排盤 App 產生。請依此命盤，以紫微斗數的宮位、星曜與四化分析，並說明依據哪一宮、哪些星。）');
+    return palaceText(lines.join('\n'));
+  }
+
+  const api = { chartText, periodLines };
+  if (isNode) module.exports = api;
+  else root.ZiweiChartText = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this));

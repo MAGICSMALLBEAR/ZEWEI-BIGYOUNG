@@ -1,0 +1,84 @@
+/// 時辰不詳：只知道出生年月日時，把 12 個時辰的盤都排出來，整理「哪些不論哪個時辰都成立」與「各宮可能的樣子」。
+/// - 固定星曜：12 盤都落在同一地支的星（年干、年支、月份系的星，不受時辰影響）。
+/// - 生年四化：哪四顆星化祿權科忌固定；落在哪一宮依時辰而變，列出各宮出現幾個時辰。
+/// - 十二宮主星：每個宮名在 12 個時辰下分別是哪些主星組合、各幾個時辰。
+/// PWA 的 mobile/unknown_hour.js 逐項對應（flutter_app/tool/export_unknown_hour.dart → app/fixtures/unknown_hour.json 對跑）。
+library;
+
+import 'ziwei.dart' as zw;
+
+/// (名稱, 出現幾個時辰)
+typedef Tally = List<(String, int)>;
+
+class UnknownHour {
+  UnknownHour(this.charts, this.fixedStars, this.sihua, this.palaces);
+
+  /// 子時到亥時的 12 張盤（子時以 00:00 排，不分晚子）
+  final List<zw.Chart> charts;
+
+  /// 地支索引 → 這一支上 12 盤都相同的星
+  final Map<int, List<String>> fixedStars;
+
+  /// 生年四化：(祿／權／科／忌, 星, 落宮統計)
+  final List<(String, String, Tally)> sihua;
+
+  /// 宮名 → 主星組合統計（依時辰數由多到少）
+  final List<(String, Tally)> palaces;
+}
+
+/// 依出現次數由多到少；同數時依第一次出現的時辰先後
+Tally _tally(Iterable<String> items) {
+  final count = <String, int>{};
+  final first = <String, int>{};
+  var i = 0;
+  for (final s in items) {
+    count[s] = (count[s] ?? 0) + 1;
+    first.putIfAbsent(s, () => i);
+    i++;
+  }
+  final keys = count.keys.toList()
+    ..sort((a, b) => count[b] != count[a] ? count[b]! - count[a]! : first[a]! - first[b]!);
+  return [for (final k in keys) (k, count[k]!)];
+}
+
+String _mains(zw.Palace p) {
+  final m = p.stars.where(zw.mainStars.contains).toList();
+  return m.isEmpty ? '空宮' : m.join('');
+}
+
+UnknownHour unknownHour(int y, int m, int d, String gender,
+    {zw.School school = const zw.School(), int twinOrder = 1}) {
+  final charts = [
+    for (var z = 0; z < 12; z++)
+      zw.chartFromSolar(y, m, d, z * 2, 0, gender, school: school, twinOrder: twinOrder)
+  ];
+  final first = charts.first;
+  final fixed = <int, List<String>>{};
+  for (var i = 0; i < 12; i++) {
+    final same = [
+      for (final s in first.palaces[i].stars)
+        if (charts.every((c) => c.palaces[i].stars.contains(s))) s
+    ];
+    if (same.isNotEmpty) fixed[i] = same;
+  }
+  final sihua = [
+    for (final h in const ['祿', '權', '科', '忌'])
+      if (first.sihuaMap[h] != null)
+        (
+          h,
+          first.sihuaMap[h]!,
+          _tally([
+            for (final c in charts)
+              c.palaces.firstWhere((p) => p.stars.contains(first.sihuaMap[h])).name
+          ])
+        )
+  ];
+  final palaces = [
+    for (final n in zw.palaceNames)
+      (n, _tally([for (final c in charts) _mains(c.palaces.firstWhere((p) => p.name == n))]))
+  ];
+  return UnknownHour(charts, fixed, sihua, palaces);
+}
+
+/// 統計寫成一行：七殺（3）、紫微天府（2）…
+String tallyText(Tally t) => t.map((e) => '${zw.pn(e.$1)}（${e.$2}）').join('、');

@@ -75,6 +75,8 @@ import 'natal_topics.dart';
 import 'almanac.dart';
 import 'leap_rule.dart';
 import 'chart_link.dart';
+import 'chart_text.dart' as ctext;
+import 'unknown_hour.dart' as uh;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'daily_service.dart';
 import 'daily_reminder_ui.dart';

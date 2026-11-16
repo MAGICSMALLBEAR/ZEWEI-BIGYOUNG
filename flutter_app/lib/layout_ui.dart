@@ -174,6 +174,8 @@ extension _LayoutUi on _ChartPageState {
         _ToolItem(Icons.person_search_outlined, '本命主題', '個性、婚姻、財富、工作、健康、六親：一生的傾向（三師教材整理）',
             _openNatalMenu),
         _ToolItem(Icons.manage_history, '定盤', '時辰不確定時，用十二時辰與人生事件比對', _openRectify),
+        _ToolItem(Icons.help_outline, '時辰不詳', '不知道出生時辰：列出 12 個時辰都一樣的部分與各宮可能的主星',
+            _openUnknownHour),
         _ToolItem(Icons.people_outline, '合盤', '兩人命盤互看（太歲入卦）', _openSynastry),
         _ToolItem(Icons.hub_outlined, '多人關係圖',
             '三人以上兩兩合盤評分矩陣，點擊查看雙向太歲入卦', _openGroupSynastry,
@@ -194,6 +196,8 @@ extension _LayoutUi on _ChartPageState {
       _ToolGroup('學習', Icons.school, [
         _ToolItem(Icons.video_library, '課程', '大耕老師課程與筆記', _openLectures, needChart: false),
         _ToolItem(Icons.smart_toy, 'AI 助教', '用目前命盤問問題', () => _openAiAssistant(kb)),
+        _ToolItem(Icons.content_copy, '複製命盤給 AI', '整張盤與目前運限轉成文字，貼到 ChatGPT、Claude 等提問',
+            _copyChartText),
         _ToolItem(Icons.search, '教材全文搜尋', '在所有教材裡找關鍵字', _openSearch, needChart: false),
       ]),
       _ToolGroup('我的', Icons.person, [

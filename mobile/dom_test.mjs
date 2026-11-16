@@ -98,6 +98,8 @@ global.ZiweiCities = require('./cities.js');
 global.ZiweiCareer = require('./career.js');
 require('./natal_topics.js');
 global.ZiweiNatal = require('./natal.js');
+global.ZiweiChartText = require('./chart_text.js');
+global.ZiweiUnknownHour = require('./unknown_hour.js');
 global.ZiweiAiContext = require('./ai_context.js');
 global.ZiweiAlmanac = require('./almanac.js');
 global.ZiweiCities.load(JSON.parse(require('node:fs').readFileSync(new URL('./cities.json', import.meta.url), 'utf8')));
@@ -185,6 +187,11 @@ check(store.summary.innerHTML.includes('1990-07-12　04:56　男'), '摘要列�
 const click = (attrs) => ({ target: { closest: () => ({ dataset: attrs }) } });
 store.periodBar.onclick(click({ pt: '大限' }));
 check(store.pchips.innerHTML.includes('data-k="d"') && store.pchips.innerHTML.includes('44-53'), '大限分頁應列出各大限');
+// 童限：金四局 4 歲起大限，虛歲 1–3 為童限
+check(store.pchips.innerHTML.includes('童限 1-3'), '大限分頁應列出童限');
+store.periodBar.onclick(click({ y: '1990', k: 'd' }));
+check(store.year.value === '1990' && store.ptabs.innerHTML.includes('<b>童限</b>') && store.pchips.innerHTML.includes('1992 壬申'), '選童限後應列出童限各年');
+store.periodBar.onclick(click({ pt: '大限' }));
 store.periodBar.onclick(click({ y: '2033', k: 'd' }));
 check(store.year.value === '2033' && store.ptabs.innerHTML.includes('<b>2033</b>') && store.pchips.innerHTML.includes('2042 壬戌'), '選大限後跳到流年分頁並列出十年');
 store.year.value = '2026';
@@ -1080,6 +1087,28 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     check(globalThis.localStorage.getItem('ziwei.lateZi') === '當日', '連結裡的門派設定應套用');
     globalThis.localStorage.setItem('ziwei.lateZi', '隔日');
   }
+}
+
+// 時辰不詳：固定部分、生年四化落宮與各宮主星分布，可轉去定盤
+{
+  const tool = (id) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: id } } : null) } });
+  tool('unknownHourBtn');
+  const h = store.sheetContent.innerHTML;
+  check(h.includes('一、不論哪個時辰都一樣') && h.includes('祿存') && h.includes('三、各宮主星的可能'), '時辰不詳應列出固定部分與各宮分布');
+  document.getElementById('uhRectify').onclick();
+  check(store.sheetContent.innerHTML.includes('定盤助手'), '時辰不詳應能轉去定盤');
+}
+
+// 複製命盤給 AI：整張盤與目前運限的文字放進剪貼簿
+{
+  const tool = (id) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: id } } : null) } });
+  let copiedText = null;
+  navigator.clipboard.writeText = (t) => { copiedText = t; return Promise.resolve(); };
+  tool('copyChartTextBtn');
+  await new Promise((r) => setTimeout(r, 0));
+  check(copiedText && copiedText.startsWith('【紫微斗數命盤】') && copiedText.split(/\n/).filter((l) => l.includes('｜主星：')).length === 12, '複製命盤給 AI 應複製十二宮文字');
+  check(store.hint.textContent.includes('已複製命盤文字'), '複製命盤給 AI 應提示已複製');
+  navigator.clipboard.writeText = () => {};
 }
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +

@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "app"))
 
 import overlay_rules as orl
 from patterns import find_patterns
-from periods import overlay
+from periods import overlay, tongxian_of
 from topics import load_topics, topic_report
 from yindong import topic_check, year_overview
 from ziwei import (MAIN_STARS, ZHI, borrowed_stars, chart_from_solar, influence,
@@ -60,6 +60,15 @@ def _yindong(ch, year: int) -> dict:
     }
 
 
+def _tongxian(ch) -> list:
+    """童限（起運前虛歲 1–5）：[虛歲, 命宮索引, 干支, 標籤, 四化, 流曜]；已入大限為 None。另附出生年疊盤的大限標籤。"""
+    out = []
+    for age in range(1, 7):
+        t = tongxian_of(ch, age)
+        out.append(None if t is None else [age, t.ming_index, t.gz, t.label, t.sihua, t.stars])
+    return out
+
+
 def main() -> None:
     out = []
     topic_ids = [t["id"] for t in load_topics()["topics"]]
@@ -102,6 +111,8 @@ def main() -> None:
                 "decade_stars": ov.decade.stars,
                 "annual_stars": ov.annual.stars,
             },
+            "tongxian": _tongxian(ch),
+            "birth_year_decade": overlay(ch, ch.lunar.year).decade.label,
             "yindong": _yindong(ch, year),
             "overlay_rules": _overlay_rules(ch, year),
             "topic": {k: v for k, v in topic_report(ch, year, topic_ids[n % len(topic_ids)]).items()

@@ -1310,7 +1310,35 @@ Map<String, String> sihuaOf(int gan,
   return {'祿': q[0], '權': q[1], '科': q[2], '忌': q[3]};
 }
 
+/// 童限（《紫微斗數全書》卷二「安童限訣」）：一命二財三疾厄，四妻五福六官祿。
+/// 起大限前（虛歲小於五行局數）依虛歲取本命宮位，當作這一年的「大限」層。
+const List<String> tongxianPalaces = ['命宮', '財帛', '疾厄', '夫妻', '福德', '官祿'];
+
+/// 起運前的童限盤；虛歲已入大限或小於 1 時回傳 null
+Period? tongxianOf(Chart chart, int age) {
+  final start = chart.palaces
+      .where((p) => p.decade != null)
+      .map((p) => p.decade![0])
+      .reduce((a, b) => a < b ? a : b);
+  if (age < 1 || age >= start) return null;
+  final p = chart.palaces.firstWhere((x) => x.name == tongxianPalaces[age - 1]);
+  final g = ganChars.indexOf(p.gan);
+  return Period(
+    kind: '童限',
+    label: '童限 虛歲$age',
+    gan: g,
+    zhi: p.index,
+    mingIndex: p.index,
+    names: rotate(p.index),
+    sihuaMap: sihuaOf(g, chart.geng, chart.school),
+    stars: flowStars(g, p.index, '大'),
+  );
+}
+
+/// 依虛歲取大限盤；起運前回傳童限盤
 Period decadeOf(Chart chart, int age) {
+  final tx = tongxianOf(chart, age);
+  if (tx != null) return tx;
   for (final p in chart.palaces) {
     final dec = p.decade;
     if (dec != null && age >= dec[0] && age <= dec[1]) {

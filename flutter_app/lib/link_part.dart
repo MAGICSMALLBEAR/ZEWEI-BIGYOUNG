@@ -2,6 +2,28 @@ part of 'main.dart';
 
 /// 命盤連結與 QR code：分享目前這張盤、從連結（ziwei://、PWA 網址、貼上的代碼）開盤。
 extension _LinkUi on _ChartPageState {
+  /// 整張盤（含目前疊上的運限）轉成結構化文字，複製後貼到外部 AI
+  String _currentChartText() {
+    final ov = _overlay;
+    return ctext.chartText(_chart!,
+        periods: [
+          if (ov != null) ...[ov.decade, ov.annual, ov.small],
+          if (_monthP != null) _monthP!,
+          if (_dayP != null) _dayP!,
+          if (_hourP != null) _hourP!,
+        ],
+        year: ov?.year,
+        age: ov?.age);
+  }
+
+  Future<void> _copyChartText() async {
+    if (_chart == null) return;
+    await Clipboard.setData(ClipboardData(text: _currentChartText()));
+    _message(_overlay == null
+        ? '已複製命盤文字，可貼到 ChatGPT、Claude 等 AI'
+        : '已複製命盤文字（含${_overlay!.year}年運限），可貼到 ChatGPT、Claude 等 AI');
+  }
+
   /// 目前這張盤的連結內容
   ChartLink _currentLink({bool withName = false}) {
     final custom = _customPlace(_place);
