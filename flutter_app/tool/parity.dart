@@ -6,6 +6,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import '../lib/overlay_rules.dart' as orl;
 import '../lib/patterns.dart';
 import '../lib/topics.dart';
 import '../lib/yindong.dart';
@@ -64,6 +65,7 @@ int main() {
     return 2;
   }
   final cases = jsonDecode(file.readAsStringSync()) as List;
+  final ovrData = jsonDecode(File('../knowledge/overlay_rules.json').readAsStringSync()) as Map<String, dynamic>;
   final patData = jsonDecode(File('assets/patterns.json').readAsStringSync())
       as Map<String, dynamic>;
   final topData = jsonDecode(File('assets/topics.json').readAsStringSync())
@@ -169,6 +171,14 @@ int main() {
 
     final ovPy = c['overlay'] as Map<String, dynamic>;
     final ov = overlay(chart, c['year'] as int);
+    // 疊宮規則（進階班）：連續 12 年命中與暗合示例
+    final ovr = c['overlay_rules'] as Map<String, dynamic>;
+    final stackGot = [
+      for (var y = c['year'] as int; y < (c['year'] as int) + 12; y++)
+        for (final h in orl.overlayRuleHits(chart, overlay(chart, y), ovrData)) [y, h.$1, h.$2['id']]
+    ];
+    check(jsonEncode(stackGot) == jsonEncode(ovr['stack']), '$tag 疊宮規則命中不符 ${jsonEncode(stackGot)}');
+    check(jsonEncode(orl.anheRuleIndex(chart, ovrData)) == jsonEncode(ovr['anhe']), '$tag 暗合示例不符');
     check(ov.age == ovPy['age'], '$tag 虛歲不符');
     check(ov.decade.mingIndex == (ovPy['decade'] as List)[0], '$tag 大限命宮不符');
     check(ov.decade.gz == (ovPy['decade'] as List)[1], '$tag 大限干支不符');

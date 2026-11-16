@@ -31,6 +31,7 @@ flutter:
     - assets/cities.json
     - assets/almanac.json
     - assets/natal_topics.json
+    - assets/overlay_rules.json
   # 內建字型（SIL OFL）；其餘可選字型在 App 內下載，見 lib/display_prefs.dart
   fonts:
     - family: Huninn

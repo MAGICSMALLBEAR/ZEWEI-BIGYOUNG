@@ -1,6 +1,6 @@
 /* 離線快取：第一次載入後即可飛航模式使用 */
-const CACHE = 'ziwei-v30';  // 簡少年實戰提示、知識庫校正
-const ASSETS = ['./', './index.html', './ziwei.js', './kb.js', './patterns.js', './topics.js', './teachers.js', './app.js', './share.js', './extra.js', './lectures.js', './shensha.js', './fortune_curve.js', './divination.js', './tools.js', './zeri.js', './almanac.js', './almanac.json', './bazi.js', './prefs.js', './flying.js', './learn.js', './backup.js', './cards.js', './health.js', './calendar.js', './daily.js', './link.js', './qrcode.js', './cities.js', './cities.json', './career.js', './natal_topics.js', './natal.js', './ai_context.js', './lecture_pages.json',
+const CACHE = 'ziwei-v31';  // 宮位面板顯示進階班疊宮規則
+const ASSETS = ['./', './index.html', './ziwei.js', './kb.js', './patterns.js', './topics.js', './overlay_rules.js', './teachers.js', './app.js', './share.js', './extra.js', './lectures.js', './shensha.js', './fortune_curve.js', './divination.js', './tools.js', './zeri.js', './almanac.js', './almanac.json', './bazi.js', './prefs.js', './flying.js', './learn.js', './backup.js', './cards.js', './health.js', './calendar.js', './daily.js', './link.js', './qrcode.js', './cities.js', './cities.json', './career.js', './natal_topics.js', './natal.js', './ai_context.js', './lecture_pages.json',
                 './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

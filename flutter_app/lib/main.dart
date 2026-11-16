@@ -23,6 +23,7 @@ import 'lecture_pages.dart';
 import 'patterns.dart' as pt;
 import 'topics.dart' as tp;
 import 'yindong.dart' as yd;
+import 'overlay_rules.dart' as orl;
 import 'ziwei.dart' as zw;
 import 'library_data.dart';
 import 'device_services.dart';
@@ -190,6 +191,7 @@ class _ChartPageState extends State<ChartPage> {
   late Future<Kb> _kbFuture;
   Map<String, dynamic>? _patterns; // 格局定義（assets/patterns.json）
   Map<String, dynamic>? _topics; // 主題報告定義（assets/topics.json）
+  Map<String, dynamic>? _overlayRules; // 進階班疊宮規則與暗合示例（assets/overlay_rules.json）
   Map<String, List<Map<String, dynamic>>> _teach =
       {}; // 各老師條目索引（assets/teachers.json）
   List<Map<String, dynamic>> _teachAll = [];
@@ -275,6 +277,11 @@ class _ChartPageState extends State<ChartPage> {
     rootBundle.loadString('assets/topics.json').then((s) {
       if (mounted) {
         setState(() => _topics = jsonDecode(s) as Map<String, dynamic>);
+      }
+    });
+    rootBundle.loadString('assets/overlay_rules.json').then((s) {
+      if (mounted) {
+        setState(() => _overlayRules = jsonDecode(s) as Map<String, dynamic>);
       }
     });
     rootBundle.loadString('assets/lectures.json').then((s) {

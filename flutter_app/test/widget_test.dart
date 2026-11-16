@@ -37,6 +37,11 @@ void main() {
     await tester.drag(find.byType(ListView).last, const Offset(0, -2000));
     await tester.pumpAndSettle();
     expect(find.textContaining('格局'), findsWidgets);
+    // 進階班疊宮：這張盤命宮在辰、暗合交友，講義有「命宮↔僕役宮」示例（p10）
+    expect(find.text('疊宮（大耕進階班）'), findsOneWidget);
+    expect(find.byKey(const ValueKey('overlay-anhe')), findsOneWidget);
+    expect(find.textContaining('容易受朋友影響'), findsOneWidget);
+    expect(find.byKey(const ValueKey('lecture-進階班-10')), findsOneWidget);
   });
 
   testWidgets('主題按鈕開出財運報告', (WidgetTester tester) async {

@@ -1574,7 +1574,39 @@
     return out.sort((a, b) => b.score - a.score);
   }
 
+  // ---------------------------------------------------------- 疊宮規則（大耕進階班，knowledge/overlay_rules.json）
+  // 與 app/overlay_rules.py、flutter_app/lib/overlay_rules.dart 對跑（app/fixtures/expected.json 的 overlay_rules）
+  /** 同一格的三層宮名：natal 本命、decade 大限、annual 流年、small 小限 */
+  function overlayCell(chart, ov, i) {
+    return { natal: chart.palaces[i].name, decade: ov.decade.names[i], annual: ov.annual.names[i], small: ov.small.names[i] };
+  }
+  /** 疊宮規則命中：[{ index, rule }]；rule.stars 為選填條件（該格本命主星需有交集） */
+  function overlayRuleHits(chart, ov, rules) {
+    const out = [];
+    for (let i = 0; i < 12; i++) {
+      const cell = overlayCell(chart, ov, i);
+      const mains = chart.palaces[i].stars.filter((s) => MAIN_STARS.includes(s));
+      for (const r of (rules && rules.stack) || []) {
+        if (Object.keys(r.when).some((k) => cell[k] !== r.when[k])) continue;
+        if (r.stars && r.stars.length && !r.stars.some((s) => mains.includes(s))) continue;
+        out.push({ index: i, rule: r });
+      }
+    }
+    return out;
+  }
+  const anheName = (n) => (n === '交友' ? '僕役宮' : n.endsWith('宮') ? n : n + '宮');
+  /** 12 宮各自對應的暗合示例序號（rules.anhe 的索引；講義沒舉例的組合為 -1） */
+  function anheRuleIndex(chart, rules) {
+    const out = new Array(12).fill(-1);
+    for (let i = 0; i < 12; i++) {
+      const pair = [anheName(chart.palaces[i].name), anheName(chart.palaces[LIUHE[i]].name)];
+      out[i] = ((rules && rules.anhe) || []).findIndex((r) => r.pair.length === 2 && pair.every((n) => r.pair.includes(n)));
+    }
+    return out;
+  }
+
   const api = {
+    overlayCell, overlayRuleHits, anheRuleIndex,
     huaOf, LAYER_COLOR: { '本命': '#c0392b', '大限': '#1e8449', '流年': '#1f5fa8' },
     topicReport, verdict, annualReview, DEFAULT_YINGQI_TARGETS, scanYingqi, compareSimilarCharts,
     layerItems, boardTokens, yearOverview, topicCheck, disasterPalaces, yuji,

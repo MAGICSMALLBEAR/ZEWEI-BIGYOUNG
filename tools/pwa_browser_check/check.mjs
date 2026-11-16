@@ -58,14 +58,14 @@ try {
 
   // 3. 改 sw.js 版號 → 檢查更新 → 出現提示；按重新整理 → 提示消失
   const swp = www + '/sw.js';
-  fs.writeFileSync(swp, fs.readFileSync(swp, 'utf8').replace("'ziwei-v30'", "'ziwei-v30-test'"));
+  fs.writeFileSync(swp, fs.readFileSync(swp, 'utf8').replace("'ziwei-v31'", "'ziwei-v31-test'"));
   await ev(`navigator.serviceWorker.getRegistration().then(r => r.update())`);
   const bar = await ev(`new Promise(r => { let n = 0; const t = () => document.getElementById('updateBar') ? r(document.getElementById('updateBar').textContent) : (++n > 400 ? r(null) : setTimeout(t, 50)); t(); })`);
   check('部署新版後出現「有新版本」提示', !!bar && bar.includes('有新版本'), String(bar));
   await ev(`document.getElementById('updateReload').click()`); await sleep(5000);
   const re = await ev(`({ bar: !!document.getElementById('updateBar'), cache: caches.keys() })`);
   const keys = await ev(`caches.keys().then(k => k.filter(x => x.startsWith('ziwei')))`);
-  check('按重新整理後提示消失、只剩新快取', !re.bar && keys.length === 1 && keys[0] === 'ziwei-v30-test', JSON.stringify(keys));
+  check('按重新整理後提示消失、只剩新快取', !re.bar && keys.length === 1 && keys[0] === 'ziwei-v31-test', JSON.stringify(keys));
 } catch (e) { console.log('ERROR', e); results.push(false); }
 finally { ch.kill(); srv.kill(); setTimeout(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }), 1000); }
 setTimeout(() => process.exit(results.every(Boolean) ? 0 : 1), 1500);

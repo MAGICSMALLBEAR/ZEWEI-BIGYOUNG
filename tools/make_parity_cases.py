@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "app"))
 
+import overlay_rules as orl
 from patterns import find_patterns
 from periods import overlay
 from topics import load_topics, topic_report
@@ -28,6 +29,20 @@ for y in (1962, 1975, 1988, 1990, 2001, 2014, 2023):
 
 
 TOPICS = ("疾厄", "財帛", "夫妻", "官祿")
+OVERLAY_RULES = orl.load_rules()
+
+
+def _overlay_rules(ch, year: int) -> dict:
+    """進階班疊宮：連續 12 年的規則命中 [年, 宮位, 規則 id]；暗合示例：12 宮各自對應的 anhe 規則序號（無則 -1）。"""
+    stack = [[y, h.index, h.rule_id] for y in range(year, year + 12)
+             for h in orl.match_stack(overlay(ch, y), OVERLAY_RULES)]
+    anhe = [-1] * 12
+    for a in orl.match_anhe(overlay(ch, year), OVERLAY_RULES):
+        if a["reading"]:
+            k = next(n for n, r in enumerate(OVERLAY_RULES["anhe"]) if set(r["pair"]) == set(a["pair"]))
+            for i in a["index"]:
+                anhe[i] = k
+    return {"stack": stack, "anhe": anhe}
 
 
 def _yindong(ch, year: int) -> dict:
@@ -88,6 +103,7 @@ def main() -> None:
                 "annual_stars": ov.annual.stars,
             },
             "yindong": _yindong(ch, year),
+            "overlay_rules": _overlay_rules(ch, year),
             "topic": {k: v for k, v in topic_report(ch, year, topic_ids[n % len(topic_ids)]).items()
                       if k not in ("teaching", "source")},
             # 0.29.0 時間層：大限版、流月版（流月輪流取 1–12 月）

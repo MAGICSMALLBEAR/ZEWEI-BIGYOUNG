@@ -62,6 +62,7 @@ global.Ziwei = Z;
 require('./kb.js');
 require('./patterns.js');
 require('./topics.js');
+require('./overlay_rules.js');
 require('./teachers.js');
 require('./lectures.js');
 require('./share.js');
@@ -138,6 +139,13 @@ check(sheet.includes('星性（'), '應有星性展開區塊');
 check(sheet.includes('吳明光・七殺在命宮') && sheet.includes('第 6 集') && sheet.includes('<summary>逐字稿</summary>'),
   '命宮應並列吳明光的七殺在命宮（集數、逐字稿）');
 check(store.sheet._class.has('open'), '面板未開啟');
+// 進階班疊宮：逐格長按，應有宮位顯示疊宮區塊；命中的規則要附講義解讀與進階班頁碼
+const ovrSheets = cells.map((c) => { press(c); return store.sheetContent.innerHTML; }).filter((h) => h.includes('疊宮（大耕進階班）'));
+check(ovrSheets.length > 0, '應有宮位顯示進階班疊宮區塊');
+check(ovrSheets.some((h) => h.includes('流年財帛疊本命夫妻：工作上的追求') && h.includes('data-lec="進階班|9"')),
+  '2026 流年財帛疊本命夫妻應顯示 p9 解讀與講義連結');
+check(ovrSheets.some((h) => h.includes('暗合') && h.includes('data-lec="進階班|10"')), '應顯示 p10 暗合宮示例');
+press(mingCell);
 
 // 格局：逐宮打開，面板中的格局應與引擎結果一致（有流年 2026 時用三層疊盤，含流年才出現的格局）
 const ch0 = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '本月' });

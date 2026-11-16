@@ -1,6 +1,6 @@
 """疊宮規則引擎：把三盤的同一格疊起來，套用講義的組合規則與暗合宮。
 
-資料：knowledge/overlay_rules.json（來自進階班 p8–p10）
+資料：knowledge/overlay_rules.json（來自進階班 p7–p10、p15）；App／PWA 對應實作見 lib/overlay_rules.dart、mobile/ziwei.js
 """
 from __future__ import annotations
 

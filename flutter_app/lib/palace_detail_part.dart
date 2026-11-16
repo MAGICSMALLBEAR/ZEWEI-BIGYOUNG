@@ -81,7 +81,38 @@ extension _PalaceDetailUi on _ChartPageState {
               style: smallOk),
       ]);
     }
+    out.addAll(_overlayRulesAt(p, ov));
     return out;
+  }
+
+  /// 大耕進階班：本格命中的疊宮規則、本宮與暗合宮的講義示例（沒有就不顯示）
+  List<Widget> _overlayRulesAt(zw.Palace p, zw.Overlay ov) {
+    final rules = _overlayRules;
+    if (rules == null) return const [];
+    final hits = orl.overlayRuleHits(_chart!, ov, rules).where((h) => h.$1 == p.index).toList();
+    final k = orl.anheRuleIndex(_chart!, rules)[p.index];
+    if (hits.isEmpty && k < 0) return const [];
+    const body = TextStyle(fontSize: 12, height: 1.6, color: Color(0xFF33302B));
+    const note = TextStyle(fontSize: 11, height: 1.6, color: Color(0xFF8A8378));
+    String layers(Map when) => [
+          for (final (key, label) in const [('annual', '流年'), ('small', '小限'), ('decade', '大限'), ('natal', '本命')])
+            if (when[key] != null) '$label${zw.pn(when[key] as String)}'
+        ].join('疊');
+    final partner = _chart!.palaces[zw.anhe(p.index)];
+    return [
+      const Divider(),
+      const Text('疊宮（大耕進階班）', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      for (final (_, r) in hits) ...[
+        Text('${layers(r['when'] as Map)}：${r['reading']}', key: ValueKey('overlay-${r['id']}'), style: body),
+        SourceLinks(source: r['source'] as Map, teacher: '大耕'),
+      ],
+      if (k >= 0) ...[
+        Text('暗合${partner.zhi}宮・${zw.pn(partner.name)}：${(rules['anhe'] as List)[k]['reading']}',
+            key: const ValueKey('overlay-anhe'), style: body),
+        SourceLinks(source: (rules['anhe'] as List)[k]['source'] as Map, teacher: '大耕'),
+      ],
+      const Text('講義：下面的宮位是影響的基礎，會影響上面宮位的狀況；怎麼影響要看宮位內的星曜。', style: note),
+    ];
   }
 
 

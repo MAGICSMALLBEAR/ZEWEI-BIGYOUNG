@@ -12,6 +12,7 @@ const TOP = JSON.parse(readFileSync(new URL('../knowledge/topics.json', import.m
 const canon = (v) => (Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' :
   v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' :
   JSON.stringify(v));
+const OVR = JSON.parse(readFileSync(new URL('../knowledge/overlay_rules.json', import.meta.url), 'utf8'));
 const PAT = JSON.parse(readFileSync(new URL('../knowledge/patterns.json', import.meta.url), 'utf8'));
 const cases = JSON.parse(readFileSync(new URL('../app/fixtures/expected.json', import.meta.url), 'utf8'));
 const fails = [];
@@ -77,6 +78,13 @@ for (const c of cases) {
   check(JSON.stringify(pats) === JSON.stringify(c.patterns), `${tag} 格局不符 ${JSON.stringify(pats)}`);
 
   const ov = Z.overlay(chart, c.year);
+  // 疊宮規則（進階班）：連續 12 年命中與暗合示例
+  const stackGot = [];
+  for (let y = c.year; y < c.year + 12; y++) {
+    for (const h of Z.overlayRuleHits(chart, Z.overlay(chart, y), OVR)) stackGot.push([y, h.index, h.rule.id]);
+  }
+  check(same(stackGot, c.overlay_rules.stack), `${tag} 疊宮規則命中不符 ${JSON.stringify(stackGot)}`);
+  check(same(Z.anheRuleIndex(chart, OVR), c.overlay_rules.anhe), `${tag} 暗合示例不符`);
   check(ov.age === c.overlay.age, `${tag} 虛歲不符`);
   check(ov.decade.mingIndex === c.overlay.decade[0], `${tag} 大限命宮不符`);
   check(ov.decade.gz === c.overlay.decade[1], `${tag} 大限干支不符 ${ov.decade.gz} vs ${c.overlay.decade[1]}`);

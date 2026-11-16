@@ -1235,6 +1235,23 @@
           yj.map((y) => '<span class="r">雙忌找餘忌：' + y.rest.map((r) => r[1] + '（' + Z.ZHI[r[0]] + '宮）').join('、') +
             '</span>').join('') + '</div>';
       }
+      // 大耕進階班：本格命中的疊宮規則、本宮與暗合宮的講義示例（沒有就不顯示）
+      const OR = window.OVERLAY_RULES;
+      if (OR) {
+        const hits = Z.overlayRuleHits(chart, ov, OR).filter((h) => h.index === idx);
+        const k = Z.anheRuleIndex(chart, OR)[idx];
+        if (hits.length || k >= 0) {
+          const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+          const layers = (w) => [['annual', '流年'], ['small', '小限'], ['decade', '大限'], ['natal', '本命']]
+            .filter(([key]) => w[key]).map(([key, label]) => label + pn(w[key])).join('疊');
+          const partner = chart.palaces[Z.anhe(idx)];
+          html += '<div class="yd ovr"><span class="k">疊宮（大耕進階班）</span>' +
+            hits.map((h) => '<span class="r">' + layers(h.rule.when) + '：' + esc(h.rule.reading) + ' ' + srcHtml(h.rule.source, '大耕') + '</span>').join('') +
+            (k >= 0 ? '<span class="r">暗合' + Z.ZHI[Z.anhe(idx)] + '宮・' + pn(partner.name) + '：' + esc(OR.anhe[k].reading) + ' ' +
+              srcHtml(OR.anhe[k].source, '大耕') + '</span>' : '') +
+            '<span class="r meta">講義：下面的宮位是影響的基礎，會影響上面宮位的狀況；怎麼影響要看宮位內的星曜。</span></div>';
+        }
+      }
     }
     // 格局判斷式：本宮命中的格局（吉／凶／中以顏色區分）；有流年時用三層疊盤，流年才出現的標「流年」
     const ep = effectivePatterns();

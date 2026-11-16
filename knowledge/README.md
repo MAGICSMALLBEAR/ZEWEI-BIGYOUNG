@@ -15,7 +15,7 @@
 | `sihua` | 4 | 化祿／權／科／忌的本質 | 入門班 p29–p31 |
 | `concept` | 2 | 殺破狼、機月同梁 | 入門班 p70 |
 
-另有 `overlay_rules.json`：疊宮與暗合宮的規則（進階班 p8–p10）。
+另有 `overlay_rules.json`：疊宮與暗合宮的規則（進階班 p7–p10、p15）。`build_patterns.py` 發佈到 App（`assets/overlay_rules.json`）與 PWA（`overlay_rules.js`），宮位面板顯示「疊宮（大耕進階班）」；Python `app/overlay_rules.py`、Dart `lib/overlay_rules.dart`、JS `ziwei.js` 的 `overlayRuleHits`／`anheRuleIndex` 三端對跑（`expected.json` 每盤連續 12 年）。
 
 另有 `patterns.json`：34 個格局判斷式（簡少年 ch9–11、吳明光第 18 節），格式見檔內 `meta.syntax`。
 另有各老師條目（App 宮位詳情「三師並列」，`python tools/build_patterns.py` 合併成 `teachers.json`）：

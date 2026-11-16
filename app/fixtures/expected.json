@@ -958,6 +958,34 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2003,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2008,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "love",
    "title": "感情",
@@ -2685,6 +2713,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2001,
+     1,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2003,
+     7,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2006,
+     10,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -4740,6 +4801,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     1999,
+     3,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2002,
+     6,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2008,
+     8,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "wealth",
    "title": "財運",
@@ -6675,6 +6769,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     1999,
+     3,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2006,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2007,
+     11,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "health",
    "title": "健康",
@@ -8536,6 +8663,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2000,
+     0,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2003,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2008,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -10591,6 +10751,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2000,
+     4,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2006,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2008,
+     0,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "social",
    "title": "人際",
@@ -12617,6 +12810,34 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     1998,
+     2,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2005,
+     5,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    3,
+    3,
+    2,
+    1,
+    0,
+    4,
+    -1,
+    -1,
+    4,
+    0,
+    1,
+    2
+   ]
+  },
   "topic": {
    "id": "mind",
    "title": "心靈",
@@ -14394,6 +14615,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2001,
+     1,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2003,
+     7,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2006,
+     10,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -16305,6 +16559,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     1998,
+     10,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2000,
+     4,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2003,
+     7,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2009,
+     9,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "home",
    "title": "家運",
@@ -18014,6 +18306,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2000,
+     4,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2006,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2008,
+     0,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -20193,6 +20518,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2000,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2002,
+     6,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2005,
+     9,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "study",
    "title": "考試",
@@ -22279,6 +22637,44 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     1998,
+     10,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2000,
+     4,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2003,
+     7,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2009,
+     9,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -24463,6 +24859,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     1999,
+     3,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2003,
+     3,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2006,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2007,
+     11,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "partner",
    "title": "合夥",
@@ -26287,6 +26721,34 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2003,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2008,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -28315,6 +28777,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2000,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2002,
+     6,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2005,
+     9,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "love",
    "title": "感情",
@@ -30041,6 +30536,44 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2012,
+     0,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2015,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2017,
+     9,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2020,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -31997,6 +32530,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2013,
+     1,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2015,
+     7,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2018,
+     10,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "wealth",
    "title": "財運",
@@ -33932,6 +34498,44 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2011,
+     3,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2014,
+     6,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2020,
+     8,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2022,
+     2,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -35879,6 +36483,34 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2011,
+     3,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2019,
+     11,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -38002,6 +38634,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2015,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2017,
+     9,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2020,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "social",
    "title": "人際",
@@ -39828,6 +40493,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2012,
+     4,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2018,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2020,
+     0,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -41658,6 +42356,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2017,
+     5,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2018,
+     10,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2022,
+     2,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    3,
+    3,
+    2,
+    1,
+    0,
+    4,
+    -1,
+    -1,
+    4,
+    0,
+    1,
+    2
    ]
   },
   "topic": {
@@ -43498,6 +44229,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2013,
+     1,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2015,
+     7,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2018,
+     10,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "home",
    "title": "家運",
@@ -45091,6 +45855,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2012,
+     4,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2015,
+     7,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2021,
+     9,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -47145,6 +47942,44 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2012,
+     4,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2016,
+     4,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2018,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2020,
+     0,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -49264,6 +50099,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2012,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2014,
+     6,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2017,
+     9,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -51402,6 +52270,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2012,
+     4,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2015,
+     7,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2021,
+     9,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "partner",
    "title": "合夥",
@@ -53294,6 +54195,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2011,
+     3,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2015,
+     3,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2019,
+     11,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -55280,6 +56214,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2015,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2017,
+     9,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2020,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "love",
    "title": "感情",
@@ -57085,6 +58052,44 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2012,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2014,
+     6,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2017,
+     9,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2021,
+     9,
+     "stack.annual.caibo.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -59013,6 +60018,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2031,
+     11,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2033,
+     9,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2035,
+     3,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "wealth",
    "title": "財運",
@@ -60870,6 +61908,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2029,
+     9,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2031,
+     7,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2033,
+     1,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -62785,6 +63856,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2025,
+     5,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2026,
+     2,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2029,
+     9,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -64830,6 +65934,34 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2025,
+     5,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2034,
+     2,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    3,
+    3,
+    2,
+    1,
+    0,
+    4,
+    -1,
+    -1,
+    4,
+    0,
+    1,
+    2
+   ]
+  },
   "topic": {
    "id": "social",
    "title": "人際",
@@ -66727,6 +67859,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2031,
+     11,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2033,
+     9,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2035,
+     3,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -68658,6 +69823,34 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2030,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2035,
+     3,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "travel",
    "title": "出外",
@@ -70442,6 +71635,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2028,
+     4,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2029,
+     9,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2033,
+     1,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "home",
    "title": "家運",
@@ -72127,6 +73353,44 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2024,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2026,
+     6,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2029,
+     9,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2035,
+     11,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -74258,6 +75522,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2026,
+     6,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2030,
+     6,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2032,
+     8,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2034,
+     2,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "study",
    "title": "考試",
@@ -76214,6 +77516,34 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2024,
+     4,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2031,
+     7,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -78445,6 +79775,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2024,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2026,
+     6,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2029,
+     9,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2035,
+     11,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "partner",
    "title": "合夥",
@@ -80261,6 +81629,44 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2024,
+     4,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2027,
+     7,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2033,
+     9,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2035,
+     3,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -82232,6 +83638,34 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2030,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2035,
+     3,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "love",
    "title": "感情",
@@ -83883,6 +85317,34 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2027,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2032,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -85886,6 +87348,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2024,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2026,
+     6,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2029,
+     9,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2035,
+     11,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "wealth",
    "title": "財運",
@@ -87767,6 +89267,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2027,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2029,
+     9,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2032,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -89688,6 +91221,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2027,
+     7,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2030,
+     10,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2036,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -91693,6 +93259,44 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2026,
+     6,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2030,
+     6,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2032,
+     8,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2034,
+     2,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -93803,6 +95407,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2030,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2032,
+     0,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2035,
+     3,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "mind",
    "title": "心靈",
@@ -95677,6 +97314,44 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2027,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2029,
+     9,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2032,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2036,
+     0,
+     "stack.annual.caibo.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -97577,6 +99252,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2028,
+     4,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2031,
+     7,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2032,
+     0,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2036,
+     4,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "home",
    "title": "家運",
@@ -99377,6 +101090,44 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2026,
+     2,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2029,
+     5,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2031,
+     11,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2034,
+     2,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    3,
+    3,
+    2,
+    1,
+    0,
+    4,
+    -1,
+    -1,
+    4,
+    0,
+    1,
+    2
    ]
   },
   "topic": {
@@ -101493,6 +103244,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2027,
+     7,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2030,
+     10,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2034,
+     10,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2036,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "study",
    "title": "考試",
@@ -103530,6 +105319,44 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2027,
+     7,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2031,
+     7,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2033,
+     9,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2035,
+     3,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -105802,6 +107629,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2031,
+     7,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2032,
+     0,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2036,
+     4,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "partner",
    "title": "合夥",
@@ -107667,6 +109527,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2028,
+     8,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2034,
+     10,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2036,
+     4,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    4,
+    0,
+    1,
+    2,
+    3,
+    3,
+    2,
+    1,
+    0,
+    4
    ]
   },
   "topic": {
@@ -109746,6 +111639,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2026,
+     6,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2032,
+     8,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2034,
+     2,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "love",
    "title": "感情",
@@ -111546,6 +113472,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2029,
+     5,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2031,
+     11,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2034,
+     2,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    3,
+    3,
+    2,
+    1,
+    0,
+    4,
+    -1,
+    -1,
+    4,
+    0,
+    1,
+    2
    ]
   },
   "topic": {
@@ -113582,6 +115541,49 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2026,
+     2,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2028,
+     8,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2031,
+     11,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2035,
+     11,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2037,
+     1,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "wealth",
    "title": "財運",
@@ -115414,6 +117416,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2028,
+     8,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2034,
+     10,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2036,
+     4,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    4,
+    0,
+    1,
+    2,
+    3,
+    3,
+    2,
+    1,
+    0,
+    4
    ]
   },
   "topic": {
@@ -117406,6 +119441,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2039,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2041,
+     9,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2044,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -119536,6 +121604,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2037,
+     1,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2039,
+     7,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2042,
+     10,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2048,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "social",
    "title": "人際",
@@ -121410,6 +123516,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2038,
+     6,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2045,
+     9,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2046,
+     2,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "mind",
    "title": "心靈",
@@ -123224,6 +125363,34 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2043,
+     11,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2047,
+     3,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "travel",
    "title": "出外",
@@ -124975,6 +127142,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2039,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2041,
+     9,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2044,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "home",
    "title": "家運",
@@ -126641,6 +128841,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2043,
+     7,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2044,
+     0,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2048,
+     4,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -128864,6 +131097,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2041,
+     5,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2042,
+     10,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2046,
+     2,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    3,
+    3,
+    2,
+    1,
+    0,
+    4,
+    -1,
+    -1,
+    4,
+    0,
+    1,
+    2
+   ]
+  },
   "topic": {
    "id": "study",
    "title": "考試",
@@ -130865,6 +133131,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2037,
+     1,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2039,
+     7,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2042,
+     10,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2048,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "documents",
    "title": "文書",
@@ -132826,6 +135130,34 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2039,
+     7,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2047,
+     3,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "partner",
    "title": "合夥",
@@ -134764,6 +137096,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2043,
+     7,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2044,
+     0,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2048,
+     4,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "safety",
    "title": "平安",
@@ -136611,6 +138976,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2037,
+     5,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2040,
+     8,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2046,
+     10,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2048,
+     4,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    4,
+    0,
+    1,
+    2,
+    3,
+    3,
+    2,
+    1,
+    0,
+    4
+   ]
+  },
   "topic": {
    "id": "love",
    "title": "感情",
@@ -138280,6 +140683,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2038,
+     6,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2045,
+     9,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2046,
+     2,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -140292,6 +142728,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2041,
+     5,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2042,
+     10,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2046,
+     2,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    3,
+    3,
+    2,
+    1,
+    0,
+    4,
+    -1,
+    -1,
+    4,
+    0,
+    1,
+    2
+   ]
+  },
   "topic": {
    "id": "wealth",
    "title": "財運",
@@ -142217,6 +144686,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2038,
+     2,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2040,
+     8,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2043,
+     11,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "health",
    "title": "健康",
@@ -144033,6 +146535,49 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2037,
+     5,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2040,
+     8,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2044,
+     8,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2046,
+     10,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2048,
+     4,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    4,
+    0,
+    1,
+    2,
+    3,
+    3,
+    2,
+    1,
+    0,
+    4
    ]
   },
   "topic": {
@@ -146013,6 +148558,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2051,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2053,
+     9,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2056,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "social",
    "title": "人際",
@@ -147913,6 +150491,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2051,
+     7,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2054,
+     10,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2058,
+     10,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2060,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "mind",
    "title": "心靈",
@@ -149800,6 +152416,34 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2050,
+     6,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2058,
+     2,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "travel",
    "title": "出外",
@@ -151654,6 +154298,34 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2054,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2059,
+     3,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "home",
    "title": "家運",
@@ -153374,6 +156046,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2051,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2053,
+     9,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2056,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -155564,6 +158269,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2055,
+     7,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2057,
+     1,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2060,
+     4,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "study",
    "title": "考試",
@@ -157659,6 +160397,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2053,
+     5,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2055,
+     11,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2058,
+     2,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    3,
+    3,
+    2,
+    1,
+    0,
+    4,
+    -1,
+    -1,
+    4,
+    0,
+    1,
+    2
    ]
   },
   "topic": {
@@ -159926,6 +162697,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2051,
+     7,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2054,
+     10,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2060,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "partner",
    "title": "合夥",
@@ -161886,6 +164690,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2051,
+     7,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2057,
+     9,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2059,
+     3,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -163876,6 +166713,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2052,
+     4,
+     "stack.annual.caibo.natal.fuqi"
+    ],
+    [
+     2055,
+     7,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2057,
+     1,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2060,
+     4,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "love",
    "title": "感情",
@@ -165427,6 +168302,44 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2050,
+     6,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2053,
+     9,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2059,
+     11,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2061,
+     5,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -167465,6 +170378,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2051,
+     7,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2057,
+     9,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2059,
+     3,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "wealth",
    "title": "財運",
@@ -169342,6 +172288,34 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2054,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2059,
+     3,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "health",
    "title": "健康",
@@ -171168,6 +174142,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2051,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2053,
+     9,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2056,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -173293,6 +176300,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2050,
+     6,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2053,
+     9,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2059,
+     11,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2061,
+     5,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "social",
    "title": "人際",
@@ -175393,6 +178438,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2063,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2064,
+     8,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2068,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "mind",
    "title": "心靈",
@@ -177198,6 +180276,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2061,
+     1,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2063,
+     7,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2066,
+     10,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -179030,6 +182141,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2059,
+     3,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2062,
+     6,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2068,
+     8,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2070,
+     2,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "home",
    "title": "家運",
@@ -180781,6 +183930,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2059,
+     3,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2066,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2067,
+     11,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -182892,6 +186074,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2063,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2064,
+     8,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2068,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "study",
    "title": "考試",
@@ -184847,6 +188062,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2059,
+     3,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2066,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2067,
+     11,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -187091,6 +190339,34 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2065,
+     9,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2069,
+     1,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "partner",
    "title": "合夥",
@@ -188974,6 +192250,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2060,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2062,
+     6,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2065,
+     9,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -191005,6 +194314,44 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2059,
+     3,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2062,
+     6,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2068,
+     8,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2070,
+     2,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "love",
    "title": "感情",
@@ -192760,6 +196107,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2059,
+     3,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2066,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2067,
+     11,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -194697,6 +198077,44 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2060,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2062,
+     6,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2065,
+     9,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2069,
+     9,
+     "stack.annual.caibo.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -196648,6 +200066,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2060,
+     4,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2063,
+     7,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2069,
+     9,
+     "stack.annual.caibo.decade.guanlu"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -198655,6 +202106,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2059,
+     3,
+     "stack.annual.ming.natal.fuqi"
+    ],
+    [
+     2066,
+     6,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2067,
+     11,
+     "stack.annual.ming.decade.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
@@ -200809,6 +204293,39 @@
     ]
    ]
   },
+  "overlay_rules": {
+   "stack": [
+    [
+     2063,
+     3,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2064,
+     8,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2068,
+     0,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
   "topic": {
    "id": "social",
    "title": "人際",
@@ -202733,6 +206250,39 @@
       ]
      ]
     ]
+   ]
+  },
+  "overlay_rules": {
+   "stack": [
+    [
+     2060,
+     0,
+     "stack.annual.caibo.decade.guanlu"
+    ],
+    [
+     2062,
+     6,
+     "stack.annual.ming.decade.fuqi"
+    ],
+    [
+     2065,
+     9,
+     "stack.annual.ming.natal.fuqi"
+    ]
+   ],
+   "anhe": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
    ]
   },
   "topic": {
