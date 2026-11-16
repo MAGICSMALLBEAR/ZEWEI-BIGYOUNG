@@ -212,6 +212,9 @@ check(rep.includes('財星'), '財運報告缺財星要素');
 check(rep.includes('建議（'), '財運報告缺化忌建議');
 check(rep.includes('武曲：'), '財運報告缺主星講義解讀');
 check(rep.includes('吳明光延伸觀看') && rep.includes('第 24 節'), '財運報告應附吳明光第 24 節延伸觀看');
+check(rep.includes('簡少年實戰提示') && rep.includes('如何看「財運」') && rep.includes('data-lec="ch11-26|52"'),
+  '財運報告應附簡少年 Ch14 實戰提示與講義頁連結');
+check(!rep.includes('如何看健康狀態'), '財運報告不應列健康章的實戰提示');
 
 // 盤面：三層四化標籤、空宮借星、點宮位高亮
 const cells2 = store.grid.children.filter((c) => c._class.has('cell') || c.className === 'cell');
@@ -377,12 +380,13 @@ check(store.sheetContent.innerHTML.includes('神煞雜曜與十二神速查'), '
   const A = global.ZiweiAlmanac;
   store.zeriBtn.onclick();
   const now = new Date();
-  const zd = R.range(gc, 'contract', now.getFullYear(), now.getMonth() + 1, now.getDate(), 30);
+  // App 擇日預設納入生肖／日柱避沖與大限流年連動（advanced），測試用同樣選項
+  const zd = R.range(gc, 'contract', now.getFullYear(), now.getMonth() + 1, now.getDate(), 30, { advanced: true });
   const zb = R.best(zd, 10);
   check(store.sheetContent.innerHTML.includes('📅 擇日') && store.sheetContent.innerHTML.includes('<b>' + zb[0].dateText + '</b>'), '擇日面板應列出最佳日');
   check(store.sheetContent.innerHTML.includes('農民曆宜：') && store.sheetContent.innerHTML.includes('避開黃曆忌的日子'), '擇日面板應顯示黃曆宜忌與篩選開關');
   store.zeriEvent.value = 'move'; store.zeriEvent.handlers.change();
-  const moveDays = R.range(gc, 'move', now.getFullYear(), now.getMonth() + 1, now.getDate(), 30);
+  const moveDays = R.range(gc, 'move', now.getFullYear(), now.getMonth() + 1, now.getDate(), 30, { advanced: true });
   const zm = R.best(moveDays, 10);
   check(store.sheetContent.innerHTML.includes('田宅、命宮、疾厄') && store.sheetContent.innerHTML.includes('<b>' + zm[0].dateText + '</b>'), '換事項應重算');
   const skipBtn = document.getElementById('zeriSkipJi');

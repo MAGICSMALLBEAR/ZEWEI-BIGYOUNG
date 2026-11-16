@@ -1635,6 +1635,8 @@
     r.notes.forEach((n) => { html += '<p class="mean">' + n + '</p>'; });
     html += '<p class="src">' + r.teaching + '</p>';
 
+    const prac = practiceList(id);
+    if (prac) html += '<h3 class="tp">簡少年實戰提示</h3>' + prac;
     const lec = lectureList(id);
     if (lec) html += '<h3 class="tp">吳明光延伸觀看</h3>' + lec;
 
@@ -2460,6 +2462,14 @@
         draw();
       };
     }
+  }
+
+  // ---------------------------------------------------------- 簡少年 ch11-26 實戰提示（teachers 的 practice 條目）
+  /** 依主題 id 列出看盤步驟與實戰題目；教材還沒載入就不顯示 */
+  function practiceList(topic) {
+    return teachEntries().filter((e) => e.type === 'practice' && (e.topics || []).includes(topic))
+      .map((e) => '<details class="notes"><summary>' + escHtml(e.code + '　' + e.title) + '</summary>' +
+        '<p class="mean">' + e.text.map(escHtml).join('<br>') + '</p>' + srcHtml(e.source, e.teacher) + '</details>').join('');
   }
 
   // ---------------------------------------------------------- 吳明光課程大綱（第 12–28 節）

@@ -2,7 +2,7 @@
   knowledge/patterns.json -> mobile/patterns.js（window.PATTERNS）、flutter_app/assets/patterns.json
   knowledge/topics.json   -> mobile/topics.js（window.TOPICS）、flutter_app/assets/topics.json
   knowledge/natal_topics.json -> mobile/natal_topics.js（window.NATAL_TOPICS）、assets/natal_topics.json
-  knowledge/jian.json、wu.json（各老師條目）合併 -> mobile/teachers.js（window.TEACHERS）、assets/teachers.json
+  knowledge/jian.json、jian_practice.json、wu.json（各老師條目）合併 -> mobile/teachers.js（window.TEACHERS）、assets/teachers.json
   knowledge/wu_lectures.json -> mobile/lectures.js（window.LECTURES）、assets/lectures.json
 """
 from __future__ import annotations
@@ -22,9 +22,9 @@ def main() -> None:
         (ROOT / "flutter_app" / "assets" / f"{name}.json").write_text(payload, encoding="utf-8")
         print(f"{name}: {len(data.get('patterns') or data.get('topics'))} 筆 -> mobile/{name}.js、assets/{name}.json")
 
-    # 各老師條目：有檔案才併入（wu.json 由投影片 OCR 產生）
+    # 各老師條目：有檔案才併入（wu.json 由投影片 OCR 產生；jian_practice.json 為 ch11-26 人工謄寫）
     entries = []
-    for f in ("jian.json", "wu.json"):
+    for f in ("jian.json", "jian_practice.json", "wu.json"):
         path = ROOT / "knowledge" / f
         if path.exists():
             entries += json.loads(path.read_text(encoding="utf-8"))["entries"]

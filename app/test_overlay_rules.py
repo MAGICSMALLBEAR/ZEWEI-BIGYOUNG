@@ -44,6 +44,20 @@ for h in hits:
     check(h.source["page"] > 0, "命中規則缺頁碼")
     check(h.layers["natal"] and h.layers["annual"], "命中規則缺層次")
 
+# --- 運限命宮疊夫妻宮（進階班 p7、p15）：找出流年命宮落在本命夫妻宮的年份 --
+love = [y for y in range(2020, 2040)
+        if any(c["annual"] == "命宮" and c["natal"] == "夫妻"
+               for c in (orl._cell(overlay(chart, y), i) for i in range(12)))]
+check(bool(love), "2020–2039 應有流年命宮落在本命夫妻宮的年份")
+for y in love:
+    ids = {h.rule_id for h in orl.match_stack(overlay(chart, y), rules)}
+    check("stack.annual.ming.natal.fuqi" in ids, f"{y} 應命中流年命宮×本命夫妻，實得 {ids}")
+dec = overlay(chart, 2026)
+dec_hit = any(c["decade"] == "命宮" and c["natal"] == "夫妻"
+              for c in (orl._cell(dec, i) for i in range(12)))
+check(("stack.decade.ming.natal.fuqi" in {h.rule_id for h in orl.match_stack(dec, rules)}) == dec_hit,
+      "大限命宮×本命夫妻的命中應與盤面一致")
+
 # --- 通用組句：每宮都要有 ---------------------------------------------
 for idx in range(12):
     line = orl.generic_line(ov, idx)

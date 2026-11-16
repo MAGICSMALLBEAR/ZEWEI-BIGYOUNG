@@ -1,7 +1,7 @@
 {
  "meta": {
   "version": 1,
-  "source": "大耕老師講義：進階班 p8–p10（疊宮、暗合宮）",
+  "source": "大耕老師講義：進階班 p7–p10（疊宮、暗合宮）、p15（感情意願的疊宮跡象）",
   "note": "when 比對的是同一格上的三層宮名；stars 為選填條件（該格主星需有交集）。"
  },
  "layers": [
@@ -61,6 +61,24 @@
    "when": {"decade": "官祿", "natal": "夫妻"},
    "reading": "工作上的人緣與異性關係會帶來想法與機會，但處理這些關係會很務實。",
    "source": {"book": "進階班", "page": 9}
+  },
+  {
+   "id": "stack.decade.ming.natal.fuqi",
+   "when": {"decade": "命宮", "natal": "夫妻"},
+   "reading": "這十年受到感情態度的影響，怎麼影響要看宮位內的星曜。進階班 p15 也把運限命宮疊併夫妻宮列為想要擁有感情的跡象之一。",
+   "source": {"book": "進階班", "page": 7, "pages": [7, 15]}
+  },
+  {
+   "id": "stack.annual.ming.natal.fuqi",
+   "when": {"annual": "命宮", "natal": "夫妻"},
+   "reading": "運限命宮疊併夫妻宮：講義列為「想要擁有感情的意願」的跡象之一；另需看運限夫妻宮內有無四化、煞星，以及桃花星、紅鸞天喜的位置。",
+   "source": {"book": "進階班", "page": 15}
+  },
+  {
+   "id": "stack.annual.ming.decade.fuqi",
+   "when": {"annual": "命宮", "decade": "夫妻"},
+   "reading": "運限命宮疊併夫妻宮：講義列為「想要擁有感情的意願」的跡象之一；另需看運限夫妻宮內有無四化、煞星，以及桃花星、紅鸞天喜的位置。",
+   "source": {"book": "進階班", "page": 15}
   }
  ]
 }

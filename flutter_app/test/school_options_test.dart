@@ -8,7 +8,7 @@ void main() {
     expect(def.isDefault, isTrue);
     expect(zw.School.fromJson(const {'geng': '不存在', 'huoLing': '錯'}), def);
 
-    final roundTrip = zw.School(
+    const roundTrip = zw.School(
       geng: '陽武同相',
       wu: '貪陰陽機',
       ren: '梁紫府武',
@@ -109,8 +109,8 @@ void main() {
     expect(dpFull.stars.length, 10);
     expect(hpFull.stars.length, 10);
     expect(
-        dpFull.stars.keys.containsAll(['日祿', '日魁', '日昌', '日馬', '日喜']), isTrue);
-    expect(hpFull.stars.keys.containsAll(['時祿', '時鉞', '時曲', '時鸞']), isTrue);
+        dpFull.stars.keys.toSet().containsAll(['日祿', '日魁', '日昌', '日馬', '日喜']), isTrue);
+    expect(hpFull.stars.keys.toSet().containsAll(['時祿', '時鉞', '時曲', '時鸞']), isTrue);
 
     // 4. 亮度流派切換：太陽在戌宮 全書=不 / 中州=陷
     expect(zw.brightnessTable['太陽']![zw.xu], '不');

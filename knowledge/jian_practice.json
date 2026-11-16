@@ -1,0 +1,190 @@
+{
+  "meta": {
+    "teacher": "簡少年",
+    "source": "實戰紫微斗數課講義 ch11-26（Ch11–Ch24）",
+    "description": "講義自述「僅保留學習提示」：本檔逐頁看原圖謄寫提示文字（看盤步驟、要點），並列出各章實戰問題與範例盤頁碼。完整解法在課程影音，本專案沒有，不另行補寫。Ch25 居家風水依專案原則不收；夾宮與斷事常用格局（p11–31）已收在 patterns.json。",
+    "curated": "2026-11-16 人工看圖謄寫（右側文字區 OCR ocr/jian_panel_txt/ch11-26 為底稿）",
+    "type": "practice"
+  },
+  "entries": [
+    {
+      "id": "jian.practice.11-1.neighbor", "teacher": "簡少年", "type": "practice", "chapter": "Ch11 斷事要訣", "code": "11-1",
+      "title": "鄰宮（夾宮）的定義", "topics": [],
+      "text": ["鄰宮：本宮前一個宮位與後一個宮位。", "星星成對相夾才會發生效果。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [10]}
+    },
+    {
+      "id": "jian.practice.11-1.weight", "teacher": "簡少年", "type": "practice", "chapter": "Ch11 斷事要訣", "code": "11-1",
+      "title": "能量影響程度簡單判斷", "topics": [],
+      "text": ["本宮：100%", "對宮：100%", "三方的左右方：50%", "夾宮：100%", "暗合宮：100%"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [14]}
+    },
+    {
+      "id": "jian.practice.11-1.order", "teacher": "簡少年", "type": "practice", "chapter": "Ch11 斷事要訣", "code": "11-1",
+      "title": "看一個宮位的順序", "topics": [],
+      "text": ["步驟一：檢查三方四正【本宮、對宮、三合】。", "步驟二：檢查是否有夾宮發生。", "步驟三：檢查暗合宮。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [16, 17, 18]}
+    },
+    {
+      "id": "jian.practice.11-1.points", "teacher": "簡少年", "type": "practice", "chapter": "Ch11 斷事要訣", "code": "11-1",
+      "title": "三方四正判讀要點", "topics": [],
+      "text": ["【本宮】看主星、輔星。", "【三方】看有四化的主星和輔星。", "【鄰宮】星星成對才看。", "【暗合宮】看有四化的主星和輔星。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [19]}
+    },
+    {
+      "id": "jian.practice.11-4", "teacher": "簡少年", "type": "practice", "chapter": "Ch11 斷事要訣", "code": "11-4",
+      "title": "斷事要訣", "topics": [],
+      "text": ["要訣一：定義問題與時間。", "要訣二：先看壞再看好。", "要訣三：找原因與解決方案。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [33]}
+    },
+
+    {
+      "id": "jian.practice.12-1", "teacher": "簡少年", "type": "practice", "chapter": "Ch12 愛情實戰", "code": "12-1",
+      "title": "如何從「夫妻宮」看明年愛情運", "topics": ["love"],
+      "text": ["步驟一：流年夫妻宮。", "步驟二：大限夫妻宮。", "步驟三：本命夫妻宮。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [35]}
+    },
+    {
+      "id": "jian.practice.12.questions", "teacher": "簡少年", "type": "practice", "chapter": "Ch12 愛情實戰", "code": "12",
+      "title": "愛情實戰題目與範例盤", "topics": ["love"],
+      "text": ["12-2 正桃花何時來？（p36）", "12-3 感情會長久嗎？（p37）", "12-4 感情會被人介入嗎？（p38、p39）", "12-5 錯過會單身一輩子嗎？（p40）", "12-6 什麼時候可能結婚？（p41）", "講義只附題目與範例盤，解法見課程影音。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [36, 37, 38, 39, 40, 41]}
+    },
+
+    {
+      "id": "jian.practice.13-1", "teacher": "簡少年", "type": "practice", "chapter": "Ch13 事業實戰", "code": "13-1",
+      "title": "如何從「官祿宮」看明年工作運", "topics": ["career"],
+      "text": ["步驟一：流年官祿宮。", "步驟二：大限官祿宮。", "步驟三：本命官祿宮。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [43]}
+    },
+    {
+      "id": "jian.practice.13.questions", "teacher": "簡少年", "type": "practice", "chapter": "Ch13 事業實戰", "code": "13",
+      "title": "事業實戰題目與範例盤", "topics": ["career"],
+      "text": ["13-2 哪一年換工作或升職加薪？（p44）", "13-3 自媒體／創業／上班族，哪個適合我？（p45–p47）", "13-4 該出國工作還是在出生地工作？（p48）", "13-5 我適合做什麼工作會賺錢？（p49）", "講義只附題目與範例盤，解法見課程影音。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [44, 45, 46, 47, 48, 49]}
+    },
+
+    {
+      "id": "jian.practice.14-1", "teacher": "簡少年", "type": "practice", "chapter": "Ch14 財富實戰", "code": "14-1",
+      "title": "如何看「財運」", "topics": ["wealth"],
+      "text": ["步驟一：近幾年流年財帛宮。", "步驟二：十年大限財帛宮。", "步驟三：本命財帛宮。", "看財運時也要檢查「庫運」：依序看近幾年流年田宅宮、十年大限田宅宮、本命田宅宮。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [51, 52]}
+    },
+    {
+      "id": "jian.practice.14.questions", "teacher": "簡少年", "type": "practice", "chapter": "Ch14 財富實戰", "code": "14",
+      "title": "財富實戰題目與範例盤", "topics": ["wealth", "home"],
+      "text": ["14-2 哪一年會發財？（p53）", "14-3 適合做什麼投資？（p54）", "14-4 哪一年適合買賣房產？（p55）", "14-5 哪一年超級大破財？（p56）", "講義只附題目與範例盤，解法見課程影音。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [53, 54, 55, 56]}
+    },
+
+    {
+      "id": "jian.practice.15-1", "teacher": "簡少年", "type": "practice", "chapter": "Ch15 健康實戰", "code": "15-1",
+      "title": "如何看健康狀態", "topics": ["health", "safety"],
+      "text": ["步驟一：流年疾厄宮。", "步驟二：大限疾厄宮。", "步驟三：本命疾厄宮。", "講義聲明：疾厄宮分析僅作命理學術交流與健康風險提醒，不得作為醫療診斷或處方依據；有疑慮請由合格醫師評估。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [57, 58]}
+    },
+    {
+      "id": "jian.practice.15.questions", "teacher": "簡少年", "type": "practice", "chapter": "Ch15 健康實戰", "code": "15",
+      "title": "健康實戰題目與範例盤", "topics": ["health", "safety", "travel"],
+      "text": ["15-2 哪一年病重？哪一年會好？（p59）", "15-3 哪個方位找醫生比較好？（p60）", "15-4 哪一年外出要多注意安全？（p61）", "15-5 哪一年整形要注意？（p62）", "15-6 哪一年有機會減肥成功？（p63）", "講義只附題目與範例盤，解法見課程影音。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [59, 60, 61, 62, 63]}
+    },
+
+    {
+      "id": "jian.practice.16-1", "teacher": "簡少年", "type": "practice", "chapter": "Ch16 親情實戰", "code": "16-1",
+      "title": "如何看明年與親人的關係", "topics": ["family", "children"],
+      "text": ["步驟一：流年父母／子女／兄弟宮。", "步驟二：大限父母／子女／兄弟宮。", "步驟三：本命父母／子女／兄弟宮。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [65]}
+    },
+    {
+      "id": "jian.practice.16.questions", "teacher": "簡少年", "type": "practice", "chapter": "Ch16 親情實戰", "code": "16",
+      "title": "親情實戰題目與範例盤", "topics": ["family", "children", "study"],
+      "text": ["16-2 各宮位對應的家人關係（p66、p67）", "16-3 哪一年適合修復親情關係？（p68）", "16-4 家人出遊安全（p69、p70）", "16-5 家人的健康狀況（p71、p72）", "16-6 子女的發展方向（p73–p75）", "16-7 考運與讀書（p76）", "16-8 子女的人際（p77）", "16-9 姻親關係如何掌握？（p78–p80）", "16-10 養不同毛小孩的影響（p81）", "講義只附題目與範例盤，解法見課程影音。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81]}
+    },
+
+    {
+      "id": "jian.practice.17-1", "teacher": "簡少年", "type": "practice", "chapter": "Ch17 人際實戰", "code": "17-1",
+      "title": "如何看人際關係影響", "topics": ["social", "partner"],
+      "text": ["步驟一：流年交友宮，並參看其他宮位。", "步驟二：大限交友宮，並參看其他宮位。", "步驟三：本命交友宮。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [83]}
+    },
+    {
+      "id": "jian.practice.17.questions", "teacher": "簡少年", "type": "practice", "chapter": "Ch17 人際實戰", "code": "17",
+      "title": "人際實戰題目與範例盤", "topics": ["social"],
+      "text": ["17-2 哪年會被朋友陷害？被朋友騙？（p84）", "17-3 流年該注意的職場人際：上司與下屬同事（p85、p86）", "17-4 流年該注意的職場人際：跨部門合作（p87、p88）", "講義只附題目與範例盤，解法見課程影音。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [84, 85, 86, 87, 88]}
+    },
+
+    {
+      "id": "jian.practice.18-1", "teacher": "簡少年", "type": "practice", "chapter": "Ch18 覺察實戰", "code": "18-1",
+      "title": "如何看自己的心靈狀態", "topics": ["mind"],
+      "text": ["步驟一：流年福德宮。", "步驟二：大限福德宮。", "步驟三：本命福德宮。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [90]}
+    },
+    {
+      "id": "jian.practice.18.questions", "teacher": "簡少年", "type": "practice", "chapter": "Ch18 覺察實戰", "code": "18",
+      "title": "覺察實戰題目與範例盤", "topics": ["mind"],
+      "text": ["18-2 我為什麼不開心？（p91）", "18-3 如何停止內耗，活得快樂？（p92）", "講義只附題目與範例盤，解法見課程影音。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [91, 92]}
+    },
+
+    {
+      "id": "jian.practice.19-1", "teacher": "簡少年", "type": "practice", "chapter": "Ch19 雙胞胎命盤", "code": "19-1",
+      "title": "雙胞胎命盤怎麼排", "topics": [],
+      "text": ["講義標示難度五顆星。", "龍鳳胎：按性別分別輸入命盤，即可分別排出兩人的命盤；兩人大限移動方向不同。", "同性別雙胞胎：哥哥／姊姊按一般步驟取得命盤；弟弟／妹妹需重新定命宮。", "弟弟／妹妹的本命盤：以【遷移宮】當命宮重新定十二宮。", "弟弟／妹妹的大限：找到【大限】的十二宮、四化、祿存羊陀。", "弟弟／妹妹的流年：和哥哥／姊姊一樣。", "用「命盤調整」功能時注意：【命宮】是否有跑回原位；雙胞胎【身宮】不會換位置，要看原命盤。", "p101 附多胞胎實戰案例（難度五星）。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [93, 94, 95, 96, 100, 101]}
+    },
+    {
+      "id": "jian.practice.20-1", "teacher": "簡少年", "type": "practice", "chapter": "Ch20 LGBT 當代解讀", "code": "20-1",
+      "title": "LGBT 有哪些特例", "topics": ["love"],
+      "text": ["講義註明此單元無教材，以課程內容為主。", "p103 附 LGBT 實戰案例盤。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [102, 103]}
+    },
+
+    {
+      "id": "jian.practice.21-1", "teacher": "簡少年", "type": "practice", "chapter": "Ch21 合盤教學", "code": "21-1",
+      "title": "使用「太歲入卦」注意事項", "topics": ["love", "partner"],
+      "text": ["要點一：合盤順序：年→月→日→時（如：同年月就合日，以此類推）。", "要點二：合盤前提：有密切互動才成立。", "要點三：合盤步驟：先帶生肖再帶天干。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [104, 105]}
+    },
+    {
+      "id": "jian.practice.21.questions", "teacher": "簡少年", "type": "practice", "chapter": "Ch21 合盤教學", "code": "21",
+      "title": "合盤實戰題目與範例盤", "topics": ["love", "partner"],
+      "text": ["21-2 該復合還是分手？（p106）", "21-3 我們適合合夥嗎？適合合夥做什麼？（p107）", "21-4 我和其他人事物的關係（老師／教練／車）（p108）", "21-5 我和毛小孩的關係、毛小孩的健康（p109）", "21-6 如何透過合盤判斷細節？（p110、p111）", "21-7 合盤進階補充（p112）", "講義只附題目與範例盤，解法見課程影音。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [106, 107, 108, 109, 110, 111, 112]}
+    },
+
+    {
+      "id": "jian.practice.22-1", "teacher": "簡少年", "type": "practice", "chapter": "Ch22 定盤教學", "code": "22-1",
+      "title": "定盤教學", "topics": [],
+      "text": ["要點一：以事件作為核心推敲。", "要點二：以父母職業輔助推敲。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [113]}
+    },
+    {
+      "id": "jian.practice.23", "teacher": "簡少年", "type": "practice", "chapter": "Ch23 跨國判斷與真太陽時", "code": "23",
+      "title": "跨國判斷與真太陽時", "topics": ["travel"],
+      "text": ["23-1 跨國判斷真太陽時：排盤時點選出生地、調整經度（可人工輸入經度）（p114、p115）。", "23-2 我在洛杉磯留學中，命盤該怎麼判斷？（p116、p117）", "23-3 跨國判斷注意事項：講義註明此單元無教材，以課程內容為主（p118）。", "23-4 如何判斷可能移民的跡象？（p119–p121）", "講義只附題目與範例盤，解法見課程影音。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [114, 115, 116, 117, 118, 119, 120, 121]}
+    },
+
+    {
+      "id": "jian.practice.24-1", "teacher": "簡少年", "type": "practice", "chapter": "Ch24 紫卦", "code": "24-1",
+      "title": "紫卦起卦步驟（生肖起卦）", "topics": [],
+      "text": ["步驟一：定義問題。", "步驟二：針對事件直覺說出生肖。", "步驟三：以該生肖（地支）作為命盤。", "步驟四：從命盤起找出相應事件宮位。", "步驟五：從相應事件宮位，進行解盤。", "講義示範用文墨天機「紫占排盤」的「系統亂序起盤（自動）」。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [122, 123]}
+    },
+    {
+      "id": "jian.practice.24-1.number", "teacher": "簡少年", "type": "practice", "chapter": "Ch24 紫卦", "code": "24-1",
+      "title": "紫卦起卦步驟（數字起卦）", "topics": [],
+      "text": ["步驟一：定義問題。", "步驟二：針對事件直覺說出 3 位數。", "步驟三：將數字加總到 12 以內。", "步驟四：子位為起點順數到該數字，當格為命宮。", "步驟五：找出相應事件宮位，進行解盤。", "p125 範例：猜猜早餐吃什麼。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [124, 125]}
+    },
+    {
+      "id": "jian.practice.24-3", "teacher": "簡少年", "type": "practice", "chapter": "Ch24 紫卦", "code": "24-3",
+      "title": "起卦注意事項", "topics": [],
+      "text": ["不在混亂的地方起卦。", "不在很陰的地方起卦。", "感到疲倦，請休息。", "一事不二問。", "專注、穩定且相信卦象。"],
+      "source": {"teacher": "簡少年", "book": "ch11-26", "pages": [126]}
+    }
+  ]
+}

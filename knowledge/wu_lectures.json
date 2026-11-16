@@ -4,7 +4,7 @@
   "source": "紫微斗數易學零基礎提高營 第12–28節 投影片 OCR 與逐字稿",
   "description": "依現有投影片 OCR 與逐字稿整理的課程摘要；時間為影片回看起點。",
   "curated_sha256": "8bdf617cedd3e681fd886e857e3bde70141864a1cea1c6b210e70c43f4676d87",
-  "video_sampled_sections": 16,
+  "video_sampled_sections": 61,
   "episode_count": 17,
   "section_count": 61
  },
@@ -29,8 +29,12 @@
       "lesson": 12,
       "time": "01:48",
       "frame": "ocr/wu_ocr/12/t00108.txt",
-      "transcript": "ocr/transcripts/吳明光/12_第12节 紫微斗数本命盘解读要点_17816.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/12_第12节 紫微斗数本命盘解读要点_17816.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v12_0118.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "07:24",
@@ -65,8 +69,12 @@
       "lesson": 12,
       "time": "34:36",
       "frame": "ocr/wu_ocr/12/t02076.txt",
-      "transcript": "ocr/transcripts/吳明光/12_第12节 紫微斗数本命盘解读要点_17816.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/12_第12节 紫微斗数本命盘解读要点_17816.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v12_2086.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   },
@@ -90,8 +98,12 @@
       "lesson": 13,
       "time": "01:42",
       "frame": "ocr/wu_ocr/13/t00102.txt",
-      "transcript": "ocr/transcripts/吳明光/13_第13节 紫微斗数本命盘解读实战_17816.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/13_第13节 紫微斗数本命盘解读实战_17816.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v13_0112.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "06:36",
@@ -125,8 +137,12 @@
       "lesson": 13,
       "time": "13:00",
       "frame": "ocr/wu_ocr/13/t00780.txt",
-      "transcript": "ocr/transcripts/吳明光/13_第13节 紫微斗数本命盘解读实战_17816.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/13_第13节 紫微斗数本命盘解读实战_17816.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v13_0790.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   },
@@ -150,8 +166,12 @@
       "lesson": 14,
       "time": "12:36",
       "frame": "ocr/wu_ocr/14/t00756.txt",
-      "transcript": "ocr/transcripts/吳明光/14_第14节 运限奥秘-大限盘解读要点_17816.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/14_第14节 运限奥秘-大限盘解读要点_17816.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v14_0766.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "29:12",
@@ -165,8 +185,12 @@
       "lesson": 14,
       "time": "29:12",
       "frame": "ocr/wu_ocr/14/t01746.txt",
-      "transcript": "ocr/transcripts/吳明光/14_第14节 运限奥秘-大限盘解读要点_17816.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/14_第14节 运限奥秘-大限盘解读要点_17816.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v14_1762.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   },
@@ -190,8 +214,12 @@
       "lesson": 15,
       "time": "00:24",
       "frame": "ocr/wu_ocr/16/t00024.txt",
-      "transcript": "ocr/transcripts/吳明光/16_第15节 运限奥秘-大限盘解读实战_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/16_第15节 运限奥秘-大限盘解读实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v16_0034.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "05:15",
@@ -205,8 +233,12 @@
       "lesson": 15,
       "time": "05:15",
       "frame": "ocr/wu_ocr/16/t00315.txt",
-      "transcript": "ocr/transcripts/吳明光/16_第15节 运限奥秘-大限盘解读实战_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/16_第15节 运限奥秘-大限盘解读实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v16_0325.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "24:15",
@@ -251,8 +283,12 @@
       "lesson": 16,
       "time": "07:21",
       "frame": "ocr/wu_ocr/17/t00441.txt",
-      "transcript": "ocr/transcripts/吳明光/17_第16节 运限奥秘-流年盘解读要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/17_第16节 运限奥秘-流年盘解读要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v17_0451.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "21:35",
@@ -286,8 +322,12 @@
       "lesson": 16,
       "time": "32:39",
       "frame": "ocr/wu_ocr/17/t01959.txt",
-      "transcript": "ocr/transcripts/吳明光/17_第16节 运限奥秘-流年盘解读要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/17_第16节 运限奥秘-流年盘解读要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v17_1969.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   },
@@ -311,8 +351,12 @@
       "lesson": 17,
       "time": "13:36",
       "frame": "ocr/wu_ocr/18/t00780.txt",
-      "transcript": "ocr/transcripts/吳明光/18_第17节 运限奥秘-流年盘解读实战_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/18_第17节 运限奥秘-流年盘解读实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v18_0826.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "19:18",
@@ -346,8 +390,12 @@
       "lesson": 17,
       "time": "25:36",
       "frame": "ocr/wu_ocr/18/t01536.txt",
-      "transcript": "ocr/transcripts/吳明光/18_第17节 运限奥秘-流年盘解读实战_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/18_第17节 运限奥秘-流年盘解读实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v18_1546.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "40:00",
@@ -361,8 +409,12 @@
       "lesson": 17,
       "time": "40:00",
       "frame": "ocr/wu_ocr/18/t02400.txt",
-      "transcript": "ocr/transcripts/吳明光/18_第17节 运限奥秘-流年盘解读实战_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/18_第17节 运限奥秘-流年盘解读实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v18_2410.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   },
@@ -386,8 +438,12 @@
       "lesson": 18,
       "time": "00:15",
       "frame": "ocr/wu_ocr/19/t00015.txt",
-      "transcript": "ocr/transcripts/吳明光/19_第18节 运限奥秘-断事要诀判断式篇_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/19_第18节 运限奥秘-断事要诀判断式篇_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v19_0025.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "07:30",
@@ -441,8 +497,12 @@
       "lesson": 18,
       "time": "33:57",
       "frame": "ocr/wu_ocr/19/t02037.txt",
-      "transcript": "ocr/transcripts/吳明光/19_第18节 运限奥秘-断事要诀判断式篇_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/19_第18节 运限奥秘-断事要诀判断式篇_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v19_2047.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   },
@@ -474,8 +534,12 @@
       "lesson": 19,
       "time": "02:30",
       "frame": "ocr/wu_ocr/20/t00150.txt",
-      "transcript": "ocr/transcripts/吳明光/20_第19节 运限奥秘-化忌化解办法_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/20_第19节 运限奥秘-化忌化解办法_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v20_0160.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "04:21",
@@ -489,8 +553,12 @@
       "lesson": 19,
       "time": "04:21",
       "frame": "ocr/wu_ocr/20/t00261.txt",
-      "transcript": "ocr/transcripts/吳明光/20_第19节 运限奥秘-化忌化解办法_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/20_第19节 运限奥秘-化忌化解办法_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v20_0271.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "11:12",
@@ -504,8 +572,12 @@
       "lesson": 19,
       "time": "11:12",
       "frame": "ocr/wu_ocr/20/t00672.txt",
-      "transcript": "ocr/transcripts/吳明光/20_第19节 运限奥秘-化忌化解办法_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/20_第19节 运限奥秘-化忌化解办法_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v20_0682.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "44:54",
@@ -519,8 +591,12 @@
       "lesson": 19,
       "time": "44:54",
       "frame": "ocr/wu_ocr/20/t02694.txt",
-      "transcript": "ocr/transcripts/吳明光/20_第19节 运限奥秘-化忌化解办法_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/20_第19节 运限奥秘-化忌化解办法_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v20_2704.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "52:48",
@@ -567,8 +643,12 @@
       "lesson": 20,
       "time": "00:39",
       "frame": "ocr/wu_ocr/21/t00039.txt",
-      "transcript": "ocr/transcripts/吳明光/21_第20节 紫微斗数断桃花要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/21_第20节 紫微斗数断桃花要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v21_0049.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "05:21",
@@ -582,8 +662,12 @@
       "lesson": 20,
       "time": "05:21",
       "frame": "ocr/wu_ocr/21/t00321.txt",
-      "transcript": "ocr/transcripts/吳明光/21_第20节 紫微斗数断桃花要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/21_第20节 紫微斗数断桃花要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v21_0331.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "19:48",
@@ -597,8 +681,12 @@
       "lesson": 20,
       "time": "19:48",
       "frame": "ocr/wu_ocr/21/t01188.txt",
-      "transcript": "ocr/transcripts/吳明光/21_第20节 紫微斗数断桃花要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/21_第20节 紫微斗数断桃花要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v21_1198.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "23:57",
@@ -612,8 +700,12 @@
       "lesson": 20,
       "time": "23:57",
       "frame": "ocr/wu_ocr/21/t01437.txt",
-      "transcript": "ocr/transcripts/吳明光/21_第20节 紫微斗数断桃花要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/21_第20节 紫微斗数断桃花要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v21_1447.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   },
@@ -639,8 +731,12 @@
       "lesson": 21,
       "time": "00:30",
       "frame": "ocr/wu_ocr/22/t00030.txt",
-      "transcript": "ocr/transcripts/吳明光/22_第21节 紫微斗数断桃花实战_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/22_第21节 紫微斗数断桃花实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v22_0040.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "09:18",
@@ -675,8 +771,12 @@
       "lesson": 21,
       "time": "14:27",
       "frame": "ocr/wu_ocr/22/t00867.txt",
-      "transcript": "ocr/transcripts/吳明光/22_第21节 紫微斗数断桃花实战_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/22_第21节 紫微斗数断桃花实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v22_0877.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "24:24",
@@ -690,8 +790,12 @@
       "lesson": 21,
       "time": "24:24",
       "frame": "ocr/wu_ocr/22/t01464.txt",
-      "transcript": "ocr/transcripts/吳明光/22_第21节 紫微斗数断桃花实战_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/22_第21节 紫微斗数断桃花实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v22_1474.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   },
@@ -717,8 +821,12 @@
       "lesson": 22,
       "time": "01:18",
       "frame": "ocr/wu_ocr/23/t00078.txt",
-      "transcript": "ocr/transcripts/吳明光/23_第22节 紫微斗数断事业要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/23_第22节 紫微斗数断事业要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v23_0088.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "04:15",
@@ -752,8 +860,12 @@
       "lesson": 22,
       "time": "29:12",
       "frame": "ocr/wu_ocr/23/t01752.txt",
-      "transcript": "ocr/transcripts/吳明光/23_第22节 紫微斗数断事业要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/23_第22节 紫微斗数断事业要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v23_1762.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   },
@@ -779,8 +891,12 @@
       "lesson": 23,
       "time": "01:00",
       "frame": "ocr/wu_ocr/24/t00060.txt",
-      "transcript": "ocr/transcripts/吳明光/24_第23节 紫微斗数断事业实战_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/24_第23节 紫微斗数断事业实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v24_0070.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "07:33",
@@ -794,8 +910,12 @@
       "lesson": 23,
       "time": "07:33",
       "frame": "ocr/wu_ocr/24/t00453.txt",
-      "transcript": "ocr/transcripts/吳明光/24_第23节 紫微斗数断事业实战_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/24_第23节 紫微斗数断事业实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v24_0463.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "16:36",
@@ -809,8 +929,12 @@
       "lesson": 23,
       "time": "16:36",
       "frame": "ocr/wu_ocr/24/t00996.txt",
-      "transcript": "ocr/transcripts/吳明光/24_第23节 紫微斗数断事业实战_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/24_第23节 紫微斗数断事业实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v24_1006.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "18:30",
@@ -824,8 +948,12 @@
       "lesson": 23,
       "time": "18:30",
       "frame": "ocr/wu_ocr/24/t01110.txt",
-      "transcript": "ocr/transcripts/吳明光/24_第23节 紫微斗数断事业实战_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/24_第23节 紫微斗数断事业实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v24_1120.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   },
@@ -851,8 +979,12 @@
       "lesson": 24,
       "time": "00:48",
       "frame": "ocr/wu_ocr/25/t00048.txt",
-      "transcript": "ocr/transcripts/吳明光/25_第24节 紫微斗数断财运要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/25_第24节 紫微斗数断财运要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v25_0058.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "07:36",
@@ -886,8 +1018,12 @@
       "lesson": 24,
       "time": "17:51",
       "frame": "ocr/wu_ocr/25/t01071.txt",
-      "transcript": "ocr/transcripts/吳明光/25_第24节 紫微斗数断财运要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/25_第24节 紫微斗数断财运要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v25_1081.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "22:03",
@@ -901,8 +1037,12 @@
       "lesson": 24,
       "time": "22:03",
       "frame": "ocr/wu_ocr/25/t01323.txt",
-      "transcript": "ocr/transcripts/吳明光/25_第24节 紫微斗数断财运要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/25_第24节 紫微斗数断财运要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v25_1333.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   },
@@ -928,8 +1068,12 @@
       "lesson": 25,
       "time": "01:00",
       "frame": "ocr/wu_ocr/26/t00060.txt",
-      "transcript": "ocr/transcripts/吳明光/26_第25节 紫微斗数断财运实战_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/26_第25节 紫微斗数断财运实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v26_0070.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "19:27",
@@ -985,8 +1129,12 @@
       "lesson": 25,
       "time": "39:54",
       "frame": "ocr/wu_ocr/26/t02394.txt",
-      "transcript": "ocr/transcripts/吳明光/26_第25节 紫微斗数断财运实战_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/26_第25节 紫微斗数断财运实战_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v26_2404.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   },
@@ -1012,8 +1160,12 @@
       "lesson": 26,
       "time": "01:21",
       "frame": "ocr/wu_ocr/27/t00081.txt",
-      "transcript": "ocr/transcripts/吳明光/27_第26节 紫微斗数断疾厄要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/27_第26节 紫微斗数断疾厄要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v27_0091.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "11:30",
@@ -1027,8 +1179,12 @@
       "lesson": 26,
       "time": "11:30",
       "frame": "ocr/wu_ocr/27/t00690.txt",
-      "transcript": "ocr/transcripts/吳明光/27_第26节 紫微斗数断疾厄要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/27_第26节 紫微斗数断疾厄要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v27_0700.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "23:51",
@@ -1074,8 +1230,12 @@
       "lesson": 27,
       "time": "03:45",
       "frame": "ocr/wu_ocr/28/t00225.txt",
-      "transcript": "ocr/transcripts/吳明光/28_第27节 紫微斗数断子嗣要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/28_第27节 紫微斗数断子嗣要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v28_0235.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "08:15",
@@ -1089,8 +1249,12 @@
       "lesson": 27,
       "time": "08:15",
       "frame": "ocr/wu_ocr/28/t00495.txt",
-      "transcript": "ocr/transcripts/吳明光/28_第27节 紫微斗数断子嗣要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/28_第27节 紫微斗数断子嗣要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v28_0505.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "13:45",
@@ -1125,8 +1289,12 @@
       "lesson": 27,
       "time": "17:36",
       "frame": "ocr/wu_ocr/28/t01056.txt",
-      "transcript": "ocr/transcripts/吳明光/28_第27节 紫微斗数断子嗣要点_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/28_第27节 紫微斗数断子嗣要点_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v28_1066.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   },
@@ -1150,8 +1318,12 @@
       "lesson": 28,
       "time": "02:06",
       "frame": "ocr/wu_ocr/29/t00126.txt",
-      "transcript": "ocr/transcripts/吳明光/29_第28节 紫微斗数先后天风水_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/29_第28节 紫微斗数先后天风水_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v29_0136.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "09:24",
@@ -1185,8 +1357,12 @@
       "lesson": 28,
       "time": "12:39",
       "frame": "ocr/wu_ocr/29/t00759.txt",
-      "transcript": "ocr/transcripts/吳明光/29_第28节 紫微斗数先后天风水_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/29_第28节 紫微斗数先后天风水_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v29_0769.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     },
     {
      "time": "16:45",
@@ -1200,8 +1376,12 @@
       "lesson": 28,
       "time": "16:45",
       "frame": "ocr/wu_ocr/29/t01005.txt",
-      "transcript": "ocr/transcripts/吳明光/29_第28节 紫微斗数先后天风水_28564.txt"
-     }
+      "transcript": "ocr/transcripts/吳明光/29_第28节 紫微斗数先后天风水_28564.txt",
+      "video_frames": [
+       "docs/video_review_0.32.0/v29_1015.jpg"
+      ]
+     },
+     "review": "video_frames_sampled"
     }
    ]
   }

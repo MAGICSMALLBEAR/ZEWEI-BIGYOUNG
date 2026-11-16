@@ -5,6 +5,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'kb.dart';
+import 'lecture_pages.dart';
 import 'topics.dart' as tp;
 import 'ziwei.dart' as zw;
 
@@ -22,6 +23,7 @@ class TopicDiagnosticSheet extends StatefulWidget {
     required this.onSavePdf,
     required this.onSharePdf,
     this.lectureTiles,
+    this.practice = const [],
   });
 
   final zw.Chart chart;
@@ -37,6 +39,9 @@ class TopicDiagnosticSheet extends StatefulWidget {
   /// 依主題回傳「吳明光延伸觀看」課程連結（可點選跳播）；沒有就不顯示
   final List<Widget> Function(String topicId)? lectureTiles;
 
+  /// 簡少年 ch11-26 實戰提示（teachers.json 的 practice 條目），依 topics 欄位對應主題
+  final List<Map<String, dynamic>> practice;
+
   static void show(
     BuildContext context, {
     required zw.Chart chart,
@@ -49,6 +54,7 @@ class TopicDiagnosticSheet extends StatefulWidget {
     required void Function(tp.TopicReport report) onSavePdf,
     required void Function(tp.TopicReport report) onSharePdf,
     List<Widget> Function(String topicId)? lectureTiles,
+    List<Map<String, dynamic>> practice = const [],
   }) {
     showModalBottomSheet(
       context: context,
@@ -65,6 +71,7 @@ class TopicDiagnosticSheet extends StatefulWidget {
         onSavePdf: onSavePdf,
         onSharePdf: onSharePdf,
         lectureTiles: lectureTiles,
+        practice: practice,
       ),
     );
   }
@@ -233,7 +240,8 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
                     const SizedBox(height: 16),
                     _buildScoresSection(report, isDark),
 
-                    // 7. 吳明光延伸觀看
+                    // 7. 簡少年實戰提示、吳明光延伸觀看
+                    ..._buildPracticeSection(),
                     ..._buildLectureSection(),
 
                     const SizedBox(height: 12),
@@ -520,6 +528,33 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
               style: muted),
       ],
     );
+  }
+
+  List<Widget> _buildPracticeSection() {
+    final items = widget.practice
+        .where((e) => (e['topics'] as List? ?? const []).contains(_activeTopicId))
+        .toList();
+    if (items.isEmpty) return const [];
+    return [
+      const Padding(
+        padding: EdgeInsets.only(top: 16, bottom: 4),
+        child: Text('簡少年實戰提示', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+      ),
+      for (final e in items)
+        ExpansionTile(
+          key: ValueKey('practice-${e['id']}'),
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: 8),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          title: Text('${e['code']}　${e['title']}', style: const TextStyle(fontSize: 13)),
+          subtitle: Text('${e['chapter']}', style: const TextStyle(fontSize: 11)),
+          children: [
+            for (final line in (e['text'] as List).cast<String>())
+              Text(line, style: const TextStyle(fontSize: 12, height: 1.6)),
+            SourceLinks(source: e['source'] as Map),
+          ],
+        ),
+    ];
   }
 
   List<Widget> _buildLectureSection() {

@@ -91,6 +91,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('吳明光延伸觀看'), findsOneWidget);
+    expect(find.text('簡少年實戰提示'), findsOneWidget);
+    expect(find.text('14-1　如何看「財運」'), findsOneWidget);
+    expect(find.textContaining('如何看健康狀態'), findsNothing);
     expect(find.textContaining('第 24 節'), findsOneWidget);
     expect(find.textContaining('第 25 節'), findsOneWidget);
     expect(find.textContaining('第 20 節'), findsNothing);

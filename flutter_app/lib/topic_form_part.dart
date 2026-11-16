@@ -64,6 +64,7 @@ extension _TopicFormUi on _ChartPageState {
       onSavePdf: (r) => _exportTopic(r, kb, 'pdf'),
       onSharePdf: (r) => _exportTopic(r, kb, 'share'),
       lectureTiles: _lectureTiles,
+      practice: [for (final e in _teachAll) if (e['type'] == 'practice') e],
     );
   }
 

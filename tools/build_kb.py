@@ -25,7 +25,15 @@ FIXES = {
     "巾生": "眾生",
     "冫又": "缺乏",
     "一10": "",
+    "﻿": "",          # 頁首 BOM 混入內文
+    "持糹賣": "持續",       # 入門班 p88 火星官祿宮，依原圖
+    "坐人": "坐入",         # 人／入形近（初階班多處「坐入」）
+    "擎羊進人": "擎羊進入",
 }
+
+# 初階班組合章節後接的下一章標題（「十五、十四主星：巨門星」）或書末各章（「二十、盤面資訊取捨」起），
+# 遇到就截斷，這一組後面的段落也不收
+CHAPTER = re.compile(r"﻿?(?:[一二三四五六七八九十]{1,3}、十四主星[:：]|二十、盤面資訊取捨)")
 
 JUNK_TAIL = re.compile(r"(上考[亠一10以主月]*|上主月考|亠1一|一10)+$")
 
@@ -138,6 +146,19 @@ def clean(text: str) -> str:
     return s
 
 
+def chunks(text: str, size: int = 160) -> list[str]:
+    """接回的長段落依句號重新分段（每段至少約 size 字），摘要與補充段落都不會斷在句子中間。"""
+    out: list[str] = []
+    for sent in re.findall(r".+?(?:[。！？]」?|$)", text):
+        if not sent:
+            continue
+        if out and len(out[-1]) < size:
+            out[-1] += sent
+        else:
+            out.append(sent)
+    return out
+
+
 def main() -> None:
     raw = json.loads(RAW.read_text(encoding="utf-8"))
     entries: list[dict] = []
@@ -181,6 +202,7 @@ def main() -> None:
     seen_bases: dict[str, int] = {}
     groups: dict[tuple, dict] = {}
     order: list[tuple] = []
+    closed: set[tuple] = set()
     for c in combos:
         title = c["title"]
         kind = "opposite" if ("對宮" in title or "獨坐" in title) else "same_palace"
@@ -193,8 +215,23 @@ def main() -> None:
                            "pages": [], "paras": []}
             order.append(key)
         g = groups[key]
+        if key in closed:
+            continue
+        text = c["text"]
+        cut = CHAPTER.search(text)
+        if cut:
+            text = text[:cut.start()]
+            closed.add(key)
+            if not text.strip():
+                continue
         g["pages"].append(c["page"])
-        g["paras"].append(clean(c["text"]))
+        # OCR 段落常在換行、換頁處斷在句子中間：前一段不是句末標點結尾就接回去，不硬補句號
+        if g.get("open"):
+            g["raw"][-1] += text
+        else:
+            g.setdefault("raw", []).append(text)
+        g["open"] = not re.search(r"[。！？」）)]\s*$", text.strip())
+        g["paras"] = [c for t in g["raw"] for c in chunks(clean(t))]
 
     for key in order:
         g = groups[key]

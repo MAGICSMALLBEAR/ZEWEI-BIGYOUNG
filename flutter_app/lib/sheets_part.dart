@@ -51,7 +51,7 @@ extension _SheetsUi on _ChartPageState {
               icon: const Icon(Icons.fact_check),
               label: const Text('以人生事件驗證時辰')),
           const Text(
-              '簡少年 Ch23：以事件為核心推敲、以父母職業輔助推敲。對照個性（命宮）、父母、兄弟狀況，'
+              '簡少年 Ch22：以事件為核心推敲、以父母職業輔助推敲。對照個性（命宮）、父母、兄弟狀況，'
               '挑最像的時辰；點選即改用該時辰（以真太陽時計）。',
               style: TextStyle(
                   fontSize: 11, height: 1.6, color: Color(0xFF8A8378))),
