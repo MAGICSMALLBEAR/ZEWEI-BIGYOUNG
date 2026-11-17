@@ -14,6 +14,7 @@ AI 助教進階與定盤聯動（App＋PWA，見 `docs/工作日誌_2026-11-17.m
 - 定盤「套用並更新已存命盤」：存為排盤時間並清除出生地校正，同時解除「時辰不詳」標記。
 - 對照資料：新增 `app/fixtures/priority.json`（`flutter_app/tool/export_priority.dart`，PWA `priority_test.mjs` 392 項）；`unknown_hour.json` 加入給 AI 的文字。修正 PWA 飛化焦點與特徵說明的列出順序，與 App 一致。
 - PWA 快取 `ziwei-v35`。
+- iOS：桌面名稱由「Ziwei」改為「紫微斗數」，與 Android、PWA 一致；最低版本設定改為 iOS 15，與 Flutter 3.50 實際產出的安裝檔一致（之前專案設定寫 14，但安裝檔已要求 15）。
 
 ## 0.33.0（2026-11-17）
 

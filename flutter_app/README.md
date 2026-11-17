@@ -24,7 +24,7 @@
 | 課程 `assets/lectures.json` | ✅ 第 12–28 節共 17 課、61 分節，含摘要、重點、回看時間 |
 | 引擎對跑 | ✅ `dart run tool/parity.dart` → PASS 105 charts；`dart run tool/stage8.dart` → PASS 6 solar / 15 synastry |
 | **Android APK** | ✅ **[`release/ziwei-0.24.3.apk`](release/ziwei-0.24.3.apk)**（0.1.0 起各版皆保留於 `release/`）；0.24.0 起 release 版讀 `android/key.properties` 的正式金鑰（沿用本機 debug keystore，SHA-256 `f6bea6…`，與 0.13–0.23 本機版同憑證，可直接覆蓋安裝）；沒有該檔時退回 debug 簽章 |
-| iOS `.ipa` | ✅ GitHub Actions `build-mobile` 的 `ios` job（macos-latest）產出**未簽名** `release/ziwei-ios.ipa`；需 Sideloadly／AltStore 安裝。0.19.0 起最低 iOS 14；原生橋接在 `ios/Runner/AppDelegate.swift` |
+| iOS `.ipa` | ✅ GitHub Actions `build-mobile` 的 `ios` job（macos-latest）產出**未簽名** `release/ziwei-ios.ipa`；需 Sideloadly／AltStore 安裝。最低 iOS 15（Flutter 3.50 起；0.19.0–0.32.0 為 iOS 14）；手機桌面名稱「紫微斗數」；原生橋接在 `ios/Runner/AppDelegate.swift` |
 
 版本：`pubspec.yaml` → `0.24.3+28`；package `tw.dageng.ziwei`，minSdk 21、targetSdk 34。
 
