@@ -106,6 +106,10 @@ class LibraryData {
       }
       r['palaceNotes'] = Map<String, dynamic>.from(n);
     }
+    if (r['hourUnknown'] != null && r['hourUnknown'] is! bool) {
+      throw const FormatException('時辰不詳必須是 true／false');
+    }
+    if (r['hourUnknown'] == false) r.remove('hourUnknown');
     if (r['school'] != null && r['school'] is! Map) {
       throw const FormatException('門派設定格式不正確');
     }

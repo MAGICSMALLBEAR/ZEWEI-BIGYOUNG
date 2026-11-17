@@ -45,8 +45,9 @@ List<String> periodLines(zw.Chart c, zw.Period p) {
 
 /// 整張命盤的文字。[periods] 為目前疊上的運限（依大限→流年→小限→流月→流日→流時的順序傳入）；
 /// [year]、[age] 為疊盤的流年與虛歲（沒疊時傳 null）。
+/// [footer] 為 false 時不加最後一行給外部 AI 的提示（內建 AI 助教的提問另有指示）。
 String chartText(zw.Chart c,
-    {List<zw.Period> periods = const [], int? year, int? age}) {
+    {List<zw.Period> periods = const [], int? year, int? age, bool footer = true}) {
   final pillars = bz.pillarsText(bz.baziPillars(c));
   final sihua = [
     for (final h in const ['祿', '權', '科', '忌'])
@@ -91,8 +92,10 @@ String chartText(zw.Chart c,
       lines.addAll(periodLines(c, p));
     }
   }
-  lines
-    ..add('')
-    ..add('（以上由紫微斗數排盤 App 產生。請依此命盤，以紫微斗數的宮位、星曜與四化分析，並說明依據哪一宮、哪些星。）');
+  if (footer) {
+    lines
+      ..add('')
+      ..add('（以上由紫微斗數排盤 App 產生。請依此命盤，以紫微斗數的宮位、星曜與四化分析，並說明依據哪一宮、哪些星。）');
+  }
   return zw.PalaceNaming.text(lines.join('\n'));
 }

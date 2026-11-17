@@ -54,6 +54,9 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
   late List<String> _custom;
   List<String> _suggested = const [];
 
+  /// 時辰不詳（record['hourUnknown']）：盤面時間只是暫填，開盤時直接進「時辰不詳」頁
+  late bool _hourUnknown = widget.initialData['hourUnknown'] == true;
+
   /// 內建分類（自建分類存在設定 customCategories）
   static const List<String> presetCategories = [
     '自己',
@@ -153,7 +156,8 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
     }
 
     final result = LibraryData.record({
-      ...widget.initialData,
+      ...{...widget.initialData}..remove('hourUnknown'),
+      if (_hourUnknown) 'hourUnknown': true,
       'name': name,
       'category': category,
       'relationship': relation,
@@ -198,11 +202,21 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
                   border: Border.all(color: Colors.amber.shade200),
                 ),
                 child: Text(
-                  '生辰：$bDate  $bTime  $bGender命',
+                  '生辰：$bDate  ${_hourUnknown ? '時辰不詳' : bTime}  $bGender命',
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                 ),
               ),
-              const SizedBox(height: 12),
+              SwitchListTile(
+                key: const ValueKey('save-hour-unknown'),
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: _hourUnknown,
+                onChanged: (v) => setState(() => _hourUnknown = v),
+                title: const Text('時辰不詳', style: TextStyle(fontSize: 13)),
+                subtitle: const Text('不知道出生時辰：盤面時間只是暫填，開盤時直接進「時辰不詳」頁比較 12 個時辰',
+                    style: TextStyle(fontSize: 11)),
+              ),
+              const SizedBox(height: 8),
               TextField(
                 controller: _nameCtrl,
                 decoration: const InputDecoration(
@@ -527,7 +541,7 @@ extension _RecordFeatures on _ChartPageState {
           ? _currentInput()
           : {
               ..._currentInput(),
-              for (final k in ['id', 'name', 'category', 'relationship', 'notes', 'tags'])
+              for (final k in ['id', 'name', 'category', 'relationship', 'notes', 'tags', 'hourUnknown'])
                 if (saved[k] != null) k: saved[k],
             },
       existingCategories: _existingCategories,
@@ -763,7 +777,7 @@ extension _RecordFeatures on _ChartPageState {
                         ),
                       ],
                     ),
-                    subtitle: Text('${r['date']} ${r['time']} ${r['gender']}命'
+                    subtitle: Text('${r['date']} ${r['hourUnknown'] == true ? '時辰不詳' : r['time']} ${r['gender']}命'
                         '${[
                       r['relationship'],
                       r['placeName'] ?? r['place']
@@ -779,7 +793,12 @@ extension _RecordFeatures on _ChartPageState {
                     onTap: () {
                       Navigator.pop(ctx);
                       _applyInput(r);
-                      _message('已載入命盤：${recordLabel(r)}（分類：$cat）');
+                      if (r['hourUnknown'] == true) {
+                        _message('已載入命盤：${recordLabel(r)}（時辰不詳，盤面時間為暫填）');
+                        _openUnknownHour();
+                      } else {
+                        _message('已載入命盤：${recordLabel(r)}（分類：$cat）');
+                      }
                     },
                   trailing: PopupMenuButton<String>(
                       onSelected: (value) async {

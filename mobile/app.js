@@ -316,7 +316,9 @@
     const s = $('summary');
     if (!s) return;
     const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    s.innerHTML = '<span class="sm-main">' + esc($('date').value + '　' + $('time').value + '　' + $('gender').value +
+    // 已存命盤標記「時辰不詳」：時間是暫填，摘要列改顯示「時辰不詳（暫排 hh:mm）」
+    const hu = savedEntry() && savedEntry().hourUnknown === true;
+    s.innerHTML = '<span class="sm-main">' + esc($('date').value + '　' + (hu ? '時辰不詳（暫排 ' + $('time').value + '）' : $('time').value) + '　' + $('gender').value +
       (state.twin === 2 ? '（次胎）' : '')) + '</span><span class="sm-sub">出生地 ' + esc($('place').value || '不校正') +
       '</span><span class="sm-edit">' + (state.formOpen ? '收合 ▲' : '✎ 修改') + '</span>';
     if (document.body && document.body.classList) document.body.classList.toggle('form-open', !!state.formOpen);
@@ -738,6 +740,8 @@
         '<h3>快捷提問</h3><div class="dsrow">' + AI_QUICK.map((q, i) => '<button type="button" class="pchip" data-act="aiQuick" data-v="' + i + '">' + escHtml(q) + '</button>').join('') + '</div>' +
         '<div class="synform"><textarea id="aiQ" rows="3" placeholder="請教 AI 助教關於本盤之任何問題..." style="flex:1;padding:6px;"></textarea></div>' +
         '<label class="row"><input type="checkbox" id="aiRefs"' + (state.aiNoRefs ? '' : ' checked') + '> 附上三師教材與本盤格局（回答會標註引用了哪條教材）</label>' +
+        '<p class="meta" id="aiChartNote">' + (state.ov ? '提問會附上整張命盤與 ' + state.ov.year + ' 年運限（十二宮星曜、亮度、四化、自化）'
+          : '提問會附上整張命盤（十二宮星曜、亮度、四化、自化；目前沒有疊運限）') + '</p>' +
         '<button type="button" class="go" data-act="aiAsk">送出</button><div id="aiOut"></div>';
     }
     showSheet(html);
@@ -762,7 +766,8 @@
     const A = window.ZiweiAiContext;
     if (withRefs) await loadTeachers();
     const ctx = withRefs && A ? A.build(state.chart, prompt, byId, teachEntries(), effectivePatterns()) : null;
-    const res = await window.ZiweiLearn.ai.askGemini({ chart: state.chart, prompt, apiKey: key, model: $('aiModel').value, context: ctx });
+    const res = await window.ZiweiLearn.ai.askGemini({ chart: state.chart, prompt, apiKey: key, model: $('aiModel').value, context: ctx,
+      chartDoc: window.ZiweiChartText ? currentChartText(false) : undefined });
     let html = '<div class="tch"><span class="k">AI 智能助教解惑</span><span class="v" style="white-space:pre-wrap">' + escHtml(res) + '</span></div>';
     if (ctx) {
       const refHtml = (r) => '<div class="tch"><span class="k">[' + r.id + '] ' + escHtml(r.teacher + '・' + r.title) + '</span><span class="v">' +
@@ -1029,10 +1034,10 @@
   }
 
   /** 整張盤（含目前疊上的運限）轉成結構化文字，複製後貼到外部 AI */
-  function currentChartText() {
+  function currentChartText(footer) {
     const chart = state.chart, ov = state.ov;
     const periods = ov ? [ov.decade, ov.annual, ov.small, ...activeFlowPeriods(chart, ov)] : [];
-    return window.ZiweiChartText.chartText(chart, { periods, year: ov ? ov.year : null, age: ov ? ov.age : null });
+    return window.ZiweiChartText.chartText(chart, { periods, year: ov ? ov.year : null, age: ov ? ov.age : null, footer: footer !== false });
   }
 
   function copyChartText() {
@@ -1878,18 +1883,20 @@
     if (!state.chart) return;
     const inp = currentInput();
     const prev = history().find((i) => histKey(i) === histKey(inp)) || {};
-    const f = { name: prev.name || '', category: prev.category || '家人', tags: (T ? T.tagsOf(prev) : []).join('、'), notes: prev.notes || '' };
+    const f = { name: prev.name || '', category: prev.category || '家人', tags: (T ? T.tagsOf(prev) : []).join('、'), notes: prev.notes || '', hourUnknown: prev.hourUnknown === true };
     const catItems = () => uniq([...CHART_CATS, ...jsonList('ziwei.categories'), ...history().map((i) => i.category)]);
     const kinds = { cat: { field: 'category', key: 'ziwei.categories', items: catItems } };
     const sync = () => {
       if ($('svName')) f.name = String($('svName').value || '').trim();
       if ($('svTags')) f.tags = $('svTags').value;
       if ($('svNotes')) f.notes = $('svNotes').value;
+      if ($('svHourUnknown')) f.hourUnknown = !!$('svHourUnknown').checked;
     };
     const render = () => {
       showSheet('<h2>' + (prev.saved ? '編輯已存命盤' : '儲存命盤') + '</h2><p class="meta">' + escHtml(inp.date + ' ' + inp.time + ' ' + inp.gender) +
         (inp.place ? '　' + escHtml(inp.place) : '') + '</p>' +
         '<div class="synform"><input id="svName" maxlength="40" placeholder="姓名／稱呼" value="' + escHtml(f.name) + '"></div>' +
+        '<label class="row"><input type="checkbox" id="svHourUnknown"' + (f.hourUnknown ? ' checked' : '') + '> 時辰不詳（盤面時間只是暫填，開盤時直接進「時辰不詳」頁比較 12 個時辰）</label>' +
         '<h3>分類</h3>' + pickerHtml('cat', catItems(), jsonList('ziwei.categories'), f.category, '', '自建分類，例如：讀書會') +
         '<h3>標籤</h3><div class="synform"><input id="svTags" placeholder="以逗號、頓號或空白分隔" value="' + escHtml(f.tags) + '"></div>' +
         '<h3>備註</h3><div class="synform"><textarea id="svNotes" rows="2" style="flex:1;font-size:calc(13px * var(--fs, 1));padding:6px;">' + escHtml(f.notes) + '</textarea></div>' +
@@ -1901,13 +1908,16 @@
       if (pickerAct(d, kinds, f)) { render(); return; }
       if (d.act === 'svSave') {
         remember(inp);
-        const all = history().map((i) => (histKey(i) === histKey(inp)
-          ? { ...i, name: f.name, category: f.category || '未分類', tags: T ? T.normalizeTags(splitTags(f.tags)) : splitTags(f.tags), notes: f.notes, saved: true }
-          : i));
+        const all = history().map((i) => {
+          if (histKey(i) !== histKey(inp)) return i;
+          const r = { ...i, name: f.name, category: f.category || '未分類', tags: T ? T.normalizeTags(splitTags(f.tags)) : splitTags(f.tags), notes: f.notes, saved: true };
+          if (f.hourUnknown) r.hourUnknown = true; else delete r.hourUnknown;
+          return r;
+        });
         saveList('ziwei.history', all);
         state.sheetAct = null;
         closeSheet();
-        renderSaveBtn();
+        renderSummary();
         $('hint').textContent = '已儲存' + (f.name ? '「' + f.name + '」' : '') + '至分類「' + (f.category || '未分類') + '」';
       }
     };
@@ -2660,7 +2670,7 @@
     const prev = old.find((i) => histKey(i) === histKey(inp));
     const tags = T ? T.normalizeTags(T.tagsOf(prev).concat(T.tagsOf(inp))) : [];
     const meta = {};
-    if (prev) ['name', 'category', 'notes', 'saved', 'centerNote', 'palaceNotes'].forEach((k) => { if (prev[k] != null) meta[k] = prev[k]; });
+    if (prev) ['name', 'category', 'notes', 'saved', 'centerNote', 'palaceNotes', 'hourUnknown'].forEach((k) => { if (prev[k] != null) meta[k] = prev[k]; });
     let unsaved = 0;
     const list = [{ ...meta, ...inp, tags, savedAt: new Date().toISOString() }, ...old.filter((i) => histKey(i) !== histKey(inp))]
       .filter((i) => i.saved || ++unsaved <= 100);
@@ -2728,7 +2738,7 @@
       const ls = leapOf[allHist.indexOf(i)];
       return '<button class="cand" data-h="' + k + '">' +
         (i.saved ? '★ <b>' + escHtml(i.name || '未命名') + '</b>　<small>' + escHtml(i.category || '未分類') + '</small><br>' : '') +
-        '<b>' + escHtml(i.date + ' ' + i.time + ' ' + i.gender) + '</b>' +
+        '<b>' + escHtml(i.date + ' ' + (i.hourUnknown ? '時辰不詳' : i.time) + ' ' + i.gender) + '</b>' +
         (i.place ? '　' + escHtml(i.place) : '') + (i.year ? '　流年 ' + escHtml(i.year) : '') +
         (T && T.tagsOf(i).length ? '<br>🏷 ' + escHtml(T.tagsOf(i).join('、')) : '') +
         (ls ? '<br><small class="leaprule' + (ls.changes ? ' warn' : '') + '">' + escHtml(ls.label) + (ls.differs ? '　≠ 目前「' + escHtml(curLeap) + '」' : '') + '</small>' : '') +
@@ -2746,7 +2756,12 @@
         openHistory();
       }
     };
-    $('sheetContent').querySelectorAll('[data-h]').forEach((b) => { b.onclick = () => { closeSheet(); applyInput(list[+b.dataset.h]); }; });
+    $('sheetContent').querySelectorAll('[data-h]').forEach((b) => { b.onclick = () => {
+      const rec = list[+b.dataset.h];
+      closeSheet();
+      applyInput(rec);
+      if (rec.hourUnknown) { openUnknownHour(); $('hint').textContent = '已載入命盤' + (rec.name ? '「' + rec.name + '」' : '') + '（時辰不詳，盤面時間為暫填）'; }
+    }; });
     const c = $('sheetContent').querySelector('[data-clear]');
     if (c) c.onclick = () => { store('ziwei.history', JSON.stringify(history().filter((i) => i.saved))); openHistory(); };
   }

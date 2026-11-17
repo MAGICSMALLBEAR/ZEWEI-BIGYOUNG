@@ -42,7 +42,7 @@
     return [head, '　' + p.kind + '四化：' + hua.join('、')];
   }
 
-  /** opts: { periods: [Period...]（大限→流年→小限→流月→流日→流時）, year, age } */
+  /** opts: { periods: [Period...]（大限→流年→小限→流月→流日→流時）, year, age, footer（false＝不加給外部 AI 的提示行） } */
   function chartText(c, opts) {
     const o = opts || {};
     const periods = o.periods || [];
@@ -82,7 +82,7 @@
       lines.push('', '【運限】' + (o.year == null ? '' : o.year + '年') + (o.age == null ? '' : '（虛歲' + o.age + '）'));
       for (const p of periods) lines.push(...periodLines(c, p));
     }
-    lines.push('', '（以上由紫微斗數排盤 App 產生。請依此命盤，以紫微斗數的宮位、星曜與四化分析，並說明依據哪一宮、哪些星。）');
+    if (o.footer !== false) lines.push('', '（以上由紫微斗數排盤 App 產生。請依此命盤，以紫微斗數的宮位、星曜與四化分析，並說明依據哪一宮、哪些星。）');
     return palaceText(lines.join('\n'));
   }
 

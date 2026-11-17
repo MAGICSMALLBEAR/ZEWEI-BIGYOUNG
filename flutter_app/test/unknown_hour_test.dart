@@ -1,6 +1,7 @@
 // 時辰不詳：12 時辰都一樣的部分、生年四化落宮與各宮主星分布
 import 'dart:convert';
 
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -70,5 +71,68 @@ void main() {
     await tester.tap(find.textContaining('去定盤'));
     await tester.pumpAndSettle();
     expect(find.text('定盤：十二時辰比對'), findsOneWidget);
+  });
+
+  test('命盤紀錄的 hourUnknown：只接受 true／false，false 不存', () {
+    final base = {'date': '1990-07-12', 'time': '12:00', 'gender': '男'};
+    expect(LibraryData.record({...base, 'hourUnknown': true})['hourUnknown'], true);
+    expect(LibraryData.record({...base, 'hourUnknown': false}).containsKey('hourUnknown'), isFalse);
+    expect(() => LibraryData.record({...base, 'hourUnknown': 'yes'}), throwsFormatException);
+  });
+
+  testWidgets('命盤庫標記「時辰不詳」的盤：清單顯示時辰不詳，開盤直接進比較頁，摘要列標示暫排；儲存時可切換', (tester) async {
+    rootBundle.clear();
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    m.setMockMethodCallHandler(pathProvider, (call) async => '.');
+    addTearDown(() => m.setMockMethodCallHandler(pathProvider, null));
+    await tester.binding.setSurfaceSize(const Size(430, 1400));
+    tester.view.physicalSize = const Size(430, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.binding.setSurfaceSize(null);
+      tester.view.reset();
+    });
+    var data = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2}, records: [
+      {'id': 'u1', 'name': '外婆', 'date': '1940-03-15', 'time': '12:00', 'gender': '女', 'place': '', 'hourUnknown': true},
+    ]);
+    await tester.pumpWidget(ZiweiApp(
+      loadLibrary: () async => LibraryData.fromJson(jsonDecode(jsonEncode(data.toJson())) as Map),
+      saveLibrary: (d) async => data = d,
+    ));
+    Future<void> settle() async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pumpAndSettle();
+    }
+
+    for (var i = 0; i < 15 && find.text('財運').evaluate().isEmpty; i++) {
+      await settle();
+    }
+    await openTool(tester, '命盤庫（');
+    expect(find.textContaining('1940-03-15 時辰不詳 女命'), findsOneWidget);
+    await tester.tap(find.text('外婆'));
+    await settle();
+    expect(find.text('一、不論哪個時辰都一樣'), findsOneWidget);
+    expect(find.textContaining('1940-03-15　女'), findsOneWidget);
+    // 關掉比較頁，摘要列顯示「時辰不詳（暫排 12:00）」
+    await tester.tapAt(const Offset(215, 20));
+    await settle();
+    expect(find.byKey(const ValueKey('summary-hour-unknown')), findsOneWidget);
+    expect(find.text('時辰不詳（暫排 12:00）'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('summary-hour-unknown')));
+    await settle();
+    expect(find.text('一、不論哪個時辰都一樣'), findsOneWidget);
+    await tester.tapAt(const Offset(215, 20));
+    await settle();
+
+    // 編輯儲存：關掉「時辰不詳」後紀錄不再帶旗標，摘要列恢復顯示時間
+    await openTool(tester, '儲存命盤');
+    final sw = find.byKey(const ValueKey('save-hour-unknown'));
+    expect(tester.widget<SwitchListTile>(sw).value, isTrue);
+    await tester.tap(sw);
+    await settle();
+    await tester.tap(find.text('確定儲存'));
+    await settle();
+    expect(data.records.single['hourUnknown'], isNull);
+    expect(find.byKey(const ValueKey('summary-hour-unknown')), findsNothing);
   });
 }

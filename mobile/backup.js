@@ -47,6 +47,7 @@
     ['id', 'name', 'relationship', 'category', 'notes', 'place', 'placeName', 'savedAt', 'centerNote'].forEach((k) => {
       if (r[k] != null && typeof r[k] !== 'string') throw new Error(k + ' 必須是文字');
     });
+    if (r.hourUnknown != null && typeof r.hourUnknown !== 'boolean') throw new Error('時辰不詳必須是 true／false');
     if (r.palaceNotes != null) {
       const n = r.palaceNotes;
       if (typeof n !== 'object' || Array.isArray(n) || Object.keys(n).length > 12 ||

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'ai_context.dart';
+import 'chart_text.dart' as ctext;
 import 'ziwei.dart' as zw;
 
 /// AI 智能解讀助教引擎（包含本地三師智慧論盤與 Gemini API 串接）
@@ -79,36 +80,28 @@ class AiAssistantEngine {
     return body;
   }
 
-  /// 送給 Gemini 的完整提問（命盤摘要＋教材條目與格局＋使用者問題）；PWA 的 learn.js 與此對跑。
-  /// [context] 為 null 時與 0.25.0 以前相同（不附教材）。
-  static String buildPrompt(zw.Chart chart, String userPrompt, [AiContext? context]) {
-    final ming = chart.ming;
-    final mainStars = ming.stars.where(zw.mainStars.contains).toList();
+  /// 送給 Gemini 的完整提問（整張命盤文字＋教材條目與格局＋使用者問題）；PWA 的 learn.js 與此對跑。
+  /// [context] 為 null 時不附教材。[chartDoc] 為 [ctext.chartText] 產生的整盤文字（含目前疊上的運限）；
+  /// 沒給時用本命盤（不含運限）。
+  static String buildPrompt(zw.Chart chart, String userPrompt, [AiContext? context, String? chartDoc]) {
     final refBlock = _refBlock(context), citeRule = _citeRule(context);
+    final doc = chartDoc ?? ctext.chartText(chart, footer: false);
     return zw.PalaceNaming.text('''
 你是一位精通紫微斗數的資深命理助教，融合了大耕老師、簡少年、吳明光三位老師的推論體系：
 1. 大耕老師：注重宮位互涉、格局邏輯、三層運限與易經因果變卦。
 2. 簡少年：注重生活問題導向、三段論（定義時間 -> 先看壞再看好 -> 提出可落實的解方）。
 3. 吳明光：注重三方四正、三代引動、化忌取象化解。
 
-【當前命主命盤 Context】：
-- 性別：${chart.gender}
-- 公曆生日：${chart.birthY}-${chart.birthM}-${chart.birthD} ${chart.birthTime}
-- 農曆：${chart.lunar.year}年${chart.lunar.month}月${chart.lunar.day}日
-- 五行局：${chart.bureau}
-- 命宮地支：${zw.zhiChars[chart.mingIndex]}宮
-- 命宮主星：${mainStars.isEmpty ? '空宮（借對宮）' : mainStars.join('、')}
-- 身宮地支：${zw.zhiChars[chart.shenIndex]}宮（${zw.pn(chart.shen.name)}）
-- 生年天干四化：祿:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '祿', orElse: () => const MapEntry('', '')).key}、權:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '權', orElse: () => const MapEntry('', '')).key}、科:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '科', orElse: () => const MapEntry('', '')).key}、忌:${chart.palaces.expand((p) => p.sihuaMarks.entries).firstWhere((e) => e.value == '忌', orElse: () => const MapEntry('', '')).key}
+$doc
 $refBlock
 【使用者提問】：
 $userPrompt
 
-請給出溫暖、具體、富有智慧且可落實的繁體中文解答。$citeRule
+請依上面的命盤回答，說明依據哪一宮、哪些星與四化；給出溫暖、具體、富有智慧且可落實的繁體中文解答。$citeRule
 ''');
   }
 
-  /// 教材區塊前後各空一行；沒有教材時是空字串（提問與 0.25.0 相同）
+  /// 教材區塊前後各空一行；沒有教材時是空字串
   static String _refBlock(AiContext? c) => c == null ? '' : '\n${c.block}\n';
   static String _citeRule(AiContext? c) =>
       c == null ? '' : '\n每個論點後面用 [T編號] 標註依據的教材條目；最後一行寫「引用：」列出用到的編號（例如「引用：T1、T3」）。';
@@ -145,6 +138,7 @@ $userPrompt
     required zw.Chart chart,
     String? model,
     AiContext? context,
+    String? chartDoc,
   }) async {
     final client = HttpClient();
     client.connectionTimeout = const Duration(seconds: 15);
@@ -154,7 +148,7 @@ $userPrompt
       final url = Uri.parse(
           'https://generativelanguage.googleapis.com/v1beta/models/${Uri.encodeComponent(modelName)}:generateContent');
 
-      final contextPrompt = buildPrompt(chart, userPrompt, context);
+      final contextPrompt = buildPrompt(chart, userPrompt, context, chartDoc);
 
       final requestBody = jsonEncode({
         'contents': [

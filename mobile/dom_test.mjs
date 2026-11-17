@@ -799,6 +799,9 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   check(sent && sent[0].includes('gemini-flash-latest:generateContent') && sent[1] === 'KEY123', 'Gemini 請求網址與金鑰');
   check(store.aiOut.innerHTML.includes('建議先兼職試水溫'), 'Gemini 回答應顯示');
   check(sent[2].includes('【相關教材條目】') && sent[2].includes('[T1] ') && sent[2].includes('引用：'), '提問應附上教材條目與引用規則');
+  check(sent[2].includes('【紫微斗數命盤】') && sent[2].includes('【十二宮】') && sent[2].includes('父母宮（') && !sent[2].includes('（以上由紫微斗數排盤 App 產生'),
+    '提問應附上整張命盤文字（不含給外部 AI 的提示行）');
+  check(store.sheetContent.innerHTML.includes('id="aiChartNote"'), 'AI 助教應說明會附上整張命盤');
   check(store.aiOut.innerHTML.includes('引用的教材（2 條）') && store.aiOut.innerHTML.includes('[T2]'), '回答下方應列出引用的教材');
   document.getElementById('aiRefs').checked = false;
   act({ act: 'aiQuick', v: '0' });
@@ -1097,6 +1100,26 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   check(h.includes('一、不論哪個時辰都一樣') && h.includes('祿存') && h.includes('三、各宮主星的可能'), '時辰不詳應列出固定部分與各宮分布');
   document.getElementById('uhRectify').onclick();
   check(store.sheetContent.innerHTML.includes('定盤助手'), '時辰不詳應能轉去定盤');
+
+  // 命盤庫標記「時辰不詳」：儲存時勾選 → 紀錄帶旗標、摘要列與紀錄清單顯示時辰不詳；取消勾選就拿掉
+  const act = (d) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-act]' ? { dataset: d } : null) } });
+  const cur = () => JSON.parse(localStorage.getItem('ziwei.history')).find((i) => i.date === document.getElementById('date').value &&
+    i.time === document.getElementById('time').value && i.saved);
+  store.saveBtn.onclick();
+  check(store.sheetContent.innerHTML.includes('id="svHourUnknown"'), '儲存面板應有「時辰不詳」勾選');
+  document.getElementById('svHourUnknown').checked = true;
+  act({ act: 'svSave' });
+  check(cur() && cur().hourUnknown === true, '勾選後紀錄應帶 hourUnknown');
+  check(store.summary.innerHTML.includes('時辰不詳（暫排 ' + document.getElementById('time').value + '）'), '摘要列應顯示時辰不詳與暫排時間');
+  store.histBtn.onclick();
+  check(store.sheetContent.innerHTML.includes(document.getElementById('date').value + ' 時辰不詳 '), '紀錄清單應顯示時辰不詳');
+  store.form.handlers.submit({ preventDefault() {} });
+  check(cur().hourUnknown === true, '重新排盤後旗標應保留');
+  store.saveBtn.onclick();
+  check(store.sheetContent.innerHTML.includes('id="svHourUnknown" checked'), '再次開儲存面板應維持勾選');
+  document.getElementById('svHourUnknown').checked = false;
+  act({ act: 'svSave' });
+  check(!('hourUnknown' in cur()) && !store.summary.innerHTML.includes('時辰不詳'), '取消勾選後應拿掉旗標');
 }
 
 // 複製命盤給 AI：整張盤與目前運限的文字放進剪貼簿

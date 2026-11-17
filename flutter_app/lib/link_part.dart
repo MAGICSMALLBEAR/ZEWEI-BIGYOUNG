@@ -3,7 +3,7 @@ part of 'main.dart';
 /// 命盤連結與 QR code：分享目前這張盤、從連結（ziwei://、PWA 網址、貼上的代碼）開盤。
 extension _LinkUi on _ChartPageState {
   /// 整張盤（含目前疊上的運限）轉成結構化文字，複製後貼到外部 AI
-  String _currentChartText() {
+  String _currentChartText({bool footer = true}) {
     final ov = _overlay;
     return ctext.chartText(_chart!,
         periods: [
@@ -13,7 +13,8 @@ extension _LinkUi on _ChartPageState {
           if (_hourP != null) _hourP!,
         ],
         year: ov?.year,
-        age: ov?.age);
+        age: ov?.age,
+        footer: footer);
   }
 
   Future<void> _copyChartText() async {

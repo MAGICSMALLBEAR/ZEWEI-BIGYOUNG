@@ -85,6 +85,8 @@ extension _LaunchersUi on _ChartPageState {
           teachers: _teachAll,
           patterns: _effectivePatterns,
           onPlayVideo: _playCourseVideo,
+          chartDoc: _currentChartText(footer: false),
+          overlayYear: _overlay?.year,
           onSaveLibrary: (lib) async {
             _library = lib;
             await lib.save(await _docDir());

@@ -20,6 +20,12 @@ class AiAssistantPage extends StatefulWidget {
   final Map<String, dynamic>? patterns;
   final void Function(int video, String time)? onPlayVideo;
 
+  /// 整張命盤文字（含目前疊上的運限，見 chart_text.dart）；問 Gemini 時取代命宮摘要
+  final String? chartDoc;
+
+  /// 疊盤的流年（沒疊時 null），只用來在畫面上說明附了哪一年的運限
+  final int? overlayYear;
+
   const AiAssistantPage({
     super.key,
     required this.chart,
@@ -29,6 +35,8 @@ class AiAssistantPage extends StatefulWidget {
     this.teachers = const [],
     this.patterns,
     this.onPlayVideo,
+    this.chartDoc,
+    this.overlayYear,
   });
 
   @override
@@ -120,6 +128,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       chart: widget.chart,
       model: _modelController.text,
       context: ctx,
+      chartDoc: widget.chartDoc,
     );
 
     if (!mounted) return;
@@ -397,6 +406,13 @@ class _AiAssistantPageState extends State<AiAssistantPage>
           title: const Text('附上三師教材與本盤格局', style: TextStyle(fontSize: 13)),
           subtitle: const Text('依提問挑相關宮位（感情→夫妻、工作→官祿…），回答會標註引用了哪條教材',
               style: TextStyle(fontSize: 11)),
+        ),
+        Text(
+          widget.overlayYear == null
+              ? '提問會附上整張命盤（十二宮星曜、亮度、四化、自化；目前沒有疊運限）'
+              : '提問會附上整張命盤與 ${widget.overlayYear} 年運限（十二宮星曜、亮度、四化、自化）',
+          key: const ValueKey('ai-chart-doc-note'),
+          style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor),
         ),
         const SizedBox(height: 8),
 

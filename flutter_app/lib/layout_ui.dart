@@ -100,6 +100,8 @@ extension _LayoutUi on _ChartPageState {
         ? '****-**-**'
         : '${_birthDate.year}-${two(_birthDate.month)}-${two(_birthDate.day)}';
     final time = '${two(_birthTime.hour)}:${two(_birthTime.minute)}';
+    // 載入的命盤標記「時辰不詳」且時間沒被改過：時間是暫填，摘要列改顯示「時辰不詳」，點了進比較頁
+    final hourUnknown = _activeRecord['hourUnknown'] == true && _activeRecord['time'] == time;
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -120,7 +122,15 @@ extension _LayoutUi on _ChartPageState {
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                       child: Wrap(spacing: 10, children: [
                         Text(date),
-                        Text(time),
+                        if (hourUnknown)
+                          InkWell(
+                            key: const ValueKey('summary-hour-unknown'),
+                            onTap: _openUnknownHour,
+                            child: Text('時辰不詳（暫排 $time）',
+                                style: const TextStyle(color: Color(0xFFB3121B), decoration: TextDecoration.underline)),
+                          )
+                        else
+                          Text(time),
                         Text('$_gender${_twinOrder == 2 ? '（次胎）' : ''}'),
                       ]),
                     ),

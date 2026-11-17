@@ -88,10 +88,8 @@
     const mainsOf = (p) => p.stars.filter((s) => MAIN.has(s));
     const byName = (c, n) => c.palaces.find((p) => p.name === n);
     const orBorrow = (s) => s || '借星曜';
-    const birthHuaStar = (c, mk) => {
-      for (const p of c.palaces) for (const [star, m] of Object.entries(p.sihua)) if (m === mk) return star;
-      return '';
-    };
+    // 整盤文字：瀏覽器用 window.ZiweiChartText（index.html 先載 chart_text.js），node 用 require
+    const chartTextOf = () => deps.chartText || root.ZiweiChartText || require('./chart_text.js');
 
     /** 本地三師論斷（同 AiAssistantEngine.generateLocalReadings） */
     function localReadings(c) {
@@ -128,27 +126,18 @@
     }
 
     /** 送給 Gemini 的提問（同 AiAssistantEngine.buildPrompt） */
-    function buildPrompt(c, userPrompt, ctx) {
-      // ctx＝ai_context.js 的教材上下文；沒有時提問與舊版相同
+    function buildPrompt(c, userPrompt, ctx, chartDoc) {
+      // ctx＝ai_context.js 的教材上下文（沒有時不附教材）；chartDoc＝chart_text.js 的整盤文字（含運限），沒給時用本命盤
       const refBlock = ctx ? '\n' + ctx.block + '\n' : '';
       const citeRule = ctx ? '\n每個論點後面用 [T編號] 標註依據的教材條目；最後一行寫「引用：」列出用到的編號（例如「引用：T1、T3」）。' : '';
-      const mains = mainsOf(c.palaces[c.mingIndex]);
-      const two = (n) => String(n).padStart(2, '0');
+      const doc = chartDoc != null ? chartDoc : chartTextOf().chartText(c, { footer: false });
       return palaceText('你是一位精通紫微斗數的資深命理助教，融合了大耕老師、簡少年、吳明光三位老師的推論體系：\n' +
         '1. 大耕老師：注重宮位互涉、格局邏輯、三層運限與易經因果變卦。\n' +
         '2. 簡少年：注重生活問題導向、三段論（定義時間 -> 先看壞再看好 -> 提出可落實的解方）。\n' +
         '3. 吳明光：注重三方四正、三代引動、化忌取象化解。\n\n' +
-        '【當前命主命盤 Context】：\n' +
-        '- 性別：' + c.gender + '\n' +
-        '- 公曆生日：' + c.birthSolar.y + '-' + c.birthSolar.m + '-' + c.birthSolar.d + ' ' + two(c.birthSolar.h) + ':' + two(c.birthSolar.mi || 0) + '\n' +
-        '- 農曆：' + c.lunar.year + '年' + c.lunar.month + '月' + c.lunar.day + '日\n' +
-        '- 五行局：' + c.bureau + '\n' +
-        '- 命宮地支：' + Z.ZHI[c.mingIndex] + '宮\n' +
-        '- 命宮主星：' + (mains.length ? mains.join('、') : '空宮（借對宮）') + '\n' +
-        '- 身宮地支：' + Z.ZHI[c.shenIndex] + '宮（' + pn(c.palaces[c.shenIndex].name) + '）\n' +
-        '- 生年天干四化：祿:' + birthHuaStar(c, '祿') + '、權:' + birthHuaStar(c, '權') + '、科:' + birthHuaStar(c, '科') + '、忌:' + birthHuaStar(c, '忌') + '\n' + refBlock + '\n' +
+        doc + '\n' + refBlock + '\n' +
         '【使用者提問】：\n' + userPrompt + '\n\n' +
-        '請給出溫暖、具體、富有智慧且可落實的繁體中文解答。' + citeRule + '\n');
+        '請依上面的命盤回答，說明依據哪一宮、哪些星與四化；給出溫暖、具體、富有智慧且可落實的繁體中文解答。' + citeRule + '\n');
     }
 
     /** 呼叫 Gemini（瀏覽器 fetch；金鑰放 header） */
@@ -159,7 +148,7 @@
         const resp = await fetchFn('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json; charset=utf-8', 'x-goog-api-key': opts.apiKey },
-          body: JSON.stringify({ contents: [{ parts: [{ text: buildPrompt(opts.chart, opts.prompt, opts.context) }] }],
+          body: JSON.stringify({ contents: [{ parts: [{ text: buildPrompt(opts.chart, opts.prompt, opts.context, opts.chartDoc) }] }],
             generationConfig: { temperature: 0.7, maxOutputTokens: 8192 } }),
         });
         const body = await resp.text();

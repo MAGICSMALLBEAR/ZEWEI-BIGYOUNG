@@ -431,6 +431,11 @@ void main() {
       await settle(tester);
       expect(sent, contains('【相關教材條目】'));
       expect(sent, contains('[T1] '));
+      // 附整張命盤（十二宮、亮度、四化），不含給外部 AI 的提示行
+      expect(sent, contains('【紫微斗數命盤】'));
+      expect(sent, contains('【十二宮】'));
+      expect(sent, isNot(contains('（以上由紫微斗數排盤 App 產生')));
+      expect(find.byKey(const ValueKey('ai-chart-doc-note')), findsOneWidget);
       expect(find.text('引用的教材（2 條）'), findsOneWidget);
       expect(find.textContaining('[T2] '), findsOneWidget);
       await tap(tester, find.byKey(const ValueKey('ai-with-refs')));
