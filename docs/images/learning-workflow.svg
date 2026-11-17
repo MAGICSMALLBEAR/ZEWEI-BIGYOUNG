@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="250" viewBox="0 0 1120 250" role="img" aria-labelledby="title desc">
+  <title id="title">四個步驟：建立命盤、選擇問題、對照依據、記錄驗證</title>
+  <desc id="desc">輸入生辰並儲存，選擇本命或運限主題，檢查宮位四化與教材來源，最後以事件日誌回顧並備份。</desc>
+  <rect width="1120" height="250" rx="18" fill="#f6f1e9"/>
+  <g font-family="Microsoft JhengHei, Noto Sans TC, sans-serif">
+    <g fill="#fffcf7" stroke="#dfd3c3"><rect x="24" y="24" width="250" height="200" rx="14"/><rect x="298" y="24" width="250" height="200" rx="14"/><rect x="572" y="24" width="250" height="200" rx="14"/><rect x="846" y="24" width="250" height="200" rx="14"/></g>
+    <g fill="#9c2b23" font-size="15" font-weight="700"><text x="46" y="61">01 / 建立</text><text x="320" y="61">02 / 提問</text><text x="594" y="61">03 / 對照</text><text x="868" y="61">04 / 驗證</text></g>
+    <g fill="#28231f" font-size="23" font-weight="700"><text x="46" y="108">排好並儲存命盤</text><text x="320" y="108">選擇主題與運限</text><text x="594" y="108">查看宮星與依據</text><text x="868" y="108">留下事件與筆記</text></g>
+    <g fill="#796c60" font-size="16"><text x="46" y="149">生辰・性別・出生地</text><text x="46" y="180">時辰不詳先標記</text><text x="320" y="149">本命、大限、流年到流時</text><text x="320" y="180">從一個具體問題開始</text><text x="594" y="149">星曜・四化・教材來源</text><text x="594" y="180">AI 回答也要核對</text><text x="868" y="149">年度回顧・定盤比對</text><text x="868" y="180">定期匯出完整備份</text></g>
+  </g>
+</svg>

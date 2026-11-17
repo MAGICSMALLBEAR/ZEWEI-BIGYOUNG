@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="550" viewBox="0 0 1120 550" role="img" aria-labelledby="title desc">
+  <title id="title">專案架構與資料流</title>
+  <desc id="desc">Flutter 與 PWA 各自用本機引擎排盤，Python 提供驗證基準；知識庫經工具產生雙端資產。個人資料以備份互通，Gemini 與 WebDAV 僅由使用者主動連線。</desc>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#9d8972"/></marker></defs>
+  <rect width="1120" height="550" rx="18" fill="#f6f1e9"/>
+  <g font-family="Microsoft JhengHei, Noto Sans TC, sans-serif">
+    <text x="34" y="47" font-size="22" fill="#28231f" font-weight="700">三套引擎，共用驗證資料；個人資料留在使用者裝置</text>
+    <g fill="#fffcf7" stroke="#d8c7b2"><rect x="34" y="84" width="302" height="112" rx="14"/><rect x="409" y="84" width="302" height="112" rx="14"/><rect x="784" y="84" width="302" height="112" rx="14"/><rect x="34" y="264" width="302" height="112" rx="14"/><rect x="409" y="264" width="302" height="112" rx="14"/><rect x="784" y="264" width="302" height="112" rx="14"/></g>
+    <g fill="#9c2b23" font-size="23" font-weight="700"><text x="56" y="124">Flutter App</text><text x="431" y="124">Web PWA</text><text x="806" y="124">Python</text></g>
+    <g fill="#74675a" font-size="17"><text x="56" y="157">flutter_app/ · Dart 排盤</text><text x="56" y="181">Android / iOS / Windows</text><text x="431" y="157">mobile/ · JavaScript 排盤</text><text x="431" y="181">瀏覽器、本機離線快取</text><text x="806" y="157">app/ · 排盤與命令列</text><text x="806" y="181">基準盤、規則與回歸驗證</text></g>
+    <g fill="#28231f" font-size="21" font-weight="700"><text x="56" y="304">教材資產</text><text x="431" y="304">個人資料與完整備份</text><text x="806" y="304">對跑與自動測試</text></g>
+    <g fill="#74675a" font-size="16"><text x="56" y="337">knowledge/ → tools/ 產生資產</text><text x="56" y="361">App assets / PWA 模組</text><text x="431" y="337">命盤、設定、事件、學習紀錄</text><text x="431" y="361">App 與 PWA 以 JSON 互通</text><text x="806" y="337">app/fixtures/ · 共用基準</text><text x="806" y="361">Python / JS / Dart 比對</text></g>
+    <g stroke="#9d8972" stroke-width="2" fill="none" marker-end="url(#arrow)"><path d="M185 264V206"/><path d="M275 264L470 206"/><path d="M560 264V206"/><path d="M496 264L284 206"/><path d="M935 264V206"/><path d="M784 300H721"/><path d="M784 280L641 206"/></g>
+    <rect x="34" y="421" width="1052" height="96" rx="14" fill="#e9dfd2"/>
+    <text x="56" y="456" font-size="19" font-weight="700" fill="#74392f">按需連線：Gemini 問答 / WebDAV 備份 / 出生地搜尋 / 影片與字型下載</text>
+    <text x="56" y="487" font-size="16" fill="#74675a">排盤本身在本機運算；主動發問與同步時，才依功能傳送相應資料。</text>
+  </g>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">紫微斗數：從排盤到理解，留下每一次驗證</title>
+  <desc id="desc">專案首頁導覽。支援離線排盤、運限分析、三師教材與 AI 助教，以及事件驗證。</desc>
+  <rect width="1200" height="360" rx="24" fill="#f6f1e9"/>
+  <path d="M0 328h1200" stroke="#e0d5c7"/>
+  <g font-family="Microsoft JhengHei, Noto Sans TC, sans-serif">
+    <text x="56" y="61" font-size="14" letter-spacing="4" fill="#956d31">ZIWEI · PERSONAL STUDY WORKSPACE</text>
+    <text x="52" y="148" font-size="68" font-weight="700" fill="#28231f">紫微斗數</text>
+    <text x="56" y="202" font-size="27" fill="#6e5b4e">從排盤到理解，留下每一次驗證。</text>
+    <g font-size="16" fill="#74392f">
+      <rect x="56" y="246" width="116" height="38" rx="19" fill="#eadbd1"/><text x="82" y="271">離線排盤</text>
+      <rect x="184" y="246" width="116" height="38" rx="19" fill="#eadbd1"/><text x="210" y="271">運限分析</text>
+      <rect x="312" y="246" width="116" height="38" rx="19" fill="#eadbd1"/><text x="338" y="271">學習助教</text>
+      <rect x="440" y="246" width="116" height="38" rx="19" fill="#eadbd1"/><text x="466" y="271">事件驗證</text>
+    </g>
+    <text x="56" y="345" font-size="12" fill="#8d8175">FLUTTER APP + WEB PWA + PYTHON ENGINE</text>
+    <g transform="translate(842 44)">
+      <rect width="282" height="266" rx="16" fill="#fffcf7" stroke="#d6c4ac"/>
+      <path d="M70.5 0v266M211.5 0v266M0 66.5h282M0 199.5h282M141 0v66.5M141 199.5v66.5M0 133h70.5M211.5 133H282" fill="none" stroke="#d6c4ac"/>
+      <g font-size="15" fill="#8a7661" text-anchor="middle">
+        <text x="35" y="39">父母</text><text x="106" y="39">福德</text><text x="176" y="39">田宅</text><text x="247" y="39">官祿</text>
+        <text x="35" y="106">命宮</text><text x="247" y="106">交友</text><text x="35" y="173">兄弟</text><text x="247" y="173">遷移</text>
+        <text x="35" y="239">夫妻</text><text x="106" y="239">子女</text><text x="176" y="239">財帛</text><text x="247" y="239">疾厄</text>
+      </g>
+      <text x="141" y="129" text-anchor="middle" font-size="25" fill="#9c2b23">排盤・理解</text>
+      <text x="141" y="158" text-anchor="middle" font-size="16" fill="#8a7661">學習・驗證</text>
+    </g>
+  </g>
+</svg>

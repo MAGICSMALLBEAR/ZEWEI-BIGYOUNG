@@ -1,58 +1,117 @@
-# 紫微斗數排盤與三師解讀（私人自用）
+<p align="center">
+  <img src="docs/images/project-cover.svg" alt="紫微斗數：從排盤到理解，留下每一次驗證" width="100%">
+</p>
 
-依大耕老師、簡少年、吳明光三位老師的講義與課程整理的紫微斗數 App：離線排盤、運限疊盤、格局與主題報告、三師說法並列、課程與講義原文。只供自己使用，不上架、不公開分享。
+<p align="center">
+  <strong>離線排盤 · 運限分析 · 三師教材 · AI 助教 · 事件驗證</strong><br>
+  Flutter App 與 Web PWA，搭配 Python 引擎進行跨語言驗證。
+</p>
 
-- 目前版本：見 [`flutter_app/pubspec.yaml`](flutter_app/pubspec.yaml) 的 `version`（**0.33.0+35**）；改版紀錄在 [CHANGELOG.md](CHANGELOG.md)。
-- 安裝檔：[`flutter_app/release/`](flutter_app/release/) 只放最新一版 Android APK（目前為 `ziwei-0.33.0.apk`）；iOS 由 GitHub Actions 產出未簽名 .ipa。
-- 本版（0.33.0）包含：AI 助教附整張命盤、命盤庫標記「時辰不詳」，以及童限切換、自訂博士／歲前／將前與亮度名稱、第三胎起手動立極、1600–2600 年排盤（見[規格與驗證](docs/四項功能擴充規劃_2026-11-17.md)）；PWA 快取 `ziwei-v34`。
+<p align="center">
+  <a href="docs/使用手冊.md#quickstart">開始使用</a> ·
+  <a href="docs/使用手冊.md">圖文使用手冊</a> ·
+  <a href="docs/開發與維護指南.md">開發與維護</a> ·
+  <a href="CHANGELOG.md">版本紀錄</a> ·
+  <a href="https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/actions/workflows/mobile.yml">建置與下載</a>
+</p>
 
-## 專案結構
+> **目前版本：0.34.0+36** · Android 7.0 以上 · PWA 快取 `ziwei-v35`。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案；教材原文與影音仍屬原權利人。
 
-| 資料夾 | 內容 |
-|---|---|
-| [`flutter_app/`](flutter_app/) | 主力 App（Android／iOS／Windows）。`lib/main.dart` 是主畫面，功能拆在 `*_part.dart` 與各 `*_ui.dart` |
-| [`mobile/`](mobile/) | Web PWA：純 HTML／JS，離線可用；功能與 App 齊平，備份格式互通 |
-| [`app/`](app/) | Python 排盤引擎與命令列工具，當作三語言對跑的基準；`app/fixtures/` 放對照資料（含 `expected.json`） |
-| [`knowledge/`](knowledge/) | 三師知識庫原始 JSON（星曜、格局、主題、本命主題、課程大綱） |
-| [`tools/`](tools/) | 建知識庫、OCR、產生對照基準、跑全部測試的腳本 |
-| [`docs/`](docs/) | 工作日誌、功能追蹤、待辦、實機驗收清單、審視報告 |
-| `ocr/`、`_pages/` | 講義 OCR 文字與頁面圖（中間產物，大部分不進版控） |
+## 先看畫面
 
-教材原檔（PDF、影片）不進版控，放在專案根目錄供工具讀取。
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/manual/01-home.png" width="250" alt="命盤首頁：生辰摘要、運限分頁、問題捷徑與十二宮"><br><strong>一張命盤，逐層看清楚</strong><br>生辰、運限與問題捷徑集中在首頁。</td>
+    <td align="center"><img src="docs/images/manual/10-ai-assistant.png" width="250" alt="AI 助教設定：自備 Gemini 金鑰、提問與上下文開關"><br><strong>帶著命盤與依據提問</strong><br>可選教材、進階分析、筆記與事件。</td>
+    <td align="center"><img src="docs/images/manual/08-rectification.png" width="250" alt="定盤助手：事件勾選與外貌六親婚姻職業特徵"><br><strong>以事件累積驗證</strong><br>對照候選時辰，保留判讀與待查事項。</td>
+  </tr>
+</table>
 
-## 測試
+圖為 v0.34.0 Flutter App 元件實際渲染，採虛構人物與事件，未連線產生 AI 回答；裝置字型與系統視窗可能不同。[查看完整操作圖解 →](docs/使用手冊.md)
+
+## 第一次使用，從這裡開始
+
+1. **開啟 App 或 PWA**：Android 安裝 APK；電腦可先在專案根目錄執行 `python -m http.server 8765 --directory mobile`，再開啟 `http://localhost:8765/`。
+2. **建立命盤**：點生辰摘要列「修改」，核對國曆／農曆、日期、時間、性別與出生地，；App 隨選值重排，PWA 按「排盤」。
+3. **儲存並選一個問題**：按「儲存／已存」或「我的 → 儲存命盤」，再從今年感情、今年財運、工作或今天宜忌開始。
+4. **查看依據並備份**：切換運限、點宮位看星曜與來源；在「我的 → 命盤庫」匯出完整備份。
+
+不知道出生時辰時，先用「分析 → 時辰不詳」；不要把暫填時間當成已確認時辰。[五分鐘入門 →](docs/使用手冊.md#quickstart)
+
+<img src="docs/images/learning-workflow.svg" alt="使用流程：建立並儲存命盤、選擇問題與運限、對照宮星與來源、記錄事件並備份" width="100%">
+
+## 用途與功能入口
+
+| 想做什麼 | 從哪裡進入 | 可以看到什麼 |
+|---|---|---|
+| 看一生傾向或某段時間 | 首頁運限列／分析 → 本命主題 | 十二宮、主星、亮度、四化；大限、流年到流時 |
+| 找感情、工作、財運等重點 | 首頁問題捷徑／主題列 | 14 個流年主題、6 個本命主題；流年／大限／流月報告 |
+| 查日子與時間 | 運勢 → 運勢日曆／擇日 | 流日流時、黃曆宜忌、事項評分與理由 |
+| 看飛星與宮位關係 | 分析 → 飛星／飛化總表／轉宮 | 宮干四化、飛入飛出、忌沖、來因與自化；四化追蹤在「運勢」 |
+| 比較兩人或多人 | 分析 → 合盤／多人關係圖 | 太歲入卦、雙盤、五行配對、大限同步與交叉飛星 |
+| 不確定出生時間 | 分析 → 時辰不詳／定盤 | 十二時辰共同部分、事件比對、12 項特徵與候選證據 |
+| 學習與查資料 | 學習 → 課程／教材全文搜尋 | 講義來源、課程回看、收藏、筆記與搜尋 |
+| 帶命盤問 AI | 學習 → AI 助教／複製命盤給 AI | 本地摘要、Gemini 多輪追問、整盤文字；合盤與未知時辰專用入口 |
+| 長期記錄與換機 | 我的 → 命盤庫／事件日誌與年度回顧 | 分類標籤、宮位筆記、完整備份、WebDAV、年度回顧 |
+| 分享與調整外觀 | 我的 → 分享命盤圖／顯示設定／門派與盤面設定 | 圖片、QR code、隱私遮罩、字型字級、盤面與門派參數 |
+| 占卜與延伸研究 | 占卜；分析 → 反查尋盤／相似命盤比對／自訂格局規則 | 紫微占卦、70 張牌卡、條件反查與自訂規則 |
+
+完整操作、按鈕說明與常見問題見[圖文使用手冊](docs/使用手冊.md)。程式功能完成度與實機驗收狀態分別見[功能追蹤](docs/功能實作追蹤.md)及[驗收清單](docs/實機驗收清單_v0.24.0.md)。
+
+## 安裝與版本取得
+
+| 平台 | 使用方式 | 目前交付與限制 |
+|---|---|---|
+| Android | 安裝 APK，開啟「紫微斗數」 | 本機已建置 `flutter_app/release/ziwei-0.34.0.apk`，約 37.7 MiB；與前版本機正式簽章一致，可覆蓋安裝。APK 未納入 Git 版本庫 |
+| Web PWA | 本機伺服器，或自己的 HTTPS 靜態站點 | 第一次完整載入後可離線；本機 HTTP 的 `localhost` 可測試，手機透過一般區網 HTTP 時不保證離線安裝功能 |
+| iOS | GitHub Actions 取得未簽名 `.ipa`，自行側載簽署 | 最低 iOS 15；本機既有 `.ipa` 為 0.33.0，新版以 Actions 實際成功產物為準，尚待實機驗收 |
+| Windows | 開發環境執行或自行建置 Flutter 桌面版 | 有寬螢幕三欄與鍵盤操作；本機建置及原生功能仍待驗收 |
+
+[開啟 build-mobile 工作流程](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/actions/workflows/mobile.yml) → 選擇**成功**的執行紀錄 → 下載 `ziwei-android-apk` 或 `ziwei-ios-ipa` artifact（需登入 GitHub，且產物仍在保存期限內）。CI 未配置正式簽章時會使用 debug 簽章，不能直接覆蓋本機正式簽章版；請先核對來源。[安裝細節 →](docs/使用手冊.md#installation)
+
+## v0.34.0 這次多了什麼
+
+- **AI 多輪追問**：在同一頁接著問；可帶進階分析、宮位筆記與事件；「新對話」清除前文。
+- **合盤／時辰不詳問 AI**：合盤附雙盤與交叉飛星；未知時辰只附十二時辰比較，預設不附暫填盤教材。
+- **定盤與事件日誌聯動**：勾選事件、選外貌／六親／婚姻／職業特徵；可比對鄰近時辰，套用後更新已存命盤。
+
+延續 0.33.0 的童限／小限切換、自訂星名與亮度、1–12 胎與第三胎手動立極，以及 1600–2600 年排盤。[完整改版紀錄 →](CHANGELOG.md)
+
+## 資料放在哪裡？何時需要網路？
+
+排盤、運限與已載入教材在裝置內計算或讀取。**Gemini 問答會把畫面說明的命盤及勾選內容送到 Google**；WebDAV 會將使用者備份傳到自行設定的伺服器。影片、線上出生地搜尋與部分字型下載也需要連線。
+
+完整備份包含個人命盤、設定與學習／事件紀錄，**不含 Gemini API Key 與 WebDAV 密碼**；換機後需要重新填寫。命盤連結包含生辰與排盤參數，分享前請確認內容。[備份與隱私說明 →](docs/使用手冊.md#backup)
+
+## 給開發與維護者
+
+<img src="docs/images/architecture.svg" alt="專案架構：Flutter、PWA、Python 三套本機引擎；共用知識資產、對跑基準與備份格式" width="100%">
+
+| 目錄 | 角色 | 文件 |
+|---|---|---|
+| `flutter_app/` | Dart 引擎與 Android／iOS／Windows 介面 | [Flutter 說明](flutter_app/README.md) |
+| `mobile/` | JavaScript 引擎、瀏覽器 UI 與 PWA 離線快取 | [PWA 說明](mobile/README.md) |
+| `app/` | Python 引擎、命令列與 `fixtures/` 驗證基準 | [引擎說明](app/README.md) |
+| `knowledge/` | 三師教材與規則原始資料 | [知識庫說明](knowledge/README.md) |
+| `tools/` | 資產產生、OCR、對跑與驗證工具 | [開發與維護指南](docs/開發與維護指南.md) |
+| `docs/` | 使用手冊、維護指南、工作日誌與驗收證據 | [文件索引](docs/README.md) |
+
+已驗證的 0.34.0 APK 來源：Flutter 靜態分析 0 提示、Flutter 174 項測試、Python／Node 44 組全部通過，Dart 105 張命盤對跑 0 差異。這是自動測試結果；Android／iOS 原生功能及 Gemini 真實回答品質仍需[實機驗收](docs/實機驗收清單_v0.24.0.md)。
 
 ```powershell
-python tools/run_tests.py                    # Python 引擎＋PWA（Node）全部測試，含三語言對跑
-cd flutter_app; flutter analyze; flutter test # Flutter
-cd flutter_app; dart run tool/parity.dart     # Dart 對跑 105 張盤
-node tools/pwa_browser_check/check.mjs       # PWA 真瀏覽器檢查（延遲載入、新版提示；需 Edge 或 Chrome）
+# 專案根目錄：Python + Node
+python tools/run_tests.py
+
+# Flutter 目錄
+cd flutter_app
+flutter pub get
+flutter analyze
+flutter test
+dart run tool/parity.dart
 ```
 
-改了排盤或主題引擎，先跑 `python tools/make_parity_cases.py` 重新產生 `app/fixtures/expected.json`，再跑上面三套。
+工具鏈、簽章、英文路徑建置、資產同步與截圖更新步驟，請見[開發與維護指南](docs/開發與維護指南.md)。
 
-GitHub Actions：`test.yml` 跑三套測試；`mobile.yml` 在 `flutter_app/` 有變動時建 Android APK 與 iOS .ipa。
+## 專案範圍
 
-## 建置 Android APK
-
-工具鏈：Flutter 3.50.0、Android Gradle Plugin 9.3.1、Gradle 9.5.0、Kotlin 2.4.20（AGP 內建）、JDK 17。Windows 上 `flutter pub get` 會提醒開啟「開發人員模式」（外掛 symlink），只影響 Windows 桌面版建置，測試與 APK 建置不受影響。
-
-Android Gradle Plugin 不接受中文路徑，要在英文路徑的副本建置：
-
-1. 把 `flutter_app` 的 `lib`、`assets`、`android`、`test`、`tool`、`pubspec.*` 同步到 `C:\ziwei_build`。
-2. 在 `C:\ziwei_build` 執行 `flutter build apk --release`。
-3. 把 `build\app\outputs\flutter-apk\app-release.apk` 複製回 `flutter_app/release/ziwei-<版本>.apk`，舊版移出專案。
-
-簽章金鑰在 `flutter_app/android/key.properties`（不進版控）；同一把金鑰簽的新版可以直接覆蓋安裝。
-
-## PWA
-
-`mobile/` 直接用任何靜態伺服器開 `index.html` 即可。改版時記得調高 `mobile/sw.js` 的 `CACHE` 版號，已安裝的使用者才會收到「有新版本」提示。
-
-## 文件
-
-- [功能實作追蹤](docs/功能實作追蹤.md)：每項功能的實作與驗收重點
-- [未來功能待辦](docs/未來功能待辦.md)：還沒做的與規劃
-- [實機驗收清單](docs/實機驗收清單_v0.24.0.md)：要在真手機上測的項目與順序
-- [全面審視報告](docs/專案全面審視報告_2026-11-11.md)
-- 工作日誌：`docs/工作日誌_YYYY-MM-DD.md`
+本專案用於個人教材整理、術數學習與回顧。星性推論、規則評分與 AI 回答應搭配原始資料核對；定盤符合項數並非時辰機率。教材與影音不因存放在版本庫就取得再散布授權，對外提供前需另行確認權利。
