@@ -126,30 +126,46 @@
     }
 
     /** 送給 Gemini 的提問（同 AiAssistantEngine.buildPrompt） */
-    function buildPrompt(c, userPrompt, ctx, chartDoc) {
-      // ctx＝ai_context.js 的教材上下文（沒有時不附教材）；chartDoc＝chart_text.js 的整盤文字（含運限），沒給時用本命盤
+    function buildPrompt(c, userPrompt, ctx, chartDoc, extraDoc) {
+      // ctx＝ai_context.js 的教材上下文；chartDoc＝chart_text.js 的整盤文字；extraDoc＝進階分析／筆記／事件
       const refBlock = ctx ? '\n' + ctx.block + '\n' : '';
       const citeRule = ctx ? '\n每個論點後面用 [T編號] 標註依據的教材條目；最後一行寫「引用：」列出用到的編號（例如「引用：T1、T3」）。' : '';
       const doc = chartDoc != null ? chartDoc : chartTextOf().chartText(c, { footer: false });
+      const extra = extraDoc && String(extraDoc).trim() ? '\n' + extraDoc + '\n' : '';
       return palaceText('你是一位精通紫微斗數的資深命理助教，融合了大耕老師、簡少年、吳明光三位老師的推論體系：\n' +
         '1. 大耕老師：注重宮位互涉、格局邏輯、三層運限與易經因果變卦。\n' +
         '2. 簡少年：注重生活問題導向、三段論（定義時間 -> 先看壞再看好 -> 提出可落實的解方）。\n' +
         '3. 吳明光：注重三方四正、三代引動、化忌取象化解。\n\n' +
-        doc + '\n' + refBlock + '\n' +
+        doc + '\n' + extra + refBlock + '\n' +
         '【使用者提問】：\n' + userPrompt + '\n\n' +
         '請依上面的命盤回答，說明依據哪一宮、哪些星與四化；給出溫暖、具體、富有智慧且可落實的繁體中文解答。' + citeRule + '\n');
     }
 
-    /** 呼叫 Gemini（瀏覽器 fetch；金鑰放 header） */
+    /** 多輪追問的提問文本 */
+    function buildFollowUpPrompt(userPrompt, ctx) {
+      const refBlock = ctx ? '\n' + ctx.block + '\n' : '';
+      const citeRule = ctx ? '\n每個論點後面用 [T編號] 標註依據的教材條目；最後一行寫「引用：」列出用到的編號（例如「引用：T1、T3」）。' : '';
+      return palaceText((refBlock ? refBlock.trimStart() : '') +
+        '【使用者追問】：\n' + userPrompt + '\n\n' +
+        '請延續上面的命盤與前文對話脈絡回答，說明依據哪一宮、哪些星與四化；給出溫暖、具體、富有智慧且可落實的繁體中文解答。' + citeRule + '\n');
+    }
+
+    /** 呼叫 Gemini（瀏覽器 fetch；金鑰放 header；支援多輪 history） */
     async function askGemini(opts) {
       const model = normalizeModel(opts.model);
       const fetchFn = opts.fetch || root.fetch;
+      const history = Array.isArray(opts.history) ? opts.history : [];
+      const text = history.length
+        ? buildFollowUpPrompt(opts.prompt, opts.context)
+        : buildPrompt(opts.chart, opts.prompt, opts.context, opts.chartDoc, opts.extraDoc);
+      const contents = history.length
+        ? [...history.map((h) => ({ role: h.role || 'user', parts: [{ text: String(h.text || '') }] })), { role: 'user', parts: [{ text }] }]
+        : [{ parts: [{ text }] }];
       try {
         const resp = await fetchFn('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json; charset=utf-8', 'x-goog-api-key': opts.apiKey },
-          body: JSON.stringify({ contents: [{ parts: [{ text: buildPrompt(opts.chart, opts.prompt, opts.context, opts.chartDoc) }] }],
-            generationConfig: { temperature: 0.7, maxOutputTokens: 8192 } }),
+          body: JSON.stringify({ contents, generationConfig: { temperature: 0.7, maxOutputTokens: 8192 } }),
         });
         const body = await resp.text();
         if (resp.status !== 200) {
@@ -162,7 +178,7 @@
       }
     }
 
-    return { localReadings, buildPrompt, askGemini };
+    return { localReadings, buildPrompt, buildFollowUpPrompt, askGemini };
   }
 
   const api = { DEFAULT_MODEL, normalizeModel, extractApiError, responseText, sourceText, searchIndexFrom, matches, snippet, make };

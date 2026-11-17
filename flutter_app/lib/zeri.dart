@@ -129,7 +129,7 @@ int _starIndex(zw.Chart c, String star) =>
 }
 
 (int, int) _birthDayGz(zw.Chart chart) {
-  final lateDay = (chart.school.lateZi == '算隔日' && chart.hour == 23) ? 1 : 0;
+  final lateDay = (chart.school.lateZi == '隔日' && chart.hour == 23) ? 1 : 0;
   final gz = zw.dayGanzhiIndex(zw.jdFromYmd(chart.birthY, chart.birthM, chart.birthD, 0.0) + lateDay);
   return (gz % 10, gz % 12);
 }

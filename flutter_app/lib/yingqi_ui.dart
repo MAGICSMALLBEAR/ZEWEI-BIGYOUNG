@@ -31,7 +31,7 @@ class _YingqiPageState extends State<YingqiPage> {
   @override
   void initState() {
     super.initState();
-    _startYear = widget.initialStartYear.clamp(widget.chart.birthY, 2090);
+    _startYear = widget.initialStartYear.clamp(widget.chart.birthY, 2590);
   }
 
   YingqiReport _buildReport() {
@@ -73,7 +73,7 @@ class _YingqiPageState extends State<YingqiPage> {
                   style: const TextStyle(fontWeight: FontWeight.w700)),
               IconButton(
                 icon: const Icon(Icons.chevron_right),
-                onPressed: _startYear < 2090
+                onPressed: _startYear < 2590
                     ? () => setState(() => _startYear++)
                     : null,
               ),

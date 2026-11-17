@@ -6,6 +6,10 @@
   const palaceText = (s) => (P() ? P().palaceText(s) : s);
   const isNode = typeof module !== 'undefined' && module.exports;
   const Z = isNode ? require('./ziwei.js') : root.Ziwei;
+  const T = () => (isNode ? require('./tools.js') : root.ZiweiTools);
+  const CT = () => (isNode ? require('./chart_text.js') : root.ZiweiChartText);
+  // 飛化總表（prefs.js 的 flyingTable）：瀏覽器用已載入的 ZiweiPrefs，node 測試直接載入
+  const PR = () => P() || (isNode ? require('./prefs.js') : null);
 
   const FOCUS_RULES = [
     [['感情', '婚', '戀', '桃花', '另一半', '對象', '老公', '老婆', '先生', '太太', '伴侶', '告白', '分手', '夫妻'], ['夫妻']],
@@ -120,7 +124,101 @@
     return ctx.refs.filter((r) => ids.has(r.id));
   }
 
-  const api = { FOCUS_RULES, focusPalaces, build, cited, refLine };
+  /** 整理來因體用、自化交感、飛化忌沖、疊宮與個人筆記／事件（同 ai_context.dart 的 buildAiInsights） */
+  function buildInsights(chart, opts) {
+    opts = opts || {};
+    const tools = T();
+    const lines = [];
+    if (tools && tools.laiyinDetail) {
+      const ld = tools.laiyinDetail(chart);
+      const reactions = tools.birthSelfReactions(chart);
+      const chains = tools.selfHuaChains(chart);
+      // 與 App 的 FlyingTable.mostHit／mostClashed 相同：並列時依命宮起算的宮位順序
+      const table = PR().flyingTable(chart, tools.flyingFrom);
+      const names = (idxs) => (idxs.length ? idxs.map((k) => pn(chart.palaces[k].name)).join('、') : '無');
+      lines.push('【來因宮與飛星結構】');
+      lines.push('- 來因宮：' + full(pn(ld.palaceName)) + '（' + chart.palaces[ld.palace].gan + chart.palaces[ld.palace].zhi + '）｜對宮用位：' +
+        full(pn(chart.palaces[ld.oppositePalace].name)) + '｜氣數位：' + full(pn(chart.palaces[ld.qishuPalace].name)));
+      lines.push('- 飛化焦點：飛忌最多「' + names(table.mostHit('忌')) + '」｜被忌沖最多「' + names(table.mostClashed()) + '」｜飛祿最多「' + names(table.mostHit('祿')) + '」');
+      reactions.slice(0, 6).forEach((r) => lines.push('- 生年×自化交感（' + full(pn(chart.palaces[r.palace].name)) + '）：' + r.summary));
+      chains.slice(0, 4).forEach((c) => lines.push('- ' + c.summary));
+    }
+
+    const ov = opts.overlay;
+    if (ov) {
+      const ovLines = [];
+      if (opts.overlayRules && Z.overlayRuleHits) {
+        Z.overlayRuleHits(chart, ov, opts.overlayRules).forEach((hit) => {
+          const idx = hit.index;
+          const pName = pn(chart.palaces[idx].name);
+          const aName = pn(ov.annual.names[idx]);
+          const dName = pn(ov.decade.names[idx]);
+          ovLines.push('- ' + Z.ZHI[idx] + '宮（流年' + aName + '疊大限' + dName + '／本命' + pName + '）：' + hit.rule.reading);
+        });
+      }
+      if (opts.question && String(opts.question).trim() && Z.topicCheck) {
+        focusPalaces(String(opts.question)).filter((p) => p !== '命宮').slice(0, 2).forEach((tp) => {
+          const g = Z.topicCheck(chart, ov.year, tp, '吉');
+          const b = Z.topicCheck(chart, ov.year, tp, '凶');
+          const okStr = (r) => r.rules.filter((x) => x.ok).map((x) => x.rule).join('、') || '無';
+          ovLines.push('- ' + pn(tp) + '三代引動計分：吉 ' + g.score + '/4（' + okStr(g) + '）、凶 ' + b.score + '/4（' + okStr(b) + '）');
+        });
+      }
+      if (ovLines.length) {
+        lines.push('', '【' + ov.year + '年疊宮與引動重點】', ...ovLines);
+      }
+    }
+
+    const userLines = [];
+    const notes = opts.palaceNotes;
+    if (notes && typeof notes === 'object') {
+      Z.PALACE_NAMES.forEach((name) => {
+        const raw = notes[name];
+        if (typeof raw === 'string' && raw.trim()) userLines.push('- ' + full(pn(name)) + '筆記：' + cut(raw.trim(), 120));
+      });
+    }
+    const events = Array.isArray(opts.events) ? opts.events : [];
+    if (events.length) {
+      events.slice().sort((a, b) => (b.year - a.year) || ((b.month || 0) - (a.month || 0))).slice(0, 8).forEach((e) => {
+        const ym = e.month >= 1 && e.month <= 12 ? (e.year + '年農曆' + e.month + '月') : (e.year + '年');
+        const note = String(e.notes || '').trim();
+        userLines.push('- 事件 ' + ym + ' [' + (e.direction || '') + '·' + pn(e.palace || '') + '] ' + cut(e.title || '', 40) +
+          '（' + (e.outcome || '待驗證') + '）' + (note ? '：' + cut(note, 60) : ''));
+      });
+    }
+    if (userLines.length) lines.push('', '【命主個人筆記與事件紀錄】', ...userLines);
+    return palaceText(lines.join('\n'));
+  }
+
+  /** 合盤雙盤＋太歲入卦與交叉飛星的 AI 提問文本 */
+  function buildSynastryDoc(opts) {
+    const { me, other, synastry, deep, meName = '我方', otherName = '對方' } = opts;
+    const ct = CT();
+    const sm = deep.starMatch, ds = deep.decadeSync;
+    const lines = [
+      '【雙人合盤核心分析】',
+      '- 太歲入卦：對方' + synastry.level + '柱 ' + synastry.gan + synastry.zhi + ' 落我方「' + full(pn(synastry.palace)) + '」' +
+        (synastry.palace_stars.length ? '（' + synastry.palace_stars.join('、') + '）' : ''),
+      '- 對方入卦四化（' + synastry.gan + '干）：' +
+        synastry.sihua.map(([h, s, p]) => s + '化' + h + '→我方' + (p ? full(pn(p)) : '（不在盤上）')).join('、'),
+      '- 進階合盤綜合評分：' + deep.compositeScore + ' 分',
+      '- 主星與五行配對：我方 ' + (sm.meStars.join('、') || '空宮') + (sm.meBorrowed ? '(借)' : '') + ' [' + sm.meGroup + '] ↔ 對方 ' +
+        (sm.otherStars.join('、') || '空宮') + (sm.otherBorrowed ? '(借)' : '') + ' [' + sm.otherGroup + ']（' + sm.summary + '）',
+      '- 大限同步對照（' + ds.year + ' 年）：' + ds.note,
+      ...(ds.me.crossHits.length ? ['  ・我方大限（' + ds.me.decadeLabel + '）：' + ds.me.crossHits.join('、')] : []),
+      ...(ds.other.crossHits.length ? ['  ・對方大限（' + ds.other.decadeLabel + '）：' + ds.other.crossHits.join('、')] : []),
+    ];
+    const cls = [...deep.aCrossHighlights.slice(0, 6), ...deep.bCrossHighlights.slice(0, 6)];
+    if (cls.length) {
+      lines.push('- 宮干交叉飛星重點（含忌沖）：');
+      cls.forEach((h) => lines.push('  ・' + h));
+    }
+    lines.push('', '【' + meName + ' 命盤】', ct ? ct.chartText(me, { footer: false }) : '',
+      '', '【' + otherName + ' 命盤】', ct ? ct.chartText(other, { footer: false }) : '');
+    return palaceText(lines.join('\n'));
+  }
+
+  const api = { FOCUS_RULES, focusPalaces, build, cited, refLine, buildInsights, buildSynastryDoc };
   if (isNode) module.exports = api;
   else root.ZiweiAiContext = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

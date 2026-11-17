@@ -38,7 +38,39 @@
 
   const tallyText = (t) => t.map(([k, n]) => pn(k) + '（' + n + '）').join('、');
 
-  const api = { unknownHour, tallyText };
+  /** 給 AI 助教的「時辰不詳」文字（同 unknown_hour.dart 的 unknownHourText）：不附任何單一時辰的命盤 */
+  function unknownHourText(u, gender) {
+    const c0 = u.charts[0];
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const B = isNode ? require('./bazi.js')(Z) : root.Bazi;
+    const P = globalThis.ZiweiPrefs;
+    const b = c0.birthSolar;
+    const lunar = c0.lunar.year + '年' + (c0.lunar.isLeap ? '閏' : '') + c0.lunar.month + '月' + c0.lunar.day + '日';
+    const lines = [
+      '【紫微斗數命盤：出生時辰不詳】',
+      '性別：' + gender,
+      '公曆：' + b.y + '-' + pad2(b.m) + '-' + pad2(b.d) + '（時辰不詳）',
+      '農曆：' + lunar + '，' + Z.GAN[c0.yearGan] + Z.ZHI[c0.yearZhi] + '年',
+      '八字：' + B.pillarsText(B.baziPillars(c0).slice(0, 3)) + '（年月日三柱；時柱未知）',
+      '生年四化：' + u.sihua.map(([h, s]) => s + '化' + h).join('、'),
+      '',
+      '【不論哪個時辰都落在同一地支的星曜】（落在哪個宮名要看時辰）',
+      ...Object.keys(u.fixedStars).map((i) => Z.ZHI[i] + '宮：' + u.fixedStars[i].join('、')),
+      '',
+      '【生年四化落在哪一宮】（括號內為 12 個時辰中有幾個）',
+      ...u.sihua.map(([h, s, t]) => s + '化' + h + '：' + tallyText(t)),
+      '',
+      '【各宮主星的可能】（括號內為 12 個時辰中有幾個）',
+      ...u.palaces.map(([n, t]) => pn(n) + '：' + tallyText(t)),
+      '',
+      '（出生時辰不詳：以上是子時到亥時 12 張盤的比較，每個時辰機率相同。請只依不論時辰都成立的部分與各宮分布回答，' +
+        '不要假定特定時辰；需要確定時辰時，建議用人生事件定盤。）',
+    ];
+    const text = lines.join('\n');
+    return P ? P.palaceText(text) : text;
+  }
+
+  const api = { unknownHour, tallyText, unknownHourText };
   if (isNode) module.exports = api;
   else root.ZiweiUnknownHour = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

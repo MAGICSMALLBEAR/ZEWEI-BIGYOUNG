@@ -46,7 +46,7 @@ extension _ShenshaUi on _ChartPageState {
   List<Widget> _twelveGodsAt(zw.Palace p) {
     final gods = ss.twelveGodsOf(_chart!);
     final sv = _overlay;
-    Widget line(String label, String name, String meaning) => Padding(
+    Widget line(String label, String name, String meaning, String group) => Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: Text.rich(
             TextSpan(children: [
@@ -54,7 +54,7 @@ extension _ShenshaUi on _ChartPageState {
                   text: '$label  ',
                   style: const TextStyle(color: Color(0xFF888888))),
               TextSpan(
-                  text: name,
+                  text: DisplayNames.annotated(group, name),
                   style: const TextStyle(
                       fontWeight: FontWeight.w600, color: Color(0xFF8A6D3B))),
               TextSpan(text: ' ${zw.PalaceNaming.text(meaning)}'),
@@ -69,12 +69,12 @@ extension _ShenshaUi on _ChartPageState {
       const SizedBox(height: 4),
       for (final g in ss.twelveGodGroups)
         line(g.label, gods[g.key]![p.index],
-            ss.twelveGodMeaning(g.key, gods[g.key]![p.index])),
+            ss.twelveGodMeaning(g.key, gods[g.key]![p.index]), g.key),
       if (sv != null) ...[
         line('${sv.year}流年歲前', ss.suiqianOf(sv.annual.zhi)[p.index],
-            ss.twelveGodMeaning('suiqian', ss.suiqianOf(sv.annual.zhi)[p.index])),
+            ss.twelveGodMeaning('suiqian', ss.suiqianOf(sv.annual.zhi)[p.index]), 'suiqian'),
         line('${sv.year}流年將前', ss.jiangqianOf(sv.annual.zhi)[p.index],
-            ss.twelveGodMeaning('jiangqian', ss.jiangqianOf(sv.annual.zhi)[p.index])),
+            ss.twelveGodMeaning('jiangqian', ss.jiangqianOf(sv.annual.zhi)[p.index]), 'jiangqian'),
       ],
       const Text('十二神力量輕，輔助判斷，以主星四化為主。',
           style: TextStyle(fontSize: 10, color: Color(0xFFBBBBBB))),
@@ -121,7 +121,7 @@ extension _ShenshaUi on _ChartPageState {
                               fontSize: 14, fontWeight: FontWeight.w700)),
                     ),
                     Text(
-                        '十二神：${[for (final g in ss.twelveGodGroups) gods[g.key]![i]].join('、')}',
+                        '十二神：${[for (final g in ss.twelveGodGroups) DisplayNames.annotated(g.key, gods[g.key]![i])].join('、')}',
                         style: const TextStyle(
                             fontSize: 12, color: Color(0xFF8A6D3B))),
                     if (byPalace[i].isEmpty)

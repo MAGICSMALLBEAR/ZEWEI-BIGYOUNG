@@ -5,6 +5,7 @@
 /// PWA 的 mobile/unknown_hour.js 逐項對應（flutter_app/tool/export_unknown_hour.dart → app/fixtures/unknown_hour.json 對跑）。
 library;
 
+import 'bazi.dart' as bz;
 import 'ziwei.dart' as zw;
 
 /// (名稱, 出現幾個時辰)
@@ -82,3 +83,31 @@ UnknownHour unknownHour(int y, int m, int d, String gender,
 
 /// 統計寫成一行：七殺（3）、紫微天府（2）…
 String tallyText(Tally t) => t.map((e) => '${zw.pn(e.$1)}（${e.$2}）').join('、');
+
+/// 給 AI 助教的「時辰不詳」文字：只寫 12 個時辰都成立的部分與各宮分布，不附任何單一時辰的命盤。
+/// PWA 的 mobile/unknown_hour.js unknownHourText 逐行對應（app/fixtures/unknown_hour.json 對跑）。
+String unknownHourText(UnknownHour u, String gender) {
+  final c0 = u.charts.first;
+  String two(int n) => n.toString().padLeft(2, '0');
+  final lines = <String>[
+    '【紫微斗數命盤：出生時辰不詳】',
+    '性別：$gender',
+    '公曆：${c0.birthY}-${two(c0.birthM)}-${two(c0.birthD)}（時辰不詳）',
+    '農曆：${c0.lunar}，${c0.yearGz}年',
+    '八字：${bz.pillarsText(bz.baziPillars(c0).take(3).toList())}（年月日三柱；時柱未知）',
+    '生年四化：${[for (final s in u.sihua) '${s.$2}化${s.$1}'].join('、')}',
+    '',
+    '【不論哪個時辰都落在同一地支的星曜】（落在哪個宮名要看時辰）',
+    for (final e in u.fixedStars.entries) '${zw.zhiChars[e.key]}宮：${e.value.join('、')}',
+    '',
+    '【生年四化落在哪一宮】（括號內為 12 個時辰中有幾個）',
+    for (final s in u.sihua) '${s.$2}化${s.$1}：${tallyText(s.$3)}',
+    '',
+    '【各宮主星的可能】（括號內為 12 個時辰中有幾個）',
+    for (final p in u.palaces) '${zw.pn(p.$1)}：${tallyText(p.$2)}',
+    '',
+    '（出生時辰不詳：以上是子時到亥時 12 張盤的比較，每個時辰機率相同。請只依不論時辰都成立的部分與各宮分布回答，'
+        '不要假定特定時辰；需要確定時辰時，建議用人生事件定盤。）',
+  ];
+  return zw.PalaceNaming.text(lines.join('\n'));
+}

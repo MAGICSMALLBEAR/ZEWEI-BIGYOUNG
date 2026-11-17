@@ -3,6 +3,7 @@
 /// PWA 的 mobile/chart_text.js 逐行對應（flutter_app/tool/export_chart_text.dart → app/fixtures/chart_text.json 對跑）。
 library;
 
+import 'display_names.dart';
 import 'bazi.dart' as bz;
 import 'palace_tools.dart' as pt;
 import 'ziwei.dart' as zw;
@@ -12,7 +13,8 @@ String _pn(String n) => _full(zw.pn(n));
 
 /// 星曜加上亮度與生年四化：七殺(旺)、武曲(得)化權
 String _star(zw.Palace p, String s) {
-  final b = p.brightness[s];
+  final raw = p.brightness[s];
+  final b = raw == null ? null : DisplayNames.annotated('brightness', raw);
   final h = p.sihuaMarks[s];
   return '$s${b == null || b.isEmpty ? '' : '($b)'}${h == null ? '' : '化$h'}';
 }
@@ -64,6 +66,9 @@ String chartText(zw.Chart c,
     '命宮：${c.ming.zhi}；身宮：${c.shen.zhi}（${_pn(c.shen.name)}）',
     '生年四化：${sihua.join('、')}',
     _schoolLine(c.school),
+    if (c.school.childhood != '全書童限') '起運前算法：${c.school.childhood}',
+    if (c.twinOrder >= 3) '多胞胎：第 ${c.twinOrder} 胎，原盤${c.school.multipleBirthPalace}立極（手動指定）',
+    if (c.birthY < 1900 || c.birthY > 2100) '曆法：前推格里曆、UTC+8 現代農曆回推；可能與歷代官曆不同，遠期近午夜可能差一天。',
     if (c.twinOrder == 2) '雙胞胎：次胎（以遷移立極）',
     '',
     '【十二宮】（星曜後括號為亮度；化祿權科忌為生年四化）',

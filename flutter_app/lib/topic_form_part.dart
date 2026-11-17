@@ -118,17 +118,21 @@ extension _TopicFormUi on _ChartPageState {
             tooltip: '語音輸入生辰（支援國語、台語、英文）',
             onPressed: _openVoiceBirth,
           ),
-          FilterChip(
-            label: Text(_twinOrder == 2 ? '次胎（遷移立極）' : '長胎/單生'),
-            selected: _twinOrder == 2,
-            tooltip: '雙胞胎排盤（同性別弟妹以遷移立極為命宮，身宮不換）',
-            onSelected: (val) {
-              _refresh(() {
-                _twinOrder = val ? 2 : 1;
-                _rebuild();
-              });
-            },
+          DropdownButton<int>(
+            key: const ValueKey('birth-order'),
+            value: _twinOrder,
+            items: [for (var n = 1; n <= 12; n++) DropdownMenuItem(value: n, child: Text(n == 1 ? '長胎／單生' : n == 2 ? '次胎（遷移立極）' : '第 $n 胎（手動立極）'))],
+            onChanged: (v) { if (v != null) { _twinOrder = v; _rebuild(); } },
           ),
+          if (_twinOrder >= 3)
+            DropdownButton<String>(
+              key: const ValueKey('multiple-birth-palace'),
+              value: _school.multipleBirthPalace,
+              items: [for (final n in zw.palaceNames) DropdownMenuItem(value: n, child: Text('原盤$n立命'))],
+              onChanged: (v) { if (v != null) { _school = _school.copyWith(multipleBirthPalace: v); _rebuild(); } },
+            ),
+          if (_birthDate.year < 1900 || _birthDate.year > 2100)
+            const Text('1600–2600：前推格里曆、UTC+8 現代農曆回推，可能與歷代官曆不同；遠期近午夜可能差一天。', style: TextStyle(fontSize: 12)),
           DropdownButton<String>(
             value: _place,
             items: [

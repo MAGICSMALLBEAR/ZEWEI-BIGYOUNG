@@ -80,12 +80,13 @@ class AiAssistantEngine {
     return body;
   }
 
-  /// 送給 Gemini 的完整提問（整張命盤文字＋教材條目與格局＋使用者問題）；PWA 的 learn.js 與此對跑。
+  /// 送給 Gemini 的完整提問（整張命盤文字＋進階分析＋教材條目與格局＋使用者問題）；PWA 的 learn.js 與此對跑。
   /// [context] 為 null 時不附教材。[chartDoc] 為 [ctext.chartText] 產生的整盤文字（含目前疊上的運限）；
-  /// 沒給時用本命盤（不含運限）。
-  static String buildPrompt(zw.Chart chart, String userPrompt, [AiContext? context, String? chartDoc]) {
+  /// 沒給時用本命盤（不含運限）。[extraDoc] 為可選的進階上下文（來因、自化、疊宮、筆記、事件等）。
+  static String buildPrompt(zw.Chart chart, String userPrompt, [AiContext? context, String? chartDoc, String? extraDoc]) {
     final refBlock = _refBlock(context), citeRule = _citeRule(context);
     final doc = chartDoc ?? ctext.chartText(chart, footer: false);
+    final extra = (extraDoc == null || extraDoc.trim().isEmpty) ? '' : '\n$extraDoc\n';
     return zw.PalaceNaming.text('''
 你是一位精通紫微斗數的資深命理助教，融合了大耕老師、簡少年、吳明光三位老師的推論體系：
 1. 大耕老師：注重宮位互涉、格局邏輯、三層運限與易經因果變卦。
@@ -93,12 +94,23 @@ class AiAssistantEngine {
 3. 吳明光：注重三方四正、三代引動、化忌取象化解。
 
 $doc
-$refBlock
+$extra$refBlock
 【使用者提問】：
 $userPrompt
 
 請依上面的命盤回答，說明依據哪一宮、哪些星與四化；給出溫暖、具體、富有智慧且可落實的繁體中文解答。$citeRule
 ''');
+  }
+
+  /// 多輪追問的提問文本（沿用前面命盤與對話歷史，僅補上新題相關的教材條目）
+  static String buildFollowUpPrompt(String userPrompt, [AiContext? context]) {
+    final refBlock = _refBlock(context), citeRule = _citeRule(context);
+    return zw.PalaceNaming.text('''
+$refBlock【使用者追問】：
+$userPrompt
+
+請延續上面的命盤與前文對話脈絡回答，說明依據哪一宮、哪些星與四化；給出溫暖、具體、富有智慧且可落實的繁體中文解答。$citeRule
+'''.trimLeft());
   }
 
   /// 教材區塊前後各空一行；沒有教材時是空字串
@@ -131,7 +143,7 @@ $userPrompt
   /// 測試用：設定後改用這個函式送出（回傳狀態碼與回應本文），不連網
   static Future<(int, String)> Function(Uri url, String apiKey, String body)? debugTransport;
 
-  /// 呼叫 Google Gemini API 進行深度論命
+  /// 呼叫 Google Gemini API 進行深度論命（支援多輪對話 history: [{role, text}]）
   static Future<String> askGemini({
     required String apiKey,
     required String userPrompt,
@@ -139,6 +151,8 @@ $userPrompt
     String? model,
     AiContext? context,
     String? chartDoc,
+    String? extraDoc,
+    List<Map<String, String>> history = const [],
   }) async {
     final client = HttpClient();
     client.connectionTimeout = const Duration(seconds: 15);
@@ -148,16 +162,36 @@ $userPrompt
       final url = Uri.parse(
           'https://generativelanguage.googleapis.com/v1beta/models/${Uri.encodeComponent(modelName)}:generateContent');
 
-      final contextPrompt = buildPrompt(chart, userPrompt, context, chartDoc);
+      final contextPrompt = history.isEmpty
+          ? buildPrompt(chart, userPrompt, context, chartDoc, extraDoc)
+          : buildFollowUpPrompt(userPrompt, context);
+
+      final contents = history.isEmpty
+          ? [
+              {
+                'parts': [
+                  {'text': contextPrompt}
+                ]
+              }
+            ]
+          : [
+              for (final h in history)
+                {
+                  'role': h['role'] ?? 'user',
+                  'parts': [
+                    {'text': h['text'] ?? ''}
+                  ]
+                },
+              {
+                'role': 'user',
+                'parts': [
+                  {'text': contextPrompt}
+                ]
+              }
+            ];
 
       final requestBody = jsonEncode({
-        'contents': [
-          {
-            'parts': [
-              {'text': contextPrompt}
-            ]
-          }
-        ],
+        'contents': contents,
         'generationConfig': {
           'temperature': 0.7,
           // 2.5 以後的 Flash 會先「思考」再回答，思考也算輸出額度，給寬一點以免被截斷

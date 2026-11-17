@@ -101,7 +101,7 @@ extension _PeriodBarUi on _ChartPageState {
         : zw.daysInLunarMonth(_year!, _fm!, leap: _fmLeap);
 
     final tabs = <(String, String, bool)>[
-      ('大限', inTong ? '童限' : cur == null ? '—' : '${cur.decade![0]}–${cur.decade![1]}', true),
+      ('大限', inTong ? (c.school.childhood == '小限' ? '起運前小限' : '童限') : cur == null ? '—' : '${cur.decade![0]}–${cur.decade![1]}', true),
       ('流年', _year == null ? '不疊' : '$_year', true),
       (
         '流月',
@@ -119,8 +119,8 @@ extension _PeriodBarUi on _ChartPageState {
       '大限' => [
           if (start > 1)
             Tooltip(
-              message: '起大限前的童限（《紫微斗數全書》安童限訣）：一歲命宮、二歲財帛、三歲疾厄、四歲夫妻、五歲福德、六歲官祿',
-              child: chip('童限 1-${start - 1}', inTong, () {
+              message: c.school.childhood == '小限' ? '起運前沿用小限宮位與順逆，不另起大限四化與流曜' : '起大限前的童限（《紫微斗數全書》安童限訣）：一歲命宮、二歲財帛、三歲疾厄、四歲夫妻、五歲福德、六歲官祿',
+              child: chip('${c.school.childhood == '小限' ? '起運前小限' : '童限'} 1-${start - 1}', inTong, () {
                 _periodTab = '流年';
                 inTong ? _refresh(() {}) : _setYear(c.lunar.year);
               }),

@@ -131,7 +131,7 @@ extension _LayoutUi on _ChartPageState {
                           )
                         else
                           Text(time),
-                        Text('$_gender${_twinOrder == 2 ? '（次胎）' : ''}'),
+                        Text('$_gender${_twinOrder == 2 ? '（次胎）' : _twinOrder >= 3 ? '（第 $_twinOrder 胎・原盤${_school.multipleBirthPalace}立極）' : ''}'),
                       ]),
                     ),
                     Text('出生地 $_placeName',

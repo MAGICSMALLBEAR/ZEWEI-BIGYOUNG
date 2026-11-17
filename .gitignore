@@ -24,3 +24,4 @@ node_modules/
 .github/modernize/
 npm.ps1
 *.log.tmp
+.local-tools/

@@ -1,3 +1,4 @@
+import 'display_names.dart';
 import 'topics.dart' as tp;
 import 'kb.dart';
 import 'shensha.dart' as ss;
@@ -64,7 +65,7 @@ String topicReportText(
         ['【${zw.pn(palace.name)}】凶 ${palace.bad.score}/4　吉 ${palace.good.score}/4']);
     for (final step in palace.steps) {
       lines.add(
-          '${step.layer}${zw.pn(palace.name)}（${step.zhi}）：${step.mainStars.isEmpty ? '空宮借 ${step.borrowed.join('、')}' : step.mainStars.map((s) => '$s${step.brightness[s] ?? ''}').join('、')}');
+          '${step.layer}${zw.pn(palace.name)}（${step.zhi}）：${step.mainStars.isEmpty ? '空宮借 ${step.borrowed.join('、')}' : step.mainStars.map((s) => '$s${DisplayNames.annotated('brightness', step.brightness[s] ?? '')}').join('、')}');
       if (step.hua.isNotEmpty) lines.add('四化：${step.hua.join('、')}');
       lines.add('吉：${step.good.join('、')}　凶：${step.bad.join('、')}');
       if (step.patterns.isNotEmpty) {

@@ -2,8 +2,9 @@
 
 依大耕老師、簡少年、吳明光三位老師的講義與課程整理的紫微斗數 App：離線排盤、運限疊盤、格局與主題報告、三師說法並列、課程與講義原文。只供自己使用，不上架、不公開分享。
 
-- 目前版本：見 [`flutter_app/pubspec.yaml`](flutter_app/pubspec.yaml) 的 `version`；改版紀錄在 [CHANGELOG.md](CHANGELOG.md)。
-- 安裝檔：[`flutter_app/release/`](flutter_app/release/) 只放最新一版 Android APK；iOS 由 GitHub Actions 產出未簽名 .ipa。
+- 目前版本：見 [`flutter_app/pubspec.yaml`](flutter_app/pubspec.yaml) 的 `version`（**0.33.0+35**）；改版紀錄在 [CHANGELOG.md](CHANGELOG.md)。
+- 安裝檔：[`flutter_app/release/`](flutter_app/release/) 只放最新一版 Android APK（目前為 `ziwei-0.33.0.apk`）；iOS 由 GitHub Actions 產出未簽名 .ipa。
+- 本版（0.33.0）包含：AI 助教附整張命盤、命盤庫標記「時辰不詳」，以及童限切換、自訂博士／歲前／將前與亮度名稱、第三胎起手動立極、1600–2600 年排盤（見[規格與驗證](docs/四項功能擴充規劃_2026-11-17.md)）；PWA 快取 `ziwei-v34`。
 
 ## 專案結構
 

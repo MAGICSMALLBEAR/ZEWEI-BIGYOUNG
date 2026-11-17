@@ -116,6 +116,29 @@ extension _SheetsUi on _ChartPageState {
               },
               icon: const Icon(Icons.manage_history),
               label: const Text('去定盤（十二時辰逐一比對、以人生事件驗證）')),
+          TextButton.icon(
+              key: const ValueKey('uh-ask-ai'),
+              onPressed: () async {
+                Navigator.pop(context);
+                final kb = await _kbFuture;
+                if (!mounted) return;
+                _openAiAssistant(
+                  kb,
+                  initialTab: 1,
+                  chartDoc: uh.unknownHourText(u, _gender),
+                  customTitle: 'AI 時辰不詳問答',
+                  contextNote: '提問只附上 12 個時辰都成立的部分與各宮主星分布，不附任何單一時辰的命盤；'
+                      '盤面時間是暫填，所以預設不附教材條目',
+                  customQuickPrompts: const [
+                    '不論出生時辰，這張盤一定成立的個性與優勢是什麼？',
+                    '生年化忌在不同時辰會落在哪些宮？各代表要注意什麼？',
+                    '要確定我的出生時辰，應該先回想哪些人生事件？',
+                  ],
+                  withRefsDefault: false,
+                );
+              },
+              icon: const Icon(Icons.smart_toy),
+              label: const Text('問 AI（附 12 時辰比較，不假定時辰）')),
           const Divider(),
           const Text('一、不論哪個時辰都一樣', style: head),
           const SizedBox(height: 4),
@@ -257,8 +280,8 @@ extension _SheetsUi on _ChartPageState {
                   final d = await showDatePicker(
                       context: context,
                       initialDate: date,
-                      firstDate: DateTime(1900),
-                      lastDate: DateTime(2100));
+                      firstDate: DateTime(1600),
+                      lastDate: DateTime(2600, 12, 31));
                   if (d != null) {
                     setSheet(() {
                       date = d;
@@ -327,7 +350,11 @@ extension _SheetsUi on _ChartPageState {
                   },
                   child: const Text('帶入我的盤')),
             ]),
-        if (otherChart != null) _bothCharts(otherChart!, partnerName),
+        if (otherChart != null)
+          _bothCharts(otherChart!, partnerName, onAskAi: (deep) {
+            Navigator.pop(context);
+            _openSynastryAi(otherChart!, partnerName, deep);
+          }),
         if (r != null) ...[
           const SizedBox(height: 10),
           Text(

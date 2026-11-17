@@ -47,7 +47,25 @@ void main() {
     );
   });
 
-  test('定盤進階：外貌身形特徵與手足婚姻職業專項規則檢查', () {
+  test('擇日進階：晚子時「隔日」與「當日」設定應正確對應出生日支避沖與六合', () {
+    final cNext = zw.chartFromSolar(
+      1990, 7, 12, 23, 30, '男',
+      school: const zw.School(lateZi: '隔日'),
+    );
+    final cSame = zw.chartFromSolar(
+      1990, 7, 12, 23, 30, '男',
+      school: const zw.School(lateZi: '當日'),
+    );
+    final advNext = zr.zeriRange(cNext, 'contract', 2026, 11, 10, 15, advanced: true);
+    final advSame = zr.zeriRange(cSame, 'contract', 2026, 11, 10, 15, advanced: true);
+    expect(advNext[9].reasons, contains('避沖：當日酉沖出生日支卯 -2'));
+    expect(advNext[10].reasons, contains('日柱六合：當日戌與出生日支卯六合 +1'));
+    expect(advSame[8].reasons, contains('避沖：當日申沖出生日支寅 -2'));
+    expect(advSame[11].reasons, contains('日柱六合：當日亥與出生日支寅六合 +1'));
+  });
+
+  test('定盤進階：外貌身形特徵、專項規則檢查與多維特徵勾選計分', () {
+    expect(rect.rectifyTraitOptions.length, 12);
     for (final h in [0, 6, 12, 18]) {
       final c = zw.chartFromSolar(1990, 7, 12, h, 30, '男');
       final prof = rect.inspectCandidateProfile(c);
@@ -56,7 +74,15 @@ void main() {
       expect(prof.siblingsNote, startsWith('手足：'));
       expect(prof.marriageNote, startsWith('婚姻：'));
       expect(prof.careerNote, startsWith('職業：'));
+      final rules = rect.evaluateTraits(c, const ['body_lean', 'body_solid', 'car_manage']);
+      expect(rules.length, 3);
     }
+    final cands = rect.compareBirthHours(
+      1990, 7, 12, '男', const zw.School(), const [],
+      traits: const ['body_solid', 'car_manage'],
+    );
+    expect(cands.length, 13);
+    expect(cands.every((c) => c.traitTotal == 2 && c.total == 2), isTrue);
   });
 
   testWidgets('第四批 UI 整合：擇日避沖開關與定盤外貌特徵顯示', (tester) async {

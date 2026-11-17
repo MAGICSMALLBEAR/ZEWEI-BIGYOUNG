@@ -381,6 +381,7 @@ extension _RecordFeatures on _ChartPageState {
         _library = next;
         _history = next.records;
         zw.PalaceNaming.apply(next.settings); // 還原備份、雲端同步後跟著換
+        DisplayNames.apply(next.settings);
         displayNotifier.value = DisplayPrefs.fromSettings(next.settings);
         arrowNotifier.value = ArrowStyle.fromJson(next.settings['arrowStyle']);
       });
@@ -511,10 +512,41 @@ extension _RecordFeatures on _ChartPageState {
       .toSet()
       .toList();
 
+  /// 套用定盤確認後的時辰（可選擇一併更新已存命盤時間並解除「時辰不詳」標記）
+  Future<void> _applyRectifiedTime(int hour, int minute,
+      {bool saveToRecord = false}) async {
+    if (saveToRecord) {
+      final saved = _savedCurrent ??
+          (_activeRecord['id'] != null
+              ? _history.where((r) => r['id'] == _activeRecord['id']).firstOrNull
+              : null);
+      if (saved != null) {
+        final raw = Map<String, dynamic>.from(saved);
+        raw['time'] = '${_ChartPageState._two(hour)}:${_ChartPageState._two(minute)}';
+        raw['place'] = '';
+        raw.remove('placeName');
+        raw.remove('hourUnknown');
+        final updated = LibraryData.record(raw);
+        final next = [
+          for (final r in _history)
+            if (LibraryData.identity(r) == LibraryData.identity(saved)) updated else r,
+        ];
+        if (await _saveHistory(next)) {
+          _applyInput(updated);
+          _message('已套用定盤時辰並更新命盤【${recordLabel(updated)}】（存為排盤時間，已清除出生地校正）');
+          return;
+        }
+      }
+    }
+    _birthTime = TimeOfDay(hour: hour, minute: minute);
+    _place = '';
+    _rebuild();
+  }
+
   /// 目前生辰已存在命盤庫的那一筆（同生日、時間、性別、出生地）
   Map<String, dynamic>? get _savedCurrent {
     final i = _currentInput();
-    String k(Map r) => '${r['date']}|${r['time']}|${r['gender']}|${r['place'] ?? ''}';
+    String k(Map r) => '${r['date']}|${r['time']}|${r['gender']}|${r['place'] ?? ''}|${r['twinOrder'] ?? 1}';
     final id = _activeRecord['id'];
     return _history.where((r) => id != null && r['id'] == id && k(r) == k(i)).firstOrNull ??
         _history.where((r) => k(r) == k(i)).firstOrNull;
@@ -777,7 +809,7 @@ extension _RecordFeatures on _ChartPageState {
                         ),
                       ],
                     ),
-                    subtitle: Text('${r['date']} ${r['hourUnknown'] == true ? '時辰不詳' : r['time']} ${r['gender']}命'
+                    subtitle: Text('${r['date']} ${r['hourUnknown'] == true ? '時辰不詳' : r['time']} ${r['gender']}命${(r['twinOrder'] ?? 1) > 1 ? '（第 ${r['twinOrder']} 胎）' : ''}'
                         '${[
                       r['relationship'],
                       r['placeName'] ?? r['place']

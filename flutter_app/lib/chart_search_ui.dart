@@ -91,8 +91,8 @@ class _ChartSearchPageState extends State<ChartSearchPage> {
   Future<void> _search() async {
     final from = int.tryParse(_fromCtrl.text.trim());
     final to = int.tryParse(_toCtrl.text.trim());
-    if (from == null || to == null || from < 1900 || to > 2100 || from > to) {
-      setState(() => _error = '年份範圍需在 1900–2100，且起始年不大於結束年');
+    if (from == null || to == null || from < 1600 || to > 2600 || from > to) {
+      setState(() => _error = '年份範圍需在 1600–2600，且起始年不大於結束年');
       return;
     }
     if (_criteria.isEmpty) {

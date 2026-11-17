@@ -74,8 +74,18 @@ extension _LaunchersUi on _ChartPageState {
     );
   }
 
-  void _openAiAssistant(Kb kb) {
+  void _openAiAssistant(
+    Kb kb, {
+    int initialTab = 0,
+    String? chartDoc,
+    String? customTitle,
+    String? contextNote,
+    List<String>? customQuickPrompts,
+    bool withRefsDefault = true,
+  }) {
     if (_chart == null) return;
+    final notes = _activeRecord['palaceNotes'];
+    final ownerEvents = _library.events.where((e) => e['profile'] == _eventOwner).toList();
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => AiAssistantPage(
@@ -85,14 +95,51 @@ extension _LaunchersUi on _ChartPageState {
           teachers: _teachAll,
           patterns: _effectivePatterns,
           onPlayVideo: _playCourseVideo,
-          chartDoc: _currentChartText(footer: false),
+          chartDoc: chartDoc ?? _currentChartText(footer: false),
           overlayYear: _overlay?.year,
+          overlay: _overlay,
+          overlayRules: _overlayRules,
+          palaceNotes: notes is Map ? Map<String, dynamic>.from(notes) : null,
+          events: ownerEvents,
+          initialTab: initialTab,
+          customTitle: customTitle,
+          contextNote: contextNote,
+          customQuickPrompts: customQuickPrompts,
+          withRefsDefault: withRefsDefault,
           onSaveLibrary: (lib) async {
             _library = lib;
             await lib.save(await _docDir());
           },
         ),
       ),
+    );
+  }
+
+  Future<void> _openSynastryAi(zw.Chart other, String partnerName, ex.SynastryDeepResult deep) async {
+    if (_chart == null) return;
+    final kb = await _kbFuture;
+    if (!mounted) return;
+    final meName = (_activeRecord['name'] as String? ?? '').trim();
+    final otherLabel = partnerName.trim().isEmpty ? '對方' : partnerName.trim();
+    final doc = buildSynastryAiDoc(
+      me: _chart!,
+      other: other,
+      synastry: ex.synastry(_chart!, other),
+      deep: deep,
+      meName: meName.isEmpty ? '我方' : meName,
+      otherName: otherLabel,
+    );
+    _openAiAssistant(
+      kb,
+      initialTab: 1,
+      chartDoc: doc,
+      customTitle: 'AI 合盤問答（${meName.isEmpty ? '我方' : meName} ↔ $otherLabel）',
+      contextNote: '提問會附上雙方完整命盤、太歲入卦、主星五行配對、大限同步（${deep.decadeSync.year}年）與交叉飛星重點',
+      customQuickPrompts: const [
+        '請從太歲入卦與宮干交叉飛星，分析我們最適合的相處與溝通模式？',
+        '這組配對在感情或合作上最需要注意哪些忌沖地雷與化解方式？',
+        '依目前大限同步對照，未來幾年兩人的步調與磨合重點為何？',
+      ],
     );
   }
 
@@ -170,6 +217,10 @@ extension _LaunchersUi on _ChartPageState {
               _fh = null;
             });
             _rebuild();
+          },
+          onOpenRectify: () {
+            Navigator.of(context).pop();
+            _openEventRectification();
           },
         ),
       ),

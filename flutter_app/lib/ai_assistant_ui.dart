@@ -26,6 +26,21 @@ class AiAssistantPage extends StatefulWidget {
   /// 疊盤的流年（沒疊時 null），只用來在畫面上說明附了哪一年的運限
   final int? overlayYear;
 
+  /// 疊盤與進階上下文所需的附加資料（來因、自化、疊宮、筆記、事件）
+  final zw.Overlay? overlay;
+  final Map<String, dynamic>? overlayRules;
+  final Map<String, dynamic>? palaceNotes;
+  final List<Map<String, dynamic>> events;
+
+  /// 特定模式參數（例如由合盤頁直接切入雙人問答）
+  final int initialTab;
+  final String? customTitle;
+  final String? contextNote;
+  final List<String>? customQuickPrompts;
+
+  /// 「附上三師教材」開關的預設值；時辰不詳模式為 false（暫填時辰的盤不能拿來挑教材）
+  final bool withRefsDefault;
+
   const AiAssistantPage({
     super.key,
     required this.chart,
@@ -37,10 +52,34 @@ class AiAssistantPage extends StatefulWidget {
     this.onPlayVideo,
     this.chartDoc,
     this.overlayYear,
+    this.overlay,
+    this.overlayRules,
+    this.palaceNotes,
+    this.events = const [],
+    this.initialTab = 0,
+    this.customTitle,
+    this.contextNote,
+    this.customQuickPrompts,
+    this.withRefsDefault = true,
   });
 
   @override
   State<AiAssistantPage> createState() => _AiAssistantPageState();
+}
+
+class _ChatTurnData {
+  const _ChatTurnData({
+    required this.question,
+    required this.wirePrompt,
+    required this.answer,
+    this.context,
+    this.isError = false,
+  });
+  final String question;
+  final String wirePrompt;
+  final String answer;
+  final AiContext? context;
+  final bool isError;
 }
 
 class _AiAssistantPageState extends State<AiAssistantPage>
@@ -51,23 +90,31 @@ class _AiAssistantPageState extends State<AiAssistantPage>
   final TextEditingController _promptController = TextEditingController();
 
   bool _isLoading = false;
-  String? _geminiResponse;
-  AiContext? _context;
+  final List<_ChatTurnData> _turns = [];
 
   /// 附上教材條目（預設開）；關掉就用 0.25.0 以前的提問
-  bool _withRefs = true;
+  late bool _withRefs = widget.withRefsDefault;
 
-  final List<String> _quickPrompts = [
+  /// 附上進階分析與筆記／事件（來因、自化、忌沖、疊宮、宮位筆記與歷史事件）
+  bool _withInsights = true;
+
+  static const List<String> _defaultQuickPrompts = [
     '請綜合三位老師的角度，分析我適合創業還是當上班族？',
     '我的正緣何時會出現？另一半大概是什麼樣的性格？',
     '我命盤中的化忌在哪裡？該如何轉化為成功的動力？',
     '今年運勢中，我最需要防範的三個盲點是什麼？',
   ];
 
+  List<String> get _quickPrompts => widget.customQuickPrompts ?? _defaultQuickPrompts;
+
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTab.clamp(0, 1),
+    );
     final savedKey = widget.libraryData.settings['gemini_api_key'] ?? '';
     _apiKeyController.text = savedKey;
     _modelController.text = widget.libraryData.settings['gemini_model'] ?? '';
@@ -110,17 +157,35 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       return;
     }
 
+    final validTurns = [for (final t in _turns) if (!t.isError) t];
     final ctx = _withRefs
         ? buildAiContext(widget.chart, prompt,
             kb: {for (final e in widget.kb.entries) e.id: e.raw},
             teachers: widget.teachers,
             patterns: widget.patterns)
         : null;
-    setState(() {
-      _isLoading = true;
-      _geminiResponse = null;
-      _context = ctx;
-    });
+    final extra = (validTurns.isEmpty && _withInsights && widget.customTitle == null)
+        ? buildAiInsights(
+            widget.chart,
+            overlay: widget.overlay,
+            overlayRules: widget.overlayRules,
+            palaceNotes: widget.palaceNotes,
+            events: widget.events,
+            question: prompt,
+          )
+        : null;
+    final history = [
+      for (final t in validTurns) ...[
+        {'role': 'user', 'text': t.wirePrompt},
+        {'role': 'model', 'text': t.answer},
+      ],
+    ];
+    final wire = history.isEmpty
+        ? AiAssistantEngine.buildPrompt(widget.chart, prompt, ctx, widget.chartDoc, extra)
+        : AiAssistantEngine.buildFollowUpPrompt(prompt, ctx);
+
+    _promptController.clear();
+    setState(() => _isLoading = true);
 
     final res = await AiAssistantEngine.askGemini(
       apiKey: key,
@@ -129,20 +194,29 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       model: _modelController.text,
       context: ctx,
       chartDoc: widget.chartDoc,
+      extraDoc: extra,
+      history: history,
     );
 
     if (!mounted) return;
+    final isErr = res.startsWith('API 呼叫失敗') || res.startsWith('請求發生例外');
     setState(() {
-      _geminiResponse = res;
+      _turns.add(_ChatTurnData(
+        question: prompt,
+        wirePrompt: wire,
+        answer: res,
+        context: ctx,
+        isError: isErr,
+      ));
       _isLoading = false;
     });
   }
 
   /// 回答引用到的教材條目：老師、標題、原句與出處（可點講義頁、影片）
-  List<Widget> _citations() {
-    final ctx = _context, ans = _geminiResponse;
-    if (ctx == null || ans == null) return const [];
-    final cited = ctx.cited(ans);
+  List<Widget> _citations(_ChatTurnData turn) {
+    final ctx = turn.context;
+    if (ctx == null || turn.isError) return const [];
+    final cited = ctx.cited(turn.answer);
     return [
       const Divider(height: 20),
       Text(
@@ -175,7 +249,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI 智能解讀助教'),
+        title: Text(widget.customTitle ?? 'AI 智能解讀助教'),
         actions: [
           SpeakButton(text: () {
             final r = AiAssistantEngine.generateLocalReadings(widget.chart);
@@ -372,7 +446,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
               child: TextField(
                 controller: _promptController,
                 decoration: InputDecoration(
-                  hintText: '請教 AI 助教關於本盤之任何問題...',
+                  hintText: _turns.isEmpty ? '請教 AI 助教關於本盤之任何問題...' : '繼續追問（保留前文脈絡）...',
                   hintStyle: const TextStyle(fontSize: 13),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -407,45 +481,77 @@ class _AiAssistantPageState extends State<AiAssistantPage>
           subtitle: const Text('依提問挑相關宮位（感情→夫妻、工作→官祿…），回答會標註引用了哪條教材',
               style: TextStyle(fontSize: 11)),
         ),
-        Text(
-          widget.overlayYear == null
-              ? '提問會附上整張命盤（十二宮星曜、亮度、四化、自化；目前沒有疊運限）'
-              : '提問會附上整張命盤與 ${widget.overlayYear} 年運限（十二宮星曜、亮度、四化、自化）',
-          key: const ValueKey('ai-chart-doc-note'),
-          style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor),
+        if (widget.customTitle == null)
+          SwitchListTile(
+            key: const ValueKey('ai-with-insights'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            value: _withInsights,
+            onChanged: (v) => setState(() => _withInsights = v),
+            title: const Text('附上進階分析與筆記／事件', style: TextStyle(fontSize: 13)),
+            subtitle: const Text('首輪附來因體用、自化交感、忌沖統計、疊宮命中、宮位筆記與事件日誌',
+                style: TextStyle(fontSize: 11)),
+          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                widget.contextNote ??
+                    (widget.overlayYear == null
+                        ? '提問會附上整張命盤（十二宮星曜、亮度、四化、自化；目前沒有疊運限）'
+                        : '提問會附上整張命盤與 ${widget.overlayYear} 年運限（十二宮星曜、亮度、四化、自化）'),
+                key: const ValueKey('ai-chart-doc-note'),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor),
+              ),
+            ),
+            if (_turns.isNotEmpty)
+              TextButton.icon(
+                key: const ValueKey('ai-new-chat'),
+                onPressed: _isLoading ? null : () => setState(_turns.clear),
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text('新對話', style: TextStyle(fontSize: 12)),
+              ),
+          ],
         ),
         const SizedBox(height: 8),
 
-        // AI 回答卡片
-        if (_geminiResponse != null)
+        // AI 多輪對話紀錄卡片
+        for (var idx = 0; idx < _turns.length; idx++) ...[
           Card(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             elevation: 2,
+            margin: const EdgeInsets.only(bottom: 10),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(
+                    '問（第 ${idx + 1} 輪）：${_turns[idx].question}',
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Color(0xFF4A3728)),
+                  ),
+                  const Divider(height: 14),
                   const Row(
                     children: [
-                      Icon(Icons.smart_toy, size: 20, color: Color(0xFF673AB7)),
-                      SizedBox(width: 8),
+                      Icon(Icons.smart_toy, size: 18, color: Color(0xFF673AB7)),
+                      SizedBox(width: 6),
                       Text(
                         'AI 智能助教解惑：',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
                       ),
                     ],
                   ),
-                  const Divider(height: 16),
+                  const SizedBox(height: 6),
                   SelectableText(
-                    _geminiResponse!,
+                    _turns[idx].answer,
                     style: const TextStyle(fontSize: 13.5, height: 1.55, color: Colors.black87),
                   ),
-                  ..._citations(),
+                  ..._citations(_turns[idx]),
                 ],
               ),
             ),
           ),
+        ],
       ],
     );
   }

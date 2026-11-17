@@ -10,6 +10,7 @@ setTimeout(() => { console.log('GLOBAL TIMEOUT'); process.exit(1); }, 120000);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ziwei-pwa-'));
 const www = path.join(tmp, 'www');
+if (path.dirname(path.resolve(tmp)) !== path.resolve(os.tmpdir()) || !path.basename(tmp).startsWith('ziwei-pwa-')) throw new Error('unexpected temporary directory');
 // 不用 fs.cpSync：Node 24 在 Windows 中文路徑下會無訊息結束（exit 127）
 const copyDir = (from, to) => {
   fs.mkdirSync(to, { recursive: true });
@@ -57,15 +58,22 @@ try {
   check('SW 接手、第一次安裝不顯示新版提示', ctl.controlled && !ctl.bar, JSON.stringify(ctl));
 
   // 3. 改 sw.js 版號 → 檢查更新 → 出現提示；按重新整理 → 提示消失
+  const ancient = await ev(`(() => { document.getElementById('date').value='1600-01-01'; document.getElementById('time').value='12:00'; document.getElementById('place').value=''; document.getElementById('year').value='2026'; document.getElementById('form').dispatchEvent(new Event('submit', {bubbles:true,cancelable:true})); return {year:document.getElementById('year').value,hint:document.getElementById('hint').textContent,cells:document.querySelectorAll('.cell').length}; })()`);
+  check('1600 年古例可排盤並回到出生農曆年', ancient.year === '1599' && ancient.cells === 12 && ancient.hint.includes('歷代官曆'), JSON.stringify(ancient));
+  const multi = await ev(`(() => { document.getElementById('schoolBtn').click(); document.getElementById('schTwin').value='3'; document.getElementById('schChildhood').value='小限'; document.getElementById('schMultiPalace').value='夫妻'; document.getElementById('schTwin').dispatchEvent(new Event('change')); return {child:localStorage.getItem('ziwei.childhood'),palace:localStorage.getItem('ziwei.multipleBirthPalace'),center:document.getElementById('center').textContent}; })()`);
+  check('第三胎立極與童限設定可操作並保存', multi.child === '小限' && multi.palace === '夫妻' && multi.center.includes('第 3 胎') && multi.center.includes('起運前小限'));
   const swp = www + '/sw.js';
-  fs.writeFileSync(swp, fs.readFileSync(swp, 'utf8').replace("'ziwei-v32'", "'ziwei-v32-test'"));
+  const beforeSw = fs.readFileSync(swp, 'utf8');
+  const beforeCache = /const CACHE = '([^']+)'/.exec(beforeSw)[1];
+  const nextCache = beforeCache + '-test';
+  fs.writeFileSync(swp, beforeSw.replace("'" + beforeCache + "'", "'" + nextCache + "'"));
   await ev(`navigator.serviceWorker.getRegistration().then(r => r.update())`);
   const bar = await ev(`new Promise(r => { let n = 0; const t = () => document.getElementById('updateBar') ? r(document.getElementById('updateBar').textContent) : (++n > 400 ? r(null) : setTimeout(t, 50)); t(); })`);
   check('部署新版後出現「有新版本」提示', !!bar && bar.includes('有新版本'), String(bar));
   await ev(`document.getElementById('updateReload').click()`); await sleep(5000);
   const re = await ev(`({ bar: !!document.getElementById('updateBar'), cache: caches.keys() })`);
   const keys = await ev(`caches.keys().then(k => k.filter(x => x.startsWith('ziwei')))`);
-  check('按重新整理後提示消失、只剩新快取', !re.bar && keys.length === 1 && keys[0] === 'ziwei-v32-test', JSON.stringify(keys));
+  check('按重新整理後提示消失、只剩新快取', !re.bar && keys.length === 1 && keys[0] === nextCache, JSON.stringify(keys));
 } catch (e) { console.log('ERROR', e); results.push(false); }
 finally { ch.kill(); srv.kill(); setTimeout(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }), 1000); }
 setTimeout(() => process.exit(results.every(Boolean) ? 0 : 1), 1500);

@@ -2,6 +2,7 @@
 // 一鍵主題式診斷報告介面（感情／事業／財運走勢與化解方案）
 library;
 
+import 'display_names.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'kb.dart';
@@ -435,7 +436,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
     }}';
 
     final stars = s.mainStars.isNotEmpty
-        ? s.mainStars.map((m) => '$m${s.brightness[m]}').join('、')
+        ? s.mainStars.map((m) => '$m${DisplayNames.name('brightness', s.brightness[m] ?? '')}').join('、')
         : '空宮（借對宮 ${s.borrowed.join('、')}）';
 
     return Container(

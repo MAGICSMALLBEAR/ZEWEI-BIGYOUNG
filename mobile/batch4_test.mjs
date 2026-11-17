@@ -34,7 +34,19 @@ const keys = ['避沖', '合太歲', '三合日', '日柱六合', '連動', '警
 assert(plain.every((d) => d.reasons.every((r) => !keys.some((k) => r.includes(k)))));
 assert(adv.some((d) => d.reasons.some((r) => keys.some((k) => r.includes(k)))));
 
-// 3. 定盤外貌與專項規則檢查
+// 3. 晚子時設定（「隔日」vs「當日」）應連動影響擇日出生日支避沖與六合
+const lateBirth = { y: 1990, m: 7, d: 12, h: 23, mi: 30 };
+const cNext = Z.chartFromSolar(lateBirth, '男', { lateZi: '隔日' });
+const cSame = Z.chartFromSolar(lateBirth, '男', { lateZi: '當日' });
+const advNext = R.range(cNext, 'contract', 2026, 11, 10, 15, { advanced: true });
+const advSame = R.range(cSame, 'contract', 2026, 11, 10, 15, { advanced: true });
+assert(advNext[9].reasons.includes('避沖：當日酉沖出生日支卯 -2'));
+assert(advNext[10].reasons.includes('日柱六合：當日戌與出生日支卯六合 +1'));
+assert(advSame[8].reasons.includes('避沖：當日申沖出生日支寅 -2'));
+assert(advSame[11].reasons.includes('日柱六合：當日亥與出生日支寅六合 +1'));
+
+// 4. 定盤外貌與專項規則檢查 + 多維特徵選項評估
+assert.strictEqual(X.RECTIFY_TRAIT_OPTIONS.length, 12);
 for (const h of [0, 6, 12, 18]) {
   const c = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h, mi: 30 }, '男');
   const prof = X.inspectCandidateProfile(c);
@@ -43,6 +55,9 @@ for (const h of [0, 6, 12, 18]) {
   assert(prof.siblingsNote.startsWith('手足：'));
   assert(prof.marriageNote.startsWith('婚姻：'));
   assert(prof.careerNote.startsWith('職業：'));
+  const traits = X.evaluateTraits(c, ['body_lean', 'body_solid', 'car_manage']);
+  assert.strictEqual(traits.length, 3);
+  assert(traits.every((t) => typeof t.ok === 'boolean' && typeof t.rule === 'string' && typeof t.detail === 'string'));
 }
 
 console.log(

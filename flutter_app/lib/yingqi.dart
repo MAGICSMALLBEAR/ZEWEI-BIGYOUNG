@@ -173,7 +173,7 @@ YingqiReport scanYingqi(
 
   for (var dy = 0; dy < yearsCount; dy++) {
     final y = startYear + dy;
-    if (y < chart.birthY || y > 2100) continue;
+    if (y < chart.birthY || y > 2600) continue;
     final ov = zw.overlay(chart, y);
     final tc = yd.topicCheck(chart, y, primary, dir);
     final annOverview = yd.yearOverview(chart, y);

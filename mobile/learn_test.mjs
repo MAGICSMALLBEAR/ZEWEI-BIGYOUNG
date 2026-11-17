@@ -57,6 +57,28 @@ for (const s of DATA.search) {
   eq(bad.startsWith('API 呼叫失敗（狀態碼 404，模型 gemini-flash-latest）：gone') && bad.includes('不存在或已退役'), true, 'askGemini 404');
   const boom = await ai.askGemini({ chart, prompt: '問', apiKey: 'K', fetch: async () => { throw new Error('offline'); } });
   eq(boom, '請求發生例外：offline', 'askGemini 例外');
+
+  // extraDoc 與多輪 history（含使用者追問與前文脈絡）
+  const pExtra = ai.buildPrompt(chart, '重點問題', null, undefined, '【來因宮與飛星結構】測試筆記');
+  eq(pExtra.includes('【來因宮與飛星結構】測試筆記') && pExtra.includes('【紫微斗數命盤】'), true, 'buildPrompt 應納入 extraDoc');
+  const fPrompt = ai.buildFollowUpPrompt('那明年呢？', null);
+  eq(fPrompt.includes('【使用者追問】') && !fPrompt.includes('【紫微斗數命盤】'), true, 'buildFollowUpPrompt 只帶追問與上下文');
+  let multiBody;
+  const followAns = await ai.askGemini({
+    chart,
+    prompt: '那明年呢？',
+    apiKey: 'K',
+    history: [
+      { role: 'user', text: pExtra },
+      { role: 'model', text: '第一輪回覆' },
+    ],
+    fetch: async (_url, init) => {
+      multiBody = JSON.parse(init.body);
+      return { status: 200, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: '第二輪延續回覆' }] } }] }) };
+    },
+  });
+  eq([followAns, multiBody.contents.length, multiBody.contents[0].role, multiBody.contents[1].role, multiBody.contents[2].parts[0].text.includes('【使用者追問】')],
+    ['第二輪延續回覆', 3, 'user', 'model', true], 'askGemini 多輪 history 應送出 3 段對話');
 }
 
 if (fails.length) {

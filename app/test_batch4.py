@@ -36,6 +36,17 @@ assert all(
     for d in days_plain
 )
 
+# 晚子時日柱設定（「隔日」vs「當日」）應影響擇日出生日支避沖與六合
+late_dt = datetime(1990, 7, 12, 23, 30)
+c_next = chart_from_solar(late_dt, "男", late_zi=True)
+c_same = chart_from_solar(late_dt, "男", late_zi=False)
+adv_next = ZR.zeri_range(c_next, "contract", date(2026, 11, 10), 15, advanced=True)
+adv_same = ZR.zeri_range(c_same, "contract", date(2026, 11, 10), 15, advanced=True)
+assert "避沖：當日酉沖出生日支卯 -2" in adv_next[9].reasons
+assert "日柱六合：當日戌與出生日支卯六合 +1" in adv_next[10].reasons
+assert "避沖：當日申沖出生日支寅 -2" in adv_same[8].reasons
+assert "日柱六合：當日亥與出生日支寅六合 +1" in adv_same[11].reasons
+
 print(
     f"PASS  batch4_py  score={deep['composite_score']} "
     f"meDec={deep['decade_sync']['me']['palace']} "

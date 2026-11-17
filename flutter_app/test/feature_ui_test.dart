@@ -149,12 +149,14 @@ void main() {
     await start(tester);
     await openBirthForm(tester);
     await tap(tester, find.text('農曆輸入'));
-    await tester.enterText(field('農曆年（1899–2100）'), '2023');
+    await tester.enterText(field('農曆年（1599–2600）'), '2023');
     await settle(tester);
-    await tap(tester, find.byType(DropdownButton<int>).first);
+    // 生辰表單也有胎次的 DropdownButton<int>，只找農曆對話框裡的
+    final inDialog = find.descendant(of: find.byType(AlertDialog), matching: find.byType(DropdownButton<int>));
+    await tap(tester, inDialog.first);
     await tap(tester, find.text('2 月').last);
     await tap(tester, find.byType(CheckboxListTile));
-    await tap(tester, find.byType(DropdownButton<int>).last);
+    await tap(tester, inDialog.last);
     await tap(tester, find.text('20 日').last);
     expect(find.textContaining('2023-04-10'), findsOneWidget);
     await tap(tester, find.text('套用生日'));

@@ -1101,6 +1101,44 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   document.getElementById('uhRectify').onclick();
   check(store.sheetContent.innerHTML.includes('定盤助手'), '時辰不詳應能轉去定盤');
 
+  // 時辰不詳問 AI：只附 12 時辰比較、不附單一時辰命盤；預設不附教材，且不改動一般 AI 的教材設定
+  {
+    const actAi = (d) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-act]' ? { dataset: d } : null) } });
+    // 先讓一般 AI 助教處於「附上教材」勾選狀態（前面的測試把它關掉了）
+    const okFetch = async () => ({ status: 200, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: '回答' }] } }] }) });
+    tool('aiBtn');
+    actAi({ act: 'aiTab', v: 'gemini' });
+    document.getElementById('aiKey').value = 'K';
+    document.getElementById('aiRefs').checked = true;
+    globalThis.fetch = okFetch;
+    actAi({ act: 'aiQuick', v: '0' });
+    await new Promise((r) => setTimeout(r, 10));
+    tool('aiBtn');
+    actAi({ act: 'aiTab', v: 'gemini' });
+    const refsBefore = store.sheetContent.innerHTML.includes('id="aiRefs" checked');
+    check(refsBefore, '一般 AI 助教應已勾選「附上教材」');
+    tool('unknownHourBtn');
+    document.getElementById('uhAskAi').onclick();
+    const h = store.sheetContent.innerHTML;
+    check(h.includes('AI 時辰不詳問答') && h.includes('只附 12 時辰比較') && h.includes('id="aiRefs">'), '時辰不詳 AI：標題、說明與預設不勾教材');
+    document.getElementById('aiKey').value = 'K';
+    document.getElementById('aiRefs').checked = false;
+    let sentText = '';
+    globalThis.fetch = async (url, init) => {
+      sentText = JSON.parse(init.body).contents.at(-1).parts[0].text;
+      return { status: 200, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: '回答' }] } }] }) };
+    };
+    actAi({ act: 'aiQuick', v: '0' });
+    await new Promise((r) => setTimeout(r, 10));
+    check(sentText.includes('【紫微斗數命盤：出生時辰不詳】') && sentText.includes('【各宮主星的可能】') &&
+      !sentText.includes('【十二宮】') && !sentText.includes('【相關教材條目】') && !sentText.includes('【來因宮與飛星結構】'),
+      '時辰不詳 AI 提問只附 12 時辰比較，不附單一時辰命盤、教材與進階分析');
+    delete globalThis.fetch;
+    tool('aiBtn');
+    actAi({ act: 'aiTab', v: 'gemini' });
+    check(store.sheetContent.innerHTML.includes('id="aiRefs" checked') === refsBefore, '時辰不詳 AI 不應改動一般 AI 助教的「附上教材」設定');
+  }
+
   // 命盤庫標記「時辰不詳」：儲存時勾選 → 紀錄帶旗標、摘要列與紀錄清單顯示時辰不詳；取消勾選就拿掉
   const act = (d) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-act]' ? { dataset: d } : null) } });
   const cur = () => JSON.parse(localStorage.getItem('ziwei.history')).find((i) => i.date === document.getElementById('date').value &&
@@ -1132,6 +1170,124 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   check(copiedText && copiedText.startsWith('【紫微斗數命盤】') && copiedText.split(/\n/).filter((l) => l.includes('｜主星：')).length === 12, '複製命盤給 AI 應複製十二宮文字');
   check(store.hint.textContent.includes('已複製命盤文字'), '複製命盤給 AI 應提示已複製');
   navigator.clipboard.writeText = () => {};
+}
+
+// 四項擴充實際 UI 路徑：設定要真的寫入，古例不能因預設「今年」而開不了盤。
+{
+  store.date.value = '1600-01-01'; store.time.value = '12:00'; store.gender.value = '男'; store.place.value = ''; store.year.value = '2026';
+  store.form.handlers.submit({ preventDefault() {} });
+  check(!store.hint.textContent.includes('排盤失敗') && store.year.value === '1599', '古例應切回出生農曆年並完成排盤');
+  check(store.hint.textContent.includes('歷代官曆'), '古例應提示現代農曆回推限制');
+  store.schoolBtn.onclick();
+  store.schTwin.value = '3'; store.schChildhood.value = '小限'; store.schMultiPalace.value = '夫妻';
+  store.schTwin.handlers.change();
+  store.form.handlers.submit({ preventDefault() {} });
+  const siblings = JSON.parse(localStorage.getItem('ziwei.history')).filter((r) => r.date === '1600-01-01');
+  check(siblings.some((r) => r.twin === 1) && siblings.some((r) => r.twin === 3), '同時辰不同胎次不可覆蓋同一張盤');
+  check(localStorage.getItem('ziwei.childhood') === '小限' && localStorage.getItem('ziwei.multipleBirthPalace') === '夫妻', '童限與多胞胎立極須寫入本機設定');
+  check(store.center.innerHTML.includes('第 3 胎') && store.center.innerHTML.includes('起運前小限'), '盤心應標示第三胎與起運前小限');
+  const L = require('./link.js'), B = require('./backup.js');
+  const school = {childhood:'小限', multipleBirthPalace:'夫妻'};
+  const rec = {date:'1600-01-01', time:'12:00', gender:'男', year:1599, twinOrder:3, school};
+  const parsed = L.parse(L.link({...rec, school:L.schoolDiff(school)}));
+  check(parsed.twinOrder === 3 && parsed.school.multipleBirthPalace === '夫妻' && parsed.year === 1599, '古例／第三胎／童限連結往返應完整');
+  const pwa = B.toPwaRecord(rec), app = B.toAppRecord(pwa, {});
+  check(app.twinOrder === 3 && app.school.childhood === '小限' && app.school.multipleBirthPalace === '夫妻', '第三胎與新門派設定備份往返應完整');
+  check(B.checkRecord(app).date === '1600-01-01', '1600 年初的農曆流年 1599 應能儲存');
+}
+
+// ---------------------------------------------------------- 高 CP 值打通測試：多輪 AI、進階分析注入、合盤 AI、事件日誌 ↔ 定盤＋特徵＋解除時辰不詳
+{
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const act = (d) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-act]' ? { dataset: d } : null) } });
+  const tool = (id) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: id } } : null) } });
+
+  store.date.value = '1990-07-12';
+  store.time.value = '04:56';
+  store.gender.value = '男';
+  store.year.value = '2026';
+  store.place.value = '';
+  store.form.handlers.submit({ preventDefault() {} });
+
+  // 1) 儲存一筆「時辰不詳」命盤 + 新增事件
+  store.saveBtn.onclick();
+  document.getElementById('svName').value = '定盤測試命主';
+  document.getElementById('svHourUnknown').checked = true;
+  act({ act: 'svSave' });
+
+  tool('eventLogBtn');
+  document.getElementById('evTitle').value = '專案簽約順利';
+  document.getElementById('evYear').value = '2025';
+  document.getElementById('evPal').value = '官祿';
+  document.getElementById('evDir').value = '吉';
+  document.getElementById('evAddGo').onclick();
+  check(store.sheetContent.innerHTML.includes('專案簽約順利') && document.getElementById('evToRectifyBtn'), '事件日誌應顯示新增事件與定盤入口');
+
+  // 2) 多輪 AI + 進階洞察 + 事件筆記注入
+  tool('aiBtn');
+  act({ act: 'aiTab', v: 'gemini' });
+  document.getElementById('aiKey').value = 'KEY_MULTI';
+  document.getElementById('aiRefs').checked = true;
+  document.getElementById('aiInsights').checked = true;
+  act({ act: 'aiNewChat' });
+  const reqs = [];
+  globalThis.fetch = async (_url, init) => {
+    reqs.push(JSON.parse(init.body));
+    return { status: 200, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: `第${reqs.length}輪解答 [T1]` }] } }] }) };
+  };
+  document.getElementById('aiQ').value = '今年事業發展如何？';
+  act({ act: 'aiAsk' });
+  await wait(15);
+  check(reqs.length === 1 && reqs[0].contents.length === 1, '首輪提問應送出 1 段 contents');
+  check(reqs[0].contents[0].parts[0].text.includes('【來因宮與飛星結構】') && reqs[0].contents[0].parts[0].text.includes('專案簽約順利'),
+    '首輪開啟進階分析應附上來因飛星與個人事件紀錄');
+  document.getElementById('aiQ').value = '那明年有什麼需要注意？';
+  act({ act: 'aiAsk' });
+  await wait(15);
+  check(reqs.length === 2 && reqs[1].contents.length === 3 &&
+        reqs[1].contents[0].role === 'user' && reqs[1].contents[1].role === 'model' &&
+        reqs[1].contents[2].parts[0].text.includes('【使用者追問】'),
+    '多輪追問應保留前文並送出 3 段對話');
+  act({ act: 'aiNewChat' });
+  document.getElementById('aiInsights').checked = false;
+  document.getElementById('aiQ').value = '開新話題問健康';
+  act({ act: 'aiAsk' });
+  await wait(15);
+  check(reqs.length === 3 && reqs[2].contents.length === 1 && !reqs[2].contents[0].parts[0].text.includes('【來因宮與飛星結構】'),
+    '點新對話並關掉進階分析後，只送出新首輪且不附來因分析');
+
+  // 3) 合盤 -> 問 AI 合盤
+  store.synBtn.onclick();
+  document.getElementById('synDate').value = '1992-03-18';
+  document.getElementById('synTime').value = '14:20';
+  document.getElementById('synGender').value = '女';
+  document.getElementById('synPlace').value = '';
+  document.getElementById('synYear').value = '2026';
+  document.getElementById('synGo').onclick();
+  check(store.synOut.innerHTML.includes('id="synAskAi"'), '合盤結果應出現問 AI 合盤按鈕');
+  document.getElementById('synAskAi').onclick();
+  check(store.sheetContent.innerHTML.includes('合盤 AI 深度問答'), '點問 AI 合盤應進入專屬 AI 視窗');
+  document.getElementById('aiKey').value = 'KEY_SYN';
+  document.getElementById('aiQ').value = '我們合作適合嗎？';
+  act({ act: 'aiAsk' });
+  await wait(15);
+  check(reqs.length === 4 && reqs[3].contents[0].parts[0].text.includes('【雙人合盤核心分析】') &&
+        reqs[3].contents[0].parts[0].text.includes('大限同步對照') &&
+        reqs[3].contents[0].parts[0].text.includes('【紫微斗數命盤】'),
+    '合盤 AI 應自動帶入雙方命盤、大限同步與交叉飛星');
+  delete globalThis.fetch;
+
+  // 4) 事件日誌跳轉定盤 + 前後時辰篩選 + 更新已存命盤解除時辰不詳
+  tool('eventLogBtn');
+  document.getElementById('evToRectifyBtn').onclick();
+  check(store.sheetContent.innerHTML.includes('專案簽約順利') && store.sheetContent.innerHTML.includes('外貌與氣質'),
+    '從事件日誌進入定盤應自動帶入本盤事件並列出十二項結構化特徵');
+  const fullCandCount = (store.sheetContent.innerHTML.match(/rec-apply-save-btn/g) || []).length;
+  check(fullCandCount === 13, `未篩選前應顯示 13 個候選＋更新按鈕，實得 ${fullCandCount}`);
+  document.getElementById('recNearbyOnly').checked = true;
+  document.getElementById('recNearbyOnly').onchange();
+  const nearCandCount = (store.sheetContent.innerHTML.match(/rec-apply-save-btn/g) || []).length;
+  check(nearCandCount >= 3 && nearCandCount <= 4, `開啟前後時辰篩選應只剩 3~4 個相鄰候選，實得 ${nearCandCount}`);
 }
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +

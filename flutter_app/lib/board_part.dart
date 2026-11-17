@@ -333,7 +333,7 @@ extension _BoardUi on _ChartPageState {
                             children: [
                               if (p.brightness[s] != null)
                                 TextSpan(
-                                  text: p.brightness[s],
+                                  text: DisplayNames.name('brightness', p.brightness[s]!),
                                   style: const TextStyle(
                                       fontSize: 9,
                                       fontWeight: FontWeight.w400,
@@ -359,7 +359,7 @@ extension _BoardUi on _ChartPageState {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
                   child: Text(
-                    [for (final g in ss.twelveGodGroups) gods[g.key]![p.index]]
+                    [for (final g in ss.twelveGodGroups) DisplayNames.name(g.key, gods[g.key]![p.index])]
                         .join(' '),
                     maxLines: 1,
                     style: const TextStyle(

@@ -120,6 +120,8 @@
     '人盤': '中州人盤（精神盤）：以原命福德宮作命宮立極重排十二宮職稱',
   };
   // 閏月預設「月中」（0.23.0 起，與 iztro 等多數排盤程式相同；教材未規定）
+  const CHILDHOOD_OPTIONS = { '全書童限': '起運前依《全書》安童限訣', '小限': '起運前看小限，不另起大限四化與流曜' };
+  const MULTIPLE_BIRTH_PALACE_OPTIONS = Object.fromEntries(PALACE_NAMES.map((n) => [n, '以原盤' + n + '立命（第三胎起手動指定）']));
   const DEFAULT_SCHOOL = {
     geng: DEFAULT_GENG,
     wu: DEFAULT_WU,
@@ -135,6 +137,8 @@
     flowStarLevel: '精簡祿羊陀',
     brightnessSchool: '全書',
     chartMode: '天盤',
+    childhood: '全書童限',
+    multipleBirthPalace: '命宮',
   };
 
   /** 讀設定；不認得的值退回預設 */
@@ -156,6 +160,8 @@
       flowStarLevel: pick('flowStarLevel', FLOW_STAR_LEVEL_OPTIONS, '精簡祿羊陀'),
       brightnessSchool: pick('brightnessSchool', BRIGHTNESS_SCHOOL_OPTIONS, '全書'),
       chartMode: pick('chartMode', CHART_MODE_OPTIONS, '天盤'),
+      childhood: pick('childhood', CHILDHOOD_OPTIONS, '全書童限'),
+      multipleBirthPalace: pick('multipleBirthPalace', MULTIPLE_BIRTH_PALACE_OPTIONS, '命宮'),
     };
   }
 
@@ -315,6 +321,10 @@
 
   function deltaT(year) {
     let t;
+    if (year < 1700) { t = year - 1600; return 120 - 0.9808*t - 0.01532*t**2 + t**3/7129; }
+    if (year < 1800) { t = year - 1700; return 8.83 + 0.1603*t - 0.0059285*t**2 + 0.00013336*t**3 - t**4/1174000; }
+    if (year < 1860) { t = year - 1800; return 13.72 - 0.332447*t + 0.0068612*t**2 + 0.0041116*t**3 - 0.00037436*t**4 + 0.0000121272*t**5 - 0.0000001699*t**6 + 0.000000000875*t**7; }
+    if (year < 1900) { t = year - 1860; return 7.62 + 0.5737*t - 0.251754*t**2 + 0.01680668*t**3 - 0.0004473624*t**4 + t**5/233174; }
     if (year < 1920) { t = year - 1900; return -2.79 + 1.494119 * t - 0.0598939 * t * t + 0.0061966 * t ** 3 - 0.000197 * t ** 4; }
     if (year < 1941) { t = year - 1920; return 21.20 + 0.84493 * t - 0.076100 * t * t + 0.0020936 * t ** 3; }
     if (year < 1961) { t = year - 1950; return 29.07 + 0.407 * t - t * t / 233 + t ** 3 / 2547; }
@@ -326,7 +336,7 @@
     }
     if (year < 2050) { t = year - 2000; return 62.92 + 0.32217 * t + 0.005589 * t * t; }
     const u = (year - 1820) / 100;
-    return -20 + 32 * u * u - 0.5628 * (2150 - year);
+    return -20 + 32 * u * u - (year < 2150 ? 0.5628 * (2150 - year) : 0);
   }
 
   function newMoonJde(k) {
@@ -504,6 +514,8 @@
    * twinOrder 2＝同性別雙胞胎次胎，以遷移宮立極當命宮，身宮與紫微位置不變（簡少年 Ch19）。
    */
   function chartFromSolar(dt, gender, opts) {
+    const check = new Date(Date.UTC(dt.y, dt.m - 1, dt.d));
+    if (![dt.y, dt.m, dt.d, dt.h, dt.mi || 0].every(Number.isInteger) || dt.y < 1600 || dt.y > 2600 || check.getUTCMonth() !== dt.m - 1 || check.getUTCDate() !== dt.d || dt.h < 0 || dt.h > 23 || (dt.mi || 0) < 0 || (dt.mi || 0) > 59) throw new Error('生日需為 1600–2600 年內有效日期與時間');
     const school = schoolFrom(opts);
     let d = { y: dt.y, m: dt.m, d: dt.d };
     if (dt.h === 23 && school.lateZi === '隔日') {   // 晚子時視為隔日
@@ -535,7 +547,8 @@
   function chartFromLunar(dt, gender, lun, opts) {
     const school = schoolFrom(opts);
     const geng = school.geng;
-    const twinOrder = opts && opts.twinOrder === 2 ? 2 : 1;
+    const twinOrder = opts && opts.twinOrder != null ? opts.twinOrder : 1;
+    if (!Number.isInteger(twinOrder) || twinOrder < 1 || twinOrder > 12) throw new Error('胎次需為 1–12');
     const hour = dt.h, minute = dt.mi || 0;
     const hz = hourZhi(hour);
     const effYear = effectiveStemBranchYear(dt, lun.year, school.yearSwitch);
@@ -554,7 +567,8 @@
     // 紫微依原命宮的五行局起；雙胞胎次胎／中州地盤／人盤調整立極命宮
     const zw = ziweiPosition(BUREAU[toBureau[nayin(gans[origMing], origMing)]], lun.day);
     const pos = starPositions(zw);
-    const baseMing = twinOrder === 2 ? (origMing + 6) % 12 : origMing;
+    const offset = twinOrder === 2 ? 6 : twinOrder >= 3 ? -PALACE_NAMES.indexOf(school.multipleBirthPalace) : 0;
+    const baseMing = (origMing + offset + 12) % 12;
     const ming = school.chartMode === '地盤' ? shen : (school.chartMode === '人盤' ? (baseMing + 2) % 12 : baseMing);
     const bureau = toBureau[nayin(gans[ming], ming)];
     const bureauNum = BUREAU[bureau];
@@ -640,6 +654,10 @@
   function tongxianOf(chart, age) {
     const start = Math.min(...chart.palaces.filter((x) => x.decade).map((x) => x.decade[0]));
     if (age < 1 || age >= start) return null;
+    if (chart.school.childhood === '小限') {
+      const p = xiaoxian(chart, age);
+      return { ...p, kind: '童限', label: '起運前小限 虛歲' + age, gz: GAN[p.gan] + ZHI[p.zhi], stars: {} };
+    }
     const p = chart.palaces.find((x) => x.name === TONGXIAN_PALACES[age - 1]);
     const gan = GAN.indexOf(p.gan);
     return { kind: '童限', label: '童限 虛歲' + age,
@@ -1388,7 +1406,7 @@
 
     for (let dy = 0; dy < yearsCount; dy++) {
       const y = startYear + dy;
-      if (y < birthY || y > 2100) continue;
+      if (y < birthY || y > 2600) continue;
       const ov = overlay(chart, y);
       const tc = topicCheck(chart, y, primary, dir);
       const annOverview = yearOverview(chart, y);
@@ -1538,7 +1556,7 @@
       let other;
       try {
         const recSchool = Object.assign({}, rec.school || fallbackSchool || {});
-        recSchool.twinOrder = rec.twinOrder || (rec.twin === 2 ? 2 : 1);
+        recSchool.twinOrder = rec.twinOrder || (rec.twin || 1);
         other = chartFromSolar(
           { y: dParts[0], m: dParts[1], d: dParts[2], h: tParts[0], mi: tParts[1] },
           rec.gender,
@@ -1643,6 +1661,7 @@
     opposite, sanhe, sanfangSizheng, flanking, anhe, influence,
     borrowedStars, palaceName, relativePalace,
     toLunar, chartFromSolar, chartFromLunar, labeledMonths, jdFromYmd, dateFromJd, solarTermLocal, starPositions, ziweiPosition, hourZhi,
+    CHILDHOOD_OPTIONS, MULTIPLE_BIRTH_PALACE_OPTIONS,
     TONGXIAN_PALACES, tongxianOf, decadeOf, yearPeriod, xiaoxian, doujun, overlay,
   };
 

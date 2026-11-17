@@ -10,7 +10,7 @@
   const MAX_BYTES = 20 * 1024 * 1024;
   /** 存在 PWA 顯示設定（ziwei.prefs）、與 App 設定同名的鍵 */
   const PREF_KEYS = ['textScale', 'fontKey', 'theme', 'palaceFriend', 'palaceCareer', 'arrowStyle', 'centerLayout', 'centerText',
-    'boardDensity', 'boardTheme', 'quickBar', 'quickButtons'];
+    'boardDensity', 'boardTheme', 'quickBar', 'quickButtons', 'displayNames'];
   /** 只存在本機、不進備份的設定（App 與 PWA） */
   const SECRET_KEYS = ['gemini_api_key', 'gemini_model', 'gemini'];
   const PALACE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -25,11 +25,13 @@
     tianma: '年馬',
     xiaoxian: '男順女逆',
     shenshaRule: '通行順數',
+    gui: '破巨陰貪', yearSwitch: '正月初一', flowStarLevel: '精簡祿羊陀', brightnessSchool: '全書', chartMode: '天盤',
+    childhood: '全書童限', multipleBirthPalace: '命宮',
   };
   const SCHOOL_KEYS = Object.keys(SCHOOL_DEFAULT);
 
   /** App 的命盤辨識：有 id 用 id，沒有用「日期｜時間｜性別｜出生地」 */
-  const identity = (r) => r.id || ('legacy:' + [r.date, r.time, r.gender, r.place || ''].join('|'));
+  const identity = (r) => r.id || ('legacy:' + [r.date, r.time, r.gender, r.place || ''].join('|') + ((r.twinOrder || r.twin || 1) > 1 ? '|birth:' + (r.twinOrder || r.twin) : ''));
 
   /** 檢查一筆命盤（規則同 LibraryData.record 的主要欄位） */
   function checkRecord(r) {
@@ -37,16 +39,17 @@
     if (typeof r.date !== 'string' || !PALACE_RE.test(r.date)) throw new Error('命盤生日格式不正確');
     const [y, m, d] = r.date.split('-').map(Number);
     const t = new Date(Date.UTC(y, m - 1, d));
-    if (y < 1900 || y > 2100 || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) throw new Error('命盤生日不存在或超出 1900–2100');
+    if (y < 1600 || y > 2600 || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) throw new Error('命盤生日不存在或超出 1600–2600');
     if (typeof r.time !== 'string' || !TIME_RE.test(r.time)) throw new Error('命盤時間格式不正確');
     if (r.gender !== '男' && r.gender !== '女') throw new Error('命盤性別不正確');
-    if (r.year != null && (!Number.isInteger(r.year) || r.year < 1800 || r.year > 2200)) throw new Error('流年年份不正確');
+    if (r.year != null && (!Number.isInteger(r.year) || r.year < 1599 || r.year > 2600)) throw new Error('流年年份不正確');
     if (r.tags != null && (!Array.isArray(r.tags) || r.tags.length > 50 || r.tags.some((t2) => typeof t2 !== 'string' || t2.length > 40))) {
       throw new Error('標籤格式不正確（最多 50 個，每個 40 字內）');
     }
     ['id', 'name', 'relationship', 'category', 'notes', 'place', 'placeName', 'savedAt', 'centerNote'].forEach((k) => {
       if (r[k] != null && typeof r[k] !== 'string') throw new Error(k + ' 必須是文字');
     });
+    if (r.twinOrder != null && (!Number.isInteger(r.twinOrder) || r.twinOrder < 1 || r.twinOrder > 12)) throw new Error('胎次需為 1–12');
     if (r.hourUnknown != null && typeof r.hourUnknown !== 'boolean') throw new Error('時辰不詳必須是 true／false');
     if (r.palaceNotes != null) {
       const n = r.palaceNotes;
@@ -73,7 +76,7 @@
     if (!Number.isInteger(r.year)) r.year = null;
     r.place = i.place || '';
     r.placeName = i.placeName || (i.place || '未校正');
-    r.twinOrder = i.twin === 2 || i.twinOrder === 2 ? 2 : 1;
+    r.twinOrder = i.twin || i.twinOrder || 1;
     r.school = {};
     SCHOOL_KEYS.forEach((k) => { r.school[k] = i[k] || school[k] || SCHOOL_DEFAULT[k]; });
     r.tags = Array.isArray(i.tags) ? i.tags : [];
@@ -126,7 +129,7 @@
     i.year = r.year == null ? '' : String(r.year);
     i.place = r.place || '';
     SCHOOL_KEYS.forEach((k) => { i[k] = s[k] || SCHOOL_DEFAULT[k]; });
-    i.twin = r.twinOrder === 2 ? 2 : 1;
+    i.twin = r.twinOrder || 1;
     i.tags = Array.isArray(r.tags) ? r.tags : [];
     i.category = r.category || '未分類';
     i.saved = true;

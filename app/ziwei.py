@@ -392,6 +392,8 @@ class Chart:
     flow_star_level: str = "精簡祿羊陀"
     brightness_school: str = "全書"
     chart_mode: str = "天盤"
+    childhood: str = "全書童限"
+    multiple_birth_palace: str = "命宮"
     orig_ming_index: int | None = None
 
     def __post_init__(self) -> None:
@@ -506,6 +508,8 @@ def chart_from_solar(
     flow_star_level: str = "精簡祿羊陀",
     brightness_school: str = "全書",
     chart_mode: str = "天盤",
+    childhood: str = "全書童限",
+    multiple_birth_palace: str = "命宮",
 ) -> Chart:
     """西曆時間 -> 命盤。gender 為 '男' 或 '女'。
 
@@ -544,6 +548,14 @@ def chart_from_solar(
         raise ValueError(f"不認識的亮度流派：{brightness_school}")
     if chart_mode not in CHART_MODE_OPTIONS:
         raise ValueError(f"不認識的天地人三盤：{chart_mode}")
+    if childhood not in ("全書童限", "小限"):
+        raise ValueError("童限算法不正確")
+    if type(twin_order) is not int or not 1 <= twin_order <= 12:
+        raise ValueError("胎次需為 1–12")
+    if multiple_birth_palace not in PALACE_NAMES:
+        raise ValueError("多胞胎立極宮位不正確")
+    if not 1600 <= dt.year <= 2600:
+        raise ValueError("生日須在 1600–2600")
     hour = dt.hour
     hz = hour_zhi_index(hour, dt.minute)
     d = dt.date()
@@ -570,7 +582,8 @@ def chart_from_solar(
     zw = ziwei_position(BUREAU[orig_bureau], lun.day)
     positions = star_positions(zw)
 
-    base_ming = (orig_ming + 6) % 12 if twin_order == 2 else orig_ming
+    offset = 6 if twin_order == 2 else -PALACE_NAMES.index(multiple_birth_palace) if twin_order >= 3 else 0
+    base_ming = (orig_ming + offset) % 12
     if chart_mode == "地盤":
         ming_index = shen_index
     elif chart_mode == "人盤":
@@ -664,6 +677,8 @@ def chart_from_solar(
         flow_star_level=flow_star_level,
         brightness_school=brightness_school,
         chart_mode=chart_mode,
+        childhood=childhood,
+        multiple_birth_palace=multiple_birth_palace,
         orig_ming_index=base_ming,
     )
 

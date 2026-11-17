@@ -18,6 +18,7 @@ class EventLogPage extends StatefulWidget {
     required this.initialYear,
     required this.onSaveEvents,
     this.onJumpToPeriod,
+    this.onOpenRectify,
   });
 
   final zw.Chart chart;
@@ -28,6 +29,7 @@ class EventLogPage extends StatefulWidget {
   final Future<void> Function(List<Map<String, dynamic>> nextEvents)
       onSaveEvents;
   final void Function(int year, int? month)? onJumpToPeriod;
+  final VoidCallback? onOpenRectify;
 
   @override
   State<EventLogPage> createState() => _EventLogPageState();
@@ -47,7 +49,7 @@ class _EventLogPageState extends State<EventLogPage>
     super.initState();
     _tabs = TabController(length: 2, vsync: this);
     _events = [for (final e in widget.allEvents) Map<String, dynamic>.from(e)];
-    _reviewYear = widget.initialYear.clamp(widget.chart.birthY, 2100);
+    _reviewYear = widget.initialYear.clamp(widget.chart.birthY, 2600);
   }
 
   @override
@@ -127,6 +129,13 @@ class _EventLogPageState extends State<EventLogPage>
                 label: Text(d),
                 selected: _dirFilter == d,
                 onSelected: (_) => setState(() => _dirFilter = d),
+              ),
+            if (widget.onOpenRectify != null)
+              ActionChip(
+                key: const ValueKey('eventlog-to-rectify'),
+                avatar: const Icon(Icons.manage_history, size: 16),
+                label: const Text('用事件去定盤'),
+                onPressed: widget.onOpenRectify,
               ),
           ],
         ),
@@ -274,7 +283,7 @@ class _EventLogPageState extends State<EventLogPage>
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             IconButton(
               icon: const Icon(Icons.chevron_right),
-              onPressed: _reviewYear < 2100
+              onPressed: _reviewYear < 2600
                   ? () => setState(() => _reviewYear++)
                   : null,
             ),
@@ -597,10 +606,10 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
             final year = int.tryParse(_yearCtrl.text.trim());
             if (title.isEmpty ||
                 year == null ||
-                year < 1900 ||
-                year > 2100) {
+                year < 1600 ||
+                year > 2600) {
               ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('請輸入事件名稱與 1900–2100 有效年份')));
+                  const SnackBar(content: Text('請輸入事件名稱與 1600–2600 有效年份')));
               return;
             }
             Navigator.pop(context, {

@@ -42,7 +42,7 @@ class LibraryData {
 
   static String identity(Map<String, dynamic> r) =>
       r['id'] as String? ??
-      'legacy:${r['date']}|${r['time']}|${r['gender']}|${r['place'] ?? ''}';
+      'legacy:${r['date']}|${r['time']}|${r['gender']}|${r['place'] ?? ''}${(r['twinOrder'] ?? 1) > 1 ? '|birth:${r['twinOrder']}' : ''}';
 
   static Map<String, dynamic> record(Map raw) {
     final r = Map<String, dynamic>.from(raw);
@@ -52,11 +52,11 @@ class LibraryData {
     }
     final d = DateTime.tryParse(ds);
     if (d == null ||
-        d.year < 1900 ||
-        d.year > 2100 ||
+        d.year < 1600 ||
+        d.year > 2600 ||
         '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}' !=
             ds) {
-      throw const FormatException('命盤生日不存在或超出 1900–2100');
+      throw const FormatException('命盤生日不存在或超出 1600–2600');
     }
     if (r['time'] is! String ||
         !RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d$').hasMatch(r['time'])) {
@@ -66,7 +66,7 @@ class LibraryData {
       throw const FormatException('命盤性別不正確');
     }
     if (r['year'] != null &&
-        (r['year'] is! int || r['year'] < 1800 || r['year'] > 2200)) {
+        (r['year'] is! int || r['year'] < 1599 || r['year'] > 2600)) {
       throw const FormatException('流年年份不正確');
     }
     for (final k in [
@@ -106,6 +106,7 @@ class LibraryData {
       }
       r['palaceNotes'] = Map<String, dynamic>.from(n);
     }
+    if (r['twinOrder'] != null && (r['twinOrder'] is! int || r['twinOrder'] < 1 || r['twinOrder'] > 12)) throw const FormatException('胎次需為 1–12');
     if (r['hourUnknown'] != null && r['hourUnknown'] is! bool) {
       throw const FormatException('時辰不詳必須是 true／false');
     }
@@ -177,8 +178,8 @@ class LibraryData {
     final events = _maps(raw['events'], '事件');
     for (final e in events) {
       if (e['year'] is! int ||
-          e['year'] < 1900 ||
-          e['year'] > 2100 ||
+          e['year'] < 1600 ||
+          e['year'] > 2600 ||
           e['profile'] is! String ||
           e['title'] is! String ||
           !['吉', '凶'].contains(e['direction']) ||

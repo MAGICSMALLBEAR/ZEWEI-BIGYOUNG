@@ -54,7 +54,9 @@ def main() -> None:
     ap.add_argument("--geng", choices=list(GENG_VARIANTS), default="陽武同相", help="庚干四化")
     ap.add_argument("--late-zi", choices=list(LATE_ZI_OPTIONS), default="隔日", help="晚子時日期")
     ap.add_argument("--leap", choices=list(LEAP_OPTIONS), default="月中", help="閏月規則（預設月中）")
-    ap.add_argument("--twin", type=int, choices=[1, 2], default=1, help="2＝同性別雙胞胎次胎（遷移宮立極）")
+    ap.add_argument("--twin", type=int, choices=range(1, 13), default=1, help="2＝同性別雙胞胎次胎（遷移宮立極）")
+    ap.add_argument("--childhood", choices=["全書童限", "小限"], default="全書童限")
+    ap.add_argument("--multiple-birth-palace", choices=PALACE_ORDER, default="命宮", help="第三胎起手動指定原盤立極宮位")
     ap.add_argument("--month", type=int, help="流月（農曆月，需搭配 --year）")
     ap.add_argument("--leap-month", action="store_true", help="--month 為閏月")
     ap.add_argument("--day", type=int, help="流日（農曆日，需搭配 --month）")
@@ -63,7 +65,7 @@ def main() -> None:
 
     dt = datetime.strptime(f"{args.date} {args.time}", "%Y-%m-%d %H:%M")
     chart = chart_from_solar(dt, args.gender, args.late_zi == "隔日", geng=args.geng,
-                             leap=args.leap, twin_order=args.twin)
+                             leap=args.leap, twin_order=args.twin, childhood=args.childhood, multiple_birth_palace=args.multiple_birth_palace)
     print(summarize(chart))
 
     if args.month:

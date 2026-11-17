@@ -80,7 +80,7 @@
   function birthDayGz(chart) {
     const bs = chart.birthSolar;
     const bh = Number(String(chart.birthTime || '0:0').split(':')[0]);
-    const lateDay = (chart.school && chart.school.lateZi === '算隔日' && bh === 23) ? 1 : 0;
+    const lateDay = (chart.school && chart.school.lateZi === '隔日' && bh === 23) ? 1 : 0;
     const gz = Z.dayGanzhiIndex(Z.jdFromYmd(bs.y, bs.m, bs.d) + lateDay);
     return [gz % 10, gz % 12];
   }

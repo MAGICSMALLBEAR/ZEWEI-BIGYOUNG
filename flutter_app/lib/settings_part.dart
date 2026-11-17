@@ -77,6 +77,8 @@ extension _SettingsUi on _ChartPageState {
             _school.huoLing, (v) => apply(_school.copyWith(huoLing: v))),
         group('天馬起法', '年馬依生年支、月馬依排盤用生月支', zw.School.tianmaOptions,
             _school.tianma, (v) => apply(_school.copyWith(tianma: v))),
+        group('起運前童限算法', '只影響起大限前；小限模式不另起大限四化', zw.School.childhoodOptions, _school.childhood, (v) => apply(_school.copyWith(childhood: v))),
+        group('第三胎起立極宮位', '依自己採用的說法手動指定原盤宮位；非三師共同定法', zw.School.multipleBirthPalaceOptions, _school.multipleBirthPalace, (v) => apply(_school.copyWith(multipleBirthPalace: v))),
         group('小限順逆', '影響各歲小限宮位走向', zw.School.xiaoxianOptions,
             _school.xiaoxian, (v) => apply(_school.copyWith(xiaoxian: v))),
         group('雜曜安星（天才天壽／三台八座）', '影響神煞雜曜落宮', zw.School.shenshaRuleOptions,

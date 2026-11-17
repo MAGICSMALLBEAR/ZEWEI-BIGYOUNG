@@ -10,6 +10,7 @@ python cli.py 1990-07-12 04:56 男
 python cli.py 1990-07-12 04:56 男 --out chart.png
 python cli.py 1990-07-12 04:56 男 --year 2026 --overlay overlay.png
 python cli.py 1990-07-12 04:56 男 --leap 下月 --twin 2                        # 門派設定、雙胞胎次胎
+python cli.py 1700-03-01 00:30 女 --twin 3 --multiple-birth-palace 夫妻 --childhood 小限  # 新增：古例與第三胎手動立極
 python cli.py 1990-07-12 04:56 男 --year 2026 --month 3 --day 15 --hour 卯   # 流月／流日／流時
 python kb.py           1990-07-12 04:56 男 --year 2026   # 接上知識庫的解讀
 python overlay_rules.py 1990-07-12 04:56 男 --year 2026  # 疊宮＋暗合報告

@@ -33,6 +33,8 @@ const List<String> schoolKeys = [
   'flowStarLevel',
   'brightnessSchool',
   'chartMode',
+  'childhood',
+  'multipleBirthPalace',
 ];
 
 /// 自訂出生地（不在內建清單）：名稱、經度，以及 IANA 時區或固定 UTC 時差（分鐘）
@@ -88,7 +90,7 @@ class ChartLink {
             if (customPlace!.zone != null && customPlace!.zone!.isNotEmpty) 'z': customPlace!.zone,
             if (customPlace!.offsetMinutes != null) 'o': customPlace!.offsetMinutes,
           },
-        if (twinOrder == 2) 'tw': 2,
+        if (twinOrder > 1) 'tw': twinOrder,
         if (school.isNotEmpty) 's': {for (final k in schoolKeys) if (school[k] != null) k: school[k]},
         if (name.isNotEmpty) 'n': name,
         if (year != null) 'y': year,
@@ -128,8 +130,8 @@ ChartLink parseChartLink(String text) {
     throw const FormatException('命盤連結的生日格式不正確');
   }
   final dt = DateTime.tryParse(d);
-  if (dt == null || dt.year < 1900 || dt.year > 2100) {
-    throw const FormatException('命盤連結的生日不存在或超出 1900–2100');
+  if (dt == null || dt.year < 1600 || dt.year > 2600 || dt.toIso8601String().substring(0, 10) != d) {
+    throw const FormatException('命盤連結的生日不存在或超出 1600–2600');
   }
   if (tm is! String || !RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d$').hasMatch(tm)) {
     throw const FormatException('命盤連結的時間格式不正確');
@@ -152,15 +154,18 @@ ChartLink parseChartLink(String text) {
   }
   final s = raw['s'];
   final y = raw['y'];
+  if (raw['tw'] != null && (raw['tw'] is! int || raw['tw'] < 1 || raw['tw'] > 12)) {
+    throw const FormatException('胎次需為 1–12');
+  }
   return ChartLink(
     date: d,
     time: tm,
     gender: g as String,
     place: raw['p'] is String ? raw['p'] as String : '',
     customPlace: custom,
-    twinOrder: raw['tw'] == 2 ? 2 : 1,
+    twinOrder: raw['tw'] is int && raw['tw'] >= 1 && raw['tw'] <= 12 ? raw['tw'] as int : 1,
     school: s is Map ? ChartLink.schoolDiff(Map<String, dynamic>.from(s)) : const {},
     name: raw['n'] is String ? (raw['n'] as String).trim() : '',
-    year: y is int && y >= 1800 && y <= 2200 ? y : null,
+    year: y is int && y >= 1599 && y <= 2600 ? y : null,
   );
 }

@@ -50,11 +50,11 @@ class _LunarBirthdayDialogState extends State<LunarBirthdayDialog> {
                   controller: controller,
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
-                      labelText: '農曆年（1899–2100）', errorText: error),
+                      labelText: '農曆年（1599–2600）', errorText: error),
                   onChanged: (v) {
                     final y = int.tryParse(v);
-                    if (y == null || y < 1899 || y > 2100) {
-                      setState(() => error = '請輸入 1899–2100');
+                    if (y == null || y < 1599 || y > 2600) {
+                      setState(() => error = '請輸入 1599–2600');
                     } else {
                       update(() {
                         year = y;
@@ -101,8 +101,8 @@ class _LunarBirthdayDialogState extends State<LunarBirthdayDialog> {
               onPressed: error != null
                   ? null
                   : () {
-                      if (solar.year < 1900 || solar.year > 2100) {
-                        setState(() => error = '對應國曆超出 1900–2100');
+                      if (solar.year < 1600 || solar.year > 2600) {
+                        setState(() => error = '對應國曆超出 1600–2600');
                         return;
                       }
                       Navigator.pop(context, solar);

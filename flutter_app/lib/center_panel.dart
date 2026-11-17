@@ -143,7 +143,7 @@ List<CenterLine> centerLines(CenterContext x, List<CenterItem> layout) {
         out.add(const CenterLine(CenterLineKind.title, '紫微斗數命盤'));
       case 'summary':
         out.add(CenterLine(CenterLineKind.summary,
-            '${c.yearGz}年　${c.gender}命　${c.bureau}${c.isTwinSecond ? '（次胎・遷移立極）' : ''}'));
+            '${c.yearGz}年　${c.gender}命　${c.bureau}${c.isTwinSecond ? '（次胎・遷移立極）' : c.twinOrder >= 3 ? '（第 ${c.twinOrder} 胎・原盤${c.school.multipleBirthPalace}立極）' : ''}'));
       case 'solar':
         out.add(CenterLine(CenterLineKind.row,
             x.privacy ? '****-**-**  ${c.birthTime}' : '${c.birthY}-${two(c.birthM)}-${two(c.birthD)}  ${c.birthTime}', '西曆'));

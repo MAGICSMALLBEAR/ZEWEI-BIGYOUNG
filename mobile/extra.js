@@ -435,7 +435,96 @@
       };
     }
 
-    return { DST, PLACES, PLACE_ALIASES, placeMatches, equationOfTime, trueSolar, nearHourBoundary, pillars, synastry, synastryDeep, rectify, inspectCandidateProfile, scoreDirectionalSynastry, buildGroupMatrix };
+    const RECTIFY_TRAIT_OPTIONS = [
+      { id: 'body_lean', category: '外貌與氣質', label: '體型偏清瘦／修長骨感', hint: '命宮主星偏機巨廉相梁殺破（或主星陷弱）' },
+      { id: 'body_solid', category: '外貌與氣質', label: '體型偏厚實／圓潤或壯實', hint: '命宮主星偏紫府日（廟旺）武同貪' },
+      { id: 'trait_sharp', category: '外貌與氣質', label: '五官立體剛毅／眼神銳利', hint: '命宮見擎羊、火星、七殺、破軍、武曲' },
+      { id: 'trait_gentle', category: '外貌與氣質', label: '氣質溫和書卷／外貌柔和討喜', hint: '命宮見昌曲、太陰、天同、紅鸞、天喜、天姚、咸池' },
+      { id: 'sib_less', category: '手足與六親', label: '手足較少、年齡差距大或各自獨立', hint: '兄弟宮見六煞或化忌' },
+      { id: 'sib_close', category: '手足與六親', label: '手足／同輩緣厚或互動頻繁', hint: '兄弟宮無煞忌且見天府、太陰、天同、左輔、右弼' },
+      { id: 'mar_late', category: '婚姻感情', label: '感情主見強、磨合較多或宜晚婚', hint: '夫妻宮見剛星／空劫或化忌' },
+      { id: 'mar_warm', category: '婚姻感情', label: '異性緣佳、重互動氛圍與情調', hint: '夫妻宮見桃花／祿科且無剛煞化忌' },
+      { id: 'car_manage', category: '職業傾向', label: '管理統籌、行政公職或組織營運', hint: '官祿宮主星見紫微、天府、天相' },
+      { id: 'car_tech', category: '職業傾向', label: '金融財會、技術工程、實業或開創業務', hint: '官祿宮主星見武曲、七殺、破軍' },
+      { id: 'car_comm', category: '職業傾向', label: '企劃顧問、文字溝通、教學或法務研究', hint: '官祿宮主星見天機、巨門、太陽' },
+      { id: 'car_care', category: '職業傾向', label: '人文照護、醫護美學、設計或幕僚', hint: '官祿宮主星見太陰、天同、天梁' },
+    ];
+
+    function evaluateTraits(chart, selectedIds) {
+      if (!Array.isArray(selectedIds) || !selectedIds.length) return [];
+      const byName = (n) => chart.palaces.find((p) => p.name === n);
+      const mainsOf = (p) => {
+        const own = p.stars.filter((s) => Z.MAIN_STARS.includes(s));
+        return own.length ? own : Z.borrowedStars(chart, p.index);
+      };
+      const mingP = chart.palaces[chart.mingIndex];
+      const mingMains = mainsOf(mingP);
+      const mingSet = new Set(mingP.stars);
+      const lead = mingMains[0] || '';
+      const oppP = chart.palaces[Z.opposite(chart.mingIndex)];
+      const leadB = lead ? ((mingP.brightness && mingP.brightness[lead]) || (oppP.brightness && oppP.brightness[lead]) || '') : '';
+
+      const bro = byName('兄弟');
+      const broShaOrJi = ['擎羊', '陀羅', '火星', '鈴星', '地空', '地劫'].some((s) => bro.stars.includes(s)) ||
+        Object.values(bro.sihua || {}).includes('忌');
+      const mar = byName('夫妻');
+      const marHard = ['七殺', '破軍', '武曲', '巨門', '天梁', '地空', '地劫'].some((s) => mar.stars.includes(s)) ||
+        Object.values(mar.sihua || {}).includes('忌');
+      const marSoft = ['貪狼', '天同', '太陰', '紅鸞', '天喜', '天姚'].some((s) => mar.stars.includes(s)) ||
+        Object.values(mar.sihua || {}).some((h) => h === '祿' || h === '科');
+      const carMains = mainsOf(byName('官祿'));
+
+      const byId = Object.fromEntries(RECTIFY_TRAIT_OPTIONS.map((o) => [o.id, o]));
+      return selectedIds.map((id) => {
+        const opt = byId[id];
+        if (!opt) return null;
+        let ok = false, detail = '';
+        if (id === 'body_lean') {
+          ok = mingMains.some((s) => ['天機', '廉貞', '巨門', '天相', '天梁', '七殺', '破軍'].includes(s)) ||
+            (lead === '太陽' && (leadB === '陷' || leadB === '不'));
+          detail = '命宮主星 ' + (mingMains.join('、') || '空宮') + (leadB ? '（' + leadB + '）' : '');
+        } else if (id === 'body_solid') {
+          ok = mingMains.some((s) => ['紫微', '天府', '武曲', '天同', '貪狼'].includes(s)) ||
+            (lead === '太陽' && leadB !== '陷' && leadB !== '不');
+          detail = '命宮主星 ' + (mingMains.join('、') || '空宮') + (leadB ? '（' + leadB + '）' : '');
+        } else if (id === 'trait_sharp') {
+          const hits = mingP.stars.filter((s) => ['擎羊', '火星', '七殺', '破軍', '武曲'].includes(s)); // 依命宮星曜順序，同 App
+          ok = hits.length > 0;
+          detail = ok ? '命宮見 ' + hits.join('、') : '命宮無剛煞剛星';
+        } else if (id === 'trait_gentle') {
+          const hits = mingP.stars.filter((s) => ['文昌', '文曲', '太陰', '天同', '紅鸞', '天喜', '天姚', '咸池'].includes(s));
+          ok = hits.length > 0;
+          detail = ok ? '命宮見 ' + hits.join('、') : '命宮未見文星／柔和桃花星';
+        } else if (id === 'sib_less') {
+          ok = broShaOrJi;
+          detail = ok ? '兄弟宮見煞星或化忌' : '兄弟宮未見煞星與化忌';
+        } else if (id === 'sib_close') {
+          ok = !broShaOrJi && ['天府', '太陰', '天同', '左輔', '右弼'].some((s) => bro.stars.includes(s));
+          detail = '兄弟宮 ' + mainsOf(bro).join('、');
+        } else if (id === 'mar_late') {
+          ok = marHard;
+          detail = ok ? '夫妻宮見剛星／空劫或化忌' : '夫妻宮較柔和無剛煞忌';
+        } else if (id === 'mar_warm') {
+          ok = marSoft && !marHard;
+          detail = '夫妻宮 ' + mainsOf(mar).join('、');
+        } else if (id === 'car_manage') {
+          ok = carMains.some((s) => ['紫微', '天府', '天相'].includes(s));
+          detail = '官祿 ' + carMains.join('、');
+        } else if (id === 'car_tech') {
+          ok = carMains.some((s) => ['武曲', '七殺', '破軍'].includes(s));
+          detail = '官祿 ' + carMains.join('、');
+        } else if (id === 'car_comm') {
+          ok = carMains.some((s) => ['天機', '巨門', '太陽'].includes(s));
+          detail = '官祿 ' + carMains.join('、');
+        } else if (id === 'car_care') {
+          ok = carMains.some((s) => ['太陰', '天同', '天梁'].includes(s));
+          detail = '官祿 ' + carMains.join('、');
+        }
+        return { rule: opt.label, ok, detail };
+      }).filter(Boolean);
+    }
+
+    return { DST, PLACES, PLACE_ALIASES, placeMatches, equationOfTime, trueSolar, nearHourBoundary, pillars, synastry, synastryDeep, rectify, inspectCandidateProfile, RECTIFY_TRAIT_OPTIONS, evaluateTraits, scoreDirectionalSynastry, buildGroupMatrix };
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = make;

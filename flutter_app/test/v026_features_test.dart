@@ -431,6 +431,7 @@ void main() {
       await settle(tester);
       expect(sent, contains('【相關教材條目】'));
       expect(sent, contains('[T1] '));
+      expect(sent, contains('【來因宮與飛星結構】'));
       // 附整張命盤（十二宮、亮度、四化），不含給外部 AI 的提示行
       expect(sent, contains('【紫微斗數命盤】'));
       expect(sent, contains('【十二宮】'));
@@ -438,6 +439,8 @@ void main() {
       expect(find.byKey(const ValueKey('ai-chart-doc-note')), findsOneWidget);
       expect(find.text('引用的教材（2 條）'), findsOneWidget);
       expect(find.textContaining('[T2] '), findsOneWidget);
+      await tap(tester, find.byKey(const ValueKey('ai-new-chat')));
+      await tester.enterText(find.byType(TextField).last, '我適合創業嗎？');
       await tap(tester, find.byKey(const ValueKey('ai-with-refs')));
       await tap(tester, find.byIcon(Icons.send));
       await settle(tester);

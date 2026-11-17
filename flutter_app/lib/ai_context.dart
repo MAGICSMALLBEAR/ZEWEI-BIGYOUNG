@@ -7,8 +7,13 @@
 /// PWA 的 mobile/ai_context.js 逐條對應（app/fixtures/ai_context.json 對跑）。
 library;
 
+import 'chart_text.dart' as ctext;
+import 'extra.dart' as ex;
+import 'overlay_rules.dart' as orl;
+import 'palace_tools.dart' as pt_tools;
 import 'patterns.dart' as pt;
 import 'report_export.dart' show sourceText;
+import 'yindong.dart' as yd;
 import 'ziwei.dart' as zw;
 
 class AiRef {
@@ -159,4 +164,141 @@ AiContext buildAiContext(
       '${h.name}（${h.kind}，在${_full(zw.pn(h.palace))}）：${_cut(zw.PalaceNaming.text(h.reading), 60)}',
   ];
   return AiContext(palaces, refs, pats);
+}
+
+String _palaceListText(zw.Chart chart, List<int> indices) =>
+    indices.isEmpty ? '無' : indices.map((i) => zw.pn(chart.palaces[i].name)).join('、');
+
+/// 整理已算出的進階命理分析與個人筆記／事件（來因體用、飛化忌沖、生年×自化交感、疊宮規則、筆記、事件），供 AI 助教一併參照。
+String buildAiInsights(
+  zw.Chart chart, {
+  zw.Overlay? overlay,
+  Map<String, dynamic>? overlayRules,
+  Map<String, dynamic>? palaceNotes,
+  List<Map<String, dynamic>> events = const [],
+  String? question,
+}) {
+  final lines = <String>[];
+
+  // 1. 來因宮體用與十二宮飛化焦點
+  final laiyin = pt_tools.laiyinDetail(chart);
+  final table = pt_tools.FlyingTable(chart);
+  final reactions = pt_tools.birthSelfReactions(chart);
+  final chains = pt_tools.selfHuaChains(chart);
+  lines.add('【來因宮與飛星結構】');
+  lines.add(
+      '- 來因宮：${_full(zw.pn(laiyin.palaceName))}（${chart.palaces[laiyin.palace].gan}${chart.palaces[laiyin.palace].zhi}）｜對宮用位：${_full(zw.pn(chart.palaces[laiyin.oppositePalace].name))}｜氣數位：${_full(zw.pn(chart.palaces[laiyin.qishuPalace].name))}');
+  lines.add(
+      '- 飛化焦點：飛忌最多「${_palaceListText(chart, table.mostHit('忌'))}」｜被忌沖最多「${_palaceListText(chart, table.mostClashed())}」｜飛祿最多「${_palaceListText(chart, table.mostHit('祿'))}」');
+  for (final r in reactions.take(6)) {
+    lines.add('- 生年×自化交感（${_full(zw.pn(chart.palaces[r.palace].name))}）：${r.summary}');
+  }
+  for (final c in chains.take(4)) {
+    lines.add('- ${c.summary}');
+  }
+
+  // 2. 疊宮與三代引動重點（有疊流年時）
+  if (overlay != null) {
+    final ovLines = <String>[];
+    if (overlayRules != null) {
+      for (final (idx, rule) in orl.overlayRuleHits(chart, overlay, overlayRules)) {
+        final pName = zw.pn(chart.palaces[idx].name);
+        final aName = zw.pn(overlay.annual.nameAt(idx));
+        final dName = zw.pn(overlay.decade.nameAt(idx));
+        ovLines.add('- ${zw.zhiChars[idx]}宮（流年$aName疊大限$dName／本命$pName）：${rule['reading']}');
+      }
+    }
+    if (question != null && question.trim().isNotEmpty) {
+      final targets = focusPalaces(question).where((p) => p != '命宮').take(2);
+      for (final tp in targets) {
+        final good = yd.topicCheck(chart, overlay.year, tp, '吉');
+        final bad = yd.topicCheck(chart, overlay.year, tp, '凶');
+        ovLines.add('- ${zw.pn(tp)}三代引動計分：吉 ${good.score}/4（${good.rules.where((r) => r.ok).map((r) => r.rule).join('、').ifEmpty('無')}）、凶 ${bad.score}/4（${bad.rules.where((r) => r.ok).map((r) => r.rule).join('、').ifEmpty('無')}）');
+      }
+    }
+    if (ovLines.isNotEmpty) {
+      lines.add('');
+      lines.add('【${overlay.year}年疊宮與引動重點】');
+      lines.addAll(ovLines);
+    }
+  }
+
+  // 3. 使用者宮位筆記與歷史事件紀錄
+  final userLines = <String>[];
+  if (palaceNotes != null && palaceNotes.isNotEmpty) {
+    for (final name in zw.palaceNames) {
+      final raw = palaceNotes[name];
+      if (raw is String && raw.trim().isNotEmpty) {
+        userLines.add('- ${_full(zw.pn(name))}筆記：${_cut(raw.trim(), 120)}');
+      }
+    }
+  }
+  if (events.isNotEmpty) {
+    final sorted = [...events]
+      ..sort((a, b) {
+        final ya = (a['year'] as num?)?.toInt() ?? 0;
+        final yb = (b['year'] as num?)?.toInt() ?? 0;
+        if (yb != ya) return yb.compareTo(ya);
+        final ma = (a['month'] as num?)?.toInt() ?? 0;
+        final mb = (b['month'] as num?)?.toInt() ?? 0;
+        return mb.compareTo(ma);
+      });
+    for (final e in sorted.take(8)) {
+      final y = e['year'];
+      final m = e['month'];
+      final ym = (m is int && m >= 1 && m <= 12) ? '$y年農曆$m月' : '$y年';
+      final pal = zw.pn((e['palace'] ?? '').toString());
+      final dir = (e['direction'] ?? '').toString();
+      final title = _cut((e['title'] ?? '').toString(), 40);
+      final out = (e['outcome'] ?? '待驗證').toString();
+      final note = (e['notes'] ?? '').toString().trim();
+      userLines.add('- 事件 $ym [$dir·$pal] $title（$out）${note.isEmpty ? '' : '：${_cut(note, 60)}'}');
+    }
+  }
+  if (userLines.isNotEmpty) {
+    lines.add('');
+    lines.add('【命主個人筆記與事件紀錄】');
+    lines.addAll(userLines);
+  }
+
+  return zw.PalaceNaming.text(lines.join('\n'));
+}
+
+/// 產生合盤雙盤＋太歲入卦與交叉飛星的 AI 提問文本
+String buildSynastryAiDoc({
+  required zw.Chart me,
+  required zw.Chart other,
+  required ex.Synastry synastry,
+  required ex.SynastryDeepResult deep,
+  String meName = '我方',
+  String otherName = '對方',
+}) {
+  final lines = <String>[
+    '【雙人合盤核心分析】',
+    '- 太歲入卦：對方${synastry.level}柱 ${synastry.gan}${synastry.zhi} 落我方「${_full(zw.pn(synastry.palace))}」${synastry.palaceStars.isEmpty ? '' : '（${synastry.palaceStars.join('、')}）'}',
+    '- 對方入卦四化（${synastry.gan}干）：${synastry.sihua.map((s) => '${s.$2}化${s.$1}→我方${s.$3.isEmpty ? '（不在盤上）' : _full(zw.pn(s.$3))}').join('、')}',
+    '- 進階合盤綜合評分：${deep.compositeScore} 分',
+    '- 主星與五行配對：我方 ${deep.starMatch.meStars.join('、').ifEmpty('空宮')}${deep.starMatch.meBorrowed ? '(借)' : ''} [${deep.starMatch.meGroup}] ↔ 對方 ${deep.starMatch.otherStars.join('、').ifEmpty('空宮')}${deep.starMatch.otherBorrowed ? '(借)' : ''} [${deep.starMatch.otherGroup}]（${deep.starMatch.summary}）',
+    '- 大限同步對照（${deep.decadeSync.year} 年）：${deep.decadeSync.note}',
+    if (deep.decadeSync.me.crossHits.isNotEmpty)
+      '  ・我方大限（${deep.decadeSync.me.decadeLabel}）：${deep.decadeSync.me.crossHits.join('、')}',
+    if (deep.decadeSync.other.crossHits.isNotEmpty)
+      '  ・對方大限（${deep.decadeSync.other.decadeLabel}）：${deep.decadeSync.other.crossHits.join('、')}',
+    if (deep.aCrossHighlights.isNotEmpty || deep.bCrossHighlights.isNotEmpty) ...[
+      '- 宮干交叉飛星重點（含忌沖）：',
+      for (final h in [...deep.aCrossHighlights.take(6), ...deep.bCrossHighlights.take(6)])
+        '  ・$h',
+    ],
+    '',
+    '【$meName 命盤】',
+    ctext.chartText(me, footer: false),
+    '',
+    '【$otherName 命盤】',
+    ctext.chartText(other, footer: false),
+  ];
+  return zw.PalaceNaming.text(lines.join('\n'));
+}
+
+extension _AiStrExt on String {
+  String ifEmpty(String fallback) => isEmpty ? fallback : this;
 }

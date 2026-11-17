@@ -33,7 +33,14 @@
      "huoLing": "全書順行",
      "tianma": "年馬",
      "xiaoxian": "男順女逆",
-     "shenshaRule": "通行順數"
+     "shenshaRule": "通行順數",
+     "gui": "破巨陰貪",
+     "yearSwitch": "正月初一",
+     "flowStarLevel": "精簡祿羊陀",
+     "brightnessSchool": "全書",
+     "chartMode": "天盤",
+     "childhood": "全書童限",
+     "multipleBirthPalace": "命宮"
     }
    },
    {
@@ -74,7 +81,14 @@
      "huoLing": "全書順行",
      "tianma": "年馬",
      "xiaoxian": "男順女逆",
-     "shenshaRule": "通行順數"
+     "shenshaRule": "通行順數",
+     "gui": "破巨陰貪",
+     "yearSwitch": "正月初一",
+     "flowStarLevel": "精簡祿羊陀",
+     "brightnessSchool": "全書",
+     "chartMode": "天盤",
+     "childhood": "全書童限",
+     "multipleBirthPalace": "命宮"
     }
    },
    {
@@ -98,7 +112,14 @@
      "huoLing": "全書順行",
      "tianma": "年馬",
      "xiaoxian": "男順女逆",
-     "shenshaRule": "通行順數"
+     "shenshaRule": "通行順數",
+     "gui": "破巨陰貪",
+     "yearSwitch": "正月初一",
+     "flowStarLevel": "精簡祿羊陀",
+     "brightnessSchool": "全書",
+     "chartMode": "天盤",
+     "childhood": "全書童限",
+     "multipleBirthPalace": "命宮"
     }
    }
   ],
@@ -153,6 +174,13 @@
    "tianma": "年馬",
    "xiaoxian": "男順女逆",
    "shenshaRule": "通行順數",
+   "gui": "破巨陰貪",
+   "yearSwitch": "正月初一",
+   "flowStarLevel": "精簡祿羊陀",
+   "brightnessSchool": "全書",
+   "chartMode": "天盤",
+   "childhood": "全書童限",
+   "multipleBirthPalace": "命宮",
    "divCategories": [
     "自建占卦分類"
    ],

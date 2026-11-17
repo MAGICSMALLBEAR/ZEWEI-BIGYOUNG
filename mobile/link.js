@@ -7,7 +7,7 @@
 
   const APP_BASE = 'ziwei://chart';
   const SCHOOL_KEYS = ['geng', 'wu', 'ren', 'gui', 'lateZi', 'leap', 'huoLing', 'tianma', 'xiaoxian', 'shenshaRule',
-    'yearSwitch', 'flowStarLevel', 'brightnessSchool', 'chartMode'];
+    'yearSwitch', 'flowStarLevel', 'brightnessSchool', 'chartMode', 'childhood', 'multipleBirthPalace'];
 
   function b64urlEncode(str) {
     const bytes = new TextEncoder().encode(str);
@@ -43,7 +43,7 @@
       if (cp.zone) o.pl.z = cp.zone;
       if (cp.offsetMinutes != null) o.pl.o = cp.offsetMinutes;
     }
-    if (l.twinOrder === 2) o.tw = 2;
+    if (l.twinOrder > 1) o.tw = l.twinOrder;
     const s = l.school || {};
     if (Object.keys(s).length) { o.s = {}; SCHOOL_KEYS.forEach((k) => { if (s[k] != null) o.s[k] = s[k]; }); }
     if (l.name) o.n = l.name;
@@ -67,7 +67,7 @@
     if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) fail('命盤連結的生日格式不正確');
     const [yy, mm, dd] = d.split('-').map(Number);
     const dt = new Date(Date.UTC(yy, mm - 1, dd));
-    if (dt.getUTCMonth() !== mm - 1 || dt.getUTCDate() !== dd || yy < 1900 || yy > 2100) fail('命盤連結的生日不存在或超出 1900–2100');
+    if (dt.getUTCMonth() !== mm - 1 || dt.getUTCDate() !== dd || yy < 1600 || yy > 2600) fail('命盤連結的生日不存在或超出 1600–2600');
     if (typeof tm !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(tm)) fail('命盤連結的時間格式不正確');
     if (g !== '男' && g !== '女') fail('命盤連結的性別不正確');
     let customPlace = null;
@@ -79,14 +79,15 @@
       if (customPlace.zone == null && customPlace.offsetMinutes == null) fail('命盤連結的出生地缺少時區');
     }
     const y = raw.y;
+    if (raw.tw != null && (!Number.isInteger(raw.tw) || raw.tw < 1 || raw.tw > 12)) fail('胎次需為 1–12');
     return {
       date: d, time: tm, gender: g,
       place: typeof raw.p === 'string' ? raw.p : '',
       customPlace,
-      twinOrder: raw.tw === 2 ? 2 : 1,
+      twinOrder: Number.isInteger(raw.tw) && raw.tw >= 1 && raw.tw <= 12 ? raw.tw : 1,
       school: raw.s && typeof raw.s === 'object' ? schoolDiff(raw.s) : {},
       name: typeof raw.n === 'string' ? raw.n.trim() : '',
-      year: Number.isInteger(y) && y >= 1800 && y <= 2200 ? y : null,
+      year: Number.isInteger(y) && y >= 1599 && y <= 2600 ? y : null,
     };
   }
 

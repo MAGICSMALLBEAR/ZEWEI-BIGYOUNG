@@ -84,7 +84,7 @@
           case 'title': out.push({ kind: 'title', label: '', value: '紫微斗數命盤' }); break;
           case 'summary':
             out.push({ kind: 'summary', label: '', value: Z.GAN[c.yearGan] + Z.ZHI[c.yearZhi] + '年　' + c.gender + '命　' + c.bureau +
-              (c.twinOrder === 2 ? '（次胎・遷移立極）' : '') });
+              (c.twinOrder === 2 ? '（次胎・遷移立極）' : c.twinOrder >= 3 ? '（第 ' + c.twinOrder + ' 胎・原盤' + c.school.multipleBirthPalace + '立極）' : '') });
             break;
           case 'solar': {
             // chart.birthTime 沒補零（4:56），自己用時、分組
@@ -222,7 +222,32 @@
     return { out, order, into, count, birthHua, mostHit, clashInto, clashCount, mostClashed };
   }
 
+  // 自訂顯示名稱（同 Flutter 版 lib/display_names.dart）：鍵為「組別:原名」，只改顯示，不進排盤、格局或教材查表
+  const DISPLAY_NAME_GROUPS = {
+    boshi: ['博士', '力士', '青龍', '小耗', '將軍', '奏書', '飛廉', '喜神', '病符', '大耗', '伏兵', '官府'],
+    suiqian: ['歲建', '晦氣', '喪門', '貫索', '官符', '小耗', '大耗', '龍德', '白虎', '天德', '弔客', '病符'],
+    jiangqian: ['將星', '攀鞍', '歲驛', '息神', '華蓋', '劫煞', '災煞', '天煞', '指背', '咸池', '月煞', '亡神'],
+    brightness: ['廟', '旺', '得', '利', '平', '不', '陷'],
+  };
+  const DISPLAY_NAME_LABELS = { boshi: '博士十二神', suiqian: '歲前十二星', jiangqian: '將前十二星', brightness: '亮度分級' };
+  let displayNames = {};
+  function normalizeDisplayNames(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    Object.entries(DISPLAY_NAME_GROUPS).forEach(([g, ns]) => ns.forEach((n) => {
+      const key = g + ':' + n, v = raw[key];
+      if (typeof v !== 'string' || /[\x00-\x1f\x7f<>]/.test(v)) return;
+      const value = v.trim();
+      if (value && Array.from(value).length <= 8 && value !== n) out[key] = value;
+    }));
+    return out;
+  }
+  function applyDisplayNames(s) { displayNames = normalizeDisplayNames(s && s.displayNames); }
+  function displayName(g, n) { return displayNames[g + ':' + n] || n; }
+  function annotatedName(g, n) { const v = displayName(g, n); return v === n ? n : v + '〔' + n + '〕'; }
+
   const api = {
+    DISPLAY_NAME_GROUPS, DISPLAY_NAME_LABELS, normalizeDisplayNames, applyDisplayNames, displayName, annotatedName,
     FRIEND_OPTIONS, CAREER_OPTIONS, naming, applyNaming, pn, palaceText,
     CENTER_ITEMS, CENTER_DEFAULT_ON, centerLayoutOf, PLACEHOLDERS, expandText,
     TEXT_SCALES, FONTS, fontByKey, scaleOf, fontCssUrl, make,

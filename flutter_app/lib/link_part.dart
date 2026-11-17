@@ -179,7 +179,7 @@ extension _LinkUi on _ChartPageState {
         title: const Text('收到命盤連結'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (link.name.isNotEmpty) Text('姓名：${link.name}'),
-          Text('生日：${link.date} ${link.time} ${link.gender}${link.twinOrder == 2 ? '（次胎）' : ''}'),
+          Text('生日：${link.date} ${link.time} ${link.gender}${link.twinOrder == 2 ? '（次胎）' : link.twinOrder >= 3 ? '（第 ${link.twinOrder} 胎・原盤${link.fullSchool.multipleBirthPalace}立極）' : ''}'),
           Text('出生地：$placeText'),
           Text('門派：$schoolText'),
           if (link.year != null) Text('流年：${link.year}'),

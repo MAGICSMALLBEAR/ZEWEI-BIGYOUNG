@@ -65,6 +65,9 @@ def tongxian_of(chart: Chart, age: int) -> Period | None:
     start = min(p.decade[0] for p in chart.palaces if p.decade)
     if not 1 <= age < start:
         return None
+    if chart.childhood == "小限":
+        p = xiaoxian(chart, age)
+        return Period(kind="童限", label=f"起運前小限 虛歲{age}", gan=p.gan, zhi=p.zhi, ming_index=p.ming_index, names=p.names)
     p = next(x for x in chart.palaces if x.name == TONGXIAN_PALACES[age - 1])
     gan = GAN.index(p.gan)
     return Period(

@@ -1,4 +1,4 @@
-"""西曆 <-> 農曆 轉換（1900-2100 可用），純標準庫實作。
+"""西曆 <-> 農曆 轉換（1600-2600 可用；現代 UTC+8 農曆回推，非歷代官曆），純標準庫實作。
 
 採用天文演算法（Meeus《Astronomical Algorithms》）：
   - 朔（新月）時刻：第 49 章主要項
@@ -60,7 +60,19 @@ def _sin(deg: float) -> float:
 
 
 def delta_t_seconds(year: float) -> float:
-    """ΔT = TT - UT，Espenak & Meeus 多項式（1900-2150 足夠）。"""
+    """ΔT = TT - UT，Espenak & Meeus 多項式（NASA deltatpoly；含曆法邊界緩衝）。"""
+    if year < 1700:
+        t = year - 1600
+        return 120 - 0.9808*t - 0.01532*t**2 + t**3/7129
+    if year < 1800:
+        t = year - 1700
+        return 8.83 + 0.1603*t - 0.0059285*t**2 + 0.00013336*t**3 - t**4/1174000
+    if year < 1860:
+        t = year - 1800
+        return 13.72 - 0.332447*t + 0.0068612*t**2 + 0.0041116*t**3 - 0.00037436*t**4 + 0.0000121272*t**5 - 0.0000001699*t**6 + 0.000000000875*t**7
+    if year < 1900:
+        t = year - 1860
+        return 7.62 + 0.5737*t - 0.251754*t**2 + 0.01680668*t**3 - 0.0004473624*t**4 + t**5/233174
     if year < 1920:
         t = year - 1900
         return (
@@ -93,7 +105,7 @@ def delta_t_seconds(year: float) -> float:
         t = year - 2000
         return 62.92 + 0.32217 * t + 0.005589 * t**2
     u = (year - 1820) / 100
-    return -20 + 32 * u**2 - 0.5628 * (2150 - year)
+    return -20 + 32 * u**2 - (0.5628 * (2150 - year) if year < 2150 else 0)
 
 
 # ---------------------------------------------------------------- 天文核心
@@ -305,5 +317,7 @@ def from_lunar(year: int, month: int, day: int, is_leap: bool = False) -> date:
     for sui in (year, year + 1):
         for s, _e, m, lp, ly in _labeled_months(sui):
             if (m, lp, ly) == (month, is_leap, year):
+                if not 1 <= day <= round(_e - s):
+                    raise ValueError("農曆日期不存在")
                 return datetime_from_jd(s + day - 1 + 0.5).date()
     raise ValueError(f"無法轉換農曆 {year}-{month}-{day} leap={is_leap}")

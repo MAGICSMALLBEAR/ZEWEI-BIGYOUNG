@@ -224,7 +224,7 @@
         '<i class="hua ' + LAYER_CLASS[layer] + '">' + mk + '</i>').join('') + flowBadges(s);
       const starHtml = mains.map((s) => {
         const b = p.brightness && p.brightness[s];
-        return '<span class="star">' + s + (b ? '<small class="br">' + b + '</small>' : '') +
+        return '<span class="star">' + s + (b ? '<small class="br">' + escHtml(PR.displayName('brightness', b)) + '</small>' : '') +
           badges(s) + '</span>';
       }).join('') + (aux.length ? '<span class="aux">' + aux.map((s) => s + badges(s)).join('　') + '</span>' : '');
       const borrowed = mains.length ? [] :
@@ -254,7 +254,7 @@
           (selfHua.some((h) => h.palace === i) ? '<span class="selfhua">' + selfHua.filter((h) => h.palace === i)
             .map((h) => '<i class="' + (h.hua === '忌' ? 'ji' : '') + '">' + h.star + (h.centripetal ? '向' : '↻') + h.hua + '</i>').join('') + '</span>' : '') +
           ssHtml + '</span>' +
-        (godsByP ? '<span class="gods">' + window.Shensha.TWELVE_GOD_GROUPS.map((g) => godsByP[g.key][i]).join(' ') + '</span>' : '') +
+        (godsByP ? '<span class="gods">' + window.Shensha.TWELVE_GOD_GROUPS.map((g) => escHtml(PR.displayName(g.key, godsByP[g.key][i]))).join(' ') + '</span>' : '') +
         '<span class="gz">' + p.gan + p.zhi + '</span>';
       cell.onclick = () => onCellTap(i);
       cell.oncontextmenu = (e) => { if (e && e.preventDefault) e.preventDefault(); openSheet(i); };
@@ -319,7 +319,7 @@
     // 已存命盤標記「時辰不詳」：時間是暫填，摘要列改顯示「時辰不詳（暫排 hh:mm）」
     const hu = savedEntry() && savedEntry().hourUnknown === true;
     s.innerHTML = '<span class="sm-main">' + esc($('date').value + '　' + (hu ? '時辰不詳（暫排 ' + $('time').value + '）' : $('time').value) + '　' + $('gender').value +
-      (state.twin === 2 ? '（次胎）' : '')) + '</span><span class="sm-sub">出生地 ' + esc($('place').value || '不校正') +
+      (state.twin === 2 ? '（次胎）' : state.twin >= 3 ? '（第 ' + state.twin + ' 胎・原盤' + readSchoolStore().multipleBirthPalace + '立極）' : '')) + '</span><span class="sm-sub">出生地 ' + esc($('place').value || '不校正') +
       '</span><span class="sm-edit">' + (state.formOpen ? '收合 ▲' : '✎ 修改') + '</span>';
     if (document.body && document.body.classList) document.body.classList.toggle('form-open', !!state.formOpen);
     renderSaveBtn();
@@ -339,7 +339,7 @@
       k + '</small><b>' + v + '</b></button>';
     const flowPers = activeFlowPeriods(chart, ov);
     const activeFlow = flowPers.length ? flowPers[flowPers.length - 1] : null;
-    $('ptabs').innerHTML = t('大限', 'd', inTong ? '童限' : cur ? cur.decade[0] + '–' + cur.decade[1] : '—') + t('流年', 'a', ov ? ov.year : '不疊') +
+    $('ptabs').innerHTML = t('大限', 'd', inTong ? (chart.school.childhood === '小限' ? '起運前小限' : '童限') : cur ? cur.decade[0] + '–' + cur.decade[1] : '—') + t('流年', 'a', ov ? ov.year : '不疊') +
       '<button type="button" class="ptab f' + (activeFlow ? ' on' : '') + '" data-pt="flow"' + (ov ? '' : ' disabled') + '><small>流月・日・時</small><b>' +
       (activeFlow ? escHtml(activeFlow.label) : '查看 ›') + '</b></button>';
     const ly = chart.lunar.year;
@@ -348,7 +348,7 @@
       (k ? ' data-k="' + k + '"' : '') + '>' + label + '</button>';
     let html = '';
     if (tab === '大限') {
-      html = (start > 1 ? chip('童限 1-' + (start - 1), inTong, ly, 'd') : '') + decs.map((p) => chip(p.decade[0] + '-' + p.decade[1] + ' ' + p.gan + p.zhi, p === cur, ly + p.decade[0] - 1, 'd')).join('');
+      html = (start > 1 ? chip((chart.school.childhood === '小限' ? '起運前小限' : '童限') + ' 1-' + (start - 1), inTong, ly, 'd') : '') + decs.map((p) => chip(p.decade[0] + '-' + p.decade[1] + ' ' + p.gan + p.zhi, p === cur, ly + p.decade[0] - 1, 'd')).join('');
     } else {
       // 快捷鍵：今年依農曆年（春節前仍是前一年），可跳出目前大限
       const ty = thisLunarYear();
@@ -713,20 +713,71 @@
     state.sheetAct = (d) => { if (d.act === 'ksBack') openKbSearch(); };
   }
 
-  // ---------------------------------------------------------- AI 助教：三師本地論斷、Gemini 問答（金鑰只存在這台裝置）
+  function currentEventOwner() {
+    const s = savedEntry();
+    const curTimeKey = ($('date').value || '') + '|' + ($('time').value || '') + '|' + $('gender').value;
+    const altKey = ($('date').value || '') + '|' + $('gender').value + '|' + ($('place').value || '');
+    return {
+      key: (s && s.id) ? s.id : curTimeKey,
+      timeKey: curTimeKey,
+      altKey,
+      saved: s,
+      matches(e) {
+        if (!e || !e.profile) return true;
+        return (s && s.id && e.profile === s.id) || e.profile === curTimeKey || e.profile === altKey;
+      },
+    };
+  }
+
+  // ---------------------------------------------------------- AI 助教：三師本地論斷、Gemini 多輪問答（金鑰只存在這台裝置）
   const AI_QUICK = ['請綜合三位老師的角度，分析我適合創業還是當上班族？', '我的正緣何時會出現？另一半大概是什麼樣的性格？',
     '我命盤中的化忌在哪裡？該如何轉化為成功的動力？', '今年運勢中，我最需要防範的三個盲點是什麼？'];
   function gemini() {
     try { const v = JSON.parse(store('ziwei.gemini') || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; }
   }
 
-  function openAi(tab) {
+  function renderAiChatHtml() {
+    const A = window.ZiweiAiContext;
+    const list = Array.isArray(state.aiChat) ? state.aiChat : [];
+    if (!list.length) return '';
+    return list.map((t, i) => {
+      if (t.role === 'user') {
+        return '<div class="tch"><span class="k">我（提問）</span><span class="v" style="white-space:pre-wrap">' + escHtml(t.display) + '</span></div>';
+      }
+      let h = '<div class="tch"><span class="k">AI 智能助教解惑</span><span class="v" style="white-space:pre-wrap">' + escHtml(t.display) + '</span></div>';
+      if (t.ctx && A && i === list.length - 1) {
+        const refHtml = (r) => '<div class="tch"><span class="k">[' + r.id + '] ' + escHtml(r.teacher + '・' + r.title) + '</span><span class="v">' +
+          escHtml(r.text) + '</span>' + srcHtml(r.source, r.teacher) + '</div>';
+        const cited = A.cited(t.ctx, t.display);
+        h += '<h3 id="aiCited">' + (cited.length ? '引用的教材（' + cited.length + ' 條）' : '這次回答沒有標註教材編號') + '</h3>' +
+          cited.map(refHtml).join('') +
+          '<details class="notes"><summary>這次附上的全部教材（' + t.ctx.refs.length + ' 條，宮位：' + t.ctx.palaces.map(pn).join('、') + '）</summary>' +
+          t.ctx.refs.map(refHtml).join('') + '</details>';
+      }
+      return h;
+    }).join('');
+  }
+
+  function openAi(tab, custom) {
     const { chart } = state;
     if (!chart || !window.ZiweiLearn) return;
+    if (custom !== undefined) state.aiCustom = custom || null;
+    else if (tab === undefined) state.aiCustom = null;
+    const curCustom = state.aiCustom || null;
+    const chatKey = curCustom
+      ? 'syn:' + (curCustom.title || '') + ':' + String(curCustom.chartDoc || '').slice(0, 60)
+      : 'main:' + chart.birthY + '-' + chart.birthM + '-' + chart.birthD + ':' + chart.hourZhi + ':' + chart.gender;
+    if (state.aiChatKey !== chatKey) {
+      state.aiChatKey = chatKey;
+      state.aiChat = [];
+    }
     tab = tab === 'gemini' || tab === 'local' ? tab : (state.aiTab || 'local');
     state.aiTab = tab;
     const g = gemini();
-    let html = '<h2>AI 智能解讀助教</h2><div class="dsrow">' + [['local', '三師本地智慧'], ['gemini', 'Gemini 智能問答']]
+    const quickList = (curCustom && Array.isArray(curCustom.quickPrompts) && curCustom.quickPrompts.length) ? curCustom.quickPrompts : AI_QUICK;
+    let html = '<h2>' + escHtml((curCustom && curCustom.title) || 'AI 智能解讀助教') + '</h2>' +
+      (curCustom && curCustom.note ? '<p class="meta">' + escHtml(curCustom.note) + '</p>' : '') +
+      '<div class="dsrow">' + [['local', '三師本地智慧'], ['gemini', 'Gemini 智能問答']]
       .map(([v, l]) => '<button type="button" class="pchip' + (v === tab ? ' on' : '') + '" data-act="aiTab" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
     if (tab === 'local') {
       const r = window.ZiweiLearn.ai.localReadings(chart);
@@ -737,20 +788,35 @@
         '<div class="synform"><input id="aiModel" placeholder="模型（留空用預設 ' + window.ZiweiLearn.DEFAULT_MODEL + '）" value="' + escHtml(g.model || '') + '"></div>' +
         '<button type="button" class="mini" data-act="aiSaveKey">保存</button>' +
         '<p class="meta">金鑰只存在這台裝置的瀏覽器，不會匯出到備份；發問時直接連到 Google。</p>' +
-        '<h3>快捷提問</h3><div class="dsrow">' + AI_QUICK.map((q, i) => '<button type="button" class="pchip" data-act="aiQuick" data-v="' + i + '">' + escHtml(q) + '</button>').join('') + '</div>' +
-        '<div class="synform"><textarea id="aiQ" rows="3" placeholder="請教 AI 助教關於本盤之任何問題..." style="flex:1;padding:6px;"></textarea></div>' +
-        '<label class="row"><input type="checkbox" id="aiRefs"' + (state.aiNoRefs ? '' : ' checked') + '> 附上三師教材與本盤格局（回答會標註引用了哪條教材）</label>' +
-        '<p class="meta" id="aiChartNote">' + (state.ov ? '提問會附上整張命盤與 ' + state.ov.year + ' 年運限（十二宮星曜、亮度、四化、自化）'
-          : '提問會附上整張命盤（十二宮星曜、亮度、四化、自化；目前沒有疊運限）') + '</p>' +
-        '<button type="button" class="go" data-act="aiAsk">送出</button><div id="aiOut"></div>';
+        '<h3>快捷提問</h3><div class="dsrow">' + quickList.map((q, i) => '<button type="button" class="pchip" data-act="aiQuick" data-v="' + i + '">' + escHtml(q) + '</button>').join('') + '</div>' +
+        '<div class="synform"><textarea id="aiQ" rows="3" placeholder="請教 AI 助教關於本盤之任何問題（送出後可繼續追問）..." style="flex:1;padding:6px;"></textarea></div>' +
+        '<label class="row"><input type="checkbox" id="aiRefs"' + ((curCustom && curCustom.noRefs) || state.aiNoRefs ? '' : ' checked') + '> 附上三師教材與本盤格局（回答會標註引用了哪條教材）</label>' +
+        (!curCustom ? '<label class="row"><input type="checkbox" id="aiInsights"' + (state.aiNoInsights ? '' : ' checked') + '> 附上進階分析與筆記／事件（來因體用、自化交感、飛化忌沖、疊宮引動與個人紀錄）</label>' : '') +
+        '<p class="meta" id="aiChartNote">' + (curCustom
+          ? (curCustom.chartNote || '本次提問已附上合盤雙方完整命盤、太歲入卦、主星五行與交叉飛星（支援多輪追問）。')
+          : (state.ov ? '提問會附上整張命盤與 ' + state.ov.year + ' 年運限（十二宮星曜、亮度、四化、自化；支援多輪追問）'
+            : '提問會附上整張命盤（十二宮星曜、亮度、四化、自化；目前沒有疊運限；支援多輪追問）')) + '</p>' +
+        '<div class="row" style="gap:8px;align-items:center">' +
+        '<button type="button" class="go" data-act="aiAsk">送出</button>' +
+        '<button type="button" class="mini" id="aiNewChat" data-act="aiNewChat">新對話</button></div>' +
+        '<div id="aiOut">' + ptext(renderAiChatHtml()) + '</div>';
     }
     showSheet(html);
     state.sheetAct = (d) => {
-      if (d.act === 'aiTab') openAi(d.v);
+      if (d.act === 'aiTab') openAi(d.v, state.aiCustom);
       else if (d.act === 'aiSaveKey') {
         store('ziwei.gemini', JSON.stringify({ key: String($('aiKey').value || '').trim(), model: String($('aiModel').value || '').trim() }));
         $('aiOut').innerHTML = '<p class="meta">已保存 Gemini 設定（模型：' + escHtml(window.ZiweiLearn.normalizeModel($('aiModel').value)) + '）</p>';
-      } else if (d.act === 'aiQuick') { $('aiQ').value = AI_QUICK[+d.v]; aiAsk(AI_QUICK[+d.v]); } else if (d.act === 'aiAsk') {
+      } else if (d.act === 'aiNewChat') {
+        state.aiChat = [];
+        if ($('aiQ')) $('aiQ').value = '';
+        if ($('aiOut')) $('aiOut').innerHTML = '<p class="meta">已開啟新對話，可重新提問。</p>';
+      } else if (d.act === 'aiQuick') {
+        state.aiChat = [];
+        const q = quickList[+d.v];
+        $('aiQ').value = q;
+        aiAsk(q);
+      } else if (d.act === 'aiAsk') {
         const q = String($('aiQ').value || '').trim();
         if (q) aiAsk(q);
       }
@@ -760,25 +826,57 @@
   async function aiAsk(prompt) {
     const key = String($('aiKey').value || '').trim();
     if (!key) { $('aiOut').innerHTML = '<p class="meta" style="color:var(--accent)">請先在上方填寫 Gemini API Key</p>'; return; }
-    $('aiOut').innerHTML = '<p class="meta">AI 思考中…</p>';
+    const chat = Array.isArray(state.aiChat) ? state.aiChat : [];
+    const prevHtml = renderAiChatHtml();
+    $('aiOut').innerHTML = ptext(prevHtml + '<p class="meta">AI 思考中…</p>');
     const withRefs = !$('aiRefs') || $('aiRefs').checked !== false;
-    state.aiNoRefs = !withRefs;
+    if (!(state.aiCustom && state.aiCustom.noRefs)) state.aiNoRefs = !withRefs;
+    const withInsights = !$('aiInsights') || $('aiInsights').checked !== false;
+    if ($('aiInsights')) state.aiNoInsights = !withInsights;
     const A = window.ZiweiAiContext;
     if (withRefs) await loadTeachers();
     const ctx = withRefs && A ? A.build(state.chart, prompt, byId, teachEntries(), effectivePatterns()) : null;
-    const res = await window.ZiweiLearn.ai.askGemini({ chart: state.chart, prompt, apiKey: key, model: $('aiModel').value, context: ctx,
-      chartDoc: window.ZiweiChartText ? currentChartText(false) : undefined });
-    let html = '<div class="tch"><span class="k">AI 智能助教解惑</span><span class="v" style="white-space:pre-wrap">' + escHtml(res) + '</span></div>';
-    if (ctx) {
-      const refHtml = (r) => '<div class="tch"><span class="k">[' + r.id + '] ' + escHtml(r.teacher + '・' + r.title) + '</span><span class="v">' +
-        escHtml(r.text) + '</span>' + srcHtml(r.source, r.teacher) + '</div>';
-      const cited = A.cited(ctx, res);
-      html += '<h3 id="aiCited">' + (cited.length ? '引用的教材（' + cited.length + ' 條）' : '這次回答沒有標註教材編號') + '</h3>' +
-        cited.map(refHtml).join('') +
-        '<details class="notes"><summary>這次附上的全部教材（' + ctx.refs.length + ' 條，宮位：' + ctx.palaces.map(pn).join('、') + '）</summary>' +
-        ctx.refs.map(refHtml).join('') + '</details>';
+    const isFirst = chat.length === 0;
+    const custom = state.aiCustom || null;
+    const chartDoc = custom && custom.chartDoc != null
+      ? custom.chartDoc
+      : (window.ZiweiChartText ? currentChartText(false) : undefined);
+    let extraDoc = '';
+    if (isFirst && withInsights && !custom && A && A.buildInsights) {
+      const ex = readAppExtra();
+      const ownerInfo = currentEventOwner();
+      const ev = Array.isArray(ex.events) ? ex.events.filter((e) => ownerInfo.matches(e)) : [];
+      extraDoc = A.buildInsights(state.chart, {
+        overlay: state.ov,
+        overlayRules: window.OVERLAY_RULES,
+        palaceNotes: palaceNotes(),
+        events: ev,
+        question: prompt,
+      });
     }
-    $('aiOut').innerHTML = ptext(html);
+    const histPayload = chat.map((h) => ({ role: h.role, text: h.sentText }));
+    const sentText = histPayload.length
+      ? window.ZiweiLearn.ai.buildFollowUpPrompt(prompt, ctx)
+      : window.ZiweiLearn.ai.buildPrompt(state.chart, prompt, ctx, chartDoc, extraDoc);
+    const res = await window.ZiweiLearn.ai.askGemini({
+      chart: state.chart,
+      prompt,
+      apiKey: key,
+      model: $('aiModel').value,
+      context: ctx,
+      chartDoc,
+      extraDoc,
+      history: histPayload,
+    });
+    if (/^(API 呼叫失敗|請求發生例外)/.test(String(res))) {
+      $('aiOut').innerHTML = ptext(prevHtml + '<div class="tch"><span class="k">連線提示</span><span class="v" style="white-space:pre-wrap">' + escHtml(res) + '</span></div>');
+      return;
+    }
+    chat.push({ role: 'user', display: prompt, sentText });
+    chat.push({ role: 'model', display: res, sentText: res, ctx });
+    state.aiChat = chat;
+    if ($('aiQ')) $('aiQ').value = '';
+    $('aiOut').innerHTML = ptext(renderAiChatHtml());
   }
 
   /** 點中宮：完整命盤資料（命主身主、來因、斗君、門派） */
@@ -875,6 +973,7 @@
     if (!PR) return;
     const p = prefs();
     PR.applyNaming(p);
+    PR.applyDisplayNames(p);
     const root = document.documentElement;
     if (root && root.style && root.style.setProperty) {
       const sc = PR.scaleOf(p.textScale);
@@ -900,6 +999,10 @@
     if (state.chart) draw();
   }
 
+  function displayNamesHtml() {
+    return '<h3>星曜與亮度名稱 <button type="button" class="mini" data-act="dsNamesReset">恢復預設</button></h3><p class="meta">只改顯示，不改計算與教材；空白恢復預設，最多 8 字。修改後離開欄位儲存並預覽。</p>' + Object.entries(PR.DISPLAY_NAME_GROUPS).map(([g, ns]) => '<details><summary>' + PR.DISPLAY_NAME_LABELS[g] + '</summary>' + ns.map((n) => '<label style="display:block;margin:6px">' + n + ' <input maxlength="8" data-name-key="' + g + ':' + n + '" value="' + escHtml((prefs().displayNames || {})[g + ':' + n] || '') + '" placeholder="' + n + '"> 預覽：' + escHtml(PR.displayName(g, n)) + '</label>').join('') + '</details>').join('');
+  }
+
   function openDisplay() {
     const p = prefs();
     const layout = PR.centerLayoutOf(p.centerLayout);
@@ -921,7 +1024,7 @@
       '<h3>宮名</h3><div class="dsrow">' + PR.FRIEND_OPTIONS.map((o) => chip('dsFriend', o, o + '宮', PR.naming.friend === o)).join('') +
       '　' + PR.CAREER_OPTIONS.map((o) => chip('dsCareer', o, o + '宮', PR.naming.career === o)).join('') + '</div>' +
       '<p class="meta">只換顯示名稱，排盤與教材查詢不受影響；教材逐字稿保留原文。</p>' +
-      arrowSettingsHtml() +
+      displayNamesHtml() + arrowSettingsHtml() +
       '<h3>中宮顯示 <button type="button" class="mini" data-act="dsCenterReset">恢復預設</button></h3>' +
       '<p class="meta">勾選要顯示的項目，▲▼ 調整順序。項目多時中宮字會變小。</p>' +
       layout.map(item).join('') +
@@ -933,11 +1036,17 @@
     const top = $('sheetBody').scrollTop;
     showSheet(html);
     $('sheetBody').scrollTop = top;
+    document.querySelectorAll('[data-name-key]').forEach((el) => el.addEventListener('change', () => {
+      const values = PR.normalizeDisplayNames({ ...(prefs().displayNames || {}), [el.dataset.nameKey]: el.value });
+      setPrefs({ displayNames: values });
+      openDisplay();
+    }));
     $('dsText').addEventListener('input', () => setPrefs({ centerText: $('dsText').value }));
     state.sheetAct = (d) => {
       const lay = PR.centerLayoutOf(prefs().centerLayout);
       const k = +d.k;
       switch (d.act) {
+        case 'dsNamesReset': setPrefs({ displayNames: {} }); break;
         case 'dsScale': setPrefs({ textScale: +d.v }); break;
         case 'dsTheme': setPrefs({ theme: d.v }); break;
         case 'dsFont': setPrefs({ fontKey: d.v }); break;
@@ -1065,6 +1174,7 @@
       '<p class="meta">' + escHtml(dateStr + '　' + gender) + '：把子時到亥時 12 張盤都排出來比較。宮位要靠時辰才能定，下面先列出不論哪個時辰都成立的部分，' +
       '再列各宮在 12 個時辰下可能的主星。想確定時辰請用「定盤」。</p>' +
       '<button type="button" class="pchip" id="uhRectify">去定盤（十二時辰逐一比對、以人生事件驗證）</button>' +
+      '<button type="button" class="pchip" id="uhAskAi">問 AI（附 12 時辰比較，不假定時辰）</button>' +
       '<h3 class="tp">一、不論哪個時辰都一樣</h3>' +
       row('農曆', lunar + '，' + Z.GAN[c0.yearGan] + Z.ZHI[c0.yearZhi] + '年') +
       (pillars ? row('八字', pillars + '（年月日三柱；時柱未知）') : '') +
@@ -1079,6 +1189,19 @@
     showSheet(html);
     const go = $('uhRectify');
     if (go) go.onclick = () => openRectify();
+    const ask = $('uhAskAi');
+    if (ask) ask.onclick = () => openAi('gemini', {
+      title: 'AI 時辰不詳問答',
+      note: '只附上 12 個時辰都成立的部分與各宮主星分布，不附任何單一時辰的命盤。',
+      chartNote: '本次提問只附 12 時辰比較（不假定時辰）；盤面時間是暫填，所以預設不附教材條目（支援多輪追問）。',
+      chartDoc: U.unknownHourText(u, gender),
+      noRefs: true,
+      quickPrompts: [
+        '不論出生時辰，這張盤一定成立的個性與優勢是什麼？',
+        '生年化忌在不同時辰會落在哪些宮？各代表要注意什麼？',
+        '要確定我的出生時辰，應該先回想哪些人生事件？',
+      ],
+    });
   }
 
   function openGroup(k) {
@@ -1105,6 +1228,8 @@
     if (s.flowStarLevel && s.flowStarLevel !== '精簡祿羊陀') parts.push(s.flowStarLevel);
     if (s.brightnessSchool && s.brightnessSchool !== '全書') parts.push(s.brightnessSchool + '亮度');
     if (s.chartMode && s.chartMode !== '天盤') parts.push('中州' + s.chartMode);
+    if (s.childhood === '小限') parts.push('起運前小限');
+    if (chart.twinOrder >= 3) parts.push('第 ' + chart.twinOrder + ' 胎・原盤' + s.multipleBirthPalace + '立極（手動指定）');
     if (chart.twinOrder === 2) parts.push('雙胞胎次胎');
     return parts.length ? '<div class="crow"><b>門派</b>' + parts.join('、') + '</div>' : '';
   }
@@ -1130,12 +1255,14 @@
       '<label>閏月' + sel('schLeap', Z.LEAP_OPTIONS, s.leap) + '</label>' +
       '<label>火星／鈴星起法' + sel('schHuoLing', Z.HUOLING_OPTIONS, s.huoLing) + '</label>' +
       '<label>天馬起法' + sel('schTianma', Z.TIANMA_OPTIONS, s.tianma) + '</label>' +
+      '<label>起運前童限算法' + sel('schChildhood', Z.CHILDHOOD_OPTIONS, s.childhood) + '</label>' +
+      '<label>第三胎起原盤立極宮位（手動指定）' + sel('schMultiPalace', Z.MULTIPLE_BIRTH_PALACE_OPTIONS, s.multipleBirthPalace) + '</label>' +
       '<label>小限順逆' + sel('schXiaoxian', Z.XIAOXIAN_OPTIONS, s.xiaoxian) + '</label>' +
       '<label>雜曜安星（天才天壽／三台八座）' + sel('schShenshaRule', Z.SHENSHA_RULE_OPTIONS, s.shenshaRule) + '</label>' +
       '<label>流月／流日／流時流曜' + sel('schFlowStarLevel', Z.FLOW_STAR_LEVEL_OPTIONS, s.flowStarLevel) + '</label>' +
       '<label>星曜亮度流派' + sel('schBrightnessSchool', Z.BRIGHTNESS_SCHOOL_OPTIONS, s.brightnessSchool) + '</label>' +
       '<label>中州天地人三盤立極' + sel('schChartMode', Z.CHART_MODE_OPTIONS, s.chartMode) + '</label>' +
-      '<label>雙胞胎（這張盤）' + sel('schTwin', { 1: '長胎或一般盤', 2: '同性別次胎：以遷移宮立極當命宮（簡少年 Ch19）' }, String(s.twinOrder)) + '</label>' +
+      '<label>多胞胎胎次（第三胎起請選原盤立極宮位）' + sel('schTwin', Object.fromEntries(Array.from({length:12}, (_,i) => [i+1, i===0 ? '長胎或一般盤' : i===1 ? '次胎：遷移立極' : '第 ' + (i+1) + ' 胎（手動指定）'])), String(s.twinOrder)) + '</label>' +
       '<label>宮格下方的運限宮名' + sel('schLabels', { 1: '一層（流年宮名）', 2: '兩層（流年＋大限）', 0: '不顯示' }, String(labelLayers())) + '</label>' +
       '<label>盤面精簡度' + sel('schDensity', BOARD_DENSITY_DESC, densityOf(prefs())).replace(/>(compact|standard|full)：/g, (m, k) => '>' + BOARD_DENSITIES[k] + '：') + '</label>' +
       '<label>盤面配色（深色模式下一律深色）' + sel('schTheme', BOARD_THEMES, boardThemeOf(prefs())).replace(/>(default|traditional|paper)：/g, '>') + '</label>' +
@@ -1155,15 +1282,16 @@
         flowStarLevel: $('schFlowStarLevel').value,
         brightnessSchool: $('schBrightnessSchool').value,
         chartMode: $('schChartMode').value,
+        childhood: $('schChildhood').value, multipleBirthPalace: $('schMultiPalace').value,
       });
-      state.twin = $('schTwin').value === '2' ? 2 : 1;
+      state.twin = Number($('schTwin').value);
       const lv = $('schLabels').value;
       if (lv === '0' || lv === '1' || lv === '2') { state.labelLayers = +lv; store('ziwei.labelLayers', lv); }
       submit();
     };
     ['schGeng', 'schWu', 'schRen', 'schGui', 'schYearSwitch', 'schLateZi', 'schLeap', 'schHuoLing',
      'schTianma', 'schXiaoxian', 'schShenshaRule', 'schFlowStarLevel', 'schBrightnessSchool', 'schChartMode',
-     'schTwin', 'schLabels'].forEach((id) => $(id).addEventListener('change', apply));
+     'schTwin', 'schChildhood', 'schMultiPalace', 'schLabels'].forEach((id) => $(id).addEventListener('change', apply));
     // 精簡度：順便設好神煞雜曜、十二神、運限宮名層數（之後仍可個別調整）
     $('schDensity').addEventListener('change', () => {
       const k = $('schDensity').value;
@@ -1387,7 +1515,7 @@
     if (window.Shensha) {
       const S = window.Shensha;
       const gods = S.twelveGodsOf(chart);
-      const line = (label, key, name) => '<span class="v"><b class="gd">' + label + '　' + name + '</b>：' +
+      const line = (label, key, name) => '<span class="v"><b class="gd">' + label + '　' + escHtml(PR.annotatedName(key, name)) + '</b>：' +
         S.twelveGodMeaning(key, name) + '</span>';
       html += '<div class="item"><span class="k">十二神</span>' +
         S.TWELVE_GOD_GROUPS.map((g) => line(g.label, g.key, gods[g.key][idx])).join('') +
@@ -1674,7 +1802,7 @@
       html += '<h3 class="tp">' + pn(p.name) + '　凶 ' + p.bad.score + '/4' +
         (r.directions.includes('吉') ? '　吉 ' + p.good.score + '/4' : '') + '</h3>';
       p.steps.forEach((s) => {
-        const stars = s.main_stars.map((m) => m + (s.brightness[m] || '')).join('、') ||
+        const stars = s.main_stars.map((m) => m + PR.displayName('brightness', s.brightness[m] || '')).join('、') ||
           '空宮（借對宮 ' + list(s.borrowed) + '）';
         html += '<div class="step"><span class="k">' + s.layer + pn(p.name) + '（' + s.zhi + '）　' + stars + '</span>';
         if (s.hua.length) html += '<span class="v">四化：' + list(s.hua) + '</span>';
@@ -2506,7 +2634,7 @@
       const stars = byPalace[idx] || [];
       html += '<div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;">' +
         '<div style="font-size:calc(13px * var(--fs, 1));font-weight:600;margin-bottom:4px;color:#14508c;">' + pn(p.name) + '宮（' + Z.ZHI[idx] + '）</div>' +
-        '<div class="gd" style="font-size:calc(12px * var(--fs, 1));margin-bottom:3px;">十二神：' + G.map((g) => gods[g.key][idx]).join('、') + '</div>' +
+        '<div class="gd" style="font-size:calc(12px * var(--fs, 1));margin-bottom:3px;">十二神：' + G.map((g) => escHtml(PR.annotatedName(g.key, gods[g.key][idx]))).join('、') + '</div>' +
         '<div style="display:flex;flex-direction:column;gap:3px;">' +
         stars.map(s => {
           const info = window.Shensha.byName[s] || {};
@@ -2617,6 +2745,7 @@
     huoLing: 'ziwei.huoLing', tianma: 'ziwei.tianma',
     xiaoxian: 'ziwei.xiaoxian', shenshaRule: 'ziwei.shenshaRule',
     flowStarLevel: 'ziwei.flowStarLevel', brightnessSchool: 'ziwei.brightnessSchool', chartMode: 'ziwei.chartMode',
+    childhood: 'ziwei.childhood', multipleBirthPalace: 'ziwei.multipleBirthPalace',
   };
   function readSchoolStore() {
     const raw = { geng: $('geng').value };
@@ -2640,19 +2769,27 @@
     const dateStr = $('date').value;
     const timeStr = $('time').value || '12:00';
     const gender = $('gender').value;
-    const yearVal = $('year').value;
+    let yearVal = $('year').value;
     if (!dateStr) return;
     const [y, m, d] = dateStr.split('-').map(Number);
     const [h, mi] = timeStr.split(':').map(Number);
     try {
       const bt = birthTime({ y, m, d, h, mi }, $('place').value);
       const chart = Z.chartFromSolar(bt.birth, gender, schoolOpts());
+      if (yearVal) {
+        const age = Number(yearVal) - chart.lunar.year + 1;
+        const maxAge = Math.max(...chart.palaces.filter((p) => p.decade).map((p) => p.decade[1]));
+        if (age < 1 || age > maxAge) {
+          yearVal = String(chart.lunar.year);
+          $('year').value = yearVal;
+        }
+      }
       state.chart = chart;
       state.birth = bt.birth;
       state.ov = yearVal ? Z.overlay(chart, Number(yearVal)) : null;
       state.title = '紫微斗數命盤';
       draw();
-      $('hint').textContent = bt.note;
+      $('hint').textContent = bt.note + (y < 1900 || y > 2100 ? '　曆法：前推格里曆、UTC+8 現代農曆回推，可能與歷代官曆不同；遠期近午夜可能差一天。' : '');
       $('hint').className = bt.note.includes('⚠') || bt.note.startsWith('時辰交界') ? 'warn' : '';
       if (ev) { remember(currentInput()); state.formOpen = false; renderSummary(); }
     } catch (e) {
@@ -2664,7 +2801,7 @@
   function history() {
     try { const v = JSON.parse(store('ziwei.history') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
   }
-  const histKey = (i) => [i.date, i.time, i.gender, i.place || ''].join('|');
+  const histKey = (i) => [i.date, i.time, i.gender, i.place || '', i.twin || i.twinOrder || 1].join('|');
   function remember(inp) {
     const old = history();
     const prev = old.find((i) => histKey(i) === histKey(inp));
@@ -2684,7 +2821,7 @@
     $('place').value = i.place && (X.PLACES[i.place] || ensureCityOption(i.place)) ? i.place : NO_FIX;
     if (i.geng && Z.GENG_VARIANTS[i.geng]) $('geng').value = i.geng;
     writeSchoolStore({ ...readSchoolStore(), ...i, geng: $('geng').value });
-    state.twin = i.twin === 2 ? 2 : 1;
+    state.twin = (i.twin || 1);
     submit();
   }
   function showSheet(html) {
@@ -2840,8 +2977,8 @@
       : '<p class="mean">還沒有條件，先在下面加入。</p>';
     html += '<div class="synform"><select id="srchType">' + Object.keys(T.SEARCH_TYPES).map((k) => opt(k, T.SEARCH_TYPES[k], k === s.type)).join('') +
       '</select><span id="srchFields" class="synform">' + searchFields(s.type) + '</span><button type="button" id="srchAdd">加入條件</button></div>';
-    html += '<div class="synform"><input id="srchFrom" type="number" min="1900" max="2100" value="' + s.from + '">' +
-      '<input id="srchTo" type="number" min="1900" max="2100" value="' + s.to + '">' +
+    html += '<div class="synform"><input id="srchFrom" type="number" min="1600" max="2600" value="' + s.from + '">' +
+      '<input id="srchTo" type="number" min="1600" max="2600" value="' + s.to + '">' +
       '<select id="srchGender">' + opt('男', '男', s.gender === '男') + opt('女', '女', s.gender === '女') + '</select>' +
       '<button type="button" class="go" id="srchGo">開始搜尋</button></div><p class="meta" id="srchStatus"></p><div id="srchOut"></div>';
     showSheet(html);
@@ -2861,7 +2998,7 @@
     s.to = Number($('srchTo').value) || 2040;
     s.gender = $('srchGender').value || '男';
     if (!s.criteria.length) { $('srchStatus').textContent = '請先加入至少一個條件'; return; }
-    if (s.from < 1900 || s.to > 2100 || s.from > s.to) { $('srchStatus').textContent = '年份範圍需在 1900–2100 之間，且起年不大於迄年'; return; }
+    if (s.from < 1600 || s.to > 2600 || s.from > s.to) { $('srchStatus').textContent = '年份範圍需在 1600–2600 之間，且起年不大於迄年'; return; }
     const job = T.makeSearch({ criteria: s.criteria, fromYear: s.from, toYear: s.to, gender: s.gender, limit: 500,
                                school: schoolOpts(1), patterns: effectivePatterns() });
     state.searchJob = job;
@@ -2901,7 +3038,7 @@
     const [y, m, d] = i.date.split('-').map(Number);
     const [h, mi] = (i.time || '12:00').split(':').map(Number);
     const bt = birthTime({ y, m, d, h, mi }, i.place && (X.PLACES[i.place] || String(i.place).startsWith('city:')) ? i.place : NO_FIX);
-    return Z.chartFromSolar(bt.birth, i.gender, { ...Z.schoolFrom(i), twinOrder: i.twin === 2 ? 2 : 1 });
+    return Z.chartFromSolar(bt.birth, i.gender, { ...Z.schoolFrom(i), twinOrder: (i.twin || 1) });
   }
 
   /** 命盤標籤與同類盤統計 */
@@ -3094,25 +3231,62 @@
   function openRectify(initialMode) {
     if (!state.chart) return;
     const b = state.birth;
+    const gender = $('gender').value;
     let mode = initialMode || 'list';
-
-    if (!state.rectifyEvents || !state.rectifyEvents.length) {
-      state.rectifyEvents = [
-        { id: 1, title: '初入職場／畢業工作', year: Math.max(b.y + 22, b.y), topic: '工作', palace: '官祿', direction: '吉', enabled: true },
-        { id: 2, title: '重要升遷／第一桶金', year: Math.max(b.y + 26, b.y), topic: '財務', palace: '財帛', direction: '吉', enabled: true },
-        { id: 3, title: '結婚成家／重大戀情', year: Math.max(b.y + 28, b.y), topic: '感情', palace: '夫妻', direction: '吉', enabled: true },
-        { id: 4, title: '生病住院／血光意外', year: Math.max(b.y + 18, b.y), topic: '健康', palace: '疾厄', direction: '凶', enabled: true }
-      ];
-    }
+    if (!(state.rectifyDisabledIds instanceof Set)) state.rectifyDisabledIds = new Set();
+    if (!(state.rectifyTraits instanceof Set)) state.rectifyTraits = new Set();
+    let showAddForm = false;
 
     const topicsMap = {
-      '感情': '夫妻', '工作': '官祿', '財務': '財帛', '健康': '疾厄',
-      '父母': '父母', '子女': '子女', '手足': '兄弟', '人際': '交友', '心靈': '福德'
+      '感情': '夫妻', '工作': '官祿', '財務': '財帛', '不動產': '田宅',
+      '健康': '疾厄', '遷移': '遷移', '父母': '父母', '子女': '子女',
+      '手足': '兄弟', '人際': '交友', '心靈': '福德', '本命': '命宮'
+    };
+    const isRectifiableEvent = (ev) => {
+      const y = Number(ev && ev.year);
+      return ev && Number.isInteger(y) && y >= b.y && y <= 2600 && (ev.direction === '吉' || ev.direction === '凶') && ev.palace;
+    };
+    const evKeyOf = (ev, i) => String((ev && ev.id) || (ev.title + '|' + ev.year + '|' + i));
+    const readAllEvents = () => {
+      const ex = readAppExtra();
+      return Array.isArray(ex.events) ? ex.events.slice() : [];
+    };
+    const saveAllEvents = (next) => {
+      const ex = readAppExtra();
+      ex.events = next;
+      writeAppExtra(ex);
+    };
+    const applyTime = (h, saveToRecord) => {
+      const oldSaved = saveToRecord ? savedEntry() : null;
+      const oldKey = oldSaved ? histKey(oldSaved) : null;
+      const oldTimeKey = oldSaved ? (oldSaved.date + '|' + oldSaved.time + '|' + oldSaved.gender) : '';
+      const oldAltKey = oldSaved ? (oldSaved.date + '|' + oldSaved.gender + '|' + (oldSaved.place || '')) : '';
+      $('date').value = b.y + '-' + pad(b.m) + '-' + pad(b.d);
+      $('time').value = pad(h) + ':30';
+      $('place').value = NO_FIX;
+      if (oldSaved) {
+        const newInp = currentInput();
+        const newKey = histKey(newInp);
+        const updated = { ...oldSaved, date: newInp.date, time: newInp.time, place: newInp.place };
+        delete updated.placeName;
+        delete updated.hourUnknown;
+        saveList('ziwei.history', [updated, ...history().filter((i) => histKey(i) !== oldKey && histKey(i) !== newKey)]);
+        const newTimeKey = newInp.date + '|' + newInp.time + '|' + newInp.gender;
+        if (!oldSaved.id && oldTimeKey !== newTimeKey) {
+          const allEv = readAllEvents().map((e) => (e && (e.profile === oldTimeKey || e.profile === oldAltKey) ? { ...e, profile: newTimeKey } : e));
+          saveAllEvents(allEv);
+        }
+      }
+      closeSheet();
+      submit({ preventDefault() {} });
+      $('hint').textContent = oldSaved
+        ? ('已套用定盤時辰並更新已存命盤（' + pad(h) + ':30，存為排盤時間，已清除出生地校正）')
+        : ('已根據事件與特徵定盤，改用 ' + pad(h) + ':30 排盤');
     };
 
     function render() {
       if (mode === 'list') {
-        const list = X.rectify(b.y, b.m, b.d, $('gender').value, schoolOpts());
+        const list = X.rectify(b.y, b.m, b.d, gender, schoolOpts());
         const names = (a) => (a.length ? a.join('') : '空宮');
         let html = '<h2>定盤助手：十二時辰速查</h2>' +
           '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
@@ -3121,7 +3295,7 @@
           '</div>' +
           '<p class="meta">對照自己的個性（命宮）、父母、兄弟狀況，挑最像的一個時辰。點選即改用該時辰。</p>';
         html += list.map((c, z) => {
-          const cc = Z.chartFromSolar({ y: b.y, m: b.m, d: b.d, h: z * 2, mi: 0 }, $('gender').value, schoolOpts());
+          const cc = Z.chartFromSolar({ y: b.y, m: b.m, d: b.d, h: z * 2, mi: 0 }, gender, schoolOpts());
           const prof = X.inspectCandidateProfile(cc);
           return '<button class="cand' + (z === state.chart.hourZhi ? ' cur' : '') + '" data-z="' + z + '"><b>' + c.zhi + '時</b>' +
             '（' + pad(z === 0 ? 23 : z * 2 - 1) + ':00–' + pad(z * 2 + 1) + ':00）　命宮' + c.ming + '：' + names(c.ming_stars) +
@@ -3146,74 +3320,123 @@
         return;
       }
 
-      const activeEvents = state.rectifyEvents.filter((e) => e.enabled);
-      const hours = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 23];
+      const ownerInfo = currentEventOwner();
+      const allEvents = readAllEvents();
+      const mine = allEvents.filter((e) => ownerInfo.matches(e));
+      const activeEvents = mine.filter((ev, i) => isRectifiableEvent(ev) && !state.rectifyDisabledIds.has(evKeyOf(ev, i)));
+      const selectedTraits = Array.from(state.rectifyTraits);
+      const nearbyOnly = !!state.rectifyNearbyOnly;
+      const curZhi = state.chart.hourZhi;
+
+      let hours = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 23];
+      if (nearbyOnly) {
+        hours = hours.filter((h) => [0, 1, 11].includes((Z.hourZhi(h) - curZhi + 12) % 12));
+      }
       const candidates = [];
 
       hours.forEach((h) => {
-        const c = Z.chartFromSolar({ y: b.y, m: b.m, d: b.d, h, mi: 30 }, $('gender').value, schoolOpts());
+        const c = Z.chartFromSolar({ y: b.y, m: b.m, d: b.d, h, mi: 30 }, gender, schoolOpts());
         const evidences = [];
-        let score = 0;
-        let total = 0;
+        let eventScore = 0;
+        let eventTotal = 0;
 
         activeEvents.forEach((ev) => {
           try {
-            const tc = Z.topicCheck(c, ev.year, ev.palace, ev.direction);
+            const tc = Z.topicCheck(c, Number(ev.year), ev.palace, ev.direction);
             evidences.push({ ev, tc });
-            score += tc.score;
-            total += tc.rules.length;
+            eventScore += tc.score;
+            eventTotal += tc.rules.length;
           } catch (_) {}
         });
+
+        const traitEvidence = X.evaluateTraits ? X.evaluateTraits(c, selectedTraits) : [];
+        const traitScore = traitEvidence.filter((r) => r.ok).length;
+        const traitTotal = traitEvidence.length;
+        const score = eventScore + traitScore;
+        const total = eventTotal + traitTotal;
 
         const label = h === 0 ? '子時（早子 00:30）' : (h === 23 ? '子時（晚子 23:30）' : (Z.ZHI[Z.hourZhi(h)] + '時（' + pad(h) + ':30）'));
         const mingPalace = c.palaces[c.mingIndex];
         const mingMains = mingPalace.stars.filter((s) => MAIN.has(s));
 
         candidates.push({
-          hour: h,
-          label,
-          chart: c,
-          score,
-          total,
+          hour: h, label, chart: c, score, total, eventScore, eventTotal, traitScore, traitTotal,
           ratio: total > 0 ? Math.round((score / total) * 100) : 0,
-          evidences,
-          mingInfo: '命宮在' + Z.ZHI[c.mingIndex] + '（' + (mingMains.join('、') || '空宮') + '）'
+          evidences, traitEvidence,
+          mingInfo: '命宮在' + Z.ZHI[c.mingIndex] + '（' + (mingMains.join('、') || '空宮') + '）',
         });
       });
 
       candidates.sort((a, b) => b.score - a.score || a.hour - b.hour);
-      const maxScore = candidates[0].score;
+      const maxScore = candidates.length ? candidates[0].score : 0;
+      const traitOpts = Array.isArray(X.RECTIFY_TRAIT_OPTIONS) ? X.RECTIFY_TRAIT_OPTIONS : [];
+      const traitCats = [...new Set(traitOpts.map((o) => o.category))];
+      const hasSaved = !!ownerInfo.saved;
+      const hasUnknownHour = !!(ownerInfo.saved && ownerInfo.saved.hourUnknown);
 
       let html = '<h2>🎯 進階定盤助手：人生事件反推</h2>' +
         '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
         '  <button type="button" class="pchip on" style="flex:1;text-align:center;">🎯 重大事件反推（推薦）</button>' +
         '  <button type="button" class="pchip" id="recGoList" style="flex:1;text-align:center;">📋 十二時辰速查</button>' +
+        '  <button type="button" class="pchip" id="recToEventLogBtn" style="flex:1;text-align:center;">📅 事件日誌</button>' +
         '</div>' +
-        '<p class="meta">以過去實際發生的重大事件（畢業升遷、獲利買房、戀愛婚變、疾病手術），透過三代論、化忌引動災宮等 4 大演算法全自動推敲 13 個時辰的吻合度。</p>' +
-        '<div style="background:var(--card-bg, #f5f5f5);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:12px;">' +
-        '  <div style="font-weight:700;font-size:calc(12.5px * var(--fs, 1));margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">' +
-        '    <span>驗證事件清單（勾選納入計算）：</span>' +
-        '    <button type="button" id="recAddEvBtn" style="font-size:calc(11px * var(--fs, 1));padding:2px 8px;border-radius:4px;border:1px solid var(--accent);background:none;color:var(--accent);cursor:pointer;">＋新增事件</button>' +
-        '  </div>' +
-        '  <div style="display:flex;flex-direction:column;gap:6px;">';
+        '<p class="meta">與事件日誌共用同一組紀錄，並可搭配外貌／手足／婚姻／職業特徵做加權比對；符合項數用於輔助定盤，並非出生時辰機率。</p>' +
+        '<div style="background:var(--card-bg, #f5f5f5);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px;">' +
+        '  <div style="font-weight:700;font-size:calc(12.5px * var(--fs, 1));margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+        '    <span>一、驗證事件清單（與事件日誌共用，' + activeEvents.length + '/' + mine.length + ' 件啟用）：</span>' +
+        '    <div style="display:flex;gap:6px;">' +
+        (!mine.length ? '<button type="button" id="recSeedBtn" class="mini">✨ 帶入常見事件範例</button>' : '') +
+        '      <button type="button" id="recAddEvBtn" class="mini">＋新增事件</button>' +
+        '    </div>' +
+        '  </div>';
 
-      state.rectifyEvents.forEach((ev, idx) => {
-        html += '<div style="display:flex;align-items:center;gap:6px;background:var(--bg);padding:6px 8px;border-radius:6px;border:1px solid var(--line);font-size:calc(11.5px * var(--fs, 1));">' +
-          '  <input type="checkbox" class="rec-ev-toggle" data-idx="' + idx + '"' + (ev.enabled ? ' checked' : '') + '>' +
-          '  <span style="font-weight:600;min-width:65px;">' + ev.year + '年</span>' +
-          '  <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHtml(ev.title) + '</span>' +
-          '  <span style="background:rgba(0,0,0,0.06);padding:1px 5px;border-radius:4px;font-size:calc(10.5px * var(--fs, 1));">' + ev.topic + '・' + ev.direction + '</span>' +
-          '  <button type="button" class="rec-ev-del" data-idx="' + idx + '" style="border:none;background:none;color:var(--muted);cursor:pointer;font-size:calc(12px * var(--fs, 1));">✕</button>' +
+      if (showAddForm) {
+        html += '<div class="synform" style="margin-bottom:8px;padding:8px;background:var(--bg);border-radius:6px;border:1px dashed var(--accent);">' +
+          '<input id="recEvTitle" placeholder="事件名稱（例：升職加薪、買房）">' +
+          '<input id="recEvYear" type="number" min="' + b.y + '" max="2600" value="' + (state.ov ? state.ov.year : new Date().getFullYear()) + '" style="width:82px">' +
+          '<select id="recEvTopic">' + Object.keys(topicsMap).map((tp) => '<option value="' + tp + '">' + tp + '</option>').join('') + '</select>' +
+          '<select id="recEvDir"><option value="吉">吉</option><option value="凶">凶</option></select>' +
+          '<button type="button" id="recEvSaveBtn" class="go">存入並納入</button>' +
           '</div>';
-      });
+      }
 
-      html += '  </div>' +
-        '</div>' +
-        '<div style="font-weight:700;font-size:calc(13px * var(--fs, 1));margin-bottom:8px;">候選時辰吻合度排行：</div>' +
+      html += '<div style="display:flex;flex-direction:column;gap:6px;">';
+      if (!mine.length) {
+        html += '<p class="meta" style="margin:4px 0">尚無本盤事件紀錄。可點右上「＋新增事件」、「✨ 帶入常見事件範例」，或先勾選下方特徵核對。</p>';
+      } else {
+        mine.forEach((ev, idx) => {
+          const k = evKeyOf(ev, idx);
+          const valid = isRectifiableEvent(ev);
+          const enabled = valid && !state.rectifyDisabledIds.has(k);
+          html += '<div style="display:flex;align-items:center;gap:6px;background:var(--bg);padding:6px 8px;border-radius:6px;border:1px solid var(--line);font-size:calc(11.5px * var(--fs, 1));">' +
+            '  <input type="checkbox" class="rec-ev-toggle" data-evkey="' + escHtml(k) + '"' + (enabled ? ' checked' : '') + (valid ? '' : ' disabled') + '>' +
+            '  <span style="font-weight:600;min-width:56px;">' + escHtml(String(ev.year)) + '年</span>' +
+            '  <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHtml(ev.title) + (valid ? '' : '（早於出生年）') + '</span>' +
+            '  <span style="background:rgba(0,0,0,0.06);padding:1px 5px;border-radius:4px;font-size:calc(10.5px * var(--fs, 1));">' + escHtml(pn(ev.palace)) + '・' + escHtml(ev.direction) + '</span>' +
+            '  <button type="button" class="rec-ev-del" data-evid="' + escHtml(ev.id || '') + '" data-idx="' + idx + '" style="border:none;background:none;color:var(--muted);cursor:pointer;font-size:calc(12px * var(--fs, 1));">✕</button>' +
+            '</div>';
+        });
+      }
+      html += '</div></div>';
+
+      if (traitOpts.length) {
+        html += '<div style="background:var(--card-bg, #f5f5f5);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px;">' +
+          '<div style="font-weight:700;font-size:calc(12.5px * var(--fs, 1));margin-bottom:6px;">二、外貌、六親、婚姻與職業特徵（已選 ' + selectedTraits.length + ' 項，可獨立或搭配事件計分）：</div>' +
+          traitCats.map((cat) => '<div style="margin-bottom:6px;"><div style="font-size:calc(11px * var(--fs, 1));color:var(--muted);margin-bottom:3px;">' + escHtml(cat) + '</div>' +
+            '<div class="dsrow" style="gap:4px;">' + traitOpts.filter((o) => o.category === cat).map((o) => {
+              const on = state.rectifyTraits.has(o.id);
+              return '<button type="button" class="pchip rec-trait-btn' + (on ? ' on' : '') + '" data-tid="' + o.id + '" title="' + escHtml(o.hint) + '">' + escHtml(o.label) + '</button>';
+            }).join('') + '</div></div>').join('') +
+          '</div>';
+      }
+
+      html += '<label class="row" style="margin-bottom:10px;"><input type="checkbox" id="recNearbyOnly"' + (nearbyOnly ? ' checked' : '') + '> 僅比對目前時間前後時辰（' + Z.ZHI[curZhi] + '時 ±1 個時辰，適合釐清臨界／早晚子）</label>' +
+        '<div style="font-weight:700;font-size:calc(13px * var(--fs, 1));margin-bottom:8px;">候選時辰吻合度排行（' + (activeEvents.length ? '事件 ' + activeEvents.length + ' 件' : '未啟用事件') + (selectedTraits.length ? ' ＋ 特徵 ' + selectedTraits.length + ' 項' : '') + '）：</div>' +
         '<div style="display:flex;flex-direction:column;gap:8px;">';
 
       candidates.forEach((cand, cIdx) => {
         const isBest = cand.score === maxScore && maxScore > 0;
+        const breakStr = cand.eventTotal > 0 && cand.traitTotal > 0 ? ('｜事件 ' + cand.eventScore + '/' + cand.eventTotal + ' · 特徵 ' + cand.traitScore + '/' + cand.traitTotal) : '';
         html += '<div style="border:1px solid ' + (isBest ? 'var(--accent, #c0392b)' : 'var(--line)') + ';border-radius:8px;padding:10px;background:' + (isBest ? 'rgba(192,57,43,0.04)' : 'var(--bg)') + ';">' +
           '  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">' +
           '    <div style="font-weight:700;font-size:calc(13px * var(--fs, 1));color:var(--text);">' +
@@ -3223,7 +3446,7 @@
           cand.score + ' / ' + cand.total + ' 分（' + cand.ratio + '%）' +
           '    </div>' +
           '  </div>' +
-          '  <div style="font-size:calc(11.5px * var(--fs, 1));color:var(--muted);margin-bottom:6px;">' + cand.mingInfo + '</div>' +
+          '  <div style="font-size:calc(11.5px * var(--fs, 1));color:var(--muted);margin-bottom:6px;">' + cand.mingInfo + breakStr + '</div>' +
           (() => {
             const prof = X.inspectCandidateProfile(cand.chart);
             return '<div style="font-size:calc(11px * var(--fs, 1));background:var(--card-bg,#f5f5f5);border-radius:6px;padding:6px 8px;margin-bottom:6px;line-height:1.5;">' +
@@ -3233,14 +3456,17 @@
               '・' + escHtml(prof.marriageNote) + '<br>' +
               '・' + escHtml(prof.careerNote) + '</div>';
           })() +
-          '  <div style="display:flex;gap:6px;">' +
+          '  <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
           '    <button type="button" class="go rec-apply-btn" data-hour="' + cand.hour + '" style="flex:1;padding:6px;font-size:calc(11.5px * var(--fs, 1));">採用此時辰排盤</button>' +
+          (hasSaved ? '<button type="button" class="mini rec-apply-save-btn" data-hour="' + cand.hour + '" style="padding:6px 10px;font-size:calc(11px * var(--fs, 1));">' + (hasUnknownHour ? '採用並更新已存命盤（解除時辰不詳）' : '採用並更新已存命盤') + '</button>' : '') +
           '    <button type="button" class="cand rec-detail-btn" data-cidx="' + cIdx + '" style="padding:6px 10px;font-size:calc(11px * var(--fs, 1));">展開證據鏈</button>' +
           '  </div>' +
           '  <div id="recEvidenceBox_' + cIdx + '" style="display:none;margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);font-size:calc(11px * var(--fs, 1));">' +
+          (cand.traitEvidence.length ? '<div style="margin-bottom:6px;"><b>已選特徵核對（' + cand.traitScore + '/' + cand.traitTotal + '）：</b><br>' +
+            cand.traitEvidence.map((r) => '・' + (r.ok ? '<span style="color:#2e7d32;">✓ ' : '<span style="color:#9e9e9e;">— ') + escHtml(r.rule) + '：' + escHtml(r.detail) + '</span>').join('<br>') + '</div>' : '') +
           cand.evidences.map((e) =>
-            '<div style="margin-bottom:4px;"><b>' + e.ev.year + '年【' + e.ev.title + '】(' + e.ev.direction + ')：</b><br>' +
-            e.tc.rules.map((r) => '・' + (r.ok ? '<span style="color:#2e7d32;">✓ ' : '<span style="color:#9e9e9e;">— ') + r.rule + '：' + escHtml(r.detail) + '</span>').join('<br>') +
+            '<div style="margin-bottom:4px;"><b>' + e.ev.year + '年【' + escHtml(e.ev.title) + '】(' + escHtml(e.ev.direction) + ')：</b><br>' +
+            e.tc.rules.map((r) => '・' + (r.ok ? '<span style="color:#2e7d32;">✓ ' : '<span style="color:#9e9e9e;">— ') + escHtml(r.rule) + '：' + escHtml(r.detail) + '</span>').join('<br>') +
             '</div>'
           ).join('') +
           '  </div>' +
@@ -3252,45 +3478,83 @@
       showSheet(html);
 
       $('recGoList').onclick = () => { mode = 'list'; render(); };
+      if ($('recToEventLogBtn')) $('recToEventLogBtn').onclick = () => openEventLogModal('log');
 
-      $('recAddEvBtn').onclick = () => {
-        const yr = prompt('請輸入發生年份（西曆四位數，例如 2018）：', String(new Date().getFullYear() - 3));
-        if (!yr || isNaN(+yr)) return;
-        const title = prompt('請輸入事件簡稱（例如：升職加薪、買房置產、生病骨折）：', '生活重大事件');
-        if (!title) return;
-        const tp = prompt('請選擇主題（感情/工作/財務/健康/父母/子女/手足/人際/心靈）：', '工作');
-        const palace = topicsMap[tp] || '官祿';
-        const dir = prompt('方向是順遂獲利還是受阻受損？（填「吉」或「凶」）：', '吉') === '凶' ? '凶' : '吉';
-        state.rectifyEvents.push({ id: Date.now(), title, year: +yr, topic: tp, palace, direction: dir, enabled: true });
-        render();
-      };
+      if ($('recSeedBtn')) {
+        $('recSeedBtn').onclick = () => {
+          const all = readAllEvents();
+          const now = Date.now();
+          const samples = [
+            { id: 'ev-seed-' + now + '-1', profile: ownerInfo.key, title: '初入職場／畢業工作', year: Math.min(2600, b.y + 22), palace: '官祿', direction: '吉', outcome: '待驗證' },
+            { id: 'ev-seed-' + now + '-2', profile: ownerInfo.key, title: '重要升遷／第一桶金', year: Math.min(2600, b.y + 26), palace: '財帛', direction: '吉', outcome: '待驗證' },
+            { id: 'ev-seed-' + now + '-3', profile: ownerInfo.key, title: '結婚成家／重大戀情', year: Math.min(2600, b.y + 28), palace: '夫妻', direction: '吉', outcome: '待驗證' },
+            { id: 'ev-seed-' + now + '-4', profile: ownerInfo.key, title: '生病住院／血光意外', year: Math.min(2600, b.y + 18), palace: '疾厄', direction: '凶', outcome: '待驗證' },
+          ];
+          saveAllEvents([...all, ...samples]);
+          render();
+        };
+      }
+
+      $('recAddEvBtn').onclick = () => { showAddForm = !showAddForm; render(); };
+      if ($('recEvSaveBtn')) {
+        $('recEvSaveBtn').onclick = () => {
+          const title = String(($('recEvTitle') && $('recEvTitle').value) || '').trim();
+          const year = Number($('recEvYear') && $('recEvYear').value);
+          const tp = ($('recEvTopic') && $('recEvTopic').value) || '工作';
+          const dir = ($('recEvDir') && $('recEvDir').value) === '凶' ? '凶' : '吉';
+          if (!title || !Number.isInteger(year) || year < b.y || year > 2600) return;
+          const all = readAllEvents();
+          all.push({ id: 'ev-' + Date.now(), profile: ownerInfo.key, title, year, palace: topicsMap[tp] || '官祿', direction: dir, outcome: '待驗證' });
+          saveAllEvents(all);
+          showAddForm = false;
+          render();
+        };
+      }
 
       $('sheetContent').querySelectorAll('.rec-ev-toggle').forEach((cb) => {
         cb.onchange = () => {
-          const idx = +cb.dataset.idx;
-          state.rectifyEvents[idx].enabled = cb.checked;
+          const k = cb.dataset.evkey;
+          if (cb.checked) state.rectifyDisabledIds.delete(k);
+          else state.rectifyDisabledIds.add(k);
           render();
         };
       });
 
       $('sheetContent').querySelectorAll('.rec-ev-del').forEach((btn) => {
         btn.onclick = () => {
-          const idx = +btn.dataset.idx;
-          state.rectifyEvents.splice(idx, 1);
+          const evid = btn.dataset.evid;
+          const curAll = readAllEvents();
+          const curMine = curAll.filter((e) => ownerInfo.matches(e));
+          const target = evid ? curAll.find((x) => x.id === evid) : curMine[+btn.dataset.idx];
+          if (target) {
+            saveAllEvents(curAll.filter((x) => x !== target));
+            render();
+          }
+        };
+      });
+
+      $('sheetContent').querySelectorAll('.rec-trait-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const tid = btn.dataset.tid;
+          if (state.rectifyTraits.has(tid)) state.rectifyTraits.delete(tid);
+          else state.rectifyTraits.add(tid);
           render();
         };
       });
 
-      $('sheetContent').querySelectorAll('.rec-apply-btn').forEach((btn) => {
-        btn.onclick = () => {
-          const h = +btn.dataset.hour;
-          $('date').value = b.y + '-' + pad(b.m) + '-' + pad(b.d);
-          $('time').value = pad(h) + ':30';
-          $('place').value = NO_FIX;
-          closeSheet();
-          submit({ preventDefault() {} });
-          $('hint').textContent = '已根據重大事件反推，改用 ' + pad(h) + ':30 排盤（定盤）';
+      if ($('recNearbyOnly')) {
+        $('recNearbyOnly').onchange = () => {
+          state.rectifyNearbyOnly = !!$('recNearbyOnly').checked;
+          render();
         };
+      }
+
+      $('sheetContent').querySelectorAll('.rec-apply-btn').forEach((btn) => {
+        btn.onclick = () => applyTime(+btn.dataset.hour, false);
+      });
+
+      $('sheetContent').querySelectorAll('.rec-apply-save-btn').forEach((btn) => {
+        btn.onclick = () => applyTime(+btn.dataset.hour, true);
       });
 
       $('sheetContent').querySelectorAll('.rec-detail-btn').forEach((btn) => {
@@ -3320,7 +3584,7 @@
       '<div class="synform"><input id="synDate" type="date" value="' + p0.date + '"><input id="synTime" type="time" value="' + p0.time + '">' +
       '<select id="synGender"><option' + (p0.gender === '男' ? ' selected' : '') + '>男</option><option' + (p0.gender === '女' ? ' selected' : '') + '>女</option></select>' +
       '<select id="synPlace"><option value="">不校正</option>' + opts + '</select>' +
-      '<input id="synYear" type="number" min="1900" max="2100" value="' + (Number($('year').value) || new Date().getFullYear()) + '" style="width:78px" title="大限對照年份">' +
+      '<input id="synYear" type="number" min="1600" max="2600" value="' + (Number($('year').value) || new Date().getFullYear()) + '" style="width:78px" title="大限對照年份">' +
       '<button class="go" id="synGo" type="button">帶入我的盤</button></div><div id="synOut"></div>';
     showSheet(html);
     $('synGo').onclick = () => withTeachers(() => {
@@ -3332,8 +3596,32 @@
       const ob = birthTime({ y, m, d, h, mi }, p.place).birth;
       const other = Z.chartFromSolar(ob, p.gender, schoolOpts(1));
       const sy = Number($('synYear').value) || new Date().getFullYear();
+      const syn = X.synastry(state.chart, state.birth, other, ob);
       const deep = X.synastryDeep(state.chart, other, sy);
-      $('synOut').innerHTML = ptext(synastryHtml(X.synastry(state.chart, state.birth, other, ob), deep));
+      const askBtn = window.ZiweiAiContext
+        ? '<div style="margin:10px 0"><button type="button" class="go" id="synAskAi">🤖 問 AI 合盤（附雙方全盤＋太歲入卦＋交叉飛星）</button></div>'
+        : '';
+      $('synOut').innerHTML = ptext(synastryHtml(syn, deep)) + askBtn;
+      if ($('synAskAi')) {
+        $('synAskAi').onclick = () => {
+          const meName = (savedEntry() && savedEntry().name) ? savedEntry().name : '我方';
+          const otherName = '對方（' + p.date + ' ' + p.gender + '）';
+          const doc = window.ZiweiAiContext.buildSynastryDoc({
+            me: state.chart, other, synastry: syn, deep, meName, otherName,
+          });
+          openAi('gemini', {
+            title: '合盤 AI 深度問答',
+            note: '已自動帶入雙方完整命盤、太歲入卦、主星五行配對、大限同步與宮干交叉飛星重點。',
+            chartDoc: doc,
+            quickPrompts: [
+              '請從雙方命盤、太歲入卦與宮干交叉飛星，分析我們的相處優勢與核心磨合點？',
+              '我們在合作事業或金錢往來上有哪些地方互補、哪些地方要避開忌沖？',
+              '以近期大限與流年對照來看，這段關係目前要注意什麼關鍵課題？',
+              '如果要讓這段關係長久穩定，雙方各自應調整什麼相處模式？',
+            ],
+          });
+        };
+      }
     });
     if (saved) $('synGo').onclick();
   }
@@ -3708,6 +3996,8 @@
       sc.shenshaRule && sc.shenshaRule !== ds.shenshaRule ? '雜曜【' + sc.shenshaRule + '】' : '',
       sc.flowStarLevel && sc.flowStarLevel !== ds.flowStarLevel ? '流曜【' + sc.flowStarLevel + '】' : '',
       sc.brightnessSchool && sc.brightnessSchool !== ds.brightnessSchool ? '亮度【' + sc.brightnessSchool + '】' : '',
+      sc.childhood === '??' ? '???????' : '',
+      chart.twinOrder >= 3 ? '? ' + chart.twinOrder + ' ????' + sc.multipleBirthPalace + '????????' : '',
       sc.chartMode && sc.chartMode !== ds.chartMode ? '立極【中州' + sc.chartMode + '】' : '',
     ].filter(Boolean);
     lines.push('門派參數：庚干四化【' + chart.geng + '】；晚子時【' + (sc.lateZi || store('ziwei.lateZi') || ds.lateZi) + '】；閏月【' + (sc.leap || store('ziwei.leap') || ds.leap) + '】' + (extraSchool.length ? '；' + extraSchool.join('；') : ''));
@@ -3977,7 +4267,8 @@
     if (!state.chart) return;
     const ex = readAppExtra();
     const events = Array.isArray(ex.events) ? ex.events.slice() : [];
-    const owner = ($('date').value || '') + '|' + ($('time').value || '') + '|' + $('gender').value;
+    const ownerInfo = currentEventOwner();
+    const owner = ownerInfo.key;
     const curTab = tab || 'log';
     let rYear = reviewYear || (state.ov ? state.ov.year : new Date().getFullYear());
     const saveEvents = (next) => {
@@ -3987,15 +4278,16 @@
     };
 
     const render = () => {
-      const mine = events.filter((e) => e.profile === owner || !e.profile);
+      const mine = events.filter((e) => ownerInfo.matches(e));
       let html = '<h2>📅 個人事件日誌與年度回顧</h2>' +
-        '<div class="row" style="margin-bottom:8px">' +
+        '<div class="row" style="margin-bottom:8px;flex-wrap:wrap">' +
         '<button type="button" id="evTabLog" class="' + (curTab === 'log' ? 'go' : 'mini') + '">事件日誌（' + mine.length + '）</button>' +
         '<button type="button" id="evTabRev" class="' + (curTab === 'rev' ? 'go' : 'mini') + '">年度回顧</button>' +
+        '<button type="button" id="evToRectifyBtn" class="mini">🎯 拿本盤事件去定盤</button>' +
         '</div>';
       if (curTab === 'log') {
         html += '<div class="synform"><input id="evTitle" placeholder="事件名稱（如：升職、買房）">' +
-          '<input id="evYear" type="number" min="1900" max="2100" value="' + rYear + '" style="width:82px">' +
+          '<input id="evYear" type="number" min="1600" max="2600" value="' + rYear + '" style="width:82px">' +
           '<select id="evMonth">' + opt('', '不指定月') + Array.from({ length: 12 }, (_, k) => opt(k + 1, (k + 1) + '月')).join('') + '</select>' +
           '<select id="evPal">' + Z.PALACE_NAMES.map((p) => opt(p, pn(p))).join('') + '</select>' +
           '<select id="evDir">' + opt('吉', '吉') + opt('凶', '凶') + '</select>' +
@@ -4029,12 +4321,13 @@
       showSheet(html);
       $('evTabLog').onclick = () => openEventLogModal('log', rYear);
       $('evTabRev').onclick = () => openEventLogModal('rev', rYear);
+      if ($('evToRectifyBtn')) $('evToRectifyBtn').onclick = () => openRectify('events');
       if (curTab === 'log') {
         $('evAddGo').onclick = () => {
           const title = ($('evTitle').value || '').trim();
           const year = Number($('evYear').value);
           const mon = Number($('evMonth').value) || undefined;
-          if (!title || !year || year < 1900 || year > 2100) return;
+          if (!title || !year || year < 1600 || year > 2600) return;
           const item = { id: 'ev-' + Date.now(), profile: owner, title, year, palace: $('evPal').value, direction: $('evDir').value, outcome: '待驗證' };
           if (mon) item.month = mon;
           events.push(item);
@@ -4063,7 +4356,7 @@
     if (!state.chart) return;
     opts = opts || {};
     const birthY = (state.chart.birthSolar && state.chart.birthSolar.y) || state.chart.lunar.year;
-    let startYear = Math.max(birthY, Math.min(2090, opts.startYear || (state.ov ? state.ov.year : new Date().getFullYear())));
+    let startYear = Math.max(birthY, Math.min(2590, opts.startYear || (state.ov ? state.ov.year : new Date().getFullYear())));
     let targetId = opts.targetId || Z.DEFAULT_YINGQI_TARGETS[0].id;
     let customPalace = opts.customPalace || '夫妻';
     let customDir = opts.customDir || '吉';
@@ -4106,7 +4399,7 @@
           (h.caution ? '<br><span style="color:#a15c00">⚠ ' + escHtml(h.caution) + '</span>' : '') + '</div></div>').join('');
       showSheet(html);
       $('yqPrevY').onclick = () => { if (startYear > birthY) { startYear--; render(); } };
-      $('yqNextY').onclick = () => { if (startYear < 2090) { startYear++; render(); } };
+      $('yqNextY').onclick = () => { if (startYear < 2590) { startYear++; render(); } };
       $('yqTarget').onchange = () => { targetId = $('yqTarget').value; render(); };
       if ($('yqPal')) $('yqPal').onchange = () => { customPalace = $('yqPal').value; render(); };
       if ($('yqDir')) $('yqDir').onchange = () => { customDir = $('yqDir').value; render(); };
@@ -4196,7 +4489,7 @@
       if (d.length !== 3 || t.length < 2 || d.some(Number.isNaN) || t.some(Number.isNaN)) return null;
       const birth = { y: d[0], m: d[1], d: d[2], h: t[0], mi: t[1] };
       const school = rec.school ? Z.schoolFrom(rec.school) : readSchoolStore();
-      const chart = Z.chartFromSolar(birth, rec.gender, Object.assign({}, school, { twinOrder: rec.twinOrder || (rec.twin === 2 ? 2 : 1) }));
+      const chart = Z.chartFromSolar(birth, rec.gender, Object.assign({}, school, { twinOrder: rec.twinOrder || ((rec.twin || 1)) }));
       const label = (rec.name && String(rec.name).trim()) || (rec.date + '(' + rec.gender + ')');
       return { id: rec.id || (rec.date + '|' + rec.time + '|' + rec.gender), label, date: rec.date, time: rec.time, gender: rec.gender, birth, chart };
     };
@@ -4399,7 +4692,7 @@
     return {
       date: i.date, time: i.time, gender: i.gender,
       place: cp ? '' : (i.place || ''), customPlace: cp,
-      twinOrder: i.twin === 2 ? 2 : 1,
+      twinOrder: (i.twin || 1),
       school: LNK.schoolDiff(readSchoolStore()),
       name: withName && rec && rec.name ? rec.name : '',
       year: i.year ? Number(i.year) : null,
@@ -4456,7 +4749,7 @@
     const sch = Object.values(l.school);
     showSheet('<h2>收到命盤連結</h2>' +
       (l.name ? '<p>姓名：' + escHtml(l.name) + '</p>' : '') +
-      '<p>生日：' + escHtml(l.date + ' ' + l.time + ' ' + l.gender) + (l.twinOrder === 2 ? '（次胎）' : '') + '</p>' +
+      '<p>生日：' + escHtml(l.date + ' ' + l.time + ' ' + l.gender) + (l.twinOrder === 2 ? '（次胎）' : l.twinOrder >= 3 ? '（第 ' + l.twinOrder + ' 胎・原盤' + LNK.fullSchool(l).multipleBirthPalace + '立極）' : '') + '</p>' +
       '<p>出生地：' + escHtml(placeText) + '</p><p>門派：' + escHtml(sch.length ? sch.join('、') : '預設') + '</p>' +
       (l.year ? '<p>流年：' + l.year + '</p>' : '') +
       '<div class="row"><button type="button" id="lnkGo" class="go">排盤</button><button type="button" id="lnkGoSave">排盤並儲存</button></div>');

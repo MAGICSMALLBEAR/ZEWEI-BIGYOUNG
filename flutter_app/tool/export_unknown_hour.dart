@@ -28,6 +28,7 @@ void main() {
       'fixed': {for (final e in u.fixedStars.entries) '${e.key}': e.value},
       'sihua': [for (final s in u.sihua) [s.$1, s.$2, t(s.$3)]],
       'palaces': [for (final p in u.palaces) [p.$1, t(p.$2)]],
+      'text': unknownHourText(u, k[3] as String),
     });
   }
   final f = File('../app/fixtures/unknown_hour.json');

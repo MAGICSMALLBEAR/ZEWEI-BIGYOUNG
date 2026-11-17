@@ -449,7 +449,7 @@
   <h1>紫微斗數</h1>
   <div id="sumRow"><button id="summary" type="button" aria-label="修改生辰"></button><button id="saveBtn" type="button" title="儲存命盤（取名、分類、標籤）">☆ 儲存</button></div>
   <form id="form">
-    <input id="date" type="date" value="1990-07-12" required>
+    <input id="date" type="date" value="1990-07-12" min="1600-01-01" max="2600-12-31" required>
     <input id="time" type="time" value="04:56" required>
     <select id="gender"><option>男</option><option>女</option></select>
     <input id="placeQ" type="search" placeholder="搜尋出生地（中文或英文，如 Taipei）" autocomplete="off" title="輸入中文或英文地名篩選下方出生地">

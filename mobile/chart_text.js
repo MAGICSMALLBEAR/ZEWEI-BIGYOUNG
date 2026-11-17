@@ -18,7 +18,8 @@
   const pnFull = (n) => full(pn(n));
 
   function star(p, s) {
-    const b = (p.brightness || {})[s];
+    const raw = (p.brightness || {})[s];
+    const b = raw && P() ? P().annotatedName('brightness', raw) : raw;
     const h = (p.sihua || {})[s];
     return s + (b ? '(' + b + ')' : '') + (h ? '化' + h : '');
   }
@@ -63,6 +64,9 @@
       '生年四化：' + sihua.join('、'),
       schoolLine(c.school),
     ];
+    if (c.school.childhood !== '全書童限') lines.push('起運前算法：' + c.school.childhood);
+    if (c.twinOrder >= 3) lines.push('多胞胎：第 ' + c.twinOrder + ' 胎，原盤' + c.school.multipleBirthPalace + '立極（手動指定）');
+    if (b.y < 1900 || b.y > 2100) lines.push('曆法：前推格里曆、UTC+8 現代農曆回推；可能與歷代官曆不同，遠期近午夜可能差一天。');
     if (c.twinOrder === 2) lines.push('雙胞胎：次胎（以遷移立極）');
     lines.push('', '【十二宮】（星曜後括號為亮度；化祿權科忌為生年四化）');
     for (const name of Z.PALACE_NAMES) {

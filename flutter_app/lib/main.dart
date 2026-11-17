@@ -30,6 +30,8 @@ import 'device_services.dart';
 import 'arrow_style.dart';
 import 'arrow_settings_ui.dart';
 import 'display_prefs.dart';
+import 'display_names.dart';
+import 'display_names_ui.dart';
 import 'display_settings_ui.dart';
 import 'feature_widgets.dart';
 import 'lunar_input.dart';
@@ -43,6 +45,7 @@ import 'divination_records.dart';
 import 'cards_ui.dart';
 import 'calendar_ui.dart';
 import 'ai_assistant_ui.dart';
+import 'ai_context.dart';
 import 'share_templates.dart';
 import 'health_map_ui.dart';
 import 'custom_patterns_ui.dart';
@@ -398,6 +401,7 @@ class _ChartPageState extends State<ChartPage> {
     if (!mounted) return;
     Future<void> save(Map<String, dynamic> patch) async {
       _library.settings = {..._library.settings, ...patch};
+      DisplayNames.apply(_library.settings);
       await _persistLibrary();
       _refresh(() {}); // 盤面箭頭、中宮跟著重畫
     }
@@ -406,6 +410,7 @@ class _ChartPageState extends State<ChartPage> {
           fontDir: dir,
           onSave: save,
           extraSections: [
+            DisplayNamesSection(settings: () => _library.settings, onSave: save),
             ArrowSettingsSection(onSave: save),
             CenterSettingsSection(settings: () => _library.settings, onSave: save),
           ],
@@ -416,6 +421,7 @@ class _ChartPageState extends State<ChartPage> {
   void _setPalaceNaming(String key, String value) {
     _library.settings = {..._library.settings, key: value};
     zw.PalaceNaming.apply(_library.settings);
+    DisplayNames.apply(_library.settings);
     _persistLibrary().catchError((_) => false);
     _refresh(() {});
   }
@@ -446,6 +452,7 @@ class _ChartPageState extends State<ChartPage> {
         }
         _school = zw.School.fromJson(data.settings);
         zw.PalaceNaming.apply(data.settings);
+        DisplayNames.apply(data.settings);
         displayNotifier.value = DisplayPrefs.fromSettings(data.settings);
         arrowNotifier.value = ArrowStyle.fromJson(data.settings['arrowStyle']);
         final rate = data.settings['ttsRate'];
@@ -596,6 +603,14 @@ class _ChartPageState extends State<ChartPage> {
           b.year, b.month, b.day, b.hour, b.minute, _gender,
           school: _school,
           twinOrder: _twinOrder);
+      if (_year != null) {
+        final maxAge = chart.palaces.where((p) => p.decade != null).map((p) => p.decade![1]).reduce(math.max);
+        final age = _year! - chart.lunar.year + 1;
+        if (age < 1 || age > maxAge) {
+          _year = chart.lunar.year;
+          _yearCtrl.text = '$_year';
+        }
+      }
       final ov = _year == null ? null : zw.overlay(chart, _year!);
       // 流月→流日→流時：上一層沒選，下一層就不算
       zw.Period? mp, dp, hp;
@@ -631,8 +646,8 @@ class _ChartPageState extends State<ChartPage> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _birthDate,
-      firstDate: DateTime(1900),
-      lastDate: DateTime(2100),
+      firstDate: DateTime(1600),
+      lastDate: DateTime(2600, 12, 31),
     );
     if (picked != null) {
       _birthDate = picked;

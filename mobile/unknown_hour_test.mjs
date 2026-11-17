@@ -18,9 +18,11 @@ for (const c of DATA.cases) {
   if (!same(u.fixedStars, c.fixed)) fails.push(tag + ' 固定星曜不符 ' + JSON.stringify(u.fixedStars));
   if (!same(u.sihua, c.sihua)) fails.push(tag + ' 生年四化落宮不符 ' + JSON.stringify(u.sihua));
   if (!same(u.palaces, c.palaces)) fails.push(tag + ' 十二宮主星統計不符');
+  const text = U.unknownHourText(u, g);
+  if (text !== c.text) fails.push(tag + ' 給 AI 的文字不符：\n' + text + '\n≠\n' + c.text);
 }
 if (fails.length) {
   console.log(fails.join('\n'));
   process.exit(1);
 }
-console.log('unknown_hour：' + DATA.cases.length + ' 個生日的時辰不詳整理與 App 一致');
+console.log('unknown_hour：' + DATA.cases.length + ' 個生日的時辰不詳整理與給 AI 的文字與 App 一致');

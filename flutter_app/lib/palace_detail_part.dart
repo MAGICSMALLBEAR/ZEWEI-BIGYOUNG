@@ -220,7 +220,7 @@ extension _PalaceDetailUi on _ChartPageState {
       b.writeln('雜曜：${[for (final n in sha) '$n，${ss.shenshaByName[n]!.meaning}'].join('')}');
     }
     final gods = ss.twelveGodsOf(_chart!);
-    b.writeln('十二神：${[for (final g in ss.twelveGodGroups) gods[g.key]![p.index]].join('、')}。');
+    b.writeln('十二神：${[for (final g in ss.twelveGodGroups) DisplayNames.name(g.key, gods[g.key]![p.index])].join('、')}。');
     for (final (h, flow) in _patternsAt(p.index)) {
       final tag = flow ? (h.borrowed ? '流年借星格局' : '流年格局') : (h.borrowed ? '借星格局' : '格局');
       b.writeln('$tag${h.name}。${h.reading}');

@@ -555,6 +555,10 @@ double _sin(double deg) => math.sin(deg * math.pi / 180);
 
 double deltaT(double year) {
   double t;
+  if (year < 1700) { t = year - 1600; return 120 - 0.9808*t - 0.01532*t*t + math.pow(t,3)/7129; }
+  if (year < 1800) { t = year - 1700; return 8.83 + 0.1603*t - 0.0059285*t*t + 0.00013336*math.pow(t,3) - math.pow(t,4)/1174000; }
+  if (year < 1860) { t = year - 1800; return 13.72 - 0.332447*t + 0.0068612*t*t + 0.0041116*math.pow(t,3) - 0.00037436*math.pow(t,4) + 0.0000121272*math.pow(t,5) - 0.0000001699*math.pow(t,6) + 0.000000000875*math.pow(t,7); }
+  if (year < 1900) { t = year - 1860; return 7.62 + 0.5737*t - 0.251754*t*t + 0.01680668*math.pow(t,3) - 0.0004473624*math.pow(t,4) + math.pow(t,5)/233174; }
   if (year < 1920) {
     t = year - 1900;
     return -2.79 +
@@ -589,7 +593,7 @@ double deltaT(double year) {
     return 62.92 + 0.32217 * t + 0.005589 * t * t;
   }
   final u = (year - 1820) / 100;
-  return -20 + 32 * u * u - 0.5628 * (2150 - year);
+  return -20 + 32 * u * u - (year < 2150 ? 0.5628 * (2150 - year) : 0);
 }
 
 double newMoonJde(int k) {
@@ -869,6 +873,8 @@ class School {
     this.flowStarLevel = '精簡祿羊陀',
     this.brightnessSchool = '全書',
     this.chartMode = '天盤',
+    this.childhood = '全書童限',
+    this.multipleBirthPalace = '命宮',
   });
   final String geng; // 庚干四化，見 gengVariants
   final String wu; // 戊干四化，見 wuVariants
@@ -883,6 +889,13 @@ class School {
   final String yearSwitch; // 換年分界：正月初一／立春
   final String flowStarLevel; // 流月／流日／流時流曜：精簡祿羊陀／完整十流曜
   final String brightnessSchool; // 星曜亮度流派：全書／中州
+  final String childhood;
+  final String multipleBirthPalace;
+  static const childhoodOptions = {
+    '全書童限': '起運前依《全書》安童限訣',
+    '小限': '起運前看小限，沿用小限順逆，不另起大限四化與流曜',
+  };
+  static final multipleBirthPalaceOptions = {for (final n in palaceNames) n: '以原盤$n立命（第三胎起手動指定）'};
   final String chartMode; // 中州天地人三盤立極：天盤／地盤／人盤
 
   static const lateZiOptions = {
@@ -944,6 +957,8 @@ class School {
     String? flowStarLevel,
     String? brightnessSchool,
     String? chartMode,
+    String? childhood,
+    String? multipleBirthPalace,
   }) =>
       School(
         geng: geng ?? this.geng,
@@ -960,6 +975,8 @@ class School {
         flowStarLevel: flowStarLevel ?? this.flowStarLevel,
         brightnessSchool: brightnessSchool ?? this.brightnessSchool,
         chartMode: chartMode ?? this.chartMode,
+        childhood: childhood ?? this.childhood,
+        multipleBirthPalace: multipleBirthPalace ?? this.multipleBirthPalace,
       );
 
   Map<String, String> toJson() => {
@@ -977,6 +994,8 @@ class School {
         'flowStarLevel': flowStarLevel,
         'brightnessSchool': brightnessSchool,
         'chartMode': chartMode,
+        'childhood': childhood,
+        'multipleBirthPalace': multipleBirthPalace,
       };
 
   /// 讀設定檔；不認得的值退回預設
@@ -1001,6 +1020,8 @@ class School {
       flowStarLevel: pick('flowStarLevel', flowStarLevelOptions.keys, '精簡祿羊陀'),
       brightnessSchool: pick('brightnessSchool', brightnessSchoolOptions.keys, '全書'),
       chartMode: pick('chartMode', chartModeOptions.keys, '天盤'),
+      childhood: pick('childhood', childhoodOptions.keys, '全書童限'),
+      multipleBirthPalace: pick('multipleBirthPalace', palaceNames, '命宮'),
     );
   }
 
@@ -1018,7 +1039,7 @@ class School {
       yearSwitch == '正月初一' &&
       flowStarLevel == '精簡祿羊陀' &&
       brightnessSchool == '全書' &&
-      chartMode == '天盤';
+      chartMode == '天盤' && childhood == '全書童限' && multipleBirthPalace == '命宮';
 
   @override
   bool operator ==(Object other) =>
@@ -1037,7 +1058,7 @@ class School {
           yearSwitch == other.yearSwitch &&
           flowStarLevel == other.flowStarLevel &&
           brightnessSchool == other.brightnessSchool &&
-          chartMode == other.chartMode;
+          chartMode == other.chartMode && childhood == other.childhood && multipleBirthPalace == other.multipleBirthPalace;
 
   @override
   int get hashCode => Object.hash(
@@ -1055,6 +1076,8 @@ class School {
         flowStarLevel,
         brightnessSchool,
         chartMode,
+        childhood,
+        multipleBirthPalace,
       );
 }
 
@@ -1125,6 +1148,10 @@ class Chart {
 
 Chart chartFromSolar(int y, int m, int d, int hour, int minute, String gender,
     {String? geng, School school = const School(), int twinOrder = 1}) {
+  final input = DateTime.utc(y, m, d, hour, minute);
+  if (y < 1600 || y > 2600 || input.year != y || input.month != m || input.day != d || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+    throw ArgumentError('生日需為 1600–2600 年內有效日期與時間');
+  }
   final gengV = geng ?? school.geng;
   var dy = y, dm = m, dd = d;
   if (hour == 23 && school.lateZi == '隔日') {
@@ -1181,7 +1208,9 @@ Chart chartFromLunar(int y, int m, int d, int hour, int minute, String gender,
   final pos = starPositions(zw);
 
   // 雙胞胎（同性別次胎/弟妹）：以遷移宮立極當命宮；中州地盤（身宮立極）／人盤（福德宮立極）再旋轉宮職
-  final baseMing = twinOrder == 2 ? (origMing + 6) % 12 : origMing;
+  if (twinOrder < 1 || twinOrder > 12) throw ArgumentError('胎次需為 1–12');
+  final offset = twinOrder == 2 ? 6 : twinOrder >= 3 ? -palaceNames.indexOf(school.multipleBirthPalace) : 0;
+  final baseMing = (origMing + offset) % 12;
   final ming = switch (school.chartMode) {
     '地盤' => shen,
     '人盤' => (baseMing + 2) % 12,
@@ -1321,6 +1350,10 @@ Period? tongxianOf(Chart chart, int age) {
       .map((p) => p.decade![0])
       .reduce((a, b) => a < b ? a : b);
   if (age < 1 || age >= start) return null;
+  if (chart.school.childhood == '小限') {
+    final p = xiaoxian(chart, age);
+    return Period(kind: '童限', label: '起運前小限 虛歲$age', gan: p.gan, zhi: p.zhi, mingIndex: p.mingIndex, names: p.names, sihuaMap: {}, stars: {});
+  }
   final p = chart.palaces.firstWhere((x) => x.name == tongxianPalaces[age - 1]);
   final g = ganChars.indexOf(p.gan);
   return Period(

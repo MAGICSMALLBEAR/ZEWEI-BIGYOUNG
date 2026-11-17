@@ -28,7 +28,7 @@ zw.Chart? chartFromRecord(
 
   final twin = rec['twinOrder'] is int
       ? rec['twinOrder'] as int
-      : (rec['twin'] == 2 ? 2 : 1);
+      : (rec['twin'] is int ? rec['twin'] as int : 1);
   final school = rec['school'] is Map
       ? zw.School.fromJson(Map<String, dynamic>.from(rec['school'] as Map))
       : fallbackSchool;

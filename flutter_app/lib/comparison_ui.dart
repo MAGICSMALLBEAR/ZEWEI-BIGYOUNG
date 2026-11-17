@@ -47,7 +47,11 @@ extension _ComparisonFeatures on _ChartPageState {
             }));
   }
 
-  Widget _bothCharts(zw.Chart other, String partnerName) =>
+  Widget _bothCharts(
+    zw.Chart other,
+    String partnerName, {
+    void Function(ex.SynastryDeepResult deep)? onAskAi,
+  }) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Divider(),
         const Text('雙盤並排（可左右滑動）',
@@ -84,6 +88,7 @@ extension _ComparisonFeatures on _ChartPageState {
           me: _chart!,
           other: other,
           otherLabel: partnerName.isEmpty ? '對方' : partnerName,
+          onAskAi: onAskAi,
         ),
       ]);
 }
@@ -93,11 +98,13 @@ class _DeepSynastrySection extends StatefulWidget {
     required this.me,
     required this.other,
     required this.otherLabel,
+    this.onAskAi,
   });
 
   final zw.Chart me;
   final zw.Chart other;
   final String otherLabel;
+  final void Function(ex.SynastryDeepResult deep)? onAskAi;
 
   @override
   State<_DeepSynastrySection> createState() => _DeepSynastrySectionState();
@@ -163,6 +170,15 @@ class _DeepSynastrySectionState extends State<_DeepSynastrySection> {
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
               for (final h in [...deep.aCrossHighlights.take(6), ...deep.bCrossHighlights.take(6)])
                 Text('・$h', style: const TextStyle(fontSize: 12, height: 1.5)),
+            ],
+            if (widget.onAskAi != null) ...[
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                key: const ValueKey('synastry-ask-ai'),
+                icon: const Icon(Icons.smart_toy, size: 18),
+                label: const Text('問 AI 合盤（附雙盤與交叉飛星）'),
+                onPressed: () => widget.onAskAi!(deep),
+              ),
             ],
           ],
         ),
