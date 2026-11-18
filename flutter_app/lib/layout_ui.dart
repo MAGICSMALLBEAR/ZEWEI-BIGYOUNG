@@ -81,6 +81,8 @@ extension _LayoutUi on _ChartPageState {
       return Column(children: [
         _buildForm(kb),
         _hintText(),
+        _boundaryShortcut(),
+        _backupReminder(),
         Align(
           alignment: Alignment.centerRight,
           child: Padding(
@@ -150,6 +152,8 @@ extension _LayoutUi on _ChartPageState {
         ),
       ),
       _hintText(),
+        _boundaryShortcut(),
+      _backupReminder(),
     ]);
   }
 
@@ -209,16 +213,26 @@ extension _LayoutUi on _ChartPageState {
         _ToolItem(Icons.content_copy, '複製命盤給 AI', '整張盤與目前運限轉成文字，貼到 ChatGPT、Claude 等提問',
             _copyChartText),
         _ToolItem(Icons.search, '教材全文搜尋', '在所有教材裡找關鍵字', _openSearch, needChart: false),
+        _ToolItem(Icons.school_outlined, '教材複習卡與錯題本', '從教材製作問答卡並安排複習', _openStudyCards, needChart: false),
       ]),
       _ToolGroup('我的', Icons.person, [
         _ToolItem(Icons.bookmark_add, '儲存命盤', '存進命盤庫並設定分類', _saveCurrentChart),
+        _ToolItem(Icons.timeline, '跨年度回驗時間軸', '依年份對照流年、事件、快照與回驗', _openResearchTimeline, needChart: false),
+        _ToolItem(Icons.description_outlined, '自選章節整合報告', '選擇年度、主題、事件和快照，再預覽匯出', _openIntegratedReport, needChart: false),
+        _ToolItem(Icons.table_view_outlined, '命盤資料管理', 'CSV 批次匯入及比較合併疑似重複命盤', _openChartDataTools, needChart: false),
         _ToolItem(Icons.folder_shared, '命盤庫（${_history.length}）', '已存的命盤、分類與同步', _openHistory,
             needChart: false),
+        _ToolItem(Icons.restore_from_trash_outlined, '回收桶與操作復原', '找回誤刪資料、復原分類與標籤', _openRecovery, needChart: false),
+        _ToolItem(Icons.manage_search, '跨資料搜尋', '命盤、筆記、事件、教材與 AI 回答', _openUnifiedSearch, needChart: false),
+        _ToolItem(Icons.fact_check_outlined, '待回驗清單與提醒', '安排回驗日期、查看到期與完成狀態', _openFollowups, needChart: false),
         _ToolItem(Icons.notifications_active_outlined, '每日運勢提醒', '每天早上通知今日流日四化與宜忌、桌面小工具、匯出行事曆',
             _openDailyReminder,
             needChart: false),
         _ToolItem(Icons.event_note, '事件日誌與年度回顧', '長期追蹤事件，年底對照 12 流月引動與應驗率',
             _openEventLog),
+        _ToolItem(Icons.bookmarks_outlined, 'AI 解讀快照', '保存回答與引用，連結事件日誌回驗', _openSnapshots),
+        _ToolItem(Icons.compare_arrows, '出生時間交界比較', '比較交界前後的鐘錶時間與宮星差異', _openBoundaryCompare),
+        _ToolItem(Icons.compare, '門派差異比較', '固定生辰比較單一設定並保存方案', _openSchoolCompare),
         _ToolItem(Icons.ios_share, '分享命盤圖', '輸出命盤圖片', _share),
         _ToolItem(Icons.qr_code_2, '命盤連結／QR code', '把這張盤編成連結或 QR code，對方一開就排好；也可貼上別人的連結',
             _openShareLink),

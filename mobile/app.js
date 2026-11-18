@@ -7,6 +7,166 @@
   const KB = window.KB;
   const PR = window.ZiweiPrefs;
   const B = window.Bazi;
+  const LS = window.ZiweiStorage || (typeof require === 'function' ? require('./storage.js') : null);
+  const LIB = window.ZiweiLibrary || (typeof require === 'function' ? require('./library_store.js') : null);
+  const disk = LS.create(() => globalThis.localStorage, (error) => {
+    const hint = document.getElementById('hint');
+    if (hint) { hint.textContent = error.message; hint.className = 'warn'; }
+    let banner = document.getElementById('storageWarning');
+    if (!banner && document.body) {
+      banner = document.createElement('div');
+      banner.id = 'storageWarning';
+      banner.setAttribute('role', 'alert');
+      banner.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:1100;padding:12px;border-radius:8px;background:#9b2424;color:white';
+      const message = document.createElement('p'); message.textContent = error.message; banner.appendChild(message);
+      const backup = document.createElement('button'); backup.textContent = '匯出已存資料'; backup.onclick = exportBackup; banner.appendChild(backup);
+      const close = document.createElement('button'); close.textContent = '關閉提示'; close.onclick = () => banner.remove(); banner.appendChild(close);
+      document.body.appendChild(banner);
+    }
+  });
+  disk.recover();
+  let aiUi = null;
+  let organizerUi = null;
+  let researchUi = null;
+  const organizerCore = () => window.ZiweiOrganizer || require('./organizer.js');
+  function research() {
+    if (researchUi) return researchUi;
+    const B = window.ZiweiBackup;
+    const R = window.ZiweiResearch || require('./research.js');
+    const I = window.ZiweiChartImport || require('./chart_import.js');
+    const ui = window.ZiweiResearchUi || require('./research_ui.js');
+    researchUi = ui.create({
+      $, B, R, I, esc: escHtml, showSheet, setAction: fn => { state.sheetAct = fn; },
+      data: () => B.toBackup(snapshot()).data,
+      save: value => {
+        const snap = snapshot(), extra = { ...snap.extra };
+        for (const key of ['events','partners','places','assessments','snapshots','recovery','followups']) {
+          if (value[key] !== undefined) extra[key] = value[key];
+        }
+        const active = state.loadedRecord?.id;
+        const redirect = value.recovery?.find(r => r.key === active && r.mergedInto && r.state !== 'restored');
+        disk.batch({
+          'ziwei.history': JSON.stringify([...value.records.map(B.toPwaRecord), ...snap.history.filter(r => !r.saved)]),
+          'ziwei.divinations': JSON.stringify(value.divinations),
+          'ziwei.learning': JSON.stringify(value.learning),
+          'ziwei.appExtra': JSON.stringify(extra),
+        });
+        if (redirect) {
+          const retained = value.records.find(r => r.id === redirect.mergedInto);
+          if (retained) applyInput(B.toPwaRecord(retained));
+        }
+        personal().reminder();
+        organizer().reminder();
+        renderSummary();
+      },
+      openTarget: openOrganizerTarget, palaces: Z.PALACE_NAMES,
+      chart: record => chartOfInput(B.toPwaRecord(record)),
+      period: researchPeriod,
+      year: () => state.ov?.year || new Date().getFullYear(),
+      topics: () => window.TOPICS?.topics || [],
+      chartChapters: (record, year, form) => researchChapters(chartOfInput(B.toPwaRecord(record)), year, form),
+      materials: async () => {
+        if (!teachersReady()) await loadTeachers();
+        return window.ZiweiLearn.searchIndexFrom(window.KB,window.TEACHERS || {entries:[]},window.PATTERNS || {patterns:[]},window.LECTURES || {episodes:[]});
+      },
+      download: (name, text, mime) => saveBlob(new Blob([text], { type: mime + ';charset=utf-8' }), name),
+      print: text => printResearchText(text, '紫微斗數整合報告'),
+      openSource: source => {
+        if (source.book && source.page != null) return openLecture(source.book, source.page);
+        if (window.LECTURES?.episodes.some(c => c.video === source.video)) return openLectures('全部', {video: source.video, time: source.time});
+        if (source.video != null && source.time) playVideo(source.video, source.time);
+      },
+      sourceText: raw => window.ZiweiLearn.sourceText(raw || {}),
+      matches: (material, query) => window.ZiweiLearn.matches(material, query),
+      today: organizerCore().today,
+      school: readSchoolStore,
+      placesReady: () => CT()?.fetchTable().catch(() => {}),
+      resolvePlace: csvPlace,
+    });
+    return researchUi;
+  }
+
+  function researchPeriod(chart, year) {
+    const annual = Z.yearPeriod(chart, year);
+    try {
+      const decade = Z.decadeOf(chart, year - chart.lunar.year + 1);
+      return annual.label + '・' + decade.kind + ' ' + decade.label;
+    } catch (_) {
+      return annual.label + '・大限超出排盤範圍';
+    }
+  }
+
+  function researchChapters(chart, year, form) {
+    const lines = [];
+    if (form.summary) {
+      lines.push(['【命盤摘要】', chart.bureau + '・命宮 ' + Z.ZHI[chart.mingIndex] + '・身宮 ' + Z.ZHI[chart.shenIndex],
+        researchPeriod(chart, year)].join('\n'));
+    }
+    for (const id of form.topics) {
+      const report = Z.topicReport(chart,year,id,window.TOPICS,effectivePatterns(),'流年',null,false);
+      lines.push(['【流年主題・' + report.title + '】', report.question, report.verdict,
+        ...report.palaces.map(p => pn(p.name) + '・吉 ' + p.good.score + '/4・凶 ' + p.bad.score + '/4'),
+        ...report.notes,
+        ...(form.sources ? ['出處 ' + window.ZiweiLearn.sourceText(report.source)] : []),
+      ].join('\n'));
+    }
+    return lines;
+  }
+  function organizer() {
+    if (!organizerUi) {
+      const ui = window.ZiweiOrganizerUi || require('./organizer_ui.js');
+      organizerUi = ui.create({ $, O: organizerCore(), B: window.ZiweiBackup, escHtml, showSheet, closeSheet, snapshot, state: () => state, applyInput,
+        commit: commitOrganizer, openTarget: openOrganizerTarget, backupReminder: () => personal().reminder(),
+        snippet: (item, query) => window.ZiweiLearn.snippet(item, query),
+        sourceHtml: srcHtml, openCourse: (video, time) => openLectures('全部', {video, time}),
+        saveCalendar: (ics) => saveBlob(new Blob([ics], {type:'text/calendar'}), 'ziwei-review.ics'),
+        materials: async () => {
+          if (!teachersReady()) await loadTeachers();
+          const items = window.ZiweiLearn.searchIndexFrom(window.KB,window.TEACHERS || {entries:[]},window.PATTERNS || {patterns:[]},window.LECTURES || {episodes:[]});
+          const labels = {};
+          for (const c of window.LECTURES?.episodes || []) { labels['course:'+c.video] = '第 '+c.lesson+' 節 '+c.title; for (const s of c.sections || []) labels['section:'+c.video+':'+s.time] = c.title+'・'+s.title; }
+          return {items,labels};
+        } });
+    }
+    return organizerUi;
+  }
+  function commitOrganizer(data) {
+    const snap = snapshot(), B = window.ZiweiBackup, extra = {...snap.extra};
+    for (const key of ['events','partners','places','assessments','snapshots','recovery','followups','settings']) if (data[key] !== undefined) extra[key] = data[key];
+    disk.batch({'ziwei.history':JSON.stringify([...(data.records || []).map(B.toPwaRecord),...snap.history.filter(r=>!r.saved)]), 'ziwei.divinations':JSON.stringify(data.divinations || []), 'ziwei.appExtra':JSON.stringify(extra)});
+  }
+  function openOrganizerTarget(section,id) {
+    const snap=snapshot(), B=window.ZiweiBackup, value=B.toBackup(snap).data;
+    const row=(value[section] || []).find(r=>r.id===id); if(!row) throw new Error('原始資料已不存在');
+    if(section==='snapshots') { personal().openSnapshot(row); return; }
+    const exact=value.records.find(r=>B.identity(r)===row.profile), aliases=value.records.filter(r=>[r.date,r.gender,r.place || ''].join('|')===row.profile);
+    const rec=exact || (aliases.length===1 ? aliases[0]:null);
+    if(rec) { state.eventSnapshotOverride={input:rec,profile:row.profile,organizer:true};state.eventChartOverride=chartOfInput(B.toPwaRecord(rec)); }
+    else if(currentEventOwner().matches(row)) { state.eventSnapshotOverride=null;state.eventChartOverride=null; }
+    else {
+      showSheet('<h2>'+escHtml(row.title)+'</h2><p>'+escHtml(row.year+'・'+(row.notes || '')+'・'+(row.outcome || '待驗證'))+'</p><button data-act="orgEventSchedule">安排回驗</button>');
+      state.sheetAct=a=>{if(a.act==='orgEventSchedule') organizer().schedule('events',id);};return;
+    }
+    openEventLogModal('log',row.year,id);
+  }
+  let personalUi = null;
+  function personal() {
+    if (!personalUi) {
+      const feature = window.ZiweiPersonalUi || (typeof require === 'function' ? require('./personal_ui.js') : null);
+      personalUi = feature.create({ $, Z, B: window.ZiweiBackup, P: window.ZiweiPersonal || require('./personal_data.js'), C: window.ZiweiCompare || require('./chart_comparison_tools.js'),
+        escHtml, showSheet, closeSheet, store, history, saveBlob, snapshot, readAppExtra, writeAppExtra, currentInput, chartOfInput, birthTime, applyInput, readSchoolStore, writeSchoolStore, submit, exportBackup, organizerReminder: () => organizer().reminder(), schedule: (section,id) => organizer().schedule(section,id),
+        state: () => state, openEvents: (s) => {
+          const C = window.ZiweiCompare || require('./chart_comparison_tools.js');
+          state.eventSnapshotOverride = s;
+          state.eventChartOverride = C.snapshotChart(Z, s, s.effectiveBirth ? null : chartOfInput(window.ZiweiBackup.toPwaRecord(s.input)));
+          openEventLogModal();
+        } });
+    }
+    return personalUi;
+  }
+  if (typeof window.addEventListener === 'function') window.addEventListener('error', (e) => {
+    if (e.error instanceof LS.StorageError) e.preventDefault();
+  });
   /** 顯示用宮名（宮名切換）；內部查表一律用原名 */
   const pn = (n) => (PR ? PR.pn(n) : n);
   /** HTML 裡帶「宮」的宮名換成顯示名稱；<!--raw-->…<!--/raw--> 內的原文（逐字稿、講義）不動 */
@@ -323,6 +483,7 @@
       '</span><span class="sm-edit">' + (state.formOpen ? '收合 ▲' : '✎ 修改') + '</span>';
     if (document.body && document.body.classList) document.body.classList.toggle('form-open', !!state.formOpen);
     renderSaveBtn();
+    personal().reminder();
   }
 
   /** 運限列：大限／流年分頁＋該層選項；流月流日流時開面板 */
@@ -730,153 +891,16 @@
   }
 
   // ---------------------------------------------------------- AI 助教：三師本地論斷、Gemini 多輪問答（金鑰只存在這台裝置）
-  const AI_QUICK = ['請綜合三位老師的角度，分析我適合創業還是當上班族？', '我的正緣何時會出現？另一半大概是什麼樣的性格？',
-    '我命盤中的化忌在哪裡？該如何轉化為成功的動力？', '今年運勢中，我最需要防範的三個盲點是什麼？'];
-  function gemini() {
-    try { const v = JSON.parse(store('ziwei.gemini') || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; }
-  }
-
-  function renderAiChatHtml() {
-    const A = window.ZiweiAiContext;
-    const list = Array.isArray(state.aiChat) ? state.aiChat : [];
-    if (!list.length) return '';
-    return list.map((t, i) => {
-      if (t.role === 'user') {
-        return '<div class="tch"><span class="k">我（提問）</span><span class="v" style="white-space:pre-wrap">' + escHtml(t.display) + '</span></div>';
-      }
-      let h = '<div class="tch"><span class="k">AI 智能助教解惑</span><span class="v" style="white-space:pre-wrap">' + escHtml(t.display) + '</span></div>';
-      if (t.ctx && A && i === list.length - 1) {
-        const refHtml = (r) => '<div class="tch"><span class="k">[' + r.id + '] ' + escHtml(r.teacher + '・' + r.title) + '</span><span class="v">' +
-          escHtml(r.text) + '</span>' + srcHtml(r.source, r.teacher) + '</div>';
-        const cited = A.cited(t.ctx, t.display);
-        h += '<h3 id="aiCited">' + (cited.length ? '引用的教材（' + cited.length + ' 條）' : '這次回答沒有標註教材編號') + '</h3>' +
-          cited.map(refHtml).join('') +
-          '<details class="notes"><summary>這次附上的全部教材（' + t.ctx.refs.length + ' 條，宮位：' + t.ctx.palaces.map(pn).join('、') + '）</summary>' +
-          t.ctx.refs.map(refHtml).join('') + '</details>';
-      }
-      return h;
-    }).join('');
-  }
-
   function openAi(tab, custom) {
-    const { chart } = state;
-    if (!chart || !window.ZiweiLearn) return;
-    if (custom !== undefined) state.aiCustom = custom || null;
-    else if (tab === undefined) state.aiCustom = null;
-    const curCustom = state.aiCustom || null;
-    const chatKey = curCustom
-      ? 'syn:' + (curCustom.title || '') + ':' + String(curCustom.chartDoc || '').slice(0, 60)
-      : 'main:' + chart.birthY + '-' + chart.birthM + '-' + chart.birthD + ':' + chart.hourZhi + ':' + chart.gender;
-    if (state.aiChatKey !== chatKey) {
-      state.aiChatKey = chatKey;
-      state.aiChat = [];
+    if (!aiUi) {
+      const feature = window.ZiweiAiUi || (typeof require === 'function' ? require('./ai_ui.js') : null);
+      aiUi = feature.create({ $, store, escHtml, ptext, pn, srcHtml, showSheet, loadTeachers,
+        byId, teachEntries, effectivePatterns, currentChartText, readAppExtra,
+        snapshotInput: () => window.ZiweiBackup.toAppRecord({ ...(savedEntry() || {}), ...currentInput() }, readSchoolStore()),
+        saveSnapshot: (row) => personal().saveSnapshot(row),
+        currentEventOwner, palaceNotes, view: () => state, setAction: (fn) => { state.sheetAct = fn; } });
     }
-    tab = tab === 'gemini' || tab === 'local' ? tab : (state.aiTab || 'local');
-    state.aiTab = tab;
-    const g = gemini();
-    const quickList = (curCustom && Array.isArray(curCustom.quickPrompts) && curCustom.quickPrompts.length) ? curCustom.quickPrompts : AI_QUICK;
-    let html = '<h2>' + escHtml((curCustom && curCustom.title) || 'AI 智能解讀助教') + '</h2>' +
-      (curCustom && curCustom.note ? '<p class="meta">' + escHtml(curCustom.note) + '</p>' : '') +
-      '<div class="dsrow">' + [['local', '三師本地智慧'], ['gemini', 'Gemini 智能問答']]
-      .map(([v, l]) => '<button type="button" class="pchip' + (v === tab ? ' on' : '') + '" data-act="aiTab" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
-    if (tab === 'local') {
-      const r = window.ZiweiLearn.ai.localReadings(chart);
-      html += '<p class="meta">本地免聯網推論：結合大耕老師格局架構、簡少年行動指引與吳明光三方四正判斷式。</p>' +
-        Object.keys(r).map((k) => '<div class="tch"><span class="k">' + k + '</span><span class="v" style="white-space:pre-wrap">' + escHtml(r[k]) + '</span></div>').join('');
-    } else {
-      html += '<h3>Gemini API Key（自備金鑰）</h3><div class="synform"><input id="aiKey" type="password" autocomplete="off" placeholder="填入 Google AI Studio API Key" value="' + escHtml(g.key || '') + '"></div>' +
-        '<div class="synform"><input id="aiModel" placeholder="模型（留空用預設 ' + window.ZiweiLearn.DEFAULT_MODEL + '）" value="' + escHtml(g.model || '') + '"></div>' +
-        '<button type="button" class="mini" data-act="aiSaveKey">保存</button>' +
-        '<p class="meta">金鑰只存在這台裝置的瀏覽器，不會匯出到備份；發問時直接連到 Google。</p>' +
-        '<h3>快捷提問</h3><div class="dsrow">' + quickList.map((q, i) => '<button type="button" class="pchip" data-act="aiQuick" data-v="' + i + '">' + escHtml(q) + '</button>').join('') + '</div>' +
-        '<div class="synform"><textarea id="aiQ" rows="3" placeholder="請教 AI 助教關於本盤之任何問題（送出後可繼續追問）..." style="flex:1;padding:6px;"></textarea></div>' +
-        '<label class="row"><input type="checkbox" id="aiRefs"' + ((curCustom && curCustom.noRefs) || state.aiNoRefs ? '' : ' checked') + '> 附上三師教材與本盤格局（回答會標註引用了哪條教材）</label>' +
-        (!curCustom ? '<label class="row"><input type="checkbox" id="aiInsights"' + (state.aiNoInsights ? '' : ' checked') + '> 附上進階分析與筆記／事件（來因體用、自化交感、飛化忌沖、疊宮引動與個人紀錄）</label>' : '') +
-        '<p class="meta" id="aiChartNote">' + (curCustom
-          ? (curCustom.chartNote || '本次提問已附上合盤雙方完整命盤、太歲入卦、主星五行與交叉飛星（支援多輪追問）。')
-          : (state.ov ? '提問會附上整張命盤與 ' + state.ov.year + ' 年運限（十二宮星曜、亮度、四化、自化；支援多輪追問）'
-            : '提問會附上整張命盤（十二宮星曜、亮度、四化、自化；目前沒有疊運限；支援多輪追問）')) + '</p>' +
-        '<div class="row" style="gap:8px;align-items:center">' +
-        '<button type="button" class="go" data-act="aiAsk">送出</button>' +
-        '<button type="button" class="mini" id="aiNewChat" data-act="aiNewChat">新對話</button></div>' +
-        '<div id="aiOut">' + ptext(renderAiChatHtml()) + '</div>';
-    }
-    showSheet(html);
-    state.sheetAct = (d) => {
-      if (d.act === 'aiTab') openAi(d.v, state.aiCustom);
-      else if (d.act === 'aiSaveKey') {
-        store('ziwei.gemini', JSON.stringify({ key: String($('aiKey').value || '').trim(), model: String($('aiModel').value || '').trim() }));
-        $('aiOut').innerHTML = '<p class="meta">已保存 Gemini 設定（模型：' + escHtml(window.ZiweiLearn.normalizeModel($('aiModel').value)) + '）</p>';
-      } else if (d.act === 'aiNewChat') {
-        state.aiChat = [];
-        if ($('aiQ')) $('aiQ').value = '';
-        if ($('aiOut')) $('aiOut').innerHTML = '<p class="meta">已開啟新對話，可重新提問。</p>';
-      } else if (d.act === 'aiQuick') {
-        state.aiChat = [];
-        const q = quickList[+d.v];
-        $('aiQ').value = q;
-        aiAsk(q);
-      } else if (d.act === 'aiAsk') {
-        const q = String($('aiQ').value || '').trim();
-        if (q) aiAsk(q);
-      }
-    };
-  }
-
-  async function aiAsk(prompt) {
-    const key = String($('aiKey').value || '').trim();
-    if (!key) { $('aiOut').innerHTML = '<p class="meta" style="color:var(--accent)">請先在上方填寫 Gemini API Key</p>'; return; }
-    const chat = Array.isArray(state.aiChat) ? state.aiChat : [];
-    const prevHtml = renderAiChatHtml();
-    $('aiOut').innerHTML = ptext(prevHtml + '<p class="meta">AI 思考中…</p>');
-    const withRefs = !$('aiRefs') || $('aiRefs').checked !== false;
-    if (!(state.aiCustom && state.aiCustom.noRefs)) state.aiNoRefs = !withRefs;
-    const withInsights = !$('aiInsights') || $('aiInsights').checked !== false;
-    if ($('aiInsights')) state.aiNoInsights = !withInsights;
-    const A = window.ZiweiAiContext;
-    if (withRefs) await loadTeachers();
-    const ctx = withRefs && A ? A.build(state.chart, prompt, byId, teachEntries(), effectivePatterns()) : null;
-    const isFirst = chat.length === 0;
-    const custom = state.aiCustom || null;
-    const chartDoc = custom && custom.chartDoc != null
-      ? custom.chartDoc
-      : (window.ZiweiChartText ? currentChartText(false) : undefined);
-    let extraDoc = '';
-    if (isFirst && withInsights && !custom && A && A.buildInsights) {
-      const ex = readAppExtra();
-      const ownerInfo = currentEventOwner();
-      const ev = Array.isArray(ex.events) ? ex.events.filter((e) => ownerInfo.matches(e)) : [];
-      extraDoc = A.buildInsights(state.chart, {
-        overlay: state.ov,
-        overlayRules: window.OVERLAY_RULES,
-        palaceNotes: palaceNotes(),
-        events: ev,
-        question: prompt,
-      });
-    }
-    const histPayload = chat.map((h) => ({ role: h.role, text: h.sentText }));
-    const sentText = histPayload.length
-      ? window.ZiweiLearn.ai.buildFollowUpPrompt(prompt, ctx)
-      : window.ZiweiLearn.ai.buildPrompt(state.chart, prompt, ctx, chartDoc, extraDoc);
-    const res = await window.ZiweiLearn.ai.askGemini({
-      chart: state.chart,
-      prompt,
-      apiKey: key,
-      model: $('aiModel').value,
-      context: ctx,
-      chartDoc,
-      extraDoc,
-      history: histPayload,
-    });
-    if (/^(API 呼叫失敗|請求發生例外)/.test(String(res))) {
-      $('aiOut').innerHTML = ptext(prevHtml + '<div class="tch"><span class="k">連線提示</span><span class="v" style="white-space:pre-wrap">' + escHtml(res) + '</span></div>');
-      return;
-    }
-    chat.push({ role: 'user', display: prompt, sentText });
-    chat.push({ role: 'model', display: res, sentText: res, ctx });
-    state.aiChat = chat;
-    if ($('aiQ')) $('aiQ').value = '';
-    $('aiOut').innerHTML = ptext(renderAiChatHtml());
+    return aiUi.open(tab, custom);
   }
 
   /** 點中宮：完整命盤資料（命主身主、來因、斗君、門派） */
@@ -1092,6 +1116,8 @@
       ['healthBtn', '全息身心健康', '簡少年 Ch9 宮位人體對照，生年忌臟腑與養生處方'],
       ['shenshaBtn', '神煞雜曜與十二神', '每宮神煞、十二神一覽與盤面顯示開關'],
       ['rectifyBtn', '定盤', '時辰不確定時，用十二時辰比對'],
+      ['boundaryBtn', '出生時間交界比較', '比較交界前後的時間與宮星差異'],
+      ['schoolCompareBtn', '門派差異比較', '比較設定與保存方案'],
       ['unknownHourBtn', '時辰不詳', '不知道出生時辰：列出 12 個時辰都一樣的部分與各宮可能的主星'],
       ['synBtn', '合盤', '兩人命盤互看（太歲入卦）'],
       ['groupSynBtn', '多人關係圖', '三人以上兩兩合盤評分矩陣，點擊查看雙向太歲入卦'],
@@ -1105,10 +1131,20 @@
       ['divineBtn', '紫微占卜', '簡少年紫卦速斷，即問即斷']
     ]],
     ['學習', '📚', [['lecBtn', '課程', '吳明光課程大綱、收藏、已讀、筆記與影片跳播'],
+      ['studyCardsBtn', '教材複習卡與錯題本', '從教材確認問答卡，安排到期複習'],
       ['kbSearchBtn', '教材全文搜尋', '搜尋星曜、宮位、課程或逐字稿'],
+      ['snapshotsBtn', 'AI 解讀快照', '回答、設定與引用，連結事件日誌回驗'],
       ['aiBtn', 'AI 助教', '三師本地論斷與 Gemini 問答'],
       ['copyChartTextBtn', '複製命盤給 AI', '整張盤與目前運限轉成文字，貼到 ChatGPT、Claude 等提問']]],
     ['我的', '👤', [['histBtn', '命盤紀錄', '存過的命盤，點一筆重新排盤'],
+      ['researchTimelineBtn', '跨年度回驗時間軸', '依年份對照流年、事件、快照與回驗'],
+      ['integratedReportBtn', '自選章節整合報告', '選擇年度、主題、事件與快照並預覽匯出'],
+      ['chartDataToolsBtn', '命盤資料管理', 'CSV 批次匯入與疑似重複命盤整理'],
+      ['backupStatusBtn', '備份狀態', '上次備份時間與待備份變更'],
+      ['batchLibraryBtn', '命盤庫批次管理', '批次分類、標籤與指定命盤匯出'],
+      ['recoveryBtn','回收桶與操作復原','找回誤刪資料、復原分類與標籤'],
+      ['unifiedSearchBtn','跨資料搜尋','命盤、筆記、事件、教材與 AI 回答'],
+      ['followupsBtn','待回驗清單與提醒','安排回驗日期、查看到期與完成狀態'],
       ['dailyBtn', '每日運勢提醒', '今日流日四化與宜忌卡片、匯出行事曆每天提醒'],
       ['eventLogBtn', '事件日誌與年度回顧', '長期追蹤事件，年底對照 12 流月引動與應驗率'],
       ['share', '分享命盤圖', '輸出命盤圖片'],
@@ -1121,6 +1157,18 @@
   ];
 
   function runTool(id) {
+    if (id === 'researchTimelineBtn') { research().timeline(); return; }
+    if (id === 'integratedReportBtn') { research().report(); return; }
+    if (id === 'studyCardsBtn') { research().study(); return; }
+    if (id === 'chartDataToolsBtn') { research().dataTools(); return; }
+    if(id==='recoveryBtn') {organizer().recovery();return;}
+    if(id==='unifiedSearchBtn') {organizer().search();return;}
+    if(id==='followupsBtn') {organizer().followups();return;}
+    if (id === 'backupStatusBtn') { personal().backup(); return; }
+    if (id === 'batchLibraryBtn') { personal().batch(); return; }
+    if (id === 'snapshotsBtn') { personal().snapshots(); return; }
+    if (id === 'boundaryBtn') { personal().boundary(); return; }
+    if (id === 'schoolCompareBtn') { personal().school(); return; }
     if (id === 'flow') { openFlow(); return; }
     if (id === 'displayBtn') { openDisplay(); return; }
     if (id === 'flyTableBtn') { openFlyTable(); return; }
@@ -1134,7 +1182,7 @@
     if (id === 'similarBtn') { openSimilarModal(); return; }
     if (id === 'natalBtn') { openNatalMenu(); return; }
     if (id === 'groupSynBtn') { openGroupSynastryModal(); return; }
-    if (id === 'eventLogBtn') { openEventLogModal(); return; }
+    if (id === 'eventLogBtn') { state.eventOwnerOverride = null; state.eventSnapshotOverride = null; state.eventChartOverride = null; openEventLogModal(); return; }
     if (id === 'reportExportBtn') { openExportReportModal(); return; }
     if (id === 'dailyBtn') { openDaily(); return; }
     if (id === 'linkBtn') { openLink(); return; }
@@ -1537,7 +1585,8 @@
 
   /** 出生地選單要有這個城市的選項（從紀錄、連結套用時用） */
   function ensureCityOption(key) {
-    const c = CT() && CT().byKey(key);
+    const custom = customBirthPlace(key);
+    const c = custom ? { label: custom.name, en: '' } : CT()?.byKey(key);
     if (!c) return false;
     const sel = $('place');
     const has = sel.options ? Array.from(sel.options).some((o) => o.value === key) : String(sel.innerHTML).includes('value="' + escHtml(key) + '"');
@@ -2001,7 +2050,10 @@
     return false;
   }
 
-  const savedEntry = () => { const k = histKey(currentInput()); return history().find((i) => histKey(i) === k && i.saved) || null; };
+  const savedEntry = () => {
+    const input = currentInput();
+    return history().find(i => i.saved && LIB.matches(i, input)) || null;
+  };
   function renderSaveBtn() {
     const b = $('saveBtn');
     if (b) b.textContent = savedEntry() ? '★ 已存' : '☆ 儲存';
@@ -2010,7 +2062,9 @@
   function openSave() {
     if (!state.chart) return;
     const inp = currentInput();
-    const prev = history().find((i) => histKey(i) === histKey(inp)) || {};
+    const prev = history().find(i => LIB.matches(i, inp)) || {};
+    if (prev.id) inp.id = prev.id;
+    let confirmDelete = false;
     const f = { name: prev.name || '', category: prev.category || '家人', tags: (T ? T.tagsOf(prev) : []).join('、'), notes: prev.notes || '', hourUnknown: prev.hourUnknown === true };
     const catItems = () => uniq([...CHART_CATS, ...jsonList('ziwei.categories'), ...history().map((i) => i.category)]);
     const kinds = { cat: { field: 'category', key: 'ziwei.categories', items: catItems } };
@@ -2028,16 +2082,19 @@
         '<h3>分類</h3>' + pickerHtml('cat', catItems(), jsonList('ziwei.categories'), f.category, '', '自建分類，例如：讀書會') +
         '<h3>標籤</h3><div class="synform"><input id="svTags" placeholder="以逗號、頓號或空白分隔" value="' + escHtml(f.tags) + '"></div>' +
         '<h3>備註</h3><div class="synform"><textarea id="svNotes" rows="2" style="flex:1;font-size:calc(13px * var(--fs, 1));padding:6px;">' + escHtml(f.notes) + '</textarea></div>' +
-        '<button type="button" class="go" data-act="svSave">確定儲存</button>');
+        '<button type="button" class="go" data-act="svSave">確定儲存</button>' + (prev.saved ? '<button type="button" data-act="svDelete">' + (confirmDelete ? '確認移至回收桶' : '移至回收桶') + '</button>' : ''));
       $('svName').value = f.name; $('svTags').value = f.tags; $('svNotes').value = f.notes;
     };
     state.sheetAct = (d) => {
       sync();
       if (pickerAct(d, kinds, f)) { render(); return; }
+      if (d.act === 'svDelete' && prev.saved) {
+        if (!confirmDelete) {confirmDelete=true;render();return;}
+        saveList('ziwei.history',history().filter(r=>!LIB.matches(r,inp)));closeSheet();renderSummary();personal().reminder();$('hint').textContent='已移至回收桶，可在「我的」復原';return;
+      }
       if (d.act === 'svSave') {
-        remember(inp);
-        const all = history().map((i) => {
-          if (histKey(i) !== histKey(inp)) return i;
+        const all = remembered(inp).map((i) => {
+          if (!LIB.matches(i, inp)) return i;
           const r = { ...i, name: f.name, category: f.category || '未分類', tags: T ? T.normalizeTags(splitTags(f.tags)) : splitTags(f.tags), notes: f.notes, saved: true };
           if (f.hourUnknown) r.hourUnknown = true; else delete r.hourUnknown;
           return r;
@@ -2696,7 +2753,7 @@
       e.sections.map((s) => '<p><a class="lec" data-vid="' + e.video + '|' + esc(s.time) + '">▶ ' + esc(s.time) + '</a>　<b>' + esc(s.title) + '</b>' + (s.points.length ? '<br>' + s.points.map(esc).join('<br>') : '') + '</p>').join('') +
       '</details>').join('');
   }
-  function closeSheet() { state.searchJob = null; state.sheetAct = null; $('sheet').classList.remove('open'); highlight(null); }
+  function closeSheet() { if (aiUi) aiUi.cancel(); state.searchJob = null; state.sheetAct = null; $('sheet').classList.remove('open'); highlight(null); }
 
   const pad = (n) => String(n).padStart(2, '0');
   const hm = (c) => pad(c.h) + ':' + pad(c.mi);
@@ -2704,6 +2761,19 @@
 
   /** 鐘錶時間 -> 排盤用時間（真太陽時）與提示文字 */
   const CT = () => window.ZiweiCities;
+  function customBirthPlace(id) {
+    return (readAppExtra().places || []).find(p => p.id === id) || null;
+  }
+  function csvPlace(name) {
+    if (Object.hasOwn(X.PLACES, name)) return { id: name, name };
+    const custom = (readAppExtra().places || []).filter(p => p.id === name || p.name === name);
+    if (custom.length) return custom.length === 1 ? { id: custom[0].id, name: custom[0].name } : null;
+    const city = CT()?.byKey(name);
+    if (city) return { id: city.key, name: city.label };
+    const key = CT()?.cityKey(name);
+    const matches = CT()?.search(name, { limit: 200 }).filter(c => [c.name,c.en,c.label].some(s => CT().cityKey(s) === key)) || [];
+    return matches.length === 1 ? { id: matches[0].key, name: matches[0].label } : null;
+  }
   /** 離線城市（city:… 鍵）：依 IANA 時區算出生當日 UTC 時差，再校正真太陽時 */
   function cityBirthTime(clock, place) {
     const c = CT() && CT().byKey(place);
@@ -2721,6 +2791,13 @@
   }
 
   function birthTime(clock, place) {
+    const custom = place && customBirthPlace(place);
+    if (custom) {
+      const offset = Number.isInteger(custom.offsetMinutes) ? custom.offsetMinutes : CT()?.zoneOffset(custom.zone, clock);
+      if (!Number.isFinite(offset)) throw new Error('找不到出生地的時區');
+      const r = X.trueSolar(clock,custom.longitude,'',null,offset / 60);
+      return { birth: r.true, note: '真太陽時 ' + hm(r.true) + '・' + custom.name };
+    }
     if (place && String(place).startsWith('city:')) {
       const r = cityBirthTime(clock, place);
       if (r) return r;
@@ -2756,7 +2833,7 @@
   }
   function writeSchoolStore(sch) {
     const norm = Z.schoolFrom(sch);
-    Object.keys(SCHOOL_STORE_KEYS).forEach((k) => store(SCHOOL_STORE_KEYS[k], norm[k]));
+    disk.batch(Object.fromEntries(Object.keys(SCHOOL_STORE_KEYS).map((k) => [SCHOOL_STORE_KEYS[k], norm[k]])));
   }
 
   /** 門派設定（四化／晚子時／閏月／安星）＋雙胞胎；與 Flutter 版相同，預設值＝大耕講義 */
@@ -2791,9 +2868,11 @@
       draw();
       $('hint').textContent = bt.note + (y < 1900 || y > 2100 ? '　曆法：前推格里曆、UTC+8 現代農曆回推，可能與歷代官曆不同；遠期近午夜可能差一天。' : '');
       $('hint').className = bt.note.includes('⚠') || bt.note.startsWith('時辰交界') ? 'warn' : '';
+      const boundaryQuick = $('boundaryQuick');
+      if (boundaryQuick) { boundaryQuick.style.display = bt.note.includes('交界') ? '' : 'none'; boundaryQuick.onclick = () => personal().boundary(); }
       if (ev) { remember(currentInput()); state.formOpen = false; renderSummary(); }
     } catch (e) {
-      $('hint').textContent = '排盤失敗：' + e.message;
+      $('hint').textContent = e instanceof LS.StorageError ? e.message : '排盤失敗：' + e.message;
     }
   }
 
@@ -2801,19 +2880,18 @@
   function history() {
     try { const v = JSON.parse(store('ziwei.history') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
   }
-  const histKey = (i) => [i.date, i.time, i.gender, i.place || '', i.twin || i.twinOrder || 1].join('|');
-  function remember(inp) {
+  const histKey = LIB.identity;
+  function remembered(inp) {
     const old = history();
-    const prev = old.find((i) => histKey(i) === histKey(inp));
+    const prev = old.find(i => LIB.matches(i, inp));
     const tags = T ? T.normalizeTags(T.tagsOf(prev).concat(T.tagsOf(inp))) : [];
-    const meta = {};
-    if (prev) ['name', 'category', 'notes', 'saved', 'centerNote', 'palaceNotes', 'hourUnknown'].forEach((k) => { if (prev[k] != null) meta[k] = prev[k]; });
-    let unsaved = 0;
-    const list = [{ ...meta, ...inp, tags, savedAt: new Date().toISOString() }, ...old.filter((i) => histKey(i) !== histKey(inp))]
-      .filter((i) => i.saved || ++unsaved <= 100);
-    store('ziwei.history', JSON.stringify(list));
+    return LIB.remember(old, inp, tags);
   }
+  function remember(inp) { store('ziwei.history', JSON.stringify(remembered(inp))); }
   function applyInput(i) {
+    state.loadedRecord = i.id ? i : null;
+    state.eventOwnerOverride = null;
+    state.eventSnapshotOverride = null; state.eventChartOverride = null;
     if (i.date) $('date').value = i.date;
     if (i.time) $('time').value = i.time;
     if (i.gender) $('gender').value = i.gender;
@@ -2825,6 +2903,7 @@
     submit();
   }
   function showSheet(html) {
+    if (aiUi) aiUi.cancel();
     $('sheetBody').scrollTop = 0;
     $('sheetContent').innerHTML = ptext(html);
     $('sheet').classList.add('open');
@@ -2856,7 +2935,7 @@
     const leapChg = allHist.filter((i, k) => leapOf[k].changes);
     const cats = uniq(allHist.filter((i) => i.saved).map((i) => i.category || '未分類'));
     const list = allHist.filter((i) => !hc || (hc === '*saved' ? i.saved : i.saved && (i.category || '未分類') === hc));
-    let html = '<h2>命盤紀錄</h2><p class="meta">按「排盤」時自動存在本機（未儲存的最多 100 筆）；按摘要列的「☆ 儲存」可取名、分類，已儲存的不會被擠掉。點一筆即重新排盤。</p>';
+    let html = '<h2>命盤紀錄</h2><button data-act="libraryBackupStatus">備份狀態</button><button data-act="libraryBatch">批次分類／標籤與匯出</button><p class="meta">按「排盤」時自動存在本機（未儲存的最多 100 筆）；按摘要列的「☆ 儲存」可取名、分類，已儲存的不會被擠掉。點一筆即重新排盤。</p>';
     if (cats.length) {
       const c = (v, label) => '<button type="button" class="chip' + (hc === v ? ' on' : '') + '" data-act="hcat" data-v="' + escHtml(v) + '">' + escHtml(label) + '</button>';
       html += '<div class="synform">' + c('', '全部') + c('*saved', '★ 已儲存') + cats.map((x) => c(x, x)).join('') + '</div>';
@@ -2885,6 +2964,8 @@
     showSheet(html);
     state.sheetAct = (d) => {
       if (d.act === 'hcat') { state.histCat = d.v; openHistory(); }
+      else if (d.act === 'libraryBackupStatus') personal().backup();
+      else if (d.act === 'libraryBatch') personal().batch();
       else if (d.act === 'leapAsk') openHistory(true);
       else if (d.act === 'leapCancel') openHistory();
       else if (d.act === 'leapDo') {
@@ -3037,7 +3118,7 @@
   function chartOfInput(i) {
     const [y, m, d] = i.date.split('-').map(Number);
     const [h, mi] = (i.time || '12:00').split(':').map(Number);
-    const bt = birthTime({ y, m, d, h, mi }, i.place && (X.PLACES[i.place] || String(i.place).startsWith('city:')) ? i.place : NO_FIX);
+    const bt = birthTime({ y, m, d, h, mi }, i.place || NO_FIX);
     return Z.chartFromSolar(bt.birth, i.gender, { ...Z.schoolFrom(i), twinOrder: (i.twin || 1) });
   }
 
@@ -3661,13 +3742,21 @@
     return html;
   }
 
-  // localStorage 在無痕模式或測試環境可能不存在／拋錯，失敗時當作沒存
+  // 讀取不可用時仍可排盤；寫入失敗則中止動作，不能繼續顯示成功。
   function store(key, value) {
-    try {
-      if (value === undefined) return globalThis.localStorage.getItem(key);
-      globalThis.localStorage.setItem(key, value);
-    } catch (e) { /* 不影響排盤 */ }
-    return null;
+    if (value === undefined) return disk.read(key);
+    if (['ziwei.history','ziwei.appExtra','ziwei.divinations'].includes(key) && window.ZiweiBackup) {
+      const B = window.ZiweiBackup, before = snapshot(), next = {...before};
+      const parsed = JSON.parse(value);
+      if(key==='ziwei.history') next.history=parsed;
+      if(key==='ziwei.appExtra') next.extra=parsed;
+      if(key==='ziwei.divinations') next.divinations=parsed;
+      const captured=organizerCore().capture(B.toBackup(before).data,B.toBackup(next).data);
+      const extra={...next.extra,...(captured.recovery?.length ? {recovery:captured.recovery}: {})};
+      const values={[key]:value,'ziwei.appExtra':JSON.stringify(extra)};
+      return disk.batch(values);
+    }
+    return disk.write(key,value);
   }
 
   function boot() {
@@ -3692,13 +3781,15 @@
       const cities = q && CT() && CT().ready() ? CT().search(q, { exclude: new Set(Object.keys(X.PLACES)) }) : [];
       const curCity = cur && String(cur).startsWith('city:') && CT() ? CT().byKey(cur) : null;
       const cityList = curCity && !cities.includes(curCity) ? [curCity, ...cities] : cities;
+      const custom = (readAppExtra().places || []).filter(p => p.id === cur || !q || p.name.toLowerCase().includes(q.toLowerCase()));
       $('place').innerHTML = '<option value="">出生地：不校正（鐘錶時間）</option>' +
         keep.map((k) => '<option value="' + k + '">' + k + en(k) + '</option>').join('') +
         (cityList.length ? '<optgroup label="全球城市（離線）">' + cityList.map((c) => '<option value="' + escHtml(c.key) + '">' +
           escHtml(c.label) + '　' + escHtml(c.en) + '</option>').join('') + '</optgroup>' : '') +
-        (q && !hit.length && !cities.length ? '<option disabled>（清單中沒有符合的城市）</option>' : '');
+        custom.map(p => '<option value="' + escHtml(p.id) + '">' + escHtml(p.name) + '</option>').join('') +
+        (q && !hit.length && !cities.length && !custom.length ? '<option disabled>（清單中沒有符合的城市）</option>' : '');
       $('place').value = cur;
-      return hit.concat(cities.map((c) => c.key));
+      return hit.concat(cities.map((c) => c.key), custom.map(p => p.id));
     };
     state.fillPlaces = fillPlaces;
     fillPlaces('');
@@ -3745,10 +3836,13 @@
     state.showSelfHua = store('ziwei.showSelfHua') === 'true';
     { const lv = store('ziwei.labelLayers'); state.labelLayers = lv === '0' || lv === '2' ? +lv : 1; }
     // 0.23.0：閏月預設由「本月」改「月中」，舊版留下的「本月」轉換一次
-    if (store('ziwei.leapRuleVersion') !== '2') {
-      if (store('ziwei.leap') === '本月') { store('ziwei.leap', '月中'); state.leapMigrated = true; }
-      store('ziwei.leapRuleVersion', '2');
-    }
+    try {
+      if (store('ziwei.leapRuleVersion') !== '2') {
+        const change = store('ziwei.leap') === '本月';
+        disk.batch({ 'ziwei.leapRuleVersion': '2', ...(change ? { 'ziwei.leap': '月中' } : {}) });
+        state.leapMigrated = change;
+      }
+    } catch (e) { if (!(e instanceof LS.StorageError)) throw e; }
     // 顯示設定先套用（字級、字型、深色、宮名），系統切換深淺色時跟著換
     applyPrefs();
     if (typeof window.matchMedia === 'function') {
@@ -3859,9 +3953,21 @@
 
   // ---------------------------------------------------------- 分享圖／匯出
   function currentInput() {
-    return { date: $('date').value, time: $('time').value,
+    const input = { date: $('date').value, time: $('time').value,
              gender: $('gender').value, year: $('year').value, place: $('place').value,
              ...readSchoolStore(), twin: state.twin || 1 };
+    if (state.loadedRecord?.id && histKey(input) === histKey(state.loadedRecord)) input.id = state.loadedRecord.id;
+    return input;
+  }
+
+  function printResearchText(text, title) {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) throw new Error('請允許開啟彈跳視窗以進行列印');
+    printWindow.opener = null;
+    printWindow.document.write('<!doctype html><meta charset="utf-8"><title>' + escHtml(title) + '</title>' +
+      '<style>body{font-family:system-ui,sans-serif;margin:28px}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}</style>' +
+      '<pre>' + escHtml(text) + '</pre><script>window.onload=()=>window.print();<\/script>');
+    printWindow.document.close();
   }
 
   function saveBlob(blob, name) {
@@ -4127,6 +4233,7 @@
   function readAppExtra() {
     let extra = {};
     try { const v = JSON.parse(store('ziwei.appExtra') || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) extra = v; } catch (e) {}
+    if(Array.isArray(extra.events)) extra.events=extra.events.map(e=>e.id ? e : {...e,id:organizerCore().keyOf('events',e)});
     return extra;
   }
   function writeAppExtra(next) {
@@ -4263,11 +4370,17 @@
     });
   }
 
-  function openEventLogModal(tab, reviewYear) {
+  function openEventLogModal(tab, reviewYear, focusId) {
     if (!state.chart) return;
     const ex = readAppExtra();
     const events = Array.isArray(ex.events) ? ex.events.slice() : [];
-    const ownerInfo = currentEventOwner();
+    const archived = state.eventSnapshotOverride;
+    const eventChart = state.eventChartOverride || state.chart;
+    let ownerInfo = currentEventOwner();
+    if (archived) {
+      const i = archived.input, aliases = new Set([archived.profile, i.id, [i.date, i.time, i.gender].join('|'), [i.date, i.gender, i.place || ''].join('|')]);
+      ownerInfo = { key: archived.profile, matches: (e) => aliases.has(e.profile) };
+    }
     const owner = ownerInfo.key;
     const curTab = tab || 'log';
     let rYear = reviewYear || (state.ov ? state.ov.year : new Date().getFullYear());
@@ -4279,11 +4392,11 @@
 
     const render = () => {
       const mine = events.filter((e) => ownerInfo.matches(e));
-      let html = '<h2>📅 個人事件日誌與年度回顧</h2>' +
+      let html = '<h2>📅 個人事件日誌與年度回顧</h2>' + (archived ? '<p>'+(archived.organizer ? '指定命盤：' : '快照當時命盤：') + escHtml(archived.input.name || archived.input.date) + '</p>' : '') +
         '<div class="row" style="margin-bottom:8px;flex-wrap:wrap">' +
         '<button type="button" id="evTabLog" class="' + (curTab === 'log' ? 'go' : 'mini') + '">事件日誌（' + mine.length + '）</button>' +
         '<button type="button" id="evTabRev" class="' + (curTab === 'rev' ? 'go' : 'mini') + '">年度回顧</button>' +
-        '<button type="button" id="evToRectifyBtn" class="mini">🎯 拿本盤事件去定盤</button>' +
+        '<button type="button" id="evToRectifyBtn" class="mini"' + (archived ? ' disabled' : '') + '>🎯 拿本盤事件去定盤</button>' +
         '</div>';
       if (curTab === 'log') {
         html += '<div class="synform"><input id="evTitle" placeholder="事件名稱（如：升職、買房）">' +
@@ -4292,16 +4405,17 @@
           '<select id="evPal">' + Z.PALACE_NAMES.map((p) => opt(p, pn(p))).join('') + '</select>' +
           '<select id="evDir">' + opt('吉', '吉') + opt('凶', '凶') + '</select>' +
           '<button type="button" id="evAddGo" class="go">新增</button></div>';
-        const sorted = mine.slice().sort((a, b) => (b.year - a.year) || ((b.month || 0) - (a.month || 0)));
+        const sorted = mine.filter(e => !focusId || e.id===focusId).slice().sort((a, b) => (b.year - a.year) || ((b.month || 0) - (a.month || 0)));
         html += sorted.length
           ? sorted.map((e) => '<div class="rec"><div style="flex:1"><b>[' + escHtml(e.direction) + '·' + escHtml(pn(e.palace)) + '] ' + escHtml(e.title) + '</b><br>' +
               '<small>' + e.year + ' 年' + (e.month ? ' 農曆 ' + e.month + ' 月' : '') + '｜驗證：' + escHtml(e.outcome || '待驗證') + '</small></div>' +
               '<button type="button" class="mini ev-ok" data-id="' + escHtml(e.id || '') + '">應驗</button>' +
               '<button type="button" class="mini ev-no" data-id="' + escHtml(e.id || '') + '">未應驗</button>' +
+              '<button type="button" class="mini ev-schedule" data-id="' + escHtml(e.id || '') + '">安排回驗</button>' +
               '<button type="button" class="mini ev-del" data-id="' + escHtml(e.id || '') + '">刪</button></div>').join('')
           : '<p class="meta">尚無事件紀錄，可於上方快速新增。</p>';
       } else {
-        const rev = Z.annualReview(state.chart, rYear, mine);
+        const rev = Z.annualReview(eventChart, rYear, mine);
         const hitStr = rev.hitRate == null ? '尚無已驗證事件' : Math.round(rev.hitRate * 100) + '%（' + rev.hitCount + '/' + rev.verifiedCount + '）';
         html += '<div class="row"><button type="button" id="evPrevY" class="mini">◀ ' + (rYear - 1) + '</button>' +
           '<b> ' + rYear + ' 年（虛歲 ' + rev.age + '）</b>' +
@@ -4321,7 +4435,7 @@
       showSheet(html);
       $('evTabLog').onclick = () => openEventLogModal('log', rYear);
       $('evTabRev').onclick = () => openEventLogModal('rev', rYear);
-      if ($('evToRectifyBtn')) $('evToRectifyBtn').onclick = () => openRectify('events');
+      if ($('evToRectifyBtn')) $('evToRectifyBtn').onclick = () => { if (!archived) openRectify('events'); };
       if (curTab === 'log') {
         $('evAddGo').onclick = () => {
           const title = ($('evTitle').value || '').trim();
@@ -4334,6 +4448,7 @@
           saveEvents(events);
           openEventLogModal('log', year);
         };
+        document.querySelectorAll('.ev-schedule').forEach(b => { b.onclick=()=>organizer().schedule('events',b.dataset.id); });
         document.querySelectorAll('.ev-ok').forEach((b) => {
           b.onclick = () => { const it = events.find((x) => x.id === b.dataset.id); if (it) { it.outcome = '應驗'; saveEvents(events); openEventLogModal('log', rYear); } };
         });
@@ -4789,23 +4904,20 @@
   }
 
   function applySnapshot(s) {
-    saveList('ziwei.history', s.history);
-    saveList('ziwei.categories', s.categories);
-    saveList('ziwei.divinations', s.divinations);
-    saveList('ziwei.divCats', s.divCats);
-    saveList('ziwei.divGroups', s.divGroups);
-    store('ziwei.learning', JSON.stringify(s.learning || {}));
-    store('ziwei.prefs', JSON.stringify(s.prefs || {}));
-    store('ziwei.appExtra', JSON.stringify(s.extra || {}));
     const nextSchool = Z.schoolFrom(s.school);
+    const values = {};
+    for (const k of ['history', 'categories', 'divinations', 'divCats', 'divGroups']) values['ziwei.' + k] = JSON.stringify(s[k]);
+    for (const k of ['learning', 'prefs']) values['ziwei.' + k] = JSON.stringify(s[k] || {});
+    values['ziwei.appExtra'] = JSON.stringify(s.extra || {});
+    Object.keys(SCHOOL_STORE_KEYS).forEach((k) => { values[SCHOOL_STORE_KEYS[k]] = String(nextSchool[k]); });
+    values['ziwei.labelLayers'] = String(s.labelLayers);
+    values['ziwei.showShensha'] = String(s.showShensha);
+    values['ziwei.showGods'] = String(s.showGods);
+    disk.batch(values);
     $('geng').value = nextSchool.geng;
-    writeSchoolStore(nextSchool);
     state.labelLayers = s.labelLayers;
-    store('ziwei.labelLayers', String(s.labelLayers));
     state.showShensha = s.showShensha;
-    store('ziwei.showShensha', String(s.showShensha));
     state.showGods = s.showGods;
-    store('ziwei.showGods', String(s.showGods));
     applyPrefs();
     submit();
   }
@@ -4815,6 +4927,10 @@
     const d = new Date();
     saveBlob(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }),
       'ziwei-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json');
+    const P = window.ZiweiPersonal || require('./personal_data.js');
+    let meta = {}; try { meta = JSON.parse(store('ziwei.backupState') || '{}'); } catch (_) {}
+    store('ziwei.backupState', JSON.stringify(P.mark(data.data, meta, 'exported')));
+    personal().reminder();
     $('hint').textContent = '已匯出完整備份：命盤 ' + data.data.records.length + ' 張、占卦 ' + data.data.divinations.length +
       ' 筆（不含 Gemini 金鑰）。可在 App 或 PWA 還原。';
   }
@@ -4828,16 +4944,17 @@
       (opts[k] ? '☑ ' : '☐ ') + label + '</button>';
     showSheet('<h2>還原預覽</h2>' + (inc.createdAt ? '<p class="meta">備份時間 ' + escHtml(fmtTime(inc.createdAt)) + '</p>' : '') +
       '<p class="mean">命盤 ' + s.records + ' 張，其中與本機同一張盤 ' + s.duplicates + ' 張；占卦紀錄 ' + s.divinations + ' 筆、學習紀錄 ' + s.learning + ' 筆' +
-      (s.appOnly ? '；App 專用資料（事件、合盤對象、自訂出生地、定盤評估）' + s.appOnly + ' 筆會保留，下次匯出時帶回' : '') +
+      '；事件 ' + inc.events.length + ' 筆、AI 快照 ' + inc.snapshots.length + ' 筆、回收與復原紀錄 ' + inc.recovery.length + ' 筆、回驗待辦 ' + inc.followups.length + ' 筆' +
+      '；合盤對象 ' + inc.partners.length + ' 筆、自訂出生地 ' + inc.places.length + ' 筆、定盤評估 ' + inc.assessments.length + ' 筆' +
       '。現有資料會保留並合併。</p><div class="dsrow">' + chk('overwrite', '以備份更新同一張盤的資料') + chk('restoreSettings', '還原設定（門派、顯示設定、宮名、中宮）') + '</div>' +
       '<button type="button" class="go" data-act="rsGo">確認合併還原</button>');
     state.sheetAct = (d) => {
       if (d.act === 'rsOpt') { opts[d.v] = !opts[d.v]; openRestore(inc); return; }
       if (d.act !== 'rsGo') return;
       const next = B2.merge(snapshot(), inc, opts);
+      applySnapshot(next);
       state.sheetAct = null;
       closeSheet();
-      applySnapshot(next);
       $('hint').textContent = '還原完成，目前共有 ' + next.history.filter((i) => i.saved).length + ' 張已存命盤';
     };
   }

@@ -49,6 +49,7 @@ extension _SettingsUi on _ChartPageState {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('門派設定',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        TextButton.icon(onPressed: () { Navigator.pop(context); _openSchoolCompare(); }, icon: const Icon(Icons.compare_arrows), label: const Text('先比較門派差異')),
         const Text('預設值即大耕講義的算法。改了會立即重排，並記住設定。',
             style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
         group('庚干四化', '簡少年講義 ch7-8 列出兩種版本', geng, _school.geng,

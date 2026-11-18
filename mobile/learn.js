@@ -73,11 +73,12 @@
 
   /** 結果摘要：第一個詞前 40 字起取 160 字 */
   function snippet(item, query) {
-    const token = String(query).trim().split(/\s+/)[0].toLowerCase();
-    const at = item.text.toLowerCase().indexOf(token);
+    const text = item.text.toLowerCase();
+    const at = String(query).trim().toLowerCase().split(/\s+/)
+      .map(token => text.indexOf(token)).find(index => index >= 0) ?? 0;
     const start = at < 40 ? 0 : at - 40;
     const end = Math.min(start + 160, item.text.length);
-    return item.text.slice(start, end) + (end < item.text.length ? '…' : '');
+    return (start ? '…' : '') + item.text.slice(start, end) + (end < item.text.length ? '…' : '');
   }
 
   function make(deps) {
@@ -152,6 +153,12 @@
 
     /** 呼叫 Gemini（瀏覽器 fetch；金鑰放 header；支援多輪 history） */
     async function askGemini(opts) {
+      const controller = new AbortController();
+      let rejectAbort;
+      const aborted = new Promise((_, reject) => { rejectAbort = reject; });
+      const cancel = () => { controller.abort(); rejectAbort(new Error('已取消連線')); };
+      const timer = setTimeout(() => { controller.abort(); rejectAbort(new Error('連線逾時，請稍後重試')); }, opts.timeoutMs || 90000);
+      if (opts.signal) { if (opts.signal.aborted) cancel(); else opts.signal.addEventListener('abort', cancel, { once: true }); }
       const model = normalizeModel(opts.model);
       const fetchFn = opts.fetch || root.fetch;
       const history = Array.isArray(opts.history) ? opts.history : [];
@@ -162,12 +169,33 @@
         ? [...history.map((h) => ({ role: h.role || 'user', parts: [{ text: String(h.text || '') }] })), { role: 'user', parts: [{ text }] }]
         : [{ parts: [{ text }] }];
       try {
-        const resp = await fetchFn('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+        const resp = await Promise.race([aborted, fetchFn('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
           method: 'POST',
+          signal: controller.signal,
           headers: { 'Content-Type': 'application/json; charset=utf-8', 'x-goog-api-key': opts.apiKey },
           body: JSON.stringify({ contents, generationConfig: { temperature: 0.7, maxOutputTokens: 8192 } }),
-        });
-        const body = await resp.text();
+        })]);
+        const body = await Promise.race([aborted, (async () => {
+          const max = opts.maxBytes || 4 * 1024 * 1024;
+          if (resp.headers && Number(resp.headers.get('Content-Length')) > max) throw new Error('回應超過允許大小');
+          if (!resp.body || !resp.body.getReader) {
+            const text = await resp.text();
+            if (new TextEncoder().encode(text).length > max) throw new Error('回應超過允許大小');
+            return text;
+          }
+          const reader = resp.body.getReader(), decoder = new TextDecoder();
+          let size = 0, text = '';
+          try {
+            while (true) {
+              const chunk = await reader.read();
+              if (chunk.done) break;
+              size += chunk.value.byteLength;
+              if (size > max) throw new Error('回應超過允許大小');
+              text += decoder.decode(chunk.value, { stream: true });
+            }
+            return text + decoder.decode();
+          } finally { reader.cancel().catch(() => {}); }
+        })()]);
         if (resp.status !== 200) {
           const hint = resp.status === 404 ? '\n\n模型「' + model + '」不存在或已退役，請改填其他模型名稱（留空則用預設 ' + DEFAULT_MODEL + '）。' : '';
           return 'API 呼叫失敗（狀態碼 ' + resp.status + '，模型 ' + model + '）：' + extractApiError(body) + hint;
@@ -175,6 +203,10 @@
         return responseText(JSON.parse(body));
       } catch (e) {
         return '請求發生例外：' + (e && e.message ? e.message : e);
+      } finally {
+        clearTimeout(timer);
+        if (opts.signal) opts.signal.removeEventListener('abort', cancel);
+        controller.abort();
       }
     }
 

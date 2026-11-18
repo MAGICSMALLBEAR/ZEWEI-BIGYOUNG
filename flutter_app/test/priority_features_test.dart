@@ -173,9 +173,15 @@ void main() {
     expect(c2[2]['role'], 'user');
     expect(c2[2]['parts'][0]['text'], contains('【使用者追問】'));
 
-    await _tap(tester, find.byKey(const ValueKey('ai-new-chat')));
     await _tap(tester, find.byKey(const ValueKey('ai-with-insights')));
     await tester.enterText(find.byType(TextField).last, '重新問健康');
+    await _tap(tester, find.byKey(const ValueKey('ai-preview-request')));
+    expect(requests.length, 2);
+    final preview = tester.widgetList<SelectableText>(find.byType(SelectableText))
+        .map((text) => text.data ?? '').firstWhere((text) => text.contains('重新問健康'));
+    expect(preview, isNot(contains('取得關鍵證照')));
+    await _tap(tester, find.text('關閉').last);
+    expect(find.textContaining('第2輪建議'), findsOneWidget);
     await _tap(tester, find.byIcon(Icons.send));
     expect(requests.length, 3);
     final c3 = requests[2]['contents'] as List;

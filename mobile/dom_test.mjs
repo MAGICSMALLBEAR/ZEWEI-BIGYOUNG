@@ -115,7 +115,7 @@ store.gender.value = '男';
 store.year.value = '2026';
 
 // 下列預期值以示範盤 1990-07-12（農曆閏五月）在「閏月算本月」下寫成，啟動前明確指定
-globalThis.localStorage = { _d: { 'ziwei.leap': '本月', 'ziwei.leapRuleVersion': '2' }, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = String(v); } };
+globalThis.localStorage = { _d: { 'ziwei.leap': '本月', 'ziwei.leapRuleVersion': '2' }, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = String(v); }, removeItem(k) { delete this._d[k]; } };
 require('./app.js');
 
 const grid = store.grid;
@@ -289,7 +289,7 @@ check((rect.match(/class="cand/g) || []).length === 12, '定盤應列 12 個時�
 check(/class="cand cur" data-z="2"/.test(rect), '定盤應標示目前的寅時');
 
 // 合盤：先存一位對象，開面板即自動帶入
-globalThis.localStorage = { _d: { ...globalThis.localStorage._d }, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = String(v); } };
+globalThis.localStorage = { _d: { ...globalThis.localStorage._d }, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = String(v); }, removeItem(k) { delete this._d[k]; } };
 localStorage.setItem('ziwei.partner', JSON.stringify({ date: '1992-03-01', time: '10:00', gender: '女', place: '' }));
 store.synBtn.onclick();
 const syn = store.synOut.innerHTML;
@@ -790,8 +790,12 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   check(store.aiOut.innerHTML.includes('請先在上方填寫 Gemini API Key'), '沒有金鑰應提示');
   document.getElementById('aiKey').value = 'KEY123';
   document.getElementById('aiModel').value = '';
+  document.getElementById('aiRememberKey').checked = true;
   act({ act: 'aiSaveKey' });
   check(JSON.parse(localStorage.getItem('ziwei.gemini')).key === 'KEY123', '金鑰應存在本機');
+  document.getElementById('aiRememberKey').checked = false;
+  act({ act: 'aiSaveKey' });
+  check(!JSON.parse(localStorage.getItem('ziwei.gemini')).key && document.getElementById('aiKey').value === 'KEY123', '取消記住金鑰後應移除持久資料並保留本次使用');
   let sent;
   globalThis.fetch = async (url, init) => { sent = [url, init.headers['x-goog-api-key'], JSON.parse(init.body).contents[0].parts[0].text]; return { status: 200, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: '建議先兼職試水溫 [T1]\n引用：T1、T2' }] } }] }) }; };
   act({ act: 'aiQuick', v: '0' });
@@ -834,7 +838,7 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   const appText = require('node:fs').readFileSync(new URL('../app/fixtures/app_backup.json', import.meta.url), 'utf8');
   importNow(appText);
   check(store.sheetContent.innerHTML.includes('還原預覽') && store.sheetContent.innerHTML.includes('命盤 3 張') &&
-    store.sheetContent.innerHTML.includes('App 專用資料'), '還原預覽應列出筆數');
+    store.sheetContent.innerHTML.includes('回驗待辦'), '還原預覽應列出各類資料筆數');
   act({ act: 'rsGo' });
   const hist = JSON.parse(localStorage.getItem('ziwei.history'));
   check(hist.some((i) => i.id === 'rec-app-1' && i.saved && i.geng === '陽武陰同'), 'App 命盤應存進 PWA 紀錄');
@@ -1248,13 +1252,18 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
         reqs[1].contents[0].role === 'user' && reqs[1].contents[1].role === 'model' &&
         reqs[1].contents[2].parts[0].text.includes('【使用者追問】'),
     '多輪追問應保留前文並送出 3 段對話');
-  act({ act: 'aiNewChat' });
   document.getElementById('aiInsights').checked = false;
+  document.getElementById('aiInsights').onchange();
   document.getElementById('aiQ').value = '開新話題問健康';
+  act({ act: 'aiPreview' });
+  await wait(15);
+  check(reqs.length === 2 && el('aiPreviewOut').innerHTML.includes('開新話題問健康') &&
+        !el('aiPreviewOut').innerHTML.includes('專案簽約順利') && el('aiOut').innerHTML.includes('第2輪解答'),
+    '預覽不送出請求，切換後移除舊事件並保留畫面上的前一輪');
   act({ act: 'aiAsk' });
   await wait(15);
   check(reqs.length === 3 && reqs[2].contents.length === 1 && !reqs[2].contents[0].parts[0].text.includes('【來因宮與飛星結構】'),
-    '點新對話並關掉進階分析後，只送出新首輪且不附來因分析');
+    '關掉進階分析後，舊對話與已附的事件不得重送');
 
   // 3) 合盤 -> 問 AI 合盤
   store.synBtn.onclick();
@@ -1288,6 +1297,125 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   document.getElementById('recNearbyOnly').onchange();
   const nearCandCount = (store.sheetContent.innerHTML.match(/rec-apply-save-btn/g) || []).length;
   check(nearCandCount >= 3 && nearCandCount <= 4, `開啟前後時辰篩選應只剩 3~4 個相鄰候選，實得 ${nearCandCount}`);
+}
+
+// 五項新功能的操作整合，使用記憶體資料與假 AI。
+{
+  const tool = id => store.sheet.handlers.click({ target: { id: '', closest: sel => sel === '[data-tool]' ? { dataset: { tool: id } } : null } });
+  tool('backupStatusBtn');
+  check(store.sheetContent.innerHTML.includes('尚有') && store.sheetContent.innerHTML.includes('上次匯出'), '備份狀態入口應可操作');
+  const oldUrl = URL.createObjectURL;
+  let exported;
+  URL.createObjectURL = blob => { exported = blob; return 'blob:test'; };
+  act({ act: 'backupNow' });
+  check(JSON.parse(localStorage.getItem('ziwei.backupState')).exported, '完整匯出成功後才寫入時間');
+  const before = JSON.parse(localStorage.getItem('ziwei.history'));
+  const chosen = before.find(r => r.saved);
+  const P = require('./personal_data.js');
+  tool('batchLibraryBtn'); act({ act: 'batchPick', v: P.identity(chosen) });
+  el('batchCategory').value = '批次驗證'; el('batchAdd').value = '研究,新增'; el('batchRemove').value = '';
+  act({ act: 'batchApply' });
+  const updated = JSON.parse(localStorage.getItem('ziwei.history'));
+  check(updated.find(r => P.identity(r) === P.identity(chosen)).category === '批次驗證', '批次分類應寫入勾選命盤');
+  check(updated.filter(r => P.identity(r) !== P.identity(chosen)).every(r => JSON.stringify(r) === JSON.stringify(before.find(x => P.identity(x) === P.identity(r)))), '批次更新不影響未勾選命盤');
+  const backupAt = JSON.parse(localStorage.getItem('ziwei.backupState')).exported;
+  act({ act: 'batchExport' }); el('subsetNotes').checked = false; act({ act: 'subsetConfirm' });
+  const subset = JSON.parse(await exported.text());
+  check(subset.data.records.length === 1 && subset.data.records[0].notes == null, '指定命盤匯出應只含勾選資料並可排除筆記');
+  check(JSON.parse(localStorage.getItem('ziwei.backupState')).exported === backupAt, '子集匯出不可重設完整備份狀態');
+  URL.createObjectURL = oldUrl;
+  tool('boundaryBtn');
+  check(store.sheetContent.innerHTML.includes('前一時辰') && store.sheetContent.innerHTML.includes('後一時辰') && store.sheetContent.innerHTML.includes('原盤'), '時辰交界比較應列相鄰候選及宮星差異');
+  const oldSchool = localStorage.getItem('ziwei.geng');
+  tool('schoolCompareBtn');
+  check(localStorage.getItem('ziwei.geng') === oldSchool && store.sheetContent.innerHTML.includes('宮干飛化'), '門派比較在套用前不改設定，並顯示飛化差異');
+  el('schoolPresetName').value = '比較方案'; act({ act: 'schoolPresetSave' });
+  check(JSON.parse(localStorage.getItem('ziwei.appExtra')).settings.schoolPresets[0].name === '比較方案', '門派比較方案應可保存');
+  tool('aiBtn'); act({ act: 'aiTab', v: 'gemini' }); act({ act: 'aiNewChat' });
+  el('aiKey').value = 'not-persisted'; el('aiRefs').checked = false; el('aiInsights').checked = false;
+  globalThis.fetch = async () => ({ status: 200, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: '保留原始回答' }] } }] }) });
+  el('aiQ').value = '快照測試'; act({ act: 'aiAsk' }); await new Promise(r => setTimeout(r, 20));
+  act({ act: 'aiSaveSnapshot', v: '1' }); act({ act: 'aiSaveSnapshot', v: '1' });
+  let extra = JSON.parse(localStorage.getItem('ziwei.appExtra'));
+  check(extra.snapshots.length === 1 && !JSON.stringify(extra.snapshots).includes('not-persisted'), '快照不重複保存，也不包含 API Key');
+  const saved = extra.snapshots[0];
+  extra.events = [...(extra.events || []), { id: 'snapshot-event', profile: saved.profile, year: 2026, title: '實際工作事件', palace: '官祿', direction: '吉' }];
+  localStorage.setItem('ziwei.appExtra', JSON.stringify(extra));
+  tool('snapshotsBtn'); act({ act: 'snapOpen', v: '0' });
+  el('snapshotOutcome').value = '應驗'; el('snapshotNote').value = '已回驗';
+  const aliases = new Set([saved.profile, saved.input.id, [saved.input.date, saved.input.time, saved.input.gender].join('|'), [saved.input.date, saved.input.gender, saved.input.place || ''].join('|')]);
+  const eligible = extra.events.filter(e => aliases.has(e.profile));
+  eligible.forEach((e, i) => { el('snapshotEvent' + i).checked = e.id === 'snapshot-event'; });
+  act({ act: 'snapSaveReview' });
+  extra = JSON.parse(localStorage.getItem('ziwei.appExtra'));
+  check(extra.snapshots[0].answer === '保留原始回答' && extra.snapshots[0].review.status === '應驗' && extra.snapshots[0].review.eventIds.includes('snapshot-event'), '回驗保留原回答，並保存狀態與事件連結');
+  store.time.value = '08:00'; store.form.handlers.submit({ preventDefault() {} });
+  tool('snapshotsBtn'); act({ act: 'snapOpen', v: '0' }); act({ act: 'snapEvents' });
+  check(store.time.value === '08:00' && store.sheetContent.innerHTML.includes('快照當時命盤') && store.sheetContent.innerHTML.includes('實際工作事件'), '快照事件日誌應沿用保存命盤，不改動目前生辰輸入');
+  delete globalThis.fetch;
+}
+
+// 三項整理功能的實際入口與儲存交易。
+{
+  const tool = id => store.sheet.handlers.click({target:{id:'',closest:sel=>sel==='[data-tool]'?{dataset:{tool:id}}:null}});
+  const O = require('./organizer.js');
+  store.saveBtn.onclick();el('svName').value='回收測試';act({act:'svSave'});
+  store.saveBtn.onclick();act({act:'svDelete'});act({act:'svDelete'});
+  let extra=JSON.parse(localStorage.getItem('ziwei.appExtra'));
+  const removed=(extra.recovery || []).find(r=>r.type==='delete' && r.section==='records' && r.state==='deleted');
+  check(!!removed,'刪除已存命盤應建立回收項目');
+  tool('recoveryBtn');
+  let entries=extra.recovery.filter(r=>['deleted','active'].includes(r.state)).sort((a,b)=>b.at.localeCompare(a.at));
+  const restoreIndex=String(entries.findIndex(r=>r.id===removed.id));
+  const priorWrite=localStorage.setItem;localStorage.setItem=()=>{throw new Error('QuotaExceededError');};
+  act({act:'orgRestore',v:restoreIndex});
+  check(el('organizerError').textContent.includes('未完成'),'復原寫入失敗應保留回收項目並顯示可重試錯誤');
+  localStorage.setItem=priorWrite;
+  act({act:'orgRestore',v:restoreIndex});
+  check(JSON.parse(localStorage.getItem('ziwei.history')).some(r=>r.id===removed.key),'回收桶應復原指定命盤');
+  tool('unifiedSearchBtn');await new Promise(r=>setTimeout(r,0));
+  el('orgQuery').value='大耕';el('orgKind').value='教材';el('orgPerson').value='';act({act:'orgSearch'});
+  act({act:'orgPage',v:'2'});
+  check(store.sheetContent.innerHTML.includes('第 3／') && store.sheetContent.innerHTML.includes('orgHit'),'跨資料搜尋可看第 100 筆之後的教材');
+  const course = window.LECTURES.episodes[0];
+  el('orgQuery').value=`第 ${course.lesson} 節 ${course.title}`;el('orgKind').value='教材';act({act:'orgSearch'});
+  act({act:'orgHit',v:'0'});
+  check(store.sheetContent.innerHTML.includes('orgOpenCourse'),'教材搜尋結果應提供原課程入口');
+  act({act:'orgOpenCourse'});
+  check(store.sheetContent.innerHTML.includes('課程'),'搜尋結果應能開啟課程');
+  tool('unifiedSearchBtn');await new Promise(r=>setTimeout(r,0));
+  el('orgQuery').value='保留原始回答';el('orgKind').value='AI 快照';el('orgPerson').value='';act({act:'orgSearch'});
+  check(store.sheetContent.innerHTML.includes('orgHit'),'跨資料搜尋應找出 AI 回答');
+  act({act:'orgHit',v:'0'});act({act:'snapSchedule'});
+  el('orgDue').value='2026-02-30';el('orgTaskState').value='open';act({act:'orgScheduleSave'});
+  check(el('organizerError').textContent.includes('有效日期'),'回驗日期應驗證真實日期');
+  el('orgDue').value=O.today();el('orgTaskNote').value='DOM 回驗';
+  localStorage.setItem=()=>{throw new Error('QuotaExceededError');};act({act:'orgScheduleSave'});
+  check(el('orgTaskNote').value==='DOM 回驗' && el('organizerError').textContent.includes('未完成'),'待辦保存失敗應保留輸入');
+  localStorage.setItem=priorWrite;act({act:'orgScheduleSave'});
+  extra=JSON.parse(localStorage.getItem('ziwei.appExtra'));
+  check(extra.followups.some(f=>f.note==='DOM 回驗' && f.state==='open'),'回驗日期與筆記應可保存');
+  check(store.reviewHint.innerHTML.includes('到期回驗'),'到期後應顯示畫面提醒');
+  act({act:'orgTaskDone',v:'0'});
+  extra=JSON.parse(localStorage.getItem('ziwei.appExtra'));
+  check(extra.followups.some(f=>f.note==='DOM 回驗' && f.state==='done'),'完成待辦應保存狀態');
+  check(extra.snapshots[0].answer==='保留原始回答','完成待辦不得修改原始 AI 回答');
+}
+
+// 寫入失敗不可關閉表單或顯示成功；可在原表單重試。
+{
+  const before = localStorage.getItem('ziwei.history');
+  const write = localStorage.setItem;
+  store.saveBtn.onclick();
+  el('svName').value = 'storage-failure-check';
+  localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
+  let failed = false;
+  try { act({ act: 'svSave' }); } catch (e) { failed = e.name === 'ZiweiStorageError'; }
+  check(failed && store.hint.textContent.includes('未儲存'), '寫入失敗應清楚報錯');
+  check(localStorage.getItem('ziwei.history') === before && el('svName').value === 'storage-failure-check', '失敗應保留原資料與表單輸入');
+  localStorage.setItem = write;
+  act({ act: 'svSave' });
+  check(localStorage.getItem('ziwei.history').includes('storage-failure-check'), '解除儲存限制後可直接重試');
 }
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +

@@ -7,8 +7,8 @@ class DeviceServices {
       await channel.invokeMethod<bool>(
           'saveText', {'name': name, 'text': text, 'mime': mime}) ??
       false;
-  static Future<String?> readBackup() =>
-      channel.invokeMethod<String>('readBackup');
+  static Future<String?> readBackup({bool csv = false}) =>
+      channel.invokeMethod<String>('readBackup', csv ? {'csv': true} : null);
   static Future<bool> chooseVideoFolder() async =>
       await channel.invokeMethod<bool>('chooseVideoFolder') ?? false;
   static Future<bool> chooseVideo(int episode) async =>

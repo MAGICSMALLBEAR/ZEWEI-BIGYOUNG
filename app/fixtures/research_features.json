@@ -1,0 +1,22 @@
+{
+  "csv": "姓名,出生日期,出生時間,性別,出生地,UTC時差,經度,時辰不詳,分類,標籤,備註\r\n\"甲,乙\",2000/2/29,7:05,F,台北,,,,家人,初盤|待驗,\"兩行\n引號\"\"測試\"\"\"\r\n丙,1999-12-31,,男,自訂時區,UTC+05:30,77.2,是\r\n錯誤,2026-02-30,08:00,女\r\n錯時差,2001-11-03,13:40,女,,+14:01,0\r\n\"甲,乙\",2000-02-29,07:05,女,台北\r\n",
+  "records": [
+    {"id":"retain","name":"同一人","date":"1990-07-12","time":"04:56","gender":"男","notes":"主檔筆記","tags":["主"],"palaceNotes":{"命宮":"主宮位筆記"}},
+    {"id":"duplicate","name":"同一人","date":"1990-07-12","time":"05:05","gender":"男","notes":"來源筆記","tags":["副"],"palaceNotes":{"命宮":"來源宮位筆記"}},
+    {"id":"unrelated","name":"他人","date":"1991-01-20","time":"12:10","gender":"女"}
+  ],
+  "events": [
+    {"id":"e1","profile":"duplicate","title":"入職","year":2022,"month":5,"palace":"官祿","direction":"吉","outcome":"應驗"},
+    {"id":"e2","profile":"unrelated","title":"另一人的事件","year":2026,"palace":"命宮","direction":"吉"},
+    {"id":"unresolved","profile":"1990-07-12|男|","title":"待確認歸屬","year":2026,"palace":"命宮","direction":"吉"}
+  ],
+  "snapshots": [
+    {"id":"a1","profile":"duplicate","question":"工作發展","answer":"既有回答","model":"test-model","createdAt":"2025-04-12T12:00:00Z","overlayYear":2026,"mode":"本命問答","input":{"date":"1990-07-12","time":"05:05","gender":"男"},"school":{},"refs":[],"review":{"status":"部分應驗","note":"","eventIds":["e1"]}}
+  ],
+  "followups": [
+    {"id":"snapshots/a1","section":"snapshots","target":"a1","state":"open","due":"2026-12-31","title":"後續核對","note":"","at":"2026-11-17T10:00:00Z"}
+  ],
+  "learning": {
+    "study-card:c1": {"question":"主星例題","answer":"自訂答案","source":"入門班 p71","book":"入門班","page":71,"due":"2026-11-17","streak":0,"attempts":0,"mistakes":0,"lastResult":"new","updatedAt":"2026-11-17T10:00:00Z"}
+  }
+}

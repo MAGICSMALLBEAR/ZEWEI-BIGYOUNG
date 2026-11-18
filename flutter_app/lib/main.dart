@@ -26,6 +26,16 @@ import 'yindong.dart' as yd;
 import 'overlay_rules.dart' as orl;
 import 'ziwei.dart' as zw;
 import 'library_data.dart';
+import 'library_repository.dart';
+import 'app_controllers.dart';
+import 'save_chart_dialog.dart';
+import 'personal_data.dart';
+import 'organizer.dart';
+import 'organizer_ui.dart';
+import 'backup_status_ui.dart';
+import 'ai_snapshots_ui.dart';
+import 'chart_comparison_tools.dart';
+import 'chart_comparison_tools_ui.dart';
 import 'device_services.dart';
 import 'arrow_style.dart';
 import 'arrow_settings_ui.dart';
@@ -35,7 +45,7 @@ import 'display_names_ui.dart';
 import 'display_settings_ui.dart';
 import 'feature_widgets.dart';
 import 'lunar_input.dart';
-import 'content_search.dart';
+import 'content_search.dart' hide sourceText;
 import 'rectification.dart';
 import 'comparison_chart.dart';
 import 'palace_tools.dart';
@@ -54,7 +64,7 @@ import 'yingqi_ui.dart';
 import 'similar_charts_ui.dart';
 import 'group_synastry.dart';
 import 'group_synastry_ui.dart';
-import 'webdav_sync.dart';
+import 'webdav_sync_ui.dart';
 import 'voice_birth_ui.dart';
 import 'flying_painter.dart';
 import 'flying_table_ui.dart';
@@ -83,6 +93,10 @@ import 'unknown_hour.dart' as uh;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'daily_service.dart';
 import 'daily_reminder_ui.dart';
+import 'research_tools.dart';
+import 'research_ui.dart';
+import 'research_library_ui.dart';
+import 'chart_import.dart';
 
 part 'records_ui.dart';
 part 'learning_ui.dart';
@@ -109,6 +123,9 @@ part 'settings_part.dart';
 part 'sheets_part.dart';
 part 'board_part.dart';
 part 'palace_detail_part.dart';
+part 'personal_features_part.dart';
+part 'organizer_part.dart';
+part 'research_part.dart';
 
 const Map<int, List<int>> _grid = {
   5: [0, 0],
@@ -188,9 +205,17 @@ class ChartPage extends StatefulWidget {
 
 class _ChartPageState extends State<ChartPage> {
   final _shareKey = GlobalKey();
-  LibraryData _library = LibraryData();
+  late final Future<LibraryRepository> _repository = _docDir().then(LibraryRepository.new);
+  late final _libraryController = LibraryController(
+    read: widget.loadLibrary ?? () async => (await _repository).load(),
+    write: widget.saveLibrary ?? (data) async => (await _repository).save(data),
+  );
+  LibraryData get _library => _libraryController.data;
+  set _library(LibraryData data) => _libraryController.adopt(data);
   bool _userDataReady = false;
-  final _libraryRevision = ValueNotifier<int>(0);
+  ValueNotifier<int> get _libraryRevision => _libraryController;
+  final _settingsController = SettingsController();
+  final _chartController = ChartController();
   Map<String, dynamic> _activeRecord = {};
   void _refresh(VoidCallback change) => setState(change);
   late Future<Kb> _kbFuture;
@@ -207,18 +232,21 @@ class _ChartPageState extends State<ChartPage> {
   int _twinOrder = 1; // 1 = 長胎（或正常盤），2 = 次胎（遷移宮立極）
   bool _privacyMode = false; // 隱私遮罩模式（隱藏姓名與出生年月日）
   int? _year = zw.lunarYearOf(DateTime.now()); // 流年以農曆年為準
-  zw.School _school = const zw.School(); // 門派設定（App 文件夾 settings.json）
+  zw.School get _school => _settingsController.school;
+  set _school(zw.School school) => _settingsController.school = school;
   String get _geng => _school.geng;
   // 流月／流日／流時選擇（null＝不看）；流時為時辰地支序 0–11
   int? _fm;
   bool _fmLeap = false;
   int? _fd;
   int? _fh;
-  zw.Period? _monthP, _dayP, _hourP;
-  String _daySolar = '';
+  zw.Period? get _monthP => _chartController.value?.month;
+  zw.Period? get _dayP => _chartController.value?.day;
+  zw.Period? get _hourP => _chartController.value?.hour;
+  String get _daySolar => _chartController.value?.solar ?? '';
   String _place = ''; // 出生地（真太陽時）；空字串＝不校正
   String _hint = ''; // 真太陽時／時辰交界提示
-  List<Map<String, dynamic>> _history = []; // 命盤紀錄（App 文件夾 history.json）
+  List<Map<String, dynamic>> get _history => _library.records;
   List<Map<String, dynamic>> _lectures =
       []; // 吳明光第 12–28 節課程大綱（assets/lectures.json）
   int? _flyingSource, _relativeTarget;
@@ -247,8 +275,8 @@ class _ChartPageState extends State<ChartPage> {
   BoardPalette get _palette =>
       boardPalette(themeOf(_library.settings), Theme.of(context).brightness == Brightness.dark);
 
-  zw.Chart? _chart;
-  zw.Overlay? _overlay;
+  zw.Chart? get _chart => _chartController.value?.chart;
+  zw.Overlay? get _overlay => _chartController.value?.overlay;
   String? _error;
   late final TextEditingController _yearCtrl;
 
@@ -435,13 +463,10 @@ class _ChartPageState extends State<ChartPage> {
   Future<void> _loadHistory() async {
     try {
       await _citiesReady;
-      final data = await (widget.loadLibrary != null
-          ? widget.loadLibrary!()
-          : LibraryData.load(await _docDir()));
+      final data = await _libraryController.load();
       if (!mounted) return;
       _refresh(() {
         _library = data;
-        _history = data.records;
         // 0.23.0：閏月預設由「本月」改「月中」；舊版每次存檔都寫入「本月」，轉換一次
         if (data.settings['leapRuleVersion'] != 2) {
           if (data.settings['leap'] == '本月') {
@@ -495,8 +520,11 @@ class _ChartPageState extends State<ChartPage> {
     final next = LibraryData.fromJson({..._library.toJson(), 'records': list});
     if (_activeRecord.isEmpty && newProfile != null) {
       final owner = _eventOwner;
-      for (final row in [...next.events, ...next.assessments]) {
-        if (row['profile'] == owner) row['profile'] = newProfile;
+      for (final row in [...next.events, ...next.assessments, ...next.snapshots]) {
+        if (row['profile'] == owner) {
+          row['profile'] = newProfile;
+          if (row['input'] is Map) row['input'] = {...(row['input'] as Map), 'id': newProfile};
+        }
       }
     }
     final ok = await _persistLibrary(next);
@@ -541,6 +569,8 @@ class _ChartPageState extends State<ChartPage> {
     _yearCtrl.dispose();
     _zoomCtrl.dispose();
     _libraryRevision.dispose();
+    _settingsController.dispose();
+    _chartController.dispose();
     super.dispose();
   }
 
@@ -599,44 +629,13 @@ class _ChartPageState extends State<ChartPage> {
           DateTime.utc(_birthDate.year, _birthDate.month, _birthDate.day,
               _birthTime.hour, _birthTime.minute),
           _place);
-      final chart = zw.chartFromSolar(
-          b.year, b.month, b.day, b.hour, b.minute, _gender,
-          school: _school,
-          twinOrder: _twinOrder);
-      if (_year != null) {
-        final maxAge = chart.palaces.where((p) => p.decade != null).map((p) => p.decade![1]).reduce(math.max);
-        final age = _year! - chart.lunar.year + 1;
-        if (age < 1 || age > maxAge) {
-          _year = chart.lunar.year;
-          _yearCtrl.text = '$_year';
-        }
-      }
-      final ov = _year == null ? null : zw.overlay(chart, _year!);
-      // 流月→流日→流時：上一層沒選，下一層就不算
-      zw.Period? mp, dp, hp;
-      var solar = '';
-      if (ov != null && _fm != null) {
-        if (_fmLeap && zw.leapMonthOf(ov.year) != _fm) {
-          _fmLeap = false; // 換年後該閏月不存在
-        }
-        mp = zw.monthPeriod(chart, ov.year, _fm!, leap: _fmLeap);
-        if (_fd != null) {
-          final days = zw.daysInLunarMonth(ov.year, _fm!, leap: _fmLeap);
-          if (_fd! > days) _fd = days;
-          (dp, solar) = zw.dayPeriod(chart, ov.year, _fm!, _fd!, leap: _fmLeap);
-          if (_fh != null) hp = zw.hourPeriod(chart, dp, _fh!);
-        }
-      }
-      setState(() {
-        _hint = hint;
-        _chart = chart;
-        _overlay = ov;
-        _monthP = mp;
-        _dayP = dp;
-        _hourP = hp;
-        _daySolar = solar;
-        _error = null;
-      });
+      final result = _chartController.calculate(b, _gender, _school, _twinOrder,
+          year: _year, month: _fm, leap: _fmLeap, day: _fd, hour: _fh);
+      _year = result.year;
+      _yearCtrl.text = _year?.toString() ?? '';
+      _fmLeap = result.leap;
+      _fd = result.flowDay;
+      setState(() { _hint = hint; _error = null; });
     } catch (e) {
       setState(() => _error = e.toString());
     }

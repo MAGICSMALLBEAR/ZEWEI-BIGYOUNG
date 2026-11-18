@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import 'network_request.dart';
 import 'ai_context.dart';
 import 'chart_text.dart' as ctext;
 import 'ziwei.dart' as zw;
@@ -153,9 +153,9 @@ $userPrompt
     String? chartDoc,
     String? extraDoc,
     List<Map<String, String>> history = const [],
+    RequestCancellation? cancellation,
+    Duration timeout = const Duration(seconds: 90),
   }) async {
-    final client = HttpClient();
-    client.connectionTimeout = const Duration(seconds: 15);
     final modelName = normalizeModel(model);
 
     try {
@@ -200,31 +200,26 @@ $userPrompt
       });
 
       if (debugTransport != null) {
-        final (code, body) = await debugTransport!(url, apiKey, requestBody);
+        final operation = debugTransport!(url, apiKey, requestBody).timeout(timeout);
+        final (code, body) = await (cancellation?.bind(operation) ?? operation);
         if (code != 200) return 'API 呼叫失敗（狀態碼 $code，模型 $modelName）：${extractApiError(body)}';
         return responseText(jsonDecode(body) as Map<String, dynamic>);
       }
-      final req = await client.postUrl(url);
-      req.headers.set('Content-Type', 'application/json; charset=utf-8');
-      // 金鑰放 header 而非網址，避免出現在錯誤訊息或記錄裡
-      req.headers.set('x-goog-api-key', apiKey);
-      req.add(utf8.encode(requestBody));
-      final resp = await req.close().timeout(const Duration(seconds: 90));
-
-      final respBody = await resp.transform(utf8.decoder).join();
-      if (resp.statusCode != 200) {
+      final resp = await requestText(url, method: 'POST', body: requestBody,
+          headers: {'Content-Type': 'application/json; charset=utf-8', 'x-goog-api-key': apiKey},
+          timeout: timeout, maxBytes: 4 * 1024 * 1024, cancellation: cancellation);
+      final respBody = resp.body;
+      if (resp.status != 200) {
         final msg = extractApiError(respBody);
-        final hint = resp.statusCode == 404
+        final hint = resp.status == 404
             ? '\n\n模型「$modelName」不存在或已退役，請在上方「模型」欄改填其他名稱（留空則用預設 $defaultModel）。'
             : '';
-        return 'API 呼叫失敗（狀態碼 ${resp.statusCode}，模型 $modelName）：$msg$hint';
+        return 'API 呼叫失敗（狀態碼 ${resp.status}，模型 $modelName）：$msg$hint';
       }
 
       return responseText(jsonDecode(respBody) as Map<String, dynamic>);
     } catch (e) {
       return '請求發生例外：$e';
-    } finally {
-      client.close();
     }
   }
 }

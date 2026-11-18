@@ -92,6 +92,18 @@ extension _LaunchersUi on _ChartPageState {
           chart: _chart!,
           kb: kb,
           libraryData: _library,
+          input: _currentInput(),
+          profile: _eventOwner,
+          onSaveSnapshot: (row) async {
+            try {
+              await _libraryController.update((next) {
+                if (!next.snapshots.any((s) => s['id'] == row['id'])) next.snapshots.insert(0, row);
+                return next;
+              });
+              if (mounted) _refresh(() {});
+              return true;
+            } catch (e) { _message('快照未保存：$e'); return false; }
+          },
           teachers: _teachAll,
           patterns: _effectivePatterns,
           onPlayVideo: _playCourseVideo,
@@ -107,8 +119,7 @@ extension _LaunchersUi on _ChartPageState {
           customQuickPrompts: customQuickPrompts,
           withRefsDefault: withRefsDefault,
           onSaveLibrary: (lib) async {
-            _library = lib;
-            await lib.save(await _docDir());
+            if (!await _persistLibrary(lib)) throw StateError('設定未保存，請重試');
           },
         ),
       ),
@@ -199,6 +210,7 @@ extension _LaunchersUi on _ChartPageState {
         builder: (_) => EventLogPage(
           chart: _chart!,
           ownerKey: _eventOwner,
+          onSchedule: (id) => _openFollowups(section: 'events', target: id),
           ownerLabel: label,
           allEvents: _library.events,
           initialYear: _year ?? DateTime.now().year,

@@ -68,24 +68,29 @@
 
   function ics(list, opts) {
     const o = opts || {};
-    const name = o.name || '';
-    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//tw.dageng.ziwei//daily//ZH', 'CALSCALE:GREGORIAN',
-      'X-WR-CALNAME:' + icsText(name ? '紫微流日運勢（' + name + '）' : '紫微流日運勢')];
+    return calendarIcs(list.map(b => ({ ...b, uid: o.uidPrefix + '-' + b.y + two(b.m) + two(b.d) })), {
+      kind: 'daily', name: o.name ? '紫微流日運勢（' + o.name + '）' : '紫微流日運勢', hour: o.hour, minute: o.minute,
+    });
+  }
+
+  function calendarIcs(list, { kind, name, hour, minute }) {
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//tw.dageng.ziwei//' + kind + '//ZH', 'CALSCALE:GREGORIAN',
+      'X-WR-CALNAME:' + icsText(name)];
     for (const b of list) {
       const next = new Date(Date.UTC(b.y, b.m - 1, b.d) + 86400000);
       const ymd = b.y + two(b.m) + two(b.d);
-      lines.push('BEGIN:VEVENT', 'UID:' + o.uidPrefix + '-' + ymd + '@ziwei', 'DTSTAMP:' + ymd + 'T000000Z',
+      lines.push('BEGIN:VEVENT', 'UID:' + b.uid + '@ziwei', 'DTSTAMP:' + ymd + 'T000000Z',
         'DTSTART;VALUE=DATE:' + ymd,
         'DTEND;VALUE=DATE:' + next.getUTCFullYear() + two(next.getUTCMonth() + 1) + two(next.getUTCDate()),
         'SUMMARY:' + icsText(b.title), 'DESCRIPTION:' + icsText(b.body), 'TRANSP:TRANSPARENT',
         'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsText(b.title),
-        'TRIGGER;RELATED=START:PT' + o.hour + 'H' + o.minute + 'M', 'END:VALARM', 'END:VEVENT');
+        'TRIGGER;RELATED=START:PT' + hour + 'H' + minute + 'M', 'END:VALARM', 'END:VEVENT');
     }
     lines.push('END:VCALENDAR');
     return lines.map(fold).join('\r\n') + '\r\n';
   }
 
-  const api = { brief, briefs, ics, palaceWord, WEEKDAYS };
+  const api = { brief, briefs, ics, calendarIcs, palaceWord, WEEKDAYS };
   if (isNode) module.exports = api;
   else root.ZiweiDaily = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

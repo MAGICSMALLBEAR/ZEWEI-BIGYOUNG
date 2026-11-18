@@ -108,6 +108,7 @@ class MainActivity: FlutterActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        SecureCredentials.register(this, engine.dartExecutor.binaryMessenger)
         ttsChannel = MethodChannel(engine.dartExecutor.binaryMessenger, "tw.dageng.ziwei/tts").also { ch ->
             ch.setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -265,7 +266,10 @@ class MainActivity: FlutterActivity() {
                         startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
                             type = "*/*"
-                            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "application/octet-stream"))
+                            val types = if (call.argument<Boolean>("csv") == true)
+                                arrayOf("text/csv", "text/plain", "text/comma-separated-values", "application/vnd.ms-excel", "application/octet-stream")
+                            else arrayOf("application/json", "text/plain", "application/octet-stream")
+                            putExtra(Intent.EXTRA_MIME_TYPES, types)
                         }, 1102)
                     }
                     "recognizeSpeech" -> {

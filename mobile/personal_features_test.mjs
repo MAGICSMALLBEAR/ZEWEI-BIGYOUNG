@@ -1,0 +1,41 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const Z = require('./ziwei.js'), S = require('./shensha.js'), C = require('./chart_comparison_tools.js');
+const P = require('./personal_data.js'), B = require('./backup.js');
+const f = JSON.parse(fs.readFileSync(new URL('../app/fixtures/personal_features.json', import.meta.url), 'utf8'));
+assert.deepEqual(P.manifest(f.data), f.manifest);
+assert.deepEqual(P.subset(f.data, new Set(['a']), { notes: false }), f.subset);
+const at = new Date('2026-11-18T00:00:00.000Z');
+const marked = P.mark(f.data, {}, 'exported', at);
+assert.equal(P.status(f.data, marked).changed, 0);
+const changed = P.copy(f.data); changed.records[0].notes = 'changed'; changed.records.pop(); changed.records.push({ ...changed.records[0], id: 'c' });
+assert.equal(P.status(changed, marked, new Date('2026-11-26T00:00:00Z')).changed, 3);
+assert.equal(P.status(changed, marked, new Date('2026-11-26T00:00:00Z')).overdue, true);
+const tagged = P.batch(f.data.records, new Set(['a']), '讀書會', ['研究', '研究'], ['家人']);
+assert.deepEqual(tagged[0].tags, ['研究']); assert.equal(tagged[1].category, undefined);
+assert.equal(f.data.records[0].notes, '甲的筆記');
+const archived = { ...f.data.snapshots[0], effectiveBirth: '1990-07-12T03:01:00.000Z' };
+const replayed = C.snapshotChart(Z, archived);
+assert.equal(replayed.birthSolar.h, 3); assert.equal(replayed.birthSolar.mi, 1);
+assert.deepEqual(replayed.school, Z.schoolFrom(archived.school));
+assert.throws(() => P.validateSnapshots([{ ...archived, effectiveBirth: 'bad-date' }]));
+assert.deepEqual(C.boundaryClocks(new Date('1990-01-01T00:05:00Z'), new Date('1989-12-31T23:55:00Z')).map(d => d.toISOString()), f.boundary);
+const base = C.view(Z, Z.chartFromSolar(f.birth, f.gender, f.school), f.flow);
+for (const c of f.cases) {
+  const result = C.compare(Z, S, base, C.view(Z, Z.chartFromSolar(f.birth, f.gender, c.school), f.flow));
+  // undefined 的索引在 JSON 中省略，與 Dart nullable 欄位一致。
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), c.differences, c.field);
+}
+const envelope = { format: B.FORMAT, schema: B.SCHEMA, createdAt: at.toISOString(), data: f.data };
+const incoming = B.parseBackup(JSON.stringify(envelope));
+const snap = { history: [], extra: {}, learning: {}, divinations: [] };
+const restored = B.merge(snap, incoming, { restoreSettings: false });
+const exported = B.toBackup(restored, at);
+assert.deepEqual(exported.data.snapshots, f.data.snapshots);
+assert.equal(exported.data.settings.backupState, undefined);
+fs.writeFileSync(new URL('../app/fixtures/personal_pwa_backup.json', import.meta.url), JSON.stringify(exported, null, 2) + '\n');
+const broken = P.copy(envelope); broken.data.snapshots[0].review.eventIds = [42];
+assert.throws(() => B.parseBackup(JSON.stringify(broken)));
+console.log('PASS five features: 16 school comparisons, backup tracking, subset privacy, snapshot roundtrip');

@@ -33,8 +33,7 @@ extension _PlaceFeatures on _ChartPageState {
     if (_resolvingOffsetKey == key) return;
     _resolvingOffsetKey = key;
     _refresh(() {
-      _chart = null;
-      _overlay = null;
+      _chartController.value = null;
       _error = null;
       _hint = '正在取得出生當日的時區資料…';
     });

@@ -6,6 +6,7 @@ import Speech
 import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
+import Security
 
 /// 原生橋接：與 Android MainActivity.kt 相同的兩條通道
 /// - tw.dageng.ziwei/device：檔案、PDF、影片、時區、城市搜尋、語音辨識
@@ -41,6 +42,8 @@ import UserNotifications
     GeneratedPluginRegistrant.register(with: self)
     if let controller = window?.rootViewController as? FlutterViewController {
       let messenger = controller.binaryMessenger
+      FlutterMethodChannel(name: "tw.dageng.ziwei/secrets", binaryMessenger: messenger)
+        .setMethodCallHandler { [weak self] call, result in self?.handleSecrets(call, result) }
       let tts = FlutterMethodChannel(name: "tw.dageng.ziwei/tts", binaryMessenger: messenger)
       tts.setMethodCallHandler { [weak self] call, result in self?.handleTts(call, result) }
       ttsChannel = tts
@@ -53,6 +56,32 @@ import UserNotifications
     }
     if let url = launchOptions?[.url] as? URL { pendingLink = url.absoluteString }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  private func handleSecrets(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: "tw.dageng.ziwei.credentials", kSecAttrAccount as String: "credentials"]
+    if call.method == "read" {
+      var request = query
+      request[kSecReturnData as String] = true
+      request[kSecMatchLimit as String] = kSecMatchLimitOne
+      var found: CFTypeRef?
+      let status = SecItemCopyMatching(request as CFDictionary, &found)
+      if status == errSecItemNotFound { result(nil) }
+      else if status == errSecSuccess, let data = found as? Data, let value = String(data: data, encoding: .utf8) { result(value) }
+      else { result(FlutterError(code: "credentials", message: "Unable to read device credential store", details: status)) }
+    } else if call.method == "write" {
+      guard let args = call.arguments as? [String: Any], let value = args["value"] as? String,
+            let data = value.data(using: .utf8) else { result(FlutterError(code: "credentials", message: "Invalid credential data", details: nil)); return }
+      let attributes: [String: Any] = [kSecValueData as String: data,
+        kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+      var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+      if status == errSecItemNotFound {
+        status = SecItemAdd(query.merging(attributes) { _, new in new } as CFDictionary, nil)
+      }
+      if status == errSecSuccess { result(nil) }
+      else { result(FlutterError(code: "credentials", message: "Unable to save device credential store", details: status)) }
+    } else { result(FlutterMethodNotImplemented) }
   }
 
   // MARK: - 命盤連結（ziwei://chart#…）
@@ -248,7 +277,8 @@ import UserNotifications
         }
       }
     case "readBackup":
-      pick(kind: "readBackup", types: [.json, .plainText, .data], asCopy: true, result)
+      let types: [UTType] = args["csv"] as? Bool == true ? [.commaSeparatedText, .plainText, .data] : [.json, .plainText, .data]
+      pick(kind: "readBackup", types: types, asCopy: true, result)
     case "chooseVideoFolder":
       pick(kind: "videoFolder", types: [.folder], asCopy: false, result)
     case "chooseVideo":

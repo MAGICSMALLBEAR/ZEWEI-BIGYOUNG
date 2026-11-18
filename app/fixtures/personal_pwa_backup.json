@@ -1,0 +1,162 @@
+{
+  "format": "tw.dageng.ziwei.backup",
+  "schema": 1,
+  "createdAt": "2026-11-18T00:00:00.000Z",
+  "data": {
+    "records": [
+      {
+        "id": "a",
+        "date": "1990-07-12",
+        "time": "04:56",
+        "gender": "男",
+        "place": "",
+        "name": "甲",
+        "notes": "甲的筆記",
+        "tags": [
+          "家人"
+        ],
+        "year": null,
+        "category": "未分類",
+        "placeName": "未校正",
+        "twinOrder": 1,
+        "school": {
+          "geng": "陽武同相",
+          "wu": "貪陰右機",
+          "ren": "梁紫左武",
+          "lateZi": "隔日",
+          "leap": "月中",
+          "huoLing": "全書順行",
+          "tianma": "年馬",
+          "xiaoxian": "男順女逆",
+          "shenshaRule": "通行順數",
+          "gui": "破巨陰貪",
+          "yearSwitch": "正月初一",
+          "flowStarLevel": "精簡祿羊陀",
+          "brightnessSchool": "全書",
+          "chartMode": "天盤",
+          "childhood": "全書童限",
+          "multipleBirthPalace": "命宮"
+        }
+      }
+    ],
+    "settings": {
+      "geng": "陽武同相",
+      "wu": "貪陰右機",
+      "ren": "梁紫左武",
+      "lateZi": "隔日",
+      "leap": "月中",
+      "huoLing": "全書順行",
+      "tianma": "年馬",
+      "xiaoxian": "男順女逆",
+      "shenshaRule": "通行順數",
+      "gui": "破巨陰貪",
+      "yearSwitch": "正月初一",
+      "flowStarLevel": "精簡祿羊陀",
+      "brightnessSchool": "全書",
+      "chartMode": "天盤",
+      "childhood": "全書童限",
+      "multipleBirthPalace": "命宮",
+      "leapRuleVersion": 2,
+      "palaceLabelLayers": 1,
+      "showShensha": true,
+      "showTwelveGods": false,
+      "customCategories": [],
+      "divCategories": [],
+      "divGroups": []
+    },
+    "learning": {},
+    "events": [
+      {
+        "id": "event-a",
+        "profile": "a",
+        "year": 2026,
+        "title": "新工作",
+        "direction": "吉",
+        "palace": "官祿"
+      },
+      {
+        "id": "event-b",
+        "profile": "b",
+        "year": 2026,
+        "title": "他人事件",
+        "direction": "凶",
+        "palace": "財帛"
+      }
+    ],
+    "partners": [],
+    "places": [],
+    "assessments": [],
+    "divinations": [],
+    "snapshots": [
+      {
+        "id": "snap-a",
+        "profile": "a",
+        "createdAt": "2026-11-18T04:00:00.000Z",
+        "question": "工作如何調整？",
+        "answer": "先累積經驗 [T1]",
+        "input": {
+          "id": "a",
+          "date": "1990-07-12",
+          "time": "04:56",
+          "gender": "男",
+          "place": "",
+          "school": {
+            "geng": "陽武同相",
+            "wu": "貪陰右機",
+            "ren": "梁紫左武",
+            "gui": "破巨陰貪",
+            "lateZi": "隔日",
+            "leap": "月中",
+            "huoLing": "全書順行",
+            "tianma": "年馬",
+            "xiaoxian": "男順女逆",
+            "shenshaRule": "通行順數",
+            "yearSwitch": "正月初一",
+            "flowStarLevel": "精簡祿羊陀",
+            "brightnessSchool": "全書",
+            "chartMode": "天盤",
+            "childhood": "全書童限",
+            "multipleBirthPalace": "命宮"
+          }
+        },
+        "school": {
+          "geng": "陽武同相",
+          "wu": "貪陰右機",
+          "ren": "梁紫左武",
+          "gui": "破巨陰貪",
+          "lateZi": "隔日",
+          "leap": "月中",
+          "huoLing": "全書順行",
+          "tianma": "年馬",
+          "xiaoxian": "男順女逆",
+          "shenshaRule": "通行順數",
+          "yearSwitch": "正月初一",
+          "flowStarLevel": "精簡祿羊陀",
+          "brightnessSchool": "全書",
+          "chartMode": "天盤",
+          "childhood": "全書童限",
+          "multipleBirthPalace": "命宮"
+        },
+        "model": "test-model",
+        "mode": "本命問答",
+        "chartDoc": "虛構命盤文字",
+        "refs": [
+          {
+            "id": "T1",
+            "teacher": "大耕",
+            "title": "工作",
+            "text": "虛構引用",
+            "source": {
+              "page": 1
+            }
+          }
+        ],
+        "review": {
+          "status": "待驗證",
+          "note": "",
+          "eventIds": []
+        }
+      }
+    ]
+  }
+}

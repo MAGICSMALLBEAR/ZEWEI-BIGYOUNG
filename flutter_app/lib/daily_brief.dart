@@ -90,7 +90,8 @@ DailyBrief dailyBrief(zw.Chart chart, int y, int m, int d) {
       () {
         final star = dp.sihuaMap[h]!;
         final at = chart.palaces.indexWhere((p) => p.stars.contains(star));
-        return DailyHua(h, star, at < 0 ? '' : palaceWord(chart.palaces[at].name));
+        return DailyHua(
+            h, star, at < 0 ? '' : palaceWord(chart.palaces[at].name));
       }(),
   ];
   var total = 0;
@@ -174,25 +175,55 @@ String _fold(String line) {
 /// 手機行事曆（Google、iOS）匯入後就會每天跳通知，PWA 也能用。
 /// [uidPrefix] 讓同一張盤重複匯入時覆蓋舊事件而不是重複出現。
 String dailyIcs(List<DailyBrief> list,
-    {required int hour, required int minute, required String uidPrefix, String name = ''}) {
+    {required int hour,
+    required int minute,
+    required String uidPrefix,
+    String name = ''}) {
+  return calendarIcs(
+    list.map((b) {
+      final date = DateTime.utc(b.y, b.m, b.d);
+      return (
+        date: date,
+        uid: '$uidPrefix-${_calendarDate(date)}',
+        title: b.title,
+        body: b.body
+      );
+    }),
+    kind: 'daily',
+    name: name.isEmpty ? '紫微流日運勢' : '紫微流日運勢（$name）',
+    hour: hour,
+    minute: minute,
+  );
+}
+
+String _calendarDate(DateTime date) =>
+    '${date.year}${_two(date.month)}${_two(date.day)}';
+
+String calendarIcs(
+  Iterable<({DateTime date, String uid, String title, String body})> entries, {
+  required String kind,
+  required String name,
+  required int hour,
+  required int minute,
+}) {
   final lines = <String>[
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//tw.dageng.ziwei//daily//ZH',
+    'PRODID:-//tw.dageng.ziwei//$kind//ZH',
     'CALSCALE:GREGORIAN',
-    'X-WR-CALNAME:${_icsText(name.isEmpty ? '紫微流日運勢' : '紫微流日運勢（$name）')}',
+    'X-WR-CALNAME:${_icsText(name)}',
   ];
-  for (final b in list) {
-    final next = DateTime.utc(b.y, b.m, b.d).add(const Duration(days: 1));
-    final ymd = '${b.y}${_two(b.m)}${_two(b.d)}';
+  for (final b in entries) {
+    final next = b.date.add(const Duration(days: 1));
+    final ymd = _calendarDate(b.date);
     // 全天事件的提醒以當天 00:00 為準往後推
     final trigger = 'PT${hour}H${minute}M';
     lines.addAll([
       'BEGIN:VEVENT',
-      'UID:$uidPrefix-$ymd@ziwei',
+      'UID:${b.uid}@ziwei',
       'DTSTAMP:${ymd}T000000Z',
       'DTSTART;VALUE=DATE:$ymd',
-      'DTEND;VALUE=DATE:${next.year}${_two(next.month)}${_two(next.day)}',
+      'DTEND;VALUE=DATE:${_calendarDate(next)}',
       'SUMMARY:${_icsText(b.title)}',
       'DESCRIPTION:${_icsText(b.body)}',
       'TRANSP:TRANSPARENT',

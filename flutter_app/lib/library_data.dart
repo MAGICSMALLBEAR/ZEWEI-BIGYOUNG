@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'organizer.dart';
+import 'research_tools.dart';
 
 /// 使用者資料與教材資產分開；備份只包含使用者的命盤、設定與學習紀錄。
 class LibraryData {
@@ -11,7 +13,10 @@ class LibraryData {
       List<Map<String, dynamic>>? partners,
       List<Map<String, dynamic>>? places,
       List<Map<String, dynamic>>? assessments,
-      List<Map<String, dynamic>>? divinations})
+      List<Map<String, dynamic>>? divinations,
+      List<Map<String, dynamic>>? snapshots,
+      List<Map<String, dynamic>>? recovery,
+      List<Map<String, dynamic>>? followups})
       : records = records ?? [],
         settings = settings ?? {},
         learning = learning ?? {},
@@ -19,12 +24,16 @@ class LibraryData {
         partners = partners ?? [],
         places = places ?? [],
         assessments = assessments ?? [],
-        divinations = divinations ?? [];
+        divinations = divinations ?? [],
+        snapshots = snapshots ?? [],
+        recovery = recovery ?? [],
+        followups = followups ?? [];
 
   List<Map<String, dynamic>> records, events, partners, places, assessments;
 
   /// 紫微占卦紀錄（分類、組別、標籤、備註）
   List<Map<String, dynamic>> divinations;
+  List<Map<String, dynamic>> snapshots, recovery, followups;
   Map<String, dynamic> settings, learning;
   String? recoveryNotice;
   static final Map<String, Future<void>> _writes = {};
@@ -37,7 +46,10 @@ class LibraryData {
         'partners': partners,
         'places': places,
         'assessments': assessments,
-        'divinations': divinations
+        'divinations': divinations,
+        if (snapshots.isNotEmpty) 'snapshots': snapshots,
+        if (recovery.isNotEmpty) 'recovery': recovery,
+        if (followups.isNotEmpty) 'followups': followups,
       };
 
   static String identity(Map<String, dynamic> r) =>
@@ -87,7 +99,9 @@ class LibraryData {
     }
     if (r['tags'] != null) {
       final t = r['tags'];
-      if (t is! List || t.length > 50 || t.any((e) => e is! String || e.length > 40)) {
+      if (t is! List ||
+          t.length > 50 ||
+          t.any((e) => e is! String || e.length > 40)) {
         throw const FormatException('標籤格式不正確（最多 50 個，每個 40 字內）');
       }
       final seen = <String>{};
@@ -101,12 +115,17 @@ class LibraryData {
       if (n is! Map ||
           n.length > 12 ||
           n.entries.any((e) =>
-              e.key is! String || e.value is! String || (e.value as String).length > 2000)) {
+              e.key is! String ||
+              e.value is! String ||
+              (e.value as String).length > 2000)) {
         throw const FormatException('宮位筆記格式不正確（12 宮，每則 2000 字內）');
       }
       r['palaceNotes'] = Map<String, dynamic>.from(n);
     }
-    if (r['twinOrder'] != null && (r['twinOrder'] is! int || r['twinOrder'] < 1 || r['twinOrder'] > 12)) throw const FormatException('胎次需為 1–12');
+    if (r['twinOrder'] != null &&
+        (r['twinOrder'] is! int || r['twinOrder'] < 1 || r['twinOrder'] > 12)) {
+      throw const FormatException('胎次需為 1–12');
+    }
     if (r['hourUnknown'] != null && r['hourUnknown'] is! bool) {
       throw const FormatException('時辰不詳必須是 true／false');
     }
@@ -143,18 +162,40 @@ class LibraryData {
   }
 
   factory LibraryData.fromJson(Map raw) {
+    raw = Organizer.normalize(raw);
+    for (final entry in Organizer.rows(raw, 'recovery')) {
+      if (entry['type'] == 'delete' && entry['before'] is Map) {
+        LibraryData.fromJson({
+          entry['section']: [entry['before']]
+        });
+      }
+    }
     final records = _maps(raw['records'], '命盤').map(record).toList();
     for (final key in ['settings', 'learning']) {
       if (raw[key] != null && raw[key] is! Map) {
         throw FormatException('$key 格式不正確');
       }
     }
+    final presets = (raw['settings'] as Map?)?['schoolPresets'];
+    if (presets != null &&
+        (presets is! List ||
+            presets.length > 40 ||
+            presets.any((p) =>
+                p is! Map ||
+                p['name'] is! String ||
+                (p['name'] as String).isEmpty ||
+                (p['name'] as String).length > 40 ||
+                p['school'] is! Map))) {
+      throw const FormatException('門派比較方案格式不正確');
+    }
     final learning = Map<String, dynamic>.from(raw['learning'] ?? {});
-    for (final value in learning.values) {
+    for (final entry in learning.entries) {
+      final value = entry.value;
       if (value is! Map ||
           (value['note'] != null && value['note'] is! String) ||
           (value['read'] != null && value['read'] is! bool) ||
-          (value['favorite'] != null && value['favorite'] is! bool)) {
+          (value['favorite'] != null && value['favorite'] is! bool) ||
+          (entry.key.startsWith(ResearchTools.cardPrefix) && !ResearchTools.validCard(value))) {
         throw const FormatException('學習紀錄格式不正確');
       }
     }
@@ -208,13 +249,74 @@ class LibraryData {
         partners: _maps(raw['partners'], '合盤對象').map(record).toList(),
         places: places,
         assessments: _maps(raw['assessments'], '定盤判讀'),
-        divinations: _divinations(raw['divinations']));
+        divinations: _divinations(raw['divinations']),
+        snapshots: _snapshots(raw['snapshots']),
+        recovery: _maps(raw['recovery'], '回收桶'),
+        followups: _maps(raw['followups'], '回驗清單'));
+  }
+
+  static List<Map<String, dynamic>> _snapshots(Object? raw) {
+    final list = _maps(raw, 'AI 解讀快照');
+    for (final s in list) {
+      if (s['id'] is! String ||
+          s['profile'] is! String ||
+          s['createdAt'] is! String ||
+          DateTime.tryParse(s['createdAt']) == null ||
+          s['question'] is! String ||
+          s['answer'] is! String ||
+          (s['answer'] as String).length > 200000 ||
+          s['input'] is! Map ||
+          s['refs'] is! List ||
+          (s['refs'] as List).any((r) => r is! Map) ||
+          (s['review'] != null && s['review'] is! Map)) {
+        throw const FormatException('AI 解讀快照格式不正確');
+      }
+      record(s['input'] as Map);
+      if (s['effectiveBirth'] != null &&
+          (s['effectiveBirth'] is! String ||
+              DateTime.tryParse(s['effectiveBirth']) == null ||
+              DateTime.parse(s['effectiveBirth']).year < 1600 ||
+              DateTime.parse(s['effectiveBirth']).year > 2600)) {
+        throw const FormatException('快照排盤時間格式不正確');
+      }
+      if (s['school'] is! Map || s['model'] is! String) {
+        throw const FormatException('快照模型或門派格式不正確');
+      }
+      for (final r in s['refs'] as List) {
+        if (['id', 'teacher', 'title', 'text'].any((k) => r[k] is! String) ||
+            r['source'] is! Map) {
+          throw const FormatException('快照引用格式不正確');
+        }
+      }
+      final review = s['review'];
+      if (review != null &&
+          (!['待驗證', '應驗', '部分應驗', '未應驗'].contains(review['status']) ||
+              review['note'] is! String ||
+              (review['note'] as String).length > 2000 ||
+              review['eventIds'] is! List ||
+              (review['eventIds'] as List).any((id) => id is! String))) {
+        throw const FormatException('快照回驗格式不正確');
+      }
+      if (s['reviewHistory'] != null &&
+          (s['reviewHistory'] is! List ||
+              (s['reviewHistory'] as List).length > 10000 ||
+              (s['reviewHistory'] as List).any((r) =>
+                  r is! Map ||
+                  r['status'] is! String ||
+                  r['note'] is! String ||
+                  r['at'] is! String))) {
+        throw const FormatException('快照歷次回驗格式不正確');
+      }
+    }
+    return list;
   }
 
   static List<Map<String, dynamic>> _divinations(Object? raw) {
     final list = _maps(raw, '占卦紀錄');
     for (final d in list) {
-      if (d['id'] is! String || d['time'] is! String || d['question'] is! String) {
+      if (d['id'] is! String ||
+          d['time'] is! String ||
+          d['question'] is! String) {
         throw const FormatException('占卦紀錄格式不正確');
       }
     }
@@ -226,7 +328,7 @@ class LibraryData {
   static const geminiKeySetting = 'gemini_api_key';
   static const webdavSetting = 'webdav';
 
-  static Map<String, dynamic> shareableSettings(Map<String, dynamic> s) {
+  static Map<String, dynamic> diskSettings(Map<String, dynamic> s) {
     final out = Map<String, dynamic>.from(s)..remove(geminiKeySetting);
     final dav = out[webdavSetting];
     if (dav is Map) {
@@ -234,6 +336,11 @@ class LibraryData {
     }
     return out;
   }
+
+  static Map<String, dynamic> shareableSettings(Map<String, dynamic> s) =>
+      diskSettings(s)
+        ..remove('syncBaselines')
+        ..remove('backupState');
 
   /// 以備份的設定為主，但本機已有的金鑰與 WebDAV 帳密保留不動，
   /// 避免還原一份（已去除金鑰的）備份後把本機金鑰洗掉。
@@ -243,6 +350,13 @@ class LibraryData {
     final key = local[geminiKeySetting];
     if (key is String && key.isNotEmpty) out[geminiKeySetting] = key;
     if (local[webdavSetting] is Map) out[webdavSetting] = local[webdavSetting];
+    for (final key in ['backupState', 'syncBaselines']) {
+      if (local.containsKey(key)) {
+        out[key] = local[key];
+      } else {
+        out.remove(key);
+      }
+    }
     return out;
   }
 
@@ -285,14 +399,12 @@ class LibraryData {
       return out.values.toList();
     }
 
-    return LibraryData(
+    final merged = LibraryData(
         records: combine(records, incoming.records, identity),
         settings: restoreSettings && incoming.settings.isNotEmpty
             ? _withLocalSecrets(incoming.settings, settings)
             : settings,
-        learning: overwrite
-            ? {...learning, ...incoming.learning}
-            : {...incoming.learning, ...learning},
+        learning: ResearchTools.mergeLearning(learning, incoming.learning, overwrite),
         events: combine(
             events, incoming.events, (r) => '${r['id'] ?? jsonEncode(r)}'),
         partners: combine(partners, incoming.partners, identity),
@@ -301,7 +413,11 @@ class LibraryData {
         assessments:
             combine(assessments, incoming.assessments, (r) => '${r['id']}'),
         divinations:
-            combine(divinations, incoming.divinations, (r) => '${r['id']}'));
+            combine(divinations, incoming.divinations, (r) => '${r['id']}'),
+        snapshots: combine(snapshots, incoming.snapshots, (r) => '${r['id']}'),
+        recovery: Organizer.mergeRows(recovery, incoming.recovery),
+        followups: Organizer.mergeRows(followups, incoming.followups));
+    return LibraryData.fromJson(merged.toJson());
   }
 
   static Future<LibraryData> load(String directory) async {
@@ -343,7 +459,14 @@ class LibraryData {
   }
 
   Future<void> save(String directory) {
-    final snapshot = jsonEncode(toJson());
+    final diskSettings = Map<String, dynamic>.from(settings)
+      ..remove(geminiKeySetting);
+    if (diskSettings[webdavSetting] is Map) {
+      diskSettings[webdavSetting] =
+          Map<String, dynamic>.from(diskSettings[webdavSetting] as Map)
+            ..remove('pass');
+    }
+    final snapshot = jsonEncode({...toJson(), 'settings': diskSettings});
     final previousWrite = _writes[directory] ?? Future<void>.value();
     final operation = previousWrite
         .catchError((Object _) {})
@@ -366,7 +489,18 @@ class LibraryData {
         valid = false;
       }
       if (valid) {
-        await f.copy(previous.path);
+        final old =
+            LibraryData.fromJson(jsonDecode(await f.readAsString()) as Map);
+        final oldSettings = Map<String, dynamic>.from(old.settings)
+          ..remove(geminiKeySetting);
+        if (oldSettings[webdavSetting] is Map) {
+          oldSettings[webdavSetting] =
+              Map<String, dynamic>.from(oldSettings[webdavSetting] as Map)
+                ..remove('pass');
+        }
+        await previous.writeAsString(
+            jsonEncode({...old.toJson(), 'settings': oldSettings}),
+            flush: true);
       } else {
         await f.copy(
             '$directory/library.corrupt.${DateTime.now().microsecondsSinceEpoch}.json');

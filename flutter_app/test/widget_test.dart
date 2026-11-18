@@ -263,6 +263,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('門派設定'), findsOneWidget);
     expect(find.text('恢復大耕預設'), findsNothing);
+    await tester.ensureVisible(find.text('當日'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('當日'));
     await tester.pumpAndSettle();
     expect(find.text('恢復大耕預設'), findsOneWidget);

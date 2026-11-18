@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "tts_channel.h"
+#include "secrets_channel.h"
 #include "win32_window.h"
 
 // A window that does nothing but host a Flutter view.
@@ -32,6 +33,7 @@ class FlutterWindow : public Win32Window {
 
   // Text-to-speech channel (SAPI).
   std::unique_ptr<TtsChannel> tts_;
+  std::unique_ptr<SecretsChannel> secrets_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

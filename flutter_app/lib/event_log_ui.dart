@@ -19,8 +19,12 @@ class EventLogPage extends StatefulWidget {
     required this.onSaveEvents,
     this.onJumpToPeriod,
     this.onOpenRectify,
+    this.initialEventId,
+    this.onSchedule,
   });
 
+  final String? initialEventId;
+  final void Function(String id)? onSchedule;
   final zw.Chart chart;
   final String ownerKey;
   final String ownerLabel;
@@ -50,6 +54,11 @@ class _EventLogPageState extends State<EventLogPage>
     _tabs = TabController(length: 2, vsync: this);
     _events = [for (final e in widget.allEvents) Map<String, dynamic>.from(e)];
     _reviewYear = widget.initialYear.clamp(widget.chart.birthY, 2600);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final e =
+          _events.where((e) => e['id'] == widget.initialEventId).firstOrNull;
+      if (mounted && e != null) _editEvent(e);
+    });
   }
 
   @override
@@ -100,8 +109,10 @@ class _EventLogPageState extends State<EventLogPage>
     await _persist();
   }
 
-  List<Map<String, dynamic>> get _ownerEvents =>
-      [for (final e in _events) if (e['profile'] == widget.ownerKey) e];
+  List<Map<String, dynamic>> get _ownerEvents => [
+        for (final e in _events)
+          if (e['profile'] == widget.ownerKey) e
+      ];
 
   Widget _buildLogTab() {
     final list = filterEvents(
@@ -184,9 +195,12 @@ class _EventLogPageState extends State<EventLogPage>
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: isJi ? const Color(0xFFFFEBEE) : const Color(0xFFE8F5E9),
+                    color: isJi
+                        ? const Color(0xFFFFEBEE)
+                        : const Color(0xFFE8F5E9),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
@@ -194,7 +208,9 @@ class _EventLogPageState extends State<EventLogPage>
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: isJi ? const Color(0xFFC62828) : const Color(0xFF2E7D32),
+                      color: isJi
+                          ? const Color(0xFFC62828)
+                          : const Color(0xFF2E7D32),
                     ),
                   ),
                 ),
@@ -202,7 +218,8 @@ class _EventLogPageState extends State<EventLogPage>
                 Expanded(
                   child: Text(
                     e['title'] as String,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                 ),
                 PopupMenuButton<String>(
@@ -212,31 +229,38 @@ class _EventLogPageState extends State<EventLogPage>
                     label: Text(outcome, style: const TextStyle(fontSize: 11)),
                   ),
                   itemBuilder: (_) => [
-                    for (final o in _outcomes) PopupMenuItem(value: o, child: Text(o)),
+                    for (final o in _outcomes)
+                      PopupMenuItem(value: o, child: Text(o)),
                   ],
                   onSelected: (o) => _setOutcome(e, o),
                 ),
               ],
             ),
             const SizedBox(height: 4),
-            Text(dateStr, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+            Text(dateStr,
+                style: const TextStyle(fontSize: 12, color: Colors.grey)),
             if ((e['notes'] ?? '').toString().trim().isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(e['notes'].toString(), style: const TextStyle(fontSize: 13)),
             ],
             const SizedBox(height: 6),
-            Row(
+            Wrap(
               children: [
+                if (widget.onSchedule != null)
+                  TextButton(
+                      onPressed: () => widget.onSchedule!(e['id']),
+                      child: const Text('安排回驗')),
                 if (widget.onJumpToPeriod != null)
                   TextButton.icon(
                     icon: const Icon(Icons.open_in_new, size: 15),
                     label: const Text('排該月盤', style: TextStyle(fontSize: 12)),
                     onPressed: () {
-                      widget.onJumpToPeriod!(y, m is int && m >= 1 && m <= 12 ? m : null);
+                      widget.onJumpToPeriod!(
+                          y, m is int && m >= 1 && m <= 12 ? m : null);
                       Navigator.of(context).pop();
                     },
                   ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 IconButton(
                   tooltip: '編輯',
                   icon: const Icon(Icons.edit_outlined, size: 18),
@@ -280,7 +304,8 @@ class _EventLogPageState extends State<EventLogPage>
                   : null,
             ),
             Text('$_reviewYear 年（虛歲 ${review.age}）',
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                style:
+                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             IconButton(
               icon: const Icon(Icons.chevron_right),
               onPressed: _reviewYear < 2600
@@ -310,7 +335,8 @@ class _EventLogPageState extends State<EventLogPage>
                 Text('年度總覽：流年命宮落【${zw.pn(review.annualMingName)}】',
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
-                Text('流年化祿：${zw.pn(review.annualLuPalace)}　｜　流年化忌：${zw.pn(review.annualJiPalace)}',
+                Text(
+                    '流年化祿：${zw.pn(review.annualLuPalace)}　｜　流年化忌：${zw.pn(review.annualJiPalace)}',
                     style: const TextStyle(fontSize: 12.5)),
                 const SizedBox(height: 6),
                 Wrap(
@@ -319,7 +345,8 @@ class _EventLogPageState extends State<EventLogPage>
                   children: [
                     Chip(
                       visualDensity: VisualDensity.compact,
-                      label: Text('人工驗證應驗率：$hitPct', style: const TextStyle(fontSize: 12)),
+                      label: Text('人工驗證應驗率：$hitPct',
+                          style: const TextStyle(fontSize: 12)),
                     ),
                     Chip(
                       visualDensity: VisualDensity.compact,
@@ -358,7 +385,8 @@ class _EventLogPageState extends State<EventLogPage>
         color: er.isMatched ? const Color(0xFFE8F5E9) : const Color(0xFFF5F5F5),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: er.isMatched ? const Color(0xFF81C784) : const Color(0xFFDDDDDD),
+          color:
+              er.isMatched ? const Color(0xFF81C784) : const Color(0xFFDDDDDD),
         ),
       ),
       child: Column(
@@ -366,8 +394,10 @@ class _EventLogPageState extends State<EventLogPage>
         children: [
           Row(
             children: [
-              Text('【${e['direction']}·${zw.pn(e['palace'] as String)}】${e['title']}',
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+              Text(
+                  '【${e['direction']}·${zw.pn(e['palace'] as String)}】${e['title']}',
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 13)),
               const Spacer(),
               Text((e['outcome'] ?? '待驗證').toString(),
                   style: const TextStyle(fontSize: 11, color: Colors.black54)),
@@ -375,7 +405,8 @@ class _EventLogPageState extends State<EventLogPage>
           ),
           if (er.reasons.isNotEmpty)
             Text('✓ ${er.reasons.join('；')}',
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF1B5E20))),
+                style:
+                    const TextStyle(fontSize: 11.5, color: Color(0xFF1B5E20))),
         ],
       ),
     );
@@ -393,10 +424,12 @@ class _EventLogPageState extends State<EventLogPage>
             Row(
               children: [
                 Text(t.label,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 13.5)),
                 const SizedBox(width: 8),
                 Text('月命【${zw.pn(t.mingPalaceName)}】',
-                    style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                    style:
+                        const TextStyle(fontSize: 12, color: Colors.black54)),
                 const Spacer(),
                 if (widget.onJumpToPeriod != null)
                   TextButton(
@@ -485,8 +518,8 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
     super.initState();
     final old = widget.initial;
     _titleCtrl = TextEditingController(text: old?['title']?.toString() ?? '');
-    _yearCtrl = TextEditingController(
-        text: '${old?['year'] ?? widget.defaultYear}');
+    _yearCtrl =
+        TextEditingController(text: '${old?['year'] ?? widget.defaultYear}');
     _notesCtrl = TextEditingController(text: old?['notes']?.toString() ?? '');
     _palace = old?['palace']?.toString() ?? '官祿';
     if (!zw.palaceNames.contains(_palace)) _palace = '官祿';
@@ -516,7 +549,8 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
             children: [
               TextField(
                 controller: _titleCtrl,
-                decoration: const InputDecoration(labelText: '事件名稱（例：升職加薪、簽約買房）'),
+                decoration:
+                    const InputDecoration(labelText: '事件名稱（例：升職加薪、簽約買房）'),
               ),
               const SizedBox(height: 8),
               Row(
@@ -534,7 +568,8 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
                       initialValue: _month,
                       decoration: const InputDecoration(labelText: '農曆月份'),
                       items: [
-                        const DropdownMenuItem<int?>(value: null, child: Text('不指定月份')),
+                        const DropdownMenuItem<int?>(
+                            value: null, child: Text('不指定月份')),
                         for (var m = 1; m <= 12; m++)
                           DropdownMenuItem<int?>(value: m, child: Text('$m 月')),
                       ],
@@ -604,10 +639,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
           onPressed: () {
             final title = _titleCtrl.text.trim();
             final year = int.tryParse(_yearCtrl.text.trim());
-            if (title.isEmpty ||
-                year == null ||
-                year < 1600 ||
-                year > 2600) {
+            if (title.isEmpty || year == null || year < 1600 || year > 2600) {
               ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('請輸入事件名稱與 1600–2600 有效年份')));
               return;

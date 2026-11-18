@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
 import 'tts_service.dart';
@@ -7,6 +8,7 @@ import 'ai_assistant.dart';
 import 'ai_context.dart';
 import 'lecture_pages.dart';
 import 'library_data.dart';
+import 'network_request.dart';
 
 /// AI 智能解讀助教介面
 class AiAssistantPage extends StatefulWidget {
@@ -14,6 +16,9 @@ class AiAssistantPage extends StatefulWidget {
   final Kb kb;
   final LibraryData libraryData;
   final Future<void> Function(LibraryData)? onSaveLibrary;
+  final Future<bool> Function(Map<String, dynamic>)? onSaveSnapshot;
+  final Map<String, dynamic>? input;
+  final String? profile;
 
   /// 三師條目（teachers.json）與格局定義：問 Gemini 時挑相關的一起附上，回答標註引用
   final List<Map<String, dynamic>> teachers;
@@ -47,6 +52,9 @@ class AiAssistantPage extends StatefulWidget {
     required this.kb,
     required this.libraryData,
     this.onSaveLibrary,
+    this.onSaveSnapshot,
+    this.input,
+    this.profile,
     this.teachers = const [],
     this.patterns,
     this.onPlayVideo,
@@ -74,12 +82,14 @@ class _ChatTurnData {
     required this.answer,
     this.context,
     this.isError = false,
+    this.snapshot = const {},
   });
   final String question;
   final String wirePrompt;
   final String answer;
   final AiContext? context;
   final bool isError;
+  final Map<String, dynamic> snapshot;
 }
 
 class _AiAssistantPageState extends State<AiAssistantPage>
@@ -90,13 +100,16 @@ class _AiAssistantPageState extends State<AiAssistantPage>
   final TextEditingController _promptController = TextEditingController();
 
   bool _isLoading = false;
+  RequestCancellation? _request;
   final List<_ChatTurnData> _turns = [];
+  final _savedSnapshots = <String>{};
 
   /// 附上教材條目（預設開）；關掉就用 0.25.0 以前的提問
   late bool _withRefs = widget.withRefsDefault;
 
   /// 附上進階分析與筆記／事件（來因、自化、忌沖、疊宮、宮位筆記與歷史事件）
   bool _withInsights = true;
+  int _contextStart = 0;
 
   static const List<String> _defaultQuickPrompts = [
     '請綜合三位老師的角度，分析我適合創業還是當上班族？',
@@ -105,7 +118,8 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     '今年運勢中，我最需要防範的三個盲點是什麼？',
   ];
 
-  List<String> get _quickPrompts => widget.customQuickPrompts ?? _defaultQuickPrompts;
+  List<String> get _quickPrompts =>
+      widget.customQuickPrompts ?? _defaultQuickPrompts;
 
   @override
   void initState() {
@@ -122,6 +136,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
 
   @override
   void dispose() {
+    _request?.cancel();
     _tabController.dispose();
     _apiKeyController.dispose();
     _modelController.dispose();
@@ -130,50 +145,71 @@ class _AiAssistantPageState extends State<AiAssistantPage>
   }
 
   void _saveApiKey(String key) async {
-    widget.libraryData.settings['gemini_api_key'] = key.trim();
-    final model = _modelController.text.trim();
-    if (model.isEmpty) {
-      widget.libraryData.settings.remove('gemini_model');
-    } else {
-      widget.libraryData.settings['gemini_model'] = model;
+    final previous = Map<String, dynamic>.from(widget.libraryData.settings);
+    try {
+      widget.libraryData.settings['gemini_api_key'] = key.trim();
+      final model = _modelController.text.trim();
+      if (model.isEmpty) {
+        widget.libraryData.settings.remove('gemini_model');
+      } else {
+        widget.libraryData.settings['gemini_model'] = model;
+      }
+      if (widget.onSaveLibrary != null) {
+        await widget.onSaveLibrary!(widget.libraryData);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(
+                '已保存 Gemini 設定（模型：${AiAssistantEngine.normalizeModel(model)}）')),
+      );
+    } catch (e) {
+      widget.libraryData.settings = previous;
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('設定未儲存：$e')));
+      }
     }
-    if (widget.onSaveLibrary != null) {
-      await widget.onSaveLibrary!(widget.libraryData);
-    }
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-          content: Text(
-              '已保存 Gemini 設定（模型：${AiAssistantEngine.normalizeModel(model)}）')),
-    );
   }
 
-  void _askGemini(String prompt) async {
+  void _changeRequestOptions(VoidCallback change) {
+    setState(() {
+      change();
+      _contextStart = _turns.length;
+    });
+  }
+
+  void _askGemini(String prompt, {bool preview = false}) async {
+    if (_isLoading) return;
     final key = _apiKeyController.text.trim();
-    if (key.isEmpty) {
+    if (!preview && key.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('請先在上方填寫 Gemini API Key')),
       );
       return;
     }
 
-    final validTurns = [for (final t in _turns) if (!t.isError) t];
+    final validTurns = [
+      for (final t in _turns.skip(_contextStart))
+        if (!t.isError) t
+    ];
     final ctx = _withRefs
         ? buildAiContext(widget.chart, prompt,
             kb: {for (final e in widget.kb.entries) e.id: e.raw},
             teachers: widget.teachers,
             patterns: widget.patterns)
         : null;
-    final extra = (validTurns.isEmpty && _withInsights && widget.customTitle == null)
-        ? buildAiInsights(
-            widget.chart,
-            overlay: widget.overlay,
-            overlayRules: widget.overlayRules,
-            palaceNotes: widget.palaceNotes,
-            events: widget.events,
-            question: prompt,
-          )
-        : null;
+    final extra =
+        (validTurns.isEmpty && _withInsights && widget.customTitle == null)
+            ? buildAiInsights(
+                widget.chart,
+                overlay: widget.overlay,
+                overlayRules: widget.overlayRules,
+                palaceNotes: widget.palaceNotes,
+                events: widget.events,
+                question: prompt,
+              )
+            : null;
     final history = [
       for (final t in validTurns) ...[
         {'role': 'user', 'text': t.wirePrompt},
@@ -181,11 +217,63 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       ],
     ];
     final wire = history.isEmpty
-        ? AiAssistantEngine.buildPrompt(widget.chart, prompt, ctx, widget.chartDoc, extra)
+        ? AiAssistantEngine.buildPrompt(
+            widget.chart, prompt, ctx, widget.chartDoc, extra)
         : AiAssistantEngine.buildFollowUpPrompt(prompt, ctx);
+    if (preview) {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('預覽送往 Gemini 的內容'),
+          content: SizedBox(
+            width: 640,
+            child: SingleChildScrollView(
+              child: SelectableText([
+                for (final turn in history)
+                  '${turn['role'] == 'user' ? '先前提問' : '先前回答'}\n${turn['text']}',
+                '本次提問\n$wire',
+              ].join('\n\n')),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('關閉')),
+          ],
+        ),
+      );
+      return;
+    }
+    final snapshot = <String, dynamic>{
+      'id': 'ai-${DateTime.now().microsecondsSinceEpoch}',
+      'profile': widget.profile ?? 'temporary',
+      'question': prompt,
+      'model': AiAssistantEngine.normalizeModel(_modelController.text),
+      'school': widget.chart.school.toJson(),
+      'effectiveBirth': DateTime.utc(widget.chart.birthY, widget.chart.birthM,
+              widget.chart.birthD, widget.chart.hour, widget.chart.minute)
+          .toIso8601String(),
+      'input': widget.input == null
+          ? {
+              'date':
+                  '${widget.chart.birthY}-${widget.chart.birthM.toString().padLeft(2, '0')}-${widget.chart.birthD.toString().padLeft(2, '0')}',
+              'time': widget.chart.birthTime,
+              'gender': widget.chart.gender,
+              'place': ''
+            }
+          : jsonDecode(jsonEncode(widget.input)),
+      'chartDoc': widget.chartDoc ?? '',
+      'mode': widget.customTitle ?? '本命問答',
+      'overlayYear': widget.overlayYear,
+      'withRefs': _withRefs,
+      'withInsights': widget.customTitle == null && _withInsights,
+      'requestPrompt': wire,
+      'history': history,
+      'refs': ctx?.refs.map((r) => r.toJson()).toList() ?? [],
+    };
 
     _promptController.clear();
     setState(() => _isLoading = true);
+    final request = RequestCancellation();
+    _request = request;
 
     final res = await AiAssistantEngine.askGemini(
       apiKey: key,
@@ -196,9 +284,11 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       chartDoc: widget.chartDoc,
       extraDoc: extra,
       history: history,
+      cancellation: request,
     );
 
-    if (!mounted) return;
+    if (!mounted || _request != request) return;
+    _request = null;
     final isErr = res.startsWith('API 呼叫失敗') || res.startsWith('請求發生例外');
     setState(() {
       _turns.add(_ChatTurnData(
@@ -207,6 +297,13 @@ class _AiAssistantPageState extends State<AiAssistantPage>
         answer: res,
         context: ctx,
         isError: isErr,
+        snapshot: {
+          ...snapshot,
+          'createdAt': DateTime.now().toUtc().toIso8601String(),
+          'answer': res,
+          'cited': ctx?.cited(res).map((r) => r.id).toList() ?? [],
+          'review': {'status': '待驗證', 'note': '', 'eventIds': <String>[]}
+        },
       ));
       _isLoading = false;
     });
@@ -228,7 +325,8 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       for (final r in cited) _refTile(r),
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
-        title: Text('這次附上的全部教材（${ctx.refs.length} 條，宮位：${ctx.palaces.map(zw.pn).join('、')}）',
+        title: Text(
+            '這次附上的全部教材（${ctx.refs.length} 條，宮位：${ctx.palaces.map(zw.pn).join('、')}）',
             style: const TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
         children: [for (final r in ctx.refs) _refTile(r)],
       ),
@@ -239,9 +337,18 @@ class _AiAssistantPageState extends State<AiAssistantPage>
         padding: const EdgeInsets.only(top: 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('[${r.id}] ${r.teacher}・${zw.PalaceNaming.text(r.title)}',
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF6B3FA0))),
-          Text(zw.PalaceNaming.text(r.text), style: const TextStyle(fontSize: 12.5, height: 1.5, color: Colors.black87)),
-          if (r.source.isNotEmpty) SourceLinks(source: r.source, teacher: r.teacher, onPlayVideo: widget.onPlayVideo),
+              style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF6B3FA0))),
+          Text(zw.PalaceNaming.text(r.text),
+              style: const TextStyle(
+                  fontSize: 12.5, height: 1.5, color: Colors.black87)),
+          if (r.source.isNotEmpty)
+            SourceLinks(
+                source: r.source,
+                teacher: r.teacher,
+                onPlayVideo: widget.onPlayVideo),
         ]),
       );
 
@@ -253,7 +360,8 @@ class _AiAssistantPageState extends State<AiAssistantPage>
         actions: [
           SpeakButton(text: () {
             final r = AiAssistantEngine.generateLocalReadings(widget.chart);
-            return [for (final e in r.entries) '${e.key}。${e.value}'].join('\n');
+            return [for (final e in r.entries) '${e.key}。${e.value}']
+                .join('\n');
           }),
         ],
         bottom: TabBar(
@@ -305,7 +413,8 @@ class _AiAssistantPageState extends State<AiAssistantPage>
         for (final entry in readings.entries)
           Card(
             margin: const EdgeInsets.only(bottom: 12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -331,14 +440,16 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                       const SizedBox(width: 8),
                       Text(
                         entry.key,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
                   const Divider(height: 16),
                   Text(
                     entry.value,
-                    style: const TextStyle(fontSize: 13, height: 1.5, color: Colors.black87),
+                    style: const TextStyle(
+                        fontSize: 13, height: 1.5, color: Colors.black87),
                   ),
                 ],
               ),
@@ -369,7 +480,8 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                     Flexible(
                       child: Text(
                         'Gemini API Key 設定 (自備金鑰 BYOK)',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13),
                       ),
                     ),
                   ],
@@ -385,7 +497,8 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                           hintText: '填入 Google AI Studio API Key',
                           hintStyle: TextStyle(fontSize: 12),
                           isDense: true,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          contentPadding:
+                              EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           border: OutlineInputBorder(),
                         ),
                       ),
@@ -406,7 +519,8 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                     hintText: '例如 gemini-2.5-flash、gemini-flash-latest',
                     hintStyle: TextStyle(fontSize: 12),
                     isDense: true,
-                    contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -422,7 +536,8 @@ class _AiAssistantPageState extends State<AiAssistantPage>
         const SizedBox(height: 14),
 
         // 快捷問題
-        const Text('快捷提問：', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+        const Text('快捷提問：',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -446,10 +561,14 @@ class _AiAssistantPageState extends State<AiAssistantPage>
               child: TextField(
                 controller: _promptController,
                 decoration: InputDecoration(
-                  hintText: _turns.isEmpty ? '請教 AI 助教關於本盤之任何問題...' : '繼續追問（保留前文脈絡）...',
+                  hintText: _turns.length == _contextStart
+                      ? '請教 AI 助教關於本盤之任何問題...'
+                      : '繼續追問（保留前文脈絡）...',
                   hintStyle: const TextStyle(fontSize: 13),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8)),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
               ),
             ),
@@ -471,12 +590,34 @@ class _AiAssistantPageState extends State<AiAssistantPage>
             ),
           ],
         ),
+        TextButton.icon(
+          key: const ValueKey('ai-preview-request'),
+          onPressed: _isLoading
+              ? null
+              : () {
+                  final p = _promptController.text.trim();
+                  if (p.isNotEmpty) {
+                    _askGemini(p, preview: true);
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('請先輸入要預覽的問題')),
+                    );
+                  }
+                },
+          icon: const Icon(Icons.visibility_outlined),
+          label: const Text('預覽送出內容'),
+        ),
+        if (_isLoading)
+          TextButton.icon(
+              onPressed: () => _request?.cancel(),
+              icon: const Icon(Icons.close),
+              label: const Text('取消連線')),
         SwitchListTile(
           key: const ValueKey('ai-with-refs'),
           dense: true,
           contentPadding: EdgeInsets.zero,
           value: _withRefs,
-          onChanged: (v) => setState(() => _withRefs = v),
+          onChanged: _isLoading ? null : (v) => _changeRequestOptions(() => _withRefs = v),
           title: const Text('附上三師教材與本盤格局', style: TextStyle(fontSize: 13)),
           subtitle: const Text('依提問挑相關宮位（感情→夫妻、工作→官祿…），回答會標註引用了哪條教材',
               style: TextStyle(fontSize: 11)),
@@ -487,7 +628,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _withInsights,
-            onChanged: (v) => setState(() => _withInsights = v),
+            onChanged: _isLoading ? null : (v) => _changeRequestOptions(() => _withInsights = v),
             title: const Text('附上進階分析與筆記／事件', style: TextStyle(fontSize: 13)),
             subtitle: const Text('首輪附來因體用、自化交感、忌沖統計、疊宮命中、宮位筆記與事件日誌',
                 style: TextStyle(fontSize: 11)),
@@ -501,24 +642,33 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                         ? '提問會附上整張命盤（十二宮星曜、亮度、四化、自化；目前沒有疊運限）'
                         : '提問會附上整張命盤與 ${widget.overlayYear} 年運限（十二宮星曜、亮度、四化、自化）'),
                 key: const ValueKey('ai-chart-doc-note'),
-                style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor),
+                style:
+                    TextStyle(fontSize: 11, color: Theme.of(context).hintColor),
               ),
             ),
             if (_turns.isNotEmpty)
               TextButton.icon(
                 key: const ValueKey('ai-new-chat'),
-                onPressed: _isLoading ? null : () => setState(_turns.clear),
+                onPressed: _isLoading ? null : () => setState(() {
+                  _turns.clear();
+                  _contextStart = 0;
+                }),
                 icon: const Icon(Icons.refresh, size: 16),
                 label: const Text('新對話', style: TextStyle(fontSize: 12)),
               ),
           ],
         ),
+        if (_turns.isNotEmpty)
+          Text(_turns.length == _contextStart
+              ? '下一次提問從新脈絡開始，先前對話仍可在下方查看。'
+              : '追問會附上本段對話。更改附帶資料選項會開啟新的脈絡。'),
         const SizedBox(height: 8),
 
         // AI 多輪對話紀錄卡片
         for (var idx = 0; idx < _turns.length; idx++) ...[
           Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             elevation: 2,
             margin: const EdgeInsets.only(bottom: 10),
             child: Padding(
@@ -528,7 +678,10 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                 children: [
                   Text(
                     '問（第 ${idx + 1} 輪）：${_turns[idx].question}',
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Color(0xFF4A3728)),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: Color(0xFF4A3728)),
                   ),
                   const Divider(height: 14),
                   const Row(
@@ -537,16 +690,37 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                       SizedBox(width: 6),
                       Text(
                         'AI 智能助教解惑：',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 14.5),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   SelectableText(
                     _turns[idx].answer,
-                    style: const TextStyle(fontSize: 13.5, height: 1.55, color: Colors.black87),
+                    style: const TextStyle(
+                        fontSize: 13.5, height: 1.55, color: Colors.black87),
                   ),
                   ..._citations(_turns[idx]),
+                  if (!_turns[idx].isError && widget.onSaveSnapshot != null)
+                    TextButton.icon(
+                        key: ValueKey('save-ai-snapshot-$idx'),
+                        onPressed: _savedSnapshots
+                                .contains(_turns[idx].snapshot['id'])
+                            ? null
+                            : () async {
+                                final row = _turns[idx].snapshot;
+                                if (await widget.onSaveSnapshot!(row) &&
+                                    mounted) {
+                                  setState(() =>
+                                      _savedSnapshots.add(row['id'] as String));
+                                }
+                              },
+                        icon: const Icon(Icons.bookmark_add_outlined),
+                        label: Text(
+                            _savedSnapshots.contains(_turns[idx].snapshot['id'])
+                                ? '已保存解讀快照'
+                                : '保存解讀快照')),
                 ],
               ),
             ),

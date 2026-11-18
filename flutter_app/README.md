@@ -1,12 +1,16 @@
 # Flutter App
 
-**目前版本：0.34.0+36**。Dart 引擎與 Android／iOS／Windows 介面，主畫面以十二宮命盤為中心。
+**目前版本 0.37.0+40，Android APK 已打包**。Dart 引擎與 Android／iOS／Windows 介面，主畫面以十二宮命盤為中心。
 
 [回專案首頁](../README.md) · [圖文使用手冊](../docs/使用手冊.md) · [開發與維護指南](../docs/開發與維護指南.md)
 
+0.37.0 的回驗時間軸、報告、複習卡及批次匯入見[新版操作](../docs/時間軸報告與命盤資料管理_v0.37.0.md)。
+
+0.35.0 新增功能入口與驗證結果見[五項功能操作說明](../docs/五項功能交付與操作_2026-11-18.md)。下方截圖仍為 0.34.0。
+
 ## 先看使用方式
 
-<img src="../docs/images/manual/01-home.png" width="280" alt="最新版命盤首頁，顯示生辰、運限、十二宮與底部導覽列">
+<img src="../docs/images/manual/01-home.png" width="280" alt="0.34.0 命盤首頁，顯示生辰、運限、十二宮與底部導覽列">
 
 首次使用、生辰輸入、運限、合盤、AI、定盤及備份步驟統一維護在[圖文使用手冊](../docs/使用手冊.md)，此處提供開發入口。
 
@@ -46,7 +50,7 @@ Dart 對跑會讀取上層 `app/fixtures/` 及 `knowledge/`，請保留整個專
 
 | 平台 | 狀態 |
 |---|---|
-| Android | 本機 Release APK `release/ziwei-0.34.0.apk`；Android 7.0 以上，targetSdk 36；v2 簽章與 0.33.0 相同，可覆蓋安裝 |
+| Android | 本機 Release APK `release/ziwei-0.37.0.apk`。支援 Android 7.0 以上，targetSdk 36。v2 簽章與 0.36.1 相同，可覆蓋安裝 |
 | iOS | Actions 產生未簽名 `.ipa`，最低 iOS 15；需自行簽署側載，仍待實機驗收 |
 | Windows | 寬螢幕三欄、方向鍵切宮、PageUp／PageDown 換流年；完整桌面建置及原生能力仍待實機驗收 |
 
@@ -56,7 +60,7 @@ APK 本體未加入 Git，GitHub 可從 [build-mobile 的成功執行紀錄](htt
 
 Android 工具鏈需使用英文路徑副本，例如 `C:\ziwei_build`；先同步最新來源再執行 `flutter build apk --release`。本機正式金鑰由 `android/key.properties` 指向 keystore，兩者均不可加入 Git。
 
-每次發版需核對版本碼、簽章、APK 雜湊與資產；完整步驟及 0.34.0 雜湊見[Android Release APK](../docs/開發與維護指南.md#6-android-release-apk)。原生系統選檔、PDF、影片、語音與通知能力依[實機驗收清單](../docs/實機驗收清單_v0.24.0.md)檢查。
+每次發版核對版本碼、簽章、APK 雜湊與資產，步驟見[Android Release APK](../docs/開發與維護指南.md#6-android-release-apk)。原生系統選檔、PDF、影片、語音與通知能力依[實機驗收清單](../docs/實機驗收清單_v0.24.0.md)檢查。
 
 ## 重製手冊圖例
 

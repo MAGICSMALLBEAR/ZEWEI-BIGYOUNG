@@ -464,7 +464,7 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
                 icon: const Icon(Icons.delete_outline, size: 16),
                 label: const Text('刪除'),
                 onPressed: () async {
-                  if (!await _confirm(ctx, '刪除這筆占卦紀錄？', '刪除後無法復原。')) return;
+                  if (!await _confirm(ctx, '刪除這筆占卦紀錄？', '刪除後可在「我的 → 回收桶與操作復原」找回。')) return;
                   await s.remove(r['id'] as String);
                   if (ctx.mounted) Navigator.pop(ctx);
                   if (mounted) setState(() {});

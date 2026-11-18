@@ -4,7 +4,9 @@
    瀏覽器：window.ZiweiBackup；node：module.exports。 */
 (function (root) {
   'use strict';
+  const Personal = root.ZiweiPersonal || (typeof require === 'function' ? require('./personal_data.js') : null);
 
+  const O = root.ZiweiOrganizer || (typeof require === 'function' ? require('./organizer.js') : null);
   const FORMAT = 'tw.dageng.ziwei.backup';
   const SCHEMA = 1;
   const MAX_BYTES = 20 * 1024 * 1024;
@@ -12,7 +14,7 @@
   const PREF_KEYS = ['textScale', 'fontKey', 'theme', 'palaceFriend', 'palaceCareer', 'arrowStyle', 'centerLayout', 'centerText',
     'boardDensity', 'boardTheme', 'quickBar', 'quickButtons', 'displayNames'];
   /** 只存在本機、不進備份的設定（App 與 PWA） */
-  const SECRET_KEYS = ['gemini_api_key', 'gemini_model', 'gemini'];
+  const SECRET_KEYS = ['gemini_api_key', 'gemini_model', 'gemini', 'backupState', 'syncBaselines'];
   const PALACE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
   const SCHOOL_DEFAULT = {
@@ -103,21 +105,37 @@
       divGroups: snap.divGroups || [],
     });
     if (settings.webdav && typeof settings.webdav === 'object') { settings.webdav = { ...settings.webdav }; delete settings.webdav.pass; }
-    return {
+    const records = (snap.history || []).filter((i) => i.saved).map((i) => toAppRecord(i, school));
+    const owners = new Map();
+    for (const r of records) {
+      for (const key of [[r.date, r.time, r.gender].join('|'), [r.date, r.gender, r.place || ''].join('|')]) {
+        const ids = owners.get(key) || new Set(); ids.add(r.id); owners.set(key, ids);
+      }
+    }
+    const owned = rows => (rows || []).map(r => {
+      const ids = owners.get(r.profile);
+      return ids && ids.size === 1 ? { ...r, profile: [...ids][0], ...(r.input ? { input: { ...r.input, id: [...ids][0] } } : {}) } : r;
+    });
+    const output = {
       format: FORMAT,
       schema: SCHEMA,
       createdAt: (now || new Date()).toISOString(),
       data: {
-        records: (snap.history || []).filter((i) => i.saved).map((i) => toAppRecord(i, school)),
+        records,
         settings,
         learning: snap.learning || {},
-        events: extra.events || [],
+        events: owned(extra.events),
         partners: extra.partners || [],
         places: extra.places || [],
-        assessments: extra.assessments || [],
+        assessments: owned(extra.assessments),
         divinations: snap.divinations || [],
+        ...((extra.snapshots || []).length ? { snapshots: owned(extra.snapshots) } : {}),
+        ...((extra.recovery || []).length ? { recovery: extra.recovery } : {}),
+        ...((extra.followups || []).length ? { followups: extra.followups } : {}),
       },
     };
+    output.data = O.normalize(output.data);
+    return output;
   }
 
   // ---------------------------------------------------------------- App → PWA
@@ -147,10 +165,17 @@
     if (!raw || raw.format !== FORMAT || raw.schema !== SCHEMA || !raw.data || typeof raw.data !== 'object') {
       throw new Error('無法辨認的備份格式或版本');
     }
-    const d = raw.data;
+    const d = O.normalize(raw.data);
+    for (const r of d.recovery || []) if (r.type === 'delete' && r.section === 'records' && r.before) checkRecord(r.before);
     const records = list(d.records, '命盤').map(checkRecord);
     if (d.settings != null && (typeof d.settings !== 'object' || Array.isArray(d.settings))) throw new Error('settings 格式不正確');
+    const presets = d.settings?.schoolPresets;
+    if (presets != null && (!Array.isArray(presets) || presets.length > 40 || presets.some(p => !p || typeof p.name !== 'string' || !p.name || p.name.length > 40 || !p.school || typeof p.school !== 'object'))) throw new Error('門派比較方案格式不正確');
     if (d.learning != null && (typeof d.learning !== 'object' || Array.isArray(d.learning))) throw new Error('learning 格式不正確');
+    const research = root.ZiweiResearch || require('./research.js');
+    for (const [key, card] of Object.entries(d.learning || {})) {
+      if (key.startsWith(research.cardPrefix) && !research.validCard(card)) throw new Error('複習卡格式不正確');
+    }
     const divinations = list(d.divinations, '占卦紀錄');
     divinations.forEach((v) => { if (typeof v.id !== 'string' || typeof v.time !== 'string' || typeof v.question !== 'string') throw new Error('占卦紀錄格式不正確'); });
     return {
@@ -164,6 +189,8 @@
       partners: list(d.partners, '合盤對象'),
       places: list(d.places, '自訂出生地'),
       assessments: list(d.assessments, '定盤評估'),
+      recovery: d.recovery || [], followups: d.followups || [],
+      snapshots: Personal.validateSnapshots(d.snapshots).map(s => { checkRecord(s.input); return s; }),
     };
   }
 
@@ -189,7 +216,8 @@
     });
     const all = [...out.values()];
     const history = [...all.filter((i) => i.saved), ...all.filter((i) => !i.saved)];
-    const learning = overwrite ? { ...snap.learning, ...inc.learning } : { ...inc.learning, ...snap.learning };
+    const research = root.ZiweiResearch || require('./research.js');
+    const learning = research.mergeLearning(snap.learning || {}, inc.learning || {}, overwrite);
     const s = inc.settings;
     const next = {
       ...snap,
@@ -204,6 +232,9 @@
         partners: combine((snap.extra && snap.extra.partners) || [], inc.partners, identity),
         places: combine((snap.extra && snap.extra.places) || [], inc.places, (r) => r.id || r.name),
         assessments: combine((snap.extra && snap.extra.assessments) || [], inc.assessments, (r) => String(r.id)),
+        snapshots: combine((snap.extra && snap.extra.snapshots) || [], inc.snapshots || [], (r) => r.id),
+        recovery: O.mergeRows(snap.extra?.recovery, inc.recovery),
+        followups: O.mergeRows(snap.extra?.followups, inc.followups),
         settings: restoreSettings ? { ...s } : ((snap.extra && snap.extra.settings) || {}),
       },
     };
@@ -220,6 +251,13 @@
       if (typeof s.showTwelveGods === 'boolean') next.showGods = s.showTwelveGods;
     }
     SECRET_KEYS.forEach((k) => delete next.extra.settings[k]);
+    const normalized = O.normalize({ ...next.extra, records: next.history.filter(r => r.saved).map(r => toAppRecord(r, next.school || snap.school)), divinations: next.divinations });
+    const alive = new Set(normalized.records.map(identity));
+    next.history = next.history.filter(r => !r.saved || alive.has(identity(r)));
+    next.divinations = normalized.divinations;
+    for (const k of ['events','snapshots','assessments']) next.extra[k] = normalized[k] || [];
+    if (!next.extra.recovery.length) delete next.extra.recovery;
+    if (!next.extra.followups.length) delete next.extra.followups;
     return next;
   }
 

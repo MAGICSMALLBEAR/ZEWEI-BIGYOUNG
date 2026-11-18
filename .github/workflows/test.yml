@@ -10,8 +10,19 @@ on:
       - 'app/**'
       - 'mobile/**'
       - 'knowledge/**'
-      - 'tools/run_tests.py'
-      - '.github/workflows/test.yml'
+      - 'tools/**'
+      - '.github/workflows/**'
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'mobile/**'
+      - 'flutter_app/**'
+      - 'knowledge/**'
+      - 'tools/**'
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
 
 jobs:
   python-node:
@@ -29,6 +40,7 @@ jobs:
           node-version: '22'
 
       - run: python tools/run_tests.py
+      - run: python tools/check_assets.py
 
   flutter:
     name: Flutter analyze + test
@@ -48,3 +60,30 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      - run: dart run tool/parity.dart
+
+  browser:
+    name: PWA 真瀏覽器
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: node tools/pwa_browser_check/check.mjs
+
+  windows:
+    name: Windows 原生編譯
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release

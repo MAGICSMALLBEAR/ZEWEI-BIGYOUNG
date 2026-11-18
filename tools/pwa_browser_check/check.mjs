@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-setTimeout(() => { console.log('GLOBAL TIMEOUT'); process.exit(1); }, 120000);
+const deadline = setTimeout(() => { console.log('GLOBAL TIMEOUT'); process.exit(1); }, 120000);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ziwei-pwa-'));
 const www = path.join(tmp, 'www');
@@ -23,22 +23,35 @@ copyDir(path.join(here, '..', '..', 'mobile'), www);
 const chromePath = process.argv[2] || ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find((p) => fs.existsSync(p));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const srv = spawn(process.execPath, [path.join(here, 'serve.mjs'), www, '8765'], { stdio: 'inherit' });
+if (!chromePath) throw new Error('No Chrome/Edge available for browser verification');
+const srv = spawn(process.execPath, [path.join(here, 'serve.mjs'), www, '0'], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
+let serverPort;
+srv.stdout.on('data', (data) => { const match = /PORT:(\d+)/.exec(String(data)); if (match) serverPort = Number(match[1]); });
 const prof = path.join(tmp, 'profile');
-const ch = spawn(chromePath, ['--headless=new', '--remote-debugging-port=9333', '--user-data-dir=' + prof, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const ch = spawn(chromePath, ['--headless=new', ...(process.env.CI ? ['--no-sandbox'] : []), '--remote-debugging-port=0', '--user-data-dir=' + prof, '--no-first-run', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+let browserError = '';
+ch.stderr.on('data', (data) => { browserError = (browserError + data).slice(-2000); });
+ch.on('error', (e) => { browserError = e.message; });
 let ws, id = 0; const pend = {};
 const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; pend[i] = res; ws.send(JSON.stringify({ id: i, method, params })); setTimeout(() => rej(new Error('timeout ' + method + ' ' + JSON.stringify(params).slice(0, 120))), 25000); });
 const ev = async (expr) => (await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result?.result?.value;
 const results = [];
 const check = (name, ok, extra = '') => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra ? '  ' + extra : '')); };
 try {
-  console.log('start'); await sleep(3000);
-  const tabs = await (await fetch('http://127.0.0.1:9333/json')).json();
+  console.log('start');
+  const portFile = path.join(prof, 'DevToolsActivePort');
+  for (let n = 0; n < 150 && (!serverPort || !fs.existsSync(portFile)); n++) {
+    if (ch.exitCode !== null) throw new Error('Browser exited: ' + browserError);
+    await sleep(200);
+  }
+  if (!serverPort || !fs.existsSync(portFile)) throw new Error('Browser/server did not start: ' + browserError);
+  const debugPort = Number(fs.readFileSync(portFile, 'utf8').split('\n')[0]);
+  const tabs = await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json();
   ws = new WebSocket(tabs.find((t) => t.type === 'page').webSocketDebuggerUrl);
   await new Promise((r) => (ws.onopen = r)); console.log('ws open');
   ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; } };
   await send('Runtime.enable'); await send('Page.enable');
-  const go = async () => { await send('Page.navigate', { url: 'http://127.0.0.1:8765/index.html' }); await sleep(250); };
+  const go = async () => { await send('Page.navigate', { url: `http://127.0.0.1:${serverPort}/index.html` }); await sleep(250); };
 
   // 1. 一開頁：沒有同步載入 teachers.js；馬上點宮位 → 先顯示「載入中」，載完自動換成三師說法
   await go();
@@ -62,9 +75,221 @@ try {
   check('1600 年古例可排盤並回到出生農曆年', ancient.year === '1599' && ancient.cells === 12 && ancient.hint.includes('歷代官曆'), JSON.stringify(ancient));
   const multi = await ev(`(() => { document.getElementById('schoolBtn').click(); document.getElementById('schTwin').value='3'; document.getElementById('schChildhood').value='小限'; document.getElementById('schMultiPalace').value='夫妻'; document.getElementById('schTwin').dispatchEvent(new Event('change')); return {child:localStorage.getItem('ziwei.childhood'),palace:localStorage.getItem('ziwei.multipleBirthPalace'),center:document.getElementById('center').textContent}; })()`);
   check('第三胎立極與童限設定可操作並保存', multi.child === '小限' && multi.palace === '夫妻' && multi.center.includes('第 3 胎') && multi.center.includes('起運前小限'));
+  const failedSave = await ev(`(() => {
+    document.getElementById('close').click();
+    document.getElementById('saveBtn').click();
+    document.getElementById('svName').value = 'browser-save-retry';
+    window.__beforeSave = localStorage.getItem('ziwei.history');
+    window.__storageWrite = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); };
+    document.querySelector('[data-act="svSave"]').click();
+    return { same: localStorage.getItem('ziwei.history') === window.__beforeSave,
+      input: document.getElementById('svName').value, warning: !!document.getElementById('storageWarning'),
+      message: document.getElementById('hint').textContent, open: document.getElementById('sheet').classList.contains('open') };
+  })()`);
+  check('儲存空間不足時保留表單與資料並顯示錯誤', failedSave.same && failedSave.input === 'browser-save-retry' && failedSave.warning && failedSave.open && failedSave.message.includes('未儲存'), JSON.stringify(failedSave));
+  const retrySave = await ev(`(() => {
+    Storage.prototype.setItem = window.__storageWrite;
+    document.querySelector('[data-act="svSave"]').click();
+    return JSON.parse(localStorage.getItem('ziwei.history')).some(r => r.saved && r.name === 'browser-save-retry');
+  })()`);
+  check('解除儲存限制後可在原表單重試', retrySave === true);
+  const schoolComparison = await ev(`(() => {
+    document.getElementById('close').click();
+    document.getElementById('date').value='1990-07-12'; document.getElementById('time').value='13:45'; document.getElementById('place').value='';
+    document.getElementById('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+    const before=localStorage.getItem('ziwei.geng');
+    document.querySelector('#dock [data-g="1"]').click(); document.querySelector('[data-tool="schoolCompareBtn"]').click();
+    document.getElementById('compareField').value='chartMode'; document.getElementById('compareField').dispatchEvent(new Event('change'));
+    document.getElementById('compareValue').value='地盤'; document.getElementById('compareValue').dispatchEvent(new Event('change'));
+    document.getElementById('schoolPresetName').value='瀏覽器方案'; document.querySelector('[data-act="schoolPresetSave"]').click();
+    return {unchanged:localStorage.getItem('ziwei.geng')===before,diff:document.getElementById('sheetContent').textContent.includes('宮名'),preset:JSON.parse(localStorage.getItem('ziwei.appExtra')).settings.schoolPresets[0].name};
+  })()`);
+  check('門派比較先預覽宮星差異並可另存方案', schoolComparison.unchanged && schoolComparison.diff && schoolComparison.preset === '瀏覽器方案', JSON.stringify(schoolComparison));
+  const boundaryComparison = await ev(`(() => {
+    document.getElementById('close').click(); document.querySelector('#dock [data-g="1"]').click(); document.querySelector('[data-tool="boundaryBtn"]').click();
+    const count=document.querySelectorAll('[data-act="boundaryPick"]').length;
+    const before=document.getElementById('time').value;
+    document.querySelector('[data-act="boundaryPick"][data-v="2"]').click();
+    const unchanged=document.getElementById('time').value===before;
+    document.querySelector('[data-act="boundaryApply"]').click();
+    return {count,unchanged,after:document.getElementById('time').value};
+  })()`);
+  check('時辰比較保留原輸入直到明確套用', boundaryComparison.count === 3 && boundaryComparison.unchanged && boundaryComparison.after === '15:01', JSON.stringify(boundaryComparison));
+  const batchManagement = await ev(`(() => {
+    document.querySelector('#dock [data-g="4"]').click(); document.querySelector('[data-tool="batchLibraryBtn"]').click();
+    document.querySelector('[data-act="batchAll"]').click();
+    document.getElementById('batchCategory').value='瀏覽器批次'; document.getElementById('batchAdd').value='研究';
+    document.querySelector('[data-act="batchApply"]').click();
+    return JSON.parse(localStorage.getItem('ziwei.history')).filter(r=>r.saved).every(r=>r.category==='瀏覽器批次' && r.tags.includes('研究'));
+  })()`);
+  check('真瀏覽器批次分類與標籤可保存', batchManagement === true);
+  await ev(`(() => {
+    document.getElementById('close').click(); document.querySelector('#dock [data-g="3"]').click(); document.querySelector('[data-tool="aiBtn"]').click();
+    document.querySelector('[data-act="aiTab"][data-v="gemini"]').click();
+    document.getElementById('aiKey').value='browser-test-only'; document.getElementById('aiRefs').checked=false; document.getElementById('aiInsights').checked=true;
+    document.getElementById('aiQ').value='瀏覽器快照測試';
+    window.__realFetch=window.fetch;
+    window.__aiWire=[];
+    window.fetch=(url,options)=>{
+      if (!String(url).includes('generativelanguage.googleapis.com')) return window.__realFetch(url,options);
+      window.__aiWire.push(JSON.parse(options.body).contents);
+      return Promise.resolve(new Response(JSON.stringify({candidates:[{content:{parts:[{text:'快照測試回答'}]}}]}),{status:200}));
+    };
+    document.querySelector('[data-act="aiAsk"]').click();
+  })()`);
+  await ev(`new Promise(resolve=>{let n=0;const poll=()=>document.querySelector('[data-act="aiSaveSnapshot"]')?resolve(true):++n>100?resolve(false):setTimeout(poll,50);poll();})`);
+  const privacy = await ev(`(() => {
+    const insights=document.getElementById('aiInsights');insights.checked=false;insights.dispatchEvent(new Event('change'));
+    document.getElementById('aiQ').value='改用新脈絡';document.querySelector('[data-act="aiPreview"]').click();
+    const preview=document.getElementById('aiPreviewOut').textContent;
+    const before=window.__aiWire.length, previousVisible=document.getElementById('aiOut').textContent.includes('瀏覽器快照測試');
+    document.querySelector('[data-act="aiAsk"]').click();
+    return {preview:preview.includes('改用新脈絡')&&!preview.includes('瀏覽器快照測試'),before,previousVisible,
+      fresh:window.__aiWire[1]?.length===1 && !JSON.stringify(window.__aiWire[1]).includes('瀏覽器快照測試')};
+  })()`);
+  check('真瀏覽器 AI 預覽留在本機，關閉附帶資料後只送新脈絡',privacy.preview && privacy.before===1 && privacy.previousVisible && privacy.fresh,JSON.stringify(privacy));
+  const snapshots = await ev(`(() => {
+    window.fetch=window.__realFetch; document.querySelector('[data-act="aiSaveSnapshot"]').click();
+    document.getElementById('close').click(); document.querySelector('#dock [data-g="3"]').click(); document.querySelector('[data-tool="snapshotsBtn"]').click();
+    document.querySelector('[data-act="snapOpen"]').click(); document.getElementById('snapshotOutcome').value='應驗'; document.getElementById('snapshotNote').value='真瀏覽器回驗'; document.querySelector('[data-act="snapSaveReview"]').click();
+    const s=JSON.parse(localStorage.getItem('ziwei.appExtra')).snapshots[0];
+    document.getElementById('time').value='08:00'; document.getElementById('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+    document.querySelector('[data-act="snapOpen"]').click(); document.querySelector('[data-act="snapEvents"]').click();
+    return {answer:s.answer,review:s.review.status,note:s.review.note,keyLeaked:JSON.stringify(s).includes('browser-test-only'),preserved:document.getElementById('time').value==='08:00' && document.getElementById('sheetContent').textContent.includes('快照當時命盤'),effectiveBirth:s.effectiveBirth};
+  })()`);
+  check('AI 快照保存原回答、回驗且排除金鑰', snapshots.answer === '快照測試回答' && snapshots.review === '應驗' && snapshots.note === '真瀏覽器回驗' && !snapshots.keyLeaked && snapshots.preserved && !!snapshots.effectiveBirth, JSON.stringify(snapshots));
+  const recovery = await ev(`(() => {
+    document.getElementById('close').click(); document.getElementById('saveBtn').click(); document.getElementById('svName').value='瀏覽器回收測試'; document.querySelector('[data-act="svSave"]').click();
+    document.getElementById('saveBtn').click(); document.querySelector('[data-act="svDelete"]').click(); document.querySelector('[data-act="svDelete"]').click();
+    const extra=JSON.parse(localStorage.getItem('ziwei.appExtra'));
+    const removed=extra.recovery.find(r=>r.type==='delete' && r.before?.name==='瀏覽器回收測試' && r.state==='deleted');
+    const missing=!JSON.parse(localStorage.getItem('ziwei.history')).some(r=>r.id===removed.key);
+    document.getElementById('close').click();document.querySelector('#dock [data-g="4"]').click();document.querySelector('[data-tool="recoveryBtn"]').click();
+    const entries=extra.recovery.filter(r=>['deleted','active'].includes(r.state)).sort((a,b)=>b.at.localeCompare(a.at));
+    document.querySelector('[data-act="orgRestore"][data-v="'+entries.findIndex(r=>r.id===removed.id)+'"]').click();
+    return {missing,restored:JSON.parse(localStorage.getItem('ziwei.history')).some(r=>r.id===removed.key),state:JSON.parse(localStorage.getItem('ziwei.appExtra')).recovery.find(r=>r.id===removed.id).state};
+  })()`);
+  check('真瀏覽器刪除命盤後可從回收桶復原', recovery.missing && recovery.restored && recovery.state==='restored',JSON.stringify(recovery));
+  await ev(`(() => {document.getElementById('close').click();document.querySelector('#dock [data-g="4"]').click();document.querySelector('[data-tool="unifiedSearchBtn"]').click();})()`);
+  await ev(`new Promise(resolve=>{let n=0;const poll=()=>document.getElementById('orgQuery')?resolve(true):++n>100?resolve(false):setTimeout(poll,50);poll();})`);
+  const unified = await ev(`(() => {
+    document.getElementById('orgQuery').value='大耕'; document.getElementById('orgKind').value='教材';
+    document.querySelector('[data-act="orgSearch"]').click();
+    document.querySelector('[data-act="orgPage"][data-v="1"]').click();
+    document.querySelector('[data-act="orgPage"][data-v="2"]').click();
+    const paged=document.getElementById('sheetContent').textContent.includes('第 3／') && document.querySelectorAll('[data-act="orgHit"]').length>0;
+    document.getElementById('orgQuery').value='快照測試回答';document.getElementById('orgKind').value='AI 快照';document.getElementById('orgPerson').value='';document.querySelector('[data-act="orgSearch"]').click();
+    const count=document.querySelectorAll('[data-act="orgHit"]').length;document.querySelector('[data-act="orgHit"]').click();
+    return {paged,count,original:document.getElementById('sheetContent').textContent.includes('快照測試回答'),schedule:!!document.querySelector('[data-act="snapSchedule"]')};
+  })()`);
+  check('真瀏覽器跨資料搜尋可直達指定 AI 快照',unified.count===1 && unified.original && unified.schedule,JSON.stringify(unified));
+  check('真瀏覽器跨資料搜尋可翻到第 100 筆以後',unified.paged);
+  const followup = await ev(`(async () => {
+    document.querySelector('[data-act="snapSchedule"]').click();document.getElementById('orgDue').value=ZiweiOrganizer.today();document.getElementById('orgTaskNote').value='瀏覽器待回驗';document.getElementById('orgTaskState').value='open';document.querySelector('[data-act="orgScheduleSave"]').click();
+    const before=JSON.parse(localStorage.getItem('ziwei.appExtra'));
+    const create=URL.createObjectURL, click=HTMLAnchorElement.prototype.click;
+    let calendar;
+    try {
+      URL.createObjectURL=blob=>{calendar=blob;return create(blob);}; HTMLAnchorElement.prototype.click=()=>{};
+      document.querySelector('[data-act="orgCalendar"]').click();
+    } finally { URL.createObjectURL=create; HTMLAnchorElement.prototype.click=click; }
+    const ics=calendar ? await calendar.text() : '';
+    const reminder=document.getElementById('reviewHint').textContent.includes('到期回驗');document.querySelector('[data-act="orgTaskDone"]').click();
+    const after=JSON.parse(localStorage.getItem('ziwei.appExtra'));
+    return {due:before.followups[0].due,reminder,done:after.followups[0].state,answer:after.snapshots[0].answer,cleared:!document.getElementById('reviewHint').textContent.includes('到期回驗'),
+      calendar:ics.includes('BEGIN:VEVENT') && ics.includes('TRIGGER;RELATED=START:PT9H0M') && !ics.includes('瀏覽器待回驗')};
+  })()`);
+  check('真瀏覽器回驗到期提醒及完成待辦不改原回答',followup.reminder && followup.done==='done' && followup.answer==='快照測試回答' && followup.cleared,JSON.stringify(followup));
+  check('真瀏覽器匯出回驗行事曆含提醒而無私人筆記',followup.calendar);
+  const researchFixture = fs.readFileSync(path.join(here, '..', '..', 'app', 'fixtures', 'research_features.json'), 'utf8');
+  await ev('window.__researchFixture=' + researchFixture);
+  const timeline = await ev(`(() => {
+    const data=window.__researchFixture;
+    data.learning['study-card:c1'].due=ZiweiOrganizer.today();
+    localStorage.setItem('ziwei.history',JSON.stringify(data.records.map(ZiweiBackup.toPwaRecord)));
+    localStorage.setItem('ziwei.learning',JSON.stringify(data.learning));
+    localStorage.setItem('ziwei.appExtra',JSON.stringify({events:data.events,snapshots:data.snapshots,followups:data.followups}));
+    window.__researchClick=act=>document.querySelector('[data-act="'+act+'"]').click();
+    window.__researchTool=(group,id)=>{
+      document.getElementById('close').click(); document.querySelector('#dock [data-g="'+group+'"]').click();
+      document.querySelector('[data-tool="'+id+'"]').click();
+    };
+    __researchTool(4,'researchTimelineBtn');
+    const field=document.getElementById('researchProfile');field.value='duplicate';field.dispatchEvent(new Event('change'));
+    const body=document.getElementById('sheetContent').textContent;
+    __researchClick('timelineStats');
+    const stats=document.getElementById('sheetContent').textContent;
+    return {rows:['農曆 5 月','後續核對','工作發展','大限'].every(s=>body.includes(s))&&!body.includes('另一人的事件'),
+      stats:stats.includes('test-model')&&stats.includes('部分應驗 1')};
+  })()`);
+  check('跨年度時間軸依人物呈現事件、快照、待辦與人工統計',timeline?.rows&&timeline?.stats,JSON.stringify(timeline));
+  const report = await ev(`(async () => {
+    __researchTool(4,'integratedReportBtn');
+    const profile=document.getElementById('researchProfile'); profile.value='duplicate'; profile.dispatchEvent(new Event('change'));
+    const year=document.getElementById('reportYear'); year.value='2026'; year.dispatchEvent(new Event('change'));
+    document.querySelector('input[data-report="snapshots"][value="a1"]').checked=true;
+    document.querySelector('input[data-report="topics"]').checked=true;
+    __researchClick('reportPreview');
+    const text=document.querySelector('#sheetContent pre').textContent;
+    const create=URL.createObjectURL, click=HTMLAnchorElement.prototype.click;
+    let captured;
+    try {
+      URL.createObjectURL=blob=>{ captured=blob; return create(blob); };
+      HTMLAnchorElement.prototype.click=()=>{};
+      __researchClick('reportTxt');
+    } finally { URL.createObjectURL=create; HTMLAnchorElement.prototype.click=click; }
+    return {masked:text.includes('命盤：某君')&&!text.includes('1990-07-12')&&!text.includes('來源筆記'),
+      chapters:text.includes('流年主題')&&text.includes('既有回答'), same:captured && await captured.text()===text};
+  })()`);
+  check('整合報告逐項選快照與主題，預覽遮蔽且與匯出相同',report?.masked&&report?.chapters&&report?.same,JSON.stringify(report));
+  const card = await ev(`(async () => {
+    __researchTool(3,'studyCardsBtn'); __researchClick('studyReveal');
+    const answer=document.getElementById('sheetContent').textContent.includes('自訂答案');
+    __researchClick('studyWrong');
+    const filter=document.getElementById('studyFilter');filter.value='錯題本';filter.dispatchEvent(new Event('change'));
+    const stored=JSON.parse(localStorage.getItem('ziwei.learning'))['study-card:c1'];
+    const listed=document.getElementById('sheetContent').textContent.includes('主星例題');
+    __researchClick('studyChoose');
+    for(let i=0;i<40&&!document.querySelector('[data-act="studyPick"]');i++) await new Promise(r=>setTimeout(r,50));
+    const pick=document.querySelector('[data-act="studyPick"]');
+    if (pick) {
+      pick.click(); document.getElementById('studyQuestion').value='教材新卡';
+      document.getElementById('studyAnswer').value='確認過的答案'; __researchClick('studySave');
+    }
+    const learning=Object.values(JSON.parse(localStorage.getItem('ziwei.learning')));
+    return {answer,listed,added:learning.some(c=>c.question==='教材新卡'&&c.source&&c.answer==='確認過的答案'),
+      saved:stored.mistakes===1&&stored.lastResult==='wrong'&&stored.due>ZiweiOrganizer.today()};
+  })()`);
+  check('教材複習可確認來源建卡，答錯後寫入錯題本及下次日期',card?.added&&card?.answer&&card?.listed&&card?.saved,JSON.stringify(card));
+  const csv = await ev(`(async () => {
+    __researchTool(4,'chartDataToolsBtn'); document.getElementById('csvInput').value=window.__researchFixture.csv;
+    __researchClick('csvPreview');
+    for(let i=0;i<40&&!document.querySelector('[data-act="csvCommit"]');i++) await new Promise(r=>setTimeout(r,75));
+    const preview=document.getElementById('sheetContent').textContent;
+    const unchanged=JSON.parse(localStorage.getItem('ziwei.history')).length===3;
+    if (!document.querySelector('[data-act="csvCommit"]')) return {preview};
+    __researchClick('csvCommit');
+    const history=JSON.parse(localStorage.getItem('ziwei.history'));
+    const extra=JSON.parse(localStorage.getItem('ziwei.appExtra'));
+    return {lists:preview.includes('可匯入 2 筆，略過 3 筆'),unchanged,
+      imported:history.length===5&&history.some(r=>r.name==='丙'&&r.hourUnknown)&&extra.places.some(p=>p.offsetMinutes===330)};
+  })()`);
+  check('CSV 逐列驗證後匯入有效列，保留固定時差與未知時辰',csv?.lists&&csv?.unchanged&&csv?.imported,JSON.stringify(csv));
+  const merge = await ev(`(() => {
+    __researchClick('compareGroup'); document.getElementById('mergeConfirmed').checked=true; __researchClick('mergeConfirm');
+    const history=JSON.parse(localStorage.getItem('ziwei.history'));
+    const extra=JSON.parse(localStorage.getItem('ziwei.appExtra'));
+    const kept=history.find(r=>r.id==='retain'), archived=extra.snapshots.find(s=>s.id==='a1');
+    return {kept:kept.notes.includes('來源筆記')&&!history.some(r=>r.id==='duplicate'),
+      related:archived.profile==='retain'&&archived.input.time==='05:05'&&extra.events.find(e=>e.id==='e1').profile==='retain',
+      undo:extra.recovery.some(r=>r.key==='duplicate'&&r.mergedInto==='retain')};
+  })()`);
+  check('手動合併命盤保留筆記、移轉關聯與快照原始生辰',merge?.kept&&merge?.related&&merge?.undo,JSON.stringify(merge));
+  await ev(`caches.open('other-app-cache')`);
   const swp = www + '/sw.js';
   const beforeSw = fs.readFileSync(swp, 'utf8');
-  const beforeCache = /const CACHE = '([^']+)'/.exec(beforeSw)[1];
+  const beforeCache = /const VERSION = '([^']+)'/.exec(beforeSw)[1];
   const nextCache = beforeCache + '-test';
   fs.writeFileSync(swp, beforeSw.replace("'" + beforeCache + "'", "'" + nextCache + "'"));
   await ev(`navigator.serviceWorker.getRegistration().then(r => r.update())`);
@@ -73,8 +298,20 @@ try {
   await ev(`document.getElementById('updateReload').click()`); await sleep(5000);
   const re = await ev(`({ bar: !!document.getElementById('updateBar'), cache: caches.keys() })`);
   const keys = await ev(`caches.keys().then(k => k.filter(x => x.startsWith('ziwei')))`);
-  check('按重新整理後提示消失、只剩新快取', !re.bar && keys.length === 1 && keys[0] === nextCache, JSON.stringify(keys));
+  check('按重新整理後提示消失、只剩新快取', !re.bar && keys.length === 1 && keys[0].endsWith('-' + nextCache), JSON.stringify(keys));
+  check('更新保留其他應用快取', await ev(`caches.has('other-app-cache')`) === true);
 } catch (e) { console.log('ERROR', e); results.push(false); }
-finally { ch.kill(); srv.kill(); setTimeout(() => fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }), 1000); }
+finally {
+  if (ws) ws.close();
+  await Promise.all([ch, srv].map(async (child) => {
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    const closed = new Promise((resolve) => child.once('close', resolve));
+    child.kill();
+    await Promise.race([closed, sleep(5000)]);
+  }));
+  try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+  catch (e) { if (e.code === 'EPERM' || e.code === 'EBUSY') console.warn('Temporary browser files remain locked:', tmp); else throw e; }
+  clearTimeout(deadline);
+}
 setTimeout(() => process.exit(results.every(Boolean) ? 0 : 1), 1500);
 console.log(results.every(Boolean) ? 'ALL PASS' : 'SOME FAILED');
