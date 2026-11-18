@@ -1,0 +1,41 @@
+name: build-ios-fallback
+
+on:
+  push:
+    branches: ['ci/ios-0.37.0-intel-44346496328']
+    paths: ['.github/workflows/ios-fallback.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: iOS unsigned app
+    runs-on: macos-26-intel
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned ipa
+        run: |
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          cp -R Runner.app Payload/
+          zip -qry ../../ziwei-ios.ipa Payload
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ziwei-ios-ipa
+          path: flutter_app/build/ziwei-ios.ipa
+          retention-days: 30
