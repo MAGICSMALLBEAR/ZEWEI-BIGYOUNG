@@ -1,7 +1,7 @@
 /* 四柱與節氣（對應 flutter_app/lib/bazi.dart，與 app/fixtures/bazi.json 對跑）
    - 紫微四柱：年月依農曆（與排盤及教材截圖一致）
    - 八字四柱：年以立春、月以「節」交接；日柱、時柱相同
-   節氣時刻以東八區計算，與官方交節相差 3–8 分鐘，交節前後 1 小時內提示月柱可能有誤差。
+   節氣時刻以東八區（VSOP87D 太陽視黃經＋章動＋光行差）計算，1900–2100 與官方交節誤差約 ±1 分鐘；1600–1900／2100–2600 受 ΔT 推算影響可能達數分鐘。
    瀏覽器：window.Bazi；node：module.exports（需傳入 Ziwei 引擎）。 */
 (function (root) {
   'use strict';
@@ -99,8 +99,40 @@
     const birthTermText = (b) => '生於' + b.previous.name + '後 ' + span(b.sinceMinutes) +
       '（約 ' + md(b.previous.at) + ' 交節）；距' + b.next.name + ' ' + span(b.untilMinutes);
 
+    const precisionNote = (year) => (year >= 1900 && year <= 2100)
+      ? '時區：東八區 UTC+8（VSOP87D 太陽視黃經＋章動與光行差）；1900–2100 與天文台官方交節誤差約 ±1 分鐘。'
+      : '時區：東八區 UTC+8（VSOP87D 太陽視黃經＋ΔT 分段推算）；此年代（' + year + ' 年）受地球自轉 ΔT 估算不確定性影響，交節誤差可能達數分鐘至十餘分鐘。';
+
+    function nearestJie(birthMs) {
+      const y = yearOf(birthMs);
+      const jies = around(y).filter(isJie);
+      let best = jies[0], bestAbs = Math.abs(birthMs - best.at);
+      for (let i = 1; i < jies.length; i++) {
+        const d = Math.abs(birthMs - jies[i].at);
+        if (d < bestAbs) { best = jies[i]; bestAbs = d; }
+      }
+      const signedMinutes = Math.round((birthMs - best.at) / MIN);
+      return { term: best, signedMinutes, isLichun: best.index === 21 };
+    }
+
+    function formatTermOffset(termName, signedMinutes) {
+      if (signedMinutes === 0) return '正好落在' + termName + '交節時刻';
+      const absMin = Math.abs(signedMinutes);
+      const days = Math.trunc(absMin / 1440), hours = Math.trunc((absMin % 1440) / 60), mins = absMin % 60;
+      const parts = [];
+      if (days > 0) parts.push(days + ' 天');
+      if (hours > 0) parts.push(hours + ' 小時');
+      if (days === 0 && (mins > 0 || hours === 0)) parts.push(mins + ' 分鐘');
+      return '生於' + termName + '交節' + (signedMinutes < 0 ? '前' : '後') + ' ' + parts.join(' ');
+    }
+
+    function changedPillarLabels(a, b) {
+      const labels = ['年柱', '月柱', '日柱', '時柱'];
+      return labels.filter((_, i) => a[i][0] !== b[i][0] || a[i][1] !== b[i][1]);
+    }
+
     return { JIEQI, NAYIN, NEAR_TERM_HOURS, solarTermsAround: around, birthTerm, ziweiPillars, baziPillars,
-      gz, nayinName, pillarsText, nayinText, birthTermText, iso };
+      gz, nayinName, pillarsText, nayinText, birthTermText, iso, precisionNote, nearestJie, formatTermOffset, changedPillarLabels };
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = make;

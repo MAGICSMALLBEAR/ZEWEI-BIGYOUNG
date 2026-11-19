@@ -26,6 +26,7 @@ import 'yindong.dart' as yd;
 import 'overlay_rules.dart' as orl;
 import 'ziwei.dart' as zw;
 import 'library_data.dart';
+import 'backup_crypto.dart';
 import 'library_repository.dart';
 import 'app_controllers.dart';
 import 'save_chart_dialog.dart';

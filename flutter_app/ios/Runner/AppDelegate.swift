@@ -24,8 +24,10 @@ import Security
   private var accessing: URL?
   private let videos = UserDefaults(suiteName: "course-videos") ?? .standard
   private let daily = UserDefaults(suiteName: "daily-fortune") ?? .standard
+  private let followupsStore = UserDefaults(suiteName: "followup-reminders") ?? .standard
   private var dailyChannel: FlutterMethodChannel?
   private var pendingLink: String?
+  private var launchedFromFollowups = false
 
   // 語音辨識
   private let audioEngine = AVAudioEngine()
@@ -53,6 +55,7 @@ import Security
       let dailyCh = FlutterMethodChannel(name: "tw.dageng.ziwei/daily", binaryMessenger: messenger)
       dailyCh.setMethodCallHandler { [weak self] call, result in self?.handleDaily(call, result) }
       dailyChannel = dailyCh
+      UNUserNotificationCenter.current().delegate = self
     }
     if let url = launchOptions?[.url] as? URL { pendingLink = url.absoluteString }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
@@ -115,7 +118,7 @@ import Security
     }
   }
 
-  /// 依每則的日期排本機通知（iOS 最多 64 則待發通知，這裡最多排 60 則）
+  /// 依每則的日期排本機通知（iOS 最多 64 則待發通知：每日流日最多 48 則，保留 16 則給待回驗通知）
   private func dailySchedule() {
     let center = UNUserNotificationCenter.current()
     center.getPendingNotificationRequests { reqs in
@@ -128,7 +131,7 @@ import Security
       let now = Date()
       var cal = Calendar(identifier: .gregorian)
       cal.timeZone = .current
-      for e in entries.prefix(60) {
+      for e in entries.prefix(48) {
         guard let date = e["date"] as? String else { continue }
         let parts = date.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { continue }
@@ -144,6 +147,66 @@ import Security
         center.add(UNNotificationRequest(identifier: "daily-" + date, content: content, trigger: trigger))
       }
     }
+  }
+
+  private func followupStatus(_ done: @escaping ([String: Any]) -> Void) {
+    let dates = followupsStore.array(forKey: "dates") as? [[String: Any]] ?? []
+    UNUserNotificationCenter.current().getNotificationSettings { settings in
+      let ok = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
+      let out: [String: Any] = [
+        "enabled": self.followupsStore.bool(forKey: "enabled"),
+        "hour": self.followupsStore.object(forKey: "hour") as? Int ?? 9,
+        "minute": self.followupsStore.object(forKey: "minute") as? Int ?? 0,
+        "scheduled": min(dates.count, 16),
+        "nextDate": dates.first?["date"] as? String ?? "",
+        "permission": ok,
+      ]
+      DispatchQueue.main.async { done(out) }
+    }
+  }
+
+  private func followupSchedule() {
+    let center = UNUserNotificationCenter.current()
+    center.getPendingNotificationRequests { reqs in
+      center.removePendingNotificationRequests(withIdentifiers: reqs.map(\.identifier).filter { $0.hasPrefix("followup-") })
+      guard self.followupsStore.bool(forKey: "enabled") else { return }
+      let hour = self.followupsStore.object(forKey: "hour") as? Int ?? 9
+      let minute = self.followupsStore.object(forKey: "minute") as? Int ?? 0
+      let dates = self.followupsStore.array(forKey: "dates") as? [[String: Any]] ?? []
+      let now = Date()
+      var cal = Calendar(identifier: .gregorian)
+      cal.timeZone = .current
+      for d in dates.prefix(16) {
+        guard let date = d["date"] as? String else { continue }
+        let parts = date.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { continue }
+        var dc = DateComponents()
+        dc.year = parts[0]; dc.month = parts[1]; dc.day = parts[2]; dc.hour = hour; dc.minute = minute
+        guard let fire = cal.date(from: dc), fire > now else { continue }
+        let content = UNMutableNotificationContent()
+        content.title = d["title"] as? String ?? "紫微斗數回驗提醒"
+        content.body = d["body"] as? String ?? "今天有待回驗項目到期，開啟 App 查看並記錄應驗結果。"
+        content.userInfo = ["openFollowups": true]
+        content.sound = .default
+        let trigger = UNCalendarNotificationTrigger(dateMatching: dc, repeats: false)
+        center.add(UNNotificationRequest(identifier: "followup-" + date, content: content, trigger: trigger))
+      }
+    }
+  }
+
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    if response.notification.request.content.userInfo["openFollowups"] as? Bool == true {
+      if let ch = dailyChannel {
+        ch.invokeMethod("openFollowups", arguments: nil)
+      } else {
+        launchedFromFollowups = true
+      }
+    }
+    completionHandler()
   }
 
   private func handleDaily(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
@@ -165,8 +228,26 @@ import Security
       dailyStatus { result($0) }
     case "requestPermission":
       UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
-        DispatchQueue.main.async { self.dailySchedule(); result(ok) }
+        DispatchQueue.main.async { self.dailySchedule(); self.followupSchedule(); result(ok) }
       }
+    case "saveFollowups":
+      followupsStore.set(args["enabled"] as? Bool ?? false, forKey: "enabled")
+      followupsStore.set(args["hour"] as? Int ?? 9, forKey: "hour")
+      followupsStore.set(args["minute"] as? Int ?? 0, forKey: "minute")
+      followupsStore.set(args["dates"] as? [[String: Any]] ?? [], forKey: "dates")
+      followupSchedule()
+      followupStatus { result($0) }
+    case "followupStatus":
+      followupStatus { result($0) }
+    case "notifyFollowupNow":
+      let content = UNMutableNotificationContent()
+      content.title = "紫微斗數回驗提醒"
+      content.body = "這是回驗待辦測試通知（使用通用標題，不含命盤姓名或筆記）。"
+      content.userInfo = ["openFollowups": true]
+      content.sound = .default
+      let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 2, repeats: false)
+      UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "followup-test", content: content, trigger: trigger))
+      followupStatus { result($0["permission"] as? Bool ?? false) }
     case "notifyNow":
       let entries = daily.array(forKey: "entries") as? [[String: Any]] ?? []
       let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.dateFormat = "yyyy-MM-dd"
@@ -181,8 +262,9 @@ import Security
       dailyStatus { result($0["permission"] as? Bool ?? false) }
     case "launchAction":
       let link: Any = pendingLink ?? NSNull()
-      result(["daily": false, "link": link])
+      result(["daily": false, "followups": launchedFromFollowups, "link": link])
       pendingLink = nil
+      launchedFromFollowups = false
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -279,6 +361,9 @@ import Security
     case "readBackup":
       let types: [UTType] = args["csv"] as? Bool == true ? [.commaSeparatedText, .plainText, .data] : [.json, .plainText, .data]
       pick(kind: "readBackup", types: types, asCopy: true, result)
+    case "readXlsx":
+      let xlsxType = UTType(filenameExtension: "xlsx") ?? .data
+      pick(kind: "readXlsx", types: [xlsxType, .data], asCopy: true, result)
     case "chooseVideoFolder":
       pick(kind: "videoFolder", types: [.folder], asCopy: false, result)
     case "chooseVideo":
@@ -372,16 +457,29 @@ import Security
 
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
     let (r, k) = finishPick()
-    r?(k == "readBackup" ? nil : false)
+    r?((k == "readBackup" || k == "readXlsx") ? nil : false)
   }
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
     let (r, k) = finishPick()
     guard let result = r else { return }
-    guard let url = urls.first else { result(k == "readBackup" ? nil : false); return }
+    guard let url = urls.first else { result((k == "readBackup" || k == "readXlsx") ? nil : false); return }
     switch k {
     case "export":
       result(true)
+    case "readXlsx":
+      DispatchQueue.global(qos: .userInitiated).async {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+          let size = (try url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+          if size > 10 * 1024 * 1024 { throw NSError(domain: "ziwei", code: 1, userInfo: [NSLocalizedDescriptionKey: ".xlsx 檔案超過 10 MB"]) }
+          let data = try Data(contentsOf: url)
+          DispatchQueue.main.async { result(FlutterStandardTypedData(bytes: data)) }
+        } catch {
+          DispatchQueue.main.async { self.fail(result, "file", error.localizedDescription) }
+        }
+      }
     case "readBackup":
       DispatchQueue.global(qos: .userInitiated).async {
         let scoped = url.startAccessingSecurityScopedResource()
@@ -560,33 +658,58 @@ import Security
       throw NSError(domain: "ziwei", code: 3, userInfo: [NSLocalizedDescriptionKey: "報告過長"])
     }
     let page = CGRect(x: 0, y: 0, width: 595, height: 842)
-    let font = UIFont.systemFont(ofSize: 12)
-    let footerFont = UIFont.systemFont(ofSize: 9)
-    let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.black]
+    let bodyAttrs: [NSAttributedString.Key: Any] = [
+      .font: UIFont.systemFont(ofSize: 11.5),
+      .foregroundColor: UIColor(red: 0.12, green: 0.10, blue: 0.09, alpha: 1),
+    ]
+    let titleAttrs: [NSAttributedString.Key: Any] = [
+      .font: UIFont.boldSystemFont(ofSize: 16),
+      .foregroundColor: UIColor(red: 0.12, green: 0.10, blue: 0.09, alpha: 1),
+    ]
+    let headingAttrs: [NSAttributedString.Key: Any] = [
+      .font: UIFont.boldSystemFont(ofSize: 13),
+      .foregroundColor: UIColor(red: 0.42, green: 0.31, blue: 0.18, alpha: 1),
+    ]
+    let footerAttrs: [NSAttributedString.Key: Any] = [
+      .font: UIFont.systemFont(ofSize: 9),
+      .foregroundColor: UIColor(red: 0.43, green: 0.41, blue: 0.38, alpha: 1),
+    ]
+    let ruleColor = UIColor(red: 0.83, green: 0.78, blue: 0.70, alpha: 1)
+    let paragraphs = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
+    let firstTitle = paragraphs.first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty })?.trimmingCharacters(in: .whitespaces) ?? "紫微斗數報告"
+    let docTitle = String(firstTitle.prefix(28))
+    let noStartPunct: Set<Character> = Set("，。、；：！？）》」』】.,;:!?)]}")
     let renderer = UIGraphicsPDFRenderer(bounds: page)
     var tooMany = false
     try renderer.writePDF(to: url) { ctx in
       var pageNumber = 0
       var y: CGFloat = 0
+      func drawRule(at ry: CGFloat) {
+        ctx.cgContext.setStrokeColor(ruleColor.cgColor)
+        ctx.cgContext.setLineWidth(0.8)
+        ctx.cgContext.move(to: CGPoint(x: 40, y: ry))
+        ctx.cgContext.addLine(to: CGPoint(x: 555, y: ry))
+        ctx.cgContext.strokePath()
+      }
+      func drawFooter() {
+        drawRule(at: 794)
+        ("\(docTitle) · 第 \(pageNumber) 頁" as NSString)
+          .draw(at: CGPoint(x: 40, y: 804), withAttributes: footerAttrs)
+      }
       func newPage() {
-        if pageNumber > 0 {
-          ("紫微斗數主題報告 · 第 \(pageNumber) 頁" as NSString)
-            .draw(at: CGPoint(x: 40, y: 806), withAttributes: [.font: footerFont, .foregroundColor: UIColor.black])
-        }
+        if pageNumber > 0 { drawFooter() }
         pageNumber += 1
         ctx.beginPage()
-        y = 36
+        y = 38
       }
-      newPage()
-      for paragraph in text.components(separatedBy: "\n") {
-        var line = Substring(paragraph)
+      func drawWrapped(_ raw: String, attrs: [NSAttributedString.Key: Any], lineHeight: CGFloat) {
+        var line = Substring(raw)
         repeat {
           if tooMany { return }
           if y > 770 {
             newPage()
             if pageNumber > 1000 { tooMany = true; return }
           }
-          // 依寬度 515pt 斷行（以字元為單位二分搜尋，不切開組合字元）
           var count = 0
           if !line.isEmpty {
             var lo = 1, hi = line.count
@@ -595,14 +718,50 @@ import Security
               if (String(line.prefix(mid)) as NSString).size(withAttributes: attrs).width <= 515 { lo = mid } else { hi = mid - 1 }
             }
             count = lo
+            if count < line.count && count > 2 {
+              let nextChar = line[line.index(line.startIndex, offsetBy: count)]
+              if noStartPunct.contains(nextChar) { count -= 1 }
+            }
           }
           (String(line.prefix(count)) as NSString).draw(at: CGPoint(x: 40, y: y), withAttributes: attrs)
-          y += 18
+          y += lineHeight
           line = line.dropFirst(count)
         } while !line.isEmpty
       }
-      ("紫微斗數主題報告 · 第 \(pageNumber) 頁" as NSString)
-        .draw(at: CGPoint(x: 40, y: 806), withAttributes: [.font: footerFont, .foregroundColor: UIColor.black])
+      newPage()
+      var seenTitle = false
+      for paragraph in paragraphs {
+        if tooMany { return }
+        let trimmed = paragraph.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty {
+          if y > 46 { y += 8 }
+          continue
+        }
+        if !seenTitle {
+          seenTitle = true
+          drawWrapped(trimmed, attrs: titleAttrs, lineHeight: 22)
+          drawRule(at: y + 2)
+          y += 10
+          continue
+        }
+        if trimmed.count >= 4 && trimmed.allSatisfy({ "─━-=".contains($0) }) {
+          if y > 765 { newPage() }
+          drawRule(at: y + 4)
+          y += 12
+          continue
+        }
+        let isHeading = (trimmed.hasPrefix("【") && trimmed.contains("】")) || trimmed.hasPrefix("===")
+        if isHeading {
+          if y > 700 { newPage() }
+          else if y > 48 { y += 10 }
+          drawWrapped(trimmed, attrs: headingAttrs, lineHeight: 20)
+          drawRule(at: y + 1)
+          y += 6
+          continue
+        }
+        drawWrapped(paragraph, attrs: bodyAttrs, lineHeight: 17.5)
+      }
+      drawFooter()
     }
     if tooMany {
       try? FileManager.default.removeItem(at: url)

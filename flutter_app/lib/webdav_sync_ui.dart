@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
+import 'backup_crypto.dart';
 import 'library_data.dart';
 import 'network_request.dart';
 import 'sync_plan.dart';
@@ -105,6 +106,270 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
     return merged;
   }
 
+  String _formatVersionTime(RemoteVersion v) {
+    final dt = v.timestamp;
+    if (dt != null) {
+      return dt.toLocal().toString().split('.').first;
+    }
+    return v.modified ?? '時間未知';
+  }
+
+  Future<LibraryData?> _parseRemotePayload(String text) async {
+    var plain = text;
+    if (BackupCrypto.isEncrypted(text)) {
+      String? errorText;
+      while (true) {
+        if (!mounted) return null;
+        final passCtrl = TextEditingController();
+        var obscure = true;
+        String? pass;
+        try {
+          pass = await showDialog<String>(
+            context: context,
+            builder: (ctx) => StatefulBuilder(
+              builder: (ctx, update) => AlertDialog(
+                title: const Text('輸入加密備份密碼'),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('此雲端備份檔已加密，請輸入密碼解密預覽。',
+                        style: TextStyle(fontSize: 12)),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: passCtrl,
+                      obscureText: obscure,
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        labelText: '備份密碼',
+                        suffixIcon: IconButton(
+                          icon: Icon(obscure
+                              ? Icons.visibility
+                              : Icons.visibility_off),
+                          onPressed: () => update(() => obscure = !obscure),
+                        ),
+                      ),
+                    ),
+                    if (errorText != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(errorText,
+                            style: const TextStyle(
+                                color: Color(0xFFB3121B), fontSize: 12)),
+                      ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('取消')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(ctx, passCtrl.text),
+                      child: const Text('解密')),
+                ],
+              ),
+            ),
+          );
+        } finally {
+          passCtrl.dispose();
+        }
+        if (pass == null || !mounted) return null;
+        try {
+          plain = await BackupCrypto.decryptBackupAsync(text, pass);
+          break;
+        } on BackupCryptoException catch (e) {
+          if (e.kind == 'wrongPassword' || e.kind == 'invalidPassword') {
+            errorText = '${e.message}，請再試一次';
+            continue;
+          }
+          rethrow;
+        }
+      }
+    }
+    return LibraryData.parseBackup(plain);
+  }
+
+  /// 瀏覽雲端歷史版本、下載預覽差異、先留存現況再選版還原。
+  Future<void> _browseHistory(WebDavClient client, LibraryData local,
+      String original, RequestCancellation cancellation) async {
+    final versions = await client.listVersions();
+    if (!mounted) return;
+    if (versions.isEmpty) {
+      setState(() => _status = '雲端目錄目前沒有 .json 備份檔');
+      return;
+    }
+    final picked = await showDialog<RemoteVersion>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('雲端備份歷史（${versions.length} 個檔案）'),
+        content: SizedBox(
+          width: 500,
+          height: 360,
+          child: ListView.separated(
+            itemCount: versions.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (_, i) {
+              final v = versions[i];
+              final isMain = v.name == _file.text.trim();
+              final tag = isMain
+                  ? '目前主檔'
+                  : (v.isSnapshotVersion ? '歷史版本' : '備份檔');
+              return ListTile(
+                dense: true,
+                title: Text(v.name,
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w600)),
+                subtitle: Text(
+                    '$tag・${_formatVersionTime(v)}・${v.sizeLabel}',
+                    style: const TextStyle(fontSize: 12)),
+                trailing: OutlinedButton(
+                  onPressed: () => Navigator.pop(ctx, v),
+                  child: const Text('預覽差異'),
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('關閉')),
+        ],
+      ),
+    );
+    if (picked == null || !mounted || cancellation.isCancelled) return;
+    setState(() => _status = '正在下載 ${picked.name} 以比對差異…');
+    final source = await client.inspect(fileName: picked.name);
+    if (!mounted || cancellation.isCancelled) return;
+    if (!source.exists) {
+      setState(() => _status = '所選版本已不存在於雲端：${picked.name}');
+      return;
+    }
+    final remote = await _parseRemotePayload(source.data!);
+    if (remote == null || !mounted) return;
+    final plan = SyncPlan(local, remote);
+    final choices = <String>{};
+    var saveSafetyCopy = true;
+    var replaceMode = false;
+    var restoreSettings = _restoreSettings;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) => AlertDialog(
+          title: const Text('選版還原預覽'),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '所選檔案：${picked.name}\n'
+                    '時間：${_formatVersionTime(picked)}・大小：${picked.sizeLabel}\n'
+                    '內容：命盤 ${remote.records.length} 筆、事件 ${remote.events.length} 筆、AI 快照 ${remote.snapshots.length} 筆、學習 ${remote.learning.length} 筆、占卦 ${remote.divinations.length} 筆、待辦 ${remote.followups.length} 筆。\n'
+                    '與目前本機差異 ${plan.differences.length} 項（衝突 ${plan.conflicts.length} 項）。',
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 8),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('還原前先將目前本機狀態備份到雲端歷史版本（建議）'),
+                    subtitle: const Text('另存新版本檔，不覆寫雲端主備份，避免誤選舊版遺失目前資料',
+                        style: TextStyle(fontSize: 11)),
+                    value: saveSafetyCopy,
+                    onChanged: (v) => update(() => saveSafetyCopy = v == true),
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('以此版本取代目前本機資料（未勾選則為合併還原）'),
+                    subtitle: const Text('取代模式仍保留本機 Gemini 金鑰與 WebDAV 連線設定',
+                        style: TextStyle(fontSize: 11)),
+                    value: replaceMode,
+                    onChanged: (v) => update(() => replaceMode = v == true),
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('一併套用該版本的門派與顯示設定'),
+                    value: restoreSettings,
+                    onChanged: (v) => update(() => restoreSettings = v == true),
+                  ),
+                  if (!replaceMode && plan.differences.isNotEmpty) ...[
+                    const Divider(),
+                    for (final d in plan.differences)
+                      ExpansionTile(
+                        title: Text('${d.sectionTitle}：${d.label}'),
+                        subtitle: Text(d.conflict
+                            ? '本機與所選版本不同，請選擇'
+                            : '${d.local == null ? '本機無此筆' : '本機有此筆'}／${d.remote == null ? '該版本無此筆' : '該版本有此筆'}'),
+                        children: [
+                          SelectableText(
+                              '本機：${d.local == null ? '無此筆' : canonical(d.local)}\n\n所選版本：${d.remote == null ? '無此筆' : canonical(d.remote)}'),
+                          if (d.conflict)
+                            CheckboxListTile(
+                              title: const Text('採用所選版本這一筆（未勾選保留本機）'),
+                              value: choices.contains(d.key),
+                              onChanged: (v) => update(() {
+                                if (v == true) {
+                                  choices.add(d.key);
+                                } else {
+                                  choices.remove(d.key);
+                                }
+                              }),
+                            ),
+                        ],
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('取消')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('確認還原所選版本')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted || cancellation.isCancelled) return;
+    if (canonical(widget.library().toJson()) != original) {
+      throw SyncConflict('本機資料已改變，請重新比對。');
+    }
+    String? safetyVersion;
+    if (saveSafetyCopy) {
+      setState(() => _status = '正在先保存目前本機現況到雲端歷史版本…');
+      safetyVersion = await client.saveLocalSnapshot(local.backup());
+      cancellation.check();
+    }
+    final LibraryData next;
+    if (replaceMode) {
+      final keptSettings = restoreSettings && remote.settings.isNotEmpty
+          ? local.merge(remote, restoreSettings: true).settings
+          : Map<String, dynamic>.from(local.settings);
+      next = LibraryData.fromJson({
+        ...remote.toJson(),
+        'settings': keptSettings,
+      });
+    } else {
+      final merged = plan.resolve(choices);
+      if (restoreSettings) {
+        merged.settings = merged.merge(remote, restoreSettings: true).settings;
+      }
+      next = merged;
+    }
+    if (!await widget.save(next, original)) {
+      throw StateError('本機未套用選版還原結果，請重新比對。');
+    }
+    if (mounted) {
+      setState(() => _status = '已從 ${picked.name} 完成${replaceMode ? '選版取代' : '選版合併'}還原'
+          '${safetyVersion != null ? '（原本機現況已先備份至 $safetyVersion）' : ''}。'
+          '雲端主備份未自動覆寫。');
+    }
+  }
+
   Future<void> _run(String action) async {
     if (_busy) return;
     final cancellation = RequestCancellation();
@@ -135,14 +400,20 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
         if (mounted) setState(() => _status = message);
         return;
       }
+      if (action == 'history') {
+        await _browseHistory(client, local, original, cancellation);
+        return;
+      }
       final source = await client.inspect(fileName: fileName);
       if (!mounted) return;
       if (action == 'download' && !source.exists) {
         setState(() => _status = '雲端尚無這個備份檔案');
         return;
       }
-      final remote =
-          source.exists ? LibraryData.parseBackup(source.data!) : LibraryData();
+      final remote = source.exists
+          ? await _parseRemotePayload(source.data!)
+          : LibraryData();
+      if (remote == null || !mounted) return;
       final target = '${client.target(fileName)}|${_user.text.trim()}';
       final baselines = Map<String, dynamic>.from(
           local.settings['syncBaselines'] as Map? ?? {});
@@ -249,6 +520,9 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
                 OutlinedButton(
                     onPressed: _busy ? null : () => _run('download'),
                     child: const Text('下載並比對')),
+                OutlinedButton(
+                    onPressed: _busy ? null : () => _run('history'),
+                    child: const Text('瀏覽歷史版本')),
                 if (_busy)
                   TextButton(
                       onPressed: () => _request?.cancel(),

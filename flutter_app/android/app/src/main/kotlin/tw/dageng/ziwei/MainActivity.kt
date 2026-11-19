@@ -31,6 +31,7 @@ class MainActivity: FlutterActivity() {
     private var permissionResult: MethodChannel.Result? = null
     private var dailyChannel: MethodChannel? = null
     private var launchedFromDaily = false
+    private var launchedFromFollowups = false
     private var pendingLink: String? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
@@ -42,12 +43,14 @@ class MainActivity: FlutterActivity() {
         super.onNewIntent(intent)
         readLaunch(intent)
         if (launchedFromDaily) { launchedFromDaily = false; dailyChannel?.invokeMethod("openDaily", null) }
+        if (launchedFromFollowups) { launchedFromFollowups = false; dailyChannel?.invokeMethod("openFollowups", null) }
         pendingLink?.let { link -> pendingLink = null; dailyChannel?.invokeMethod("openLink", link) }
     }
 
     private fun readLaunch(i: Intent?) {
         if (i == null) return
         if (i.getBooleanExtra("openDaily", false)) launchedFromDaily = true
+        if (i.getBooleanExtra("openFollowups", false)) launchedFromFollowups = true
         if (i.action == Intent.ACTION_VIEW) i.dataString?.let { pendingLink = it }
     }
 
@@ -57,6 +60,7 @@ class MainActivity: FlutterActivity() {
         val r = permissionResult ?: return
         permissionResult = null
         DailyFortune.schedule(this)
+        FollowupReminders.schedule(this)
         r.success(DailyFortune.hasPermission(this))
     }
 
@@ -150,6 +154,23 @@ class MainActivity: FlutterActivity() {
                         "clear" -> { DailyFortune.clear(this); result.success(true) }
                         "status" -> result.success(DailyFortune.status(this))
                         "notifyNow" -> { DailyFortune.notifyToday(this); result.success(DailyFortune.hasPermission(this)) }
+                        "saveFollowups" -> {
+                            @Suppress("UNCHECKED_CAST")
+                            val dates = (call.argument<List<Map<String, Any?>>>("dates") ?: emptyList())
+                            FollowupReminders.save(
+                                this,
+                                call.argument<Boolean>("enabled") ?: false,
+                                call.argument<Int>("hour") ?: 9,
+                                call.argument<Int>("minute") ?: 0,
+                                dates
+                            )
+                            result.success(FollowupReminders.status(this))
+                        }
+                        "followupStatus" -> result.success(FollowupReminders.status(this))
+                        "notifyFollowupNow" -> {
+                            FollowupReminders.notifyDue(this, test = true)
+                            result.success(DailyFortune.hasPermission(this))
+                        }
                         "requestPermission" -> {
                             if (DailyFortune.hasPermission(this)) { result.success(true) }
                             else if (android.os.Build.VERSION.SDK_INT >= 33) {
@@ -162,8 +183,12 @@ class MainActivity: FlutterActivity() {
                         }
                         // App 啟動後問一次：是不是從通知、小工具或命盤連結點進來的
                         "launchAction" -> {
-                            val out = mapOf("daily" to launchedFromDaily, "link" to pendingLink)
-                            launchedFromDaily = false; pendingLink = null
+                            val out = mapOf(
+                                "daily" to launchedFromDaily,
+                                "followups" to launchedFromFollowups,
+                                "link" to pendingLink
+                            )
+                            launchedFromDaily = false; launchedFromFollowups = false; pendingLink = null
                             result.success(out)
                         }
                         else -> result.notImplemented()
@@ -272,6 +297,17 @@ class MainActivity: FlutterActivity() {
                             putExtra(Intent.EXTRA_MIME_TYPES, types)
                         }, 1102)
                     }
+                    "readXlsx" -> {
+                        pending = result
+                        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "*/*"
+                            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                "application/octet-stream"
+                            ))
+                        }, 1107)
+                    }
                     "recognizeSpeech" -> {
                         pending = result
                         val lang = call.argument<String>("language") ?: "zh-TW"
@@ -296,7 +332,7 @@ class MainActivity: FlutterActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode !in 1101..1106) return
+        if (requestCode !in 1101..1107) return
         val callback = pending ?: return
         val text = pendingText
         pending = null; pendingText = null
@@ -311,7 +347,7 @@ class MainActivity: FlutterActivity() {
             return
         }
         if (resultCode != Activity.RESULT_OK || data?.data == null) {
-            callback.success(if (requestCode == 1102) null else false); return
+            callback.success(if (requestCode == 1102 || requestCode == 1107) null else false); return
         }
         try {
             val uri = data.data!!
@@ -337,6 +373,19 @@ class MainActivity: FlutterActivity() {
                         val stream = contentResolver.openOutputStream(uri, "wt") ?: error("無法開啟目的檔案")
                         stream.use { it.write((text ?: "").toByteArray(Charsets.UTF_8)) }
                         runOnUiThread { callback.success(true) }
+                    } else if (requestCode == 1107) {
+                        val stream = contentResolver.openInputStream(uri) ?: error("無法讀取 Excel 檔")
+                        val bytes = ByteArrayOutputStream()
+                        stream.use { input ->
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val n = input.read(buffer); if (n < 0) break
+                                if (bytes.size() + n > 10 * 1024 * 1024) error(".xlsx 檔案超過 10 MB")
+                                bytes.write(buffer, 0, n)
+                            }
+                        }
+                        val raw = bytes.toByteArray()
+                        runOnUiThread { callback.success(raw) }
                     } else {
                         val stream = contentResolver.openInputStream(uri) ?: error("無法讀取備份")
                         val bytes = ByteArrayOutputStream()
@@ -382,30 +431,89 @@ class MainActivity: FlutterActivity() {
     private fun writePdf(text: String, stream: OutputStream) {
         require(text.length <= 2_000_000) { "報告過長" }
         val doc = PdfDocument()
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 12f; typeface = Typeface.create("sans-serif", Typeface.NORMAL) }
+        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 11.5f
+            color = android.graphics.Color.rgb(31, 26, 23)
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        }
+        val titlePaint = Paint(bodyPaint).apply {
+            textSize = 16f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        }
+        val headingPaint = Paint(bodyPaint).apply {
+            textSize = 13f
+            color = android.graphics.Color.rgb(107, 78, 46)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        }
+        val rulePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(212, 198, 178)
+            strokeWidth = 0.8f
+        }
+        val footerPaint = Paint(bodyPaint).apply {
+            textSize = 9f
+            color = android.graphics.Color.rgb(110, 104, 96)
+        }
+        val paragraphs = text.replace("\r\n", "\n").split('\n')
+        val docTitle = paragraphs.firstOrNull { it.trim().isNotEmpty() }?.trim()?.take(28) ?: "紫微斗數報告"
+        val noStartPunct = "，。、；：！？）》」』】.,;:!?)]}"
         var pageNumber = 1
         var page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
         var y = 48f
         fun finishPage() {
-            val footer = Paint(paint).apply { textSize = 9f }
-            page.canvas.drawText("紫微斗數主題報告 · 第 $pageNumber 頁", 40f, 816f, footer)
+            page.canvas.drawLine(40f, 796f, 555f, 796f, rulePaint)
+            page.canvas.drawText("$docTitle · 第 $pageNumber 頁", 40f, 814f, footerPaint)
             doc.finishPage(page)
         }
+        fun nextPage() {
+            finishPage(); pageNumber++
+            require(pageNumber <= 1000) { "報告頁數過多" }
+            page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
+            y = 48f
+        }
+        fun drawWrapped(raw: String, paint: Paint, lineHeight: Float) {
+            var line = raw
+            do {
+                if (y > 780f) nextPage()
+                var count = if (line.isEmpty()) 0 else paint.breakText(line, true, 515f, null).coerceAtLeast(1)
+                if (count < line.length && count > 1 && Character.isHighSurrogate(line[count - 1])) count--
+                if (count < line.length && count > 2 && noStartPunct.indexOf(line[count]) >= 0) count--
+                page.canvas.drawText(line.substring(0, count), 40f, y, paint)
+                y += lineHeight
+                line = line.substring(count)
+            } while (line.isNotEmpty())
+        }
         try {
-            for (paragraph in text.split('\n')) {
-                var line = paragraph
-                do {
-                    if (y > 782f) {
-                        finishPage(); pageNumber++
-                        require(pageNumber <= 1000) { "報告頁數過多" }
-                        page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create()); y = 48f
-                    }
-                    var count = if (line.isEmpty()) 0 else paint.breakText(line, true, 515f, null).coerceAtLeast(1)
-                    if (count < line.length && count > 1 && Character.isHighSurrogate(line[count - 1])) count--
-                    page.canvas.drawText(line.substring(0, count), 40f, y, paint)
-                    y += 18f
-                    line = line.substring(count)
-                } while (line.isNotEmpty())
+            var seenTitle = false
+            for (paragraph in paragraphs) {
+                val trimmed = paragraph.trim()
+                if (trimmed.isEmpty()) {
+                    if (y > 54f) y += 8f
+                    continue
+                }
+                if (!seenTitle) {
+                    seenTitle = true
+                    drawWrapped(trimmed, titlePaint, 22f)
+                    page.canvas.drawLine(40f, y - 4f, 555f, y - 4f, rulePaint)
+                    y += 8f
+                    continue
+                }
+                if (Regex("^[─━\\-=]{4,}$").matches(trimmed)) {
+                    if (y > 775f) nextPage()
+                    page.canvas.drawLine(40f, y - 4f, 555f, y - 4f, rulePaint)
+                    y += 10f
+                    continue
+                }
+                val isHeading = trimmed.startsWith("【") && trimmed.contains("】") || trimmed.startsWith("===")
+                if (isHeading) {
+                    // 章節標題防孤行：距頁底空間不足時先換頁
+                    if (y > 710f) nextPage()
+                    else if (y > 56f) y += 10f
+                    drawWrapped(trimmed, headingPaint, 20f)
+                    page.canvas.drawLine(40f, y - 5f, 555f, y - 5f, rulePaint)
+                    y += 4f
+                    continue
+                }
+                drawWrapped(paragraph, bodyPaint, 17.5f)
             }
             finishPage(); doc.writeTo(stream)
         } finally { doc.close() }

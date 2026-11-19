@@ -476,8 +476,11 @@ void main() {
       expect(find.byKey(const ValueKey('zeri-skip-ji')), findsOneWidget);
       final alm = AlmanacTable.instance!;
       final now = DateTime.now();
-      final chart = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
-      final allDays = zr.zeriRange(chart, 'contract', now.year, now.month, now.day, 30);
+      final chart = zw.chartFromSolar(1990, 7, 12, 4, 56, '男',
+          school: zw.School.fromJson(memoryData.settings));
+      expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('zeri-advanced'))).value, isTrue);
+      final allDays = zr.zeriRange(chart, 'contract', now.year, now.month, now.day, 30,
+          advanced: true);
       final bestAll = zr.zeriBest(allDays, 10);
       final firstTile = find.byKey(ValueKey('zeri-${bestAll.first.dateText}'));
       expect(firstTile, findsOneWidget);

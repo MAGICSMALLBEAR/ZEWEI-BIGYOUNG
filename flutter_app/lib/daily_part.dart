@@ -47,17 +47,41 @@ extension _DailyUi on _ChartPageState {
     }
   }
 
-  /// App 啟動、資料載入後：補滿 60 天，並處理「從通知／小工具／命盤連結打開」
+  Map<String, dynamic> get _followupNotifySettings =>
+      _library.settings['reviewNotify'] is Map
+          ? Map<String, dynamic>.from(_library.settings['reviewNotify'] as Map)
+          : <String, dynamic>{};
+
+  Future<Map<String, dynamic>?> _pushFollowupNotifications() async {
+    final s = _followupNotifySettings;
+    try {
+      return await DailyService.saveFollowups(
+        enabled: s['enabled'] == true,
+        hour: (s['hour'] as int?) ?? 9,
+        minute: (s['minute'] as int?) ?? 0,
+        dates: FollowupSchedule.build(_library.toJson()),
+      );
+    } on MissingPluginException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// App 啟動、資料載入後：補滿排程，並處理「從通知／小工具／命盤連結打開」
   Future<void> _afterLibraryLoaded() async {
     await _pushDaily();
+    await _pushFollowupNotifications();
     try {
       DailyService.channel.setMethodCallHandler((call) async {
         if (call.method == 'openDaily') _openDailyReminder();
+        if (call.method == 'openFollowups') _openFollowups();
         if (call.method == 'openLink' && call.arguments is String) _openChartLink(call.arguments as String);
         return null;
       });
       final launch = await DailyService.launchAction();
       if (launch.link != null) _openChartLink(launch.link!);
+      if (launch.followups) _openFollowups();
       if (launch.daily && _dailyInput != null) _openDailyReminder();
     } on MissingPluginException {
       // 沒有原生通道

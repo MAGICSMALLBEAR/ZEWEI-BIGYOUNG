@@ -36,6 +36,18 @@ List<DateTime> boundaryClocks(DateTime clock, DateTime effective) {
   ];
 }
 
+/// 以交節時刻為中心，推算「交節前」「目前輸入」「交節後」的對應鐘錶時間（保留原本出生地時差與真太陽時偏移）。
+List<DateTime> solarTermBoundaryClocks(
+    DateTime clock, DateTime effective, DateTime termAt,
+    {int offsetMinutes = 5}) {
+  final shift = clock.difference(effective);
+  return [
+    termAt.subtract(Duration(minutes: offsetMinutes)).add(shift),
+    clock,
+    termAt.add(Duration(minutes: offsetMinutes)).add(shift),
+  ];
+}
+
 List<ChartDifference> compareCharts(ChartView a, ChartView b) {
   final changes = <ChartDifference>[];
   void add(String location, String label, String left, String right,

@@ -171,12 +171,155 @@ class DailyFortuneReceiver : BroadcastReceiver() {
                 DailyFortune.schedule(context)
                 DailyFortune.refreshWidgets(context)
             }
+            FollowupReminders.ACTION_FIRE -> {
+                FollowupReminders.notifyDue(context)
+                FollowupReminders.schedule(context)
+            }
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
                 DailyFortune.schedule(context)
                 DailyFortune.refreshWidgets(context)
+                FollowupReminders.schedule(context)
             }
         }
+    }
+}
+
+/**
+ * 待回驗清單的背景推播通知（與每日流日提醒獨立通道，僅使用不含個資的通用標題）。
+ * Dart 傳入排序好的到期日與筆數清單；這裡排定最近一筆鬧鐘，觸發後自動排下一筆。
+ */
+object FollowupReminders {
+    const val PREFS = "followup-reminders"
+    const val CHANNEL_ID = "followup-reminders"
+    const val ACTION_FIRE = "tw.dageng.ziwei.FOLLOWUP_REMINDER"
+    private const val NOTIFY_ID = 4202
+
+    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun nm(c: Context) = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+    fun save(c: Context, enabled: Boolean, hour: Int, minute: Int, dates: List<Map<String, Any?>>) {
+        val arr = JSONArray()
+        for (d in dates) arr.put(JSONObject(d))
+        prefs(c).edit()
+            .putBoolean("enabled", enabled)
+            .putInt("hour", hour.coerceIn(0, 23))
+            .putInt("minute", minute.coerceIn(0, 59))
+            .putString("dates", arr.toString())
+            .apply()
+        schedule(c)
+    }
+
+    fun status(c: Context): Map<String, Any?> {
+        val p = prefs(c)
+        val arr = try { JSONArray(p.getString("dates", "[]")) } catch (_: Exception) { JSONArray() }
+        val next = findNext(c)?.first ?: ""
+        return mapOf(
+            "enabled" to p.getBoolean("enabled", false),
+            "hour" to p.getInt("hour", 9),
+            "minute" to p.getInt("minute", 0),
+            "scheduled" to arr.length(),
+            "nextDate" to next,
+            "permission" to DailyFortune.hasPermission(c),
+        )
+    }
+
+    private fun fireIntent(c: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            c, 2, Intent(c, DailyFortuneReceiver::class.java).setAction(ACTION_FIRE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+    private fun openFollowupsIntent(c: Context): PendingIntent =
+        PendingIntent.getActivity(
+            c, 3, Intent(c, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("openFollowups", true)
+            }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+    fun cancel(c: Context) {
+        (c.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(fireIntent(c))
+    }
+
+    private fun parseFireTime(date: String, hour: Int, minute: Int): Long? {
+        val parts = date.split("-").mapNotNull { it.toIntOrNull() }
+        if (parts.size != 3) return null
+        return Calendar.getInstance().apply {
+            set(parts[0], parts[1] - 1, parts[2], hour, minute, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+
+    private fun findNext(c: Context): Pair<String, Long>? {
+        val p = prefs(c)
+        val hour = p.getInt("hour", 9)
+        val minute = p.getInt("minute", 0)
+        val arr = try { JSONArray(p.getString("dates", "[]")) } catch (_: Exception) { return null }
+        val now = System.currentTimeMillis() + 1000
+        var best: Pair<String, Long>? = null
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val date = o.optString("date")
+            val ms = parseFireTime(date, hour, minute) ?: continue
+            if (ms > now && (best == null || ms < best.second)) {
+                best = date to ms
+            }
+        }
+        return best
+    }
+
+    fun schedule(c: Context) {
+        cancel(c)
+        if (!prefs(c).getBoolean("enabled", false)) return
+        val next = findNext(c) ?: return
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (Build.VERSION.SDK_INT >= 23) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.second, fireIntent(c))
+        } else {
+            am.set(AlarmManager.RTC_WAKEUP, next.second, fireIntent(c))
+        }
+    }
+
+    private fun ensureChannel(c: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val m = nm(c)
+        if (m.getNotificationChannel(CHANNEL_ID) == null) {
+            m.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "待回驗提醒", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "事件與 AI 快照回驗日期到期時發送通用標題提醒（不含命盤個資）"
+                }
+            )
+        }
+    }
+
+    fun notifyDue(c: Context, test: Boolean = false) {
+        if (!DailyFortune.hasPermission(c)) return
+        ensureChannel(c)
+        val today = DailyFortune.dateKey()
+        val arr = try { JSONArray(prefs(c).getString("dates", "[]")) } catch (_: Exception) { JSONArray() }
+        var title = "紫微斗數回驗提醒"
+        var body = if (test) "這是回驗待辦測試通知（使用通用標題，不含命盤姓名或筆記）。" else "今天有待回驗項目到期，開啟 App 查看並記錄應驗結果。"
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            if (o.optString("date") == today) {
+                title = o.optString("title", title)
+                body = o.optString("body", body)
+                break
+            }
+        }
+        @Suppress("DEPRECATION")
+        val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, CHANNEL_ID)
+        else android.app.Notification.Builder(c)
+        val n = builder
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(body))
+            .setContentIntent(openFollowupsIntent(c))
+            .setAutoCancel(true)
+            .build()
+        nm(c).notify(NOTIFY_ID, n)
     }
 }
 

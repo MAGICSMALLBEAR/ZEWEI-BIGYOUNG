@@ -60,7 +60,7 @@ extension _PersonalFeatures on _ChartPageState {
     }
   }
 
-  Future<void> _openBoundaryCompare() async {
+  Future<void> _openBoundaryCompare({bool initialSolarTerm = false}) async {
     try {
       final clock = DateTime.utc(_birthDate.year, _birthDate.month,
           _birthDate.day, _birthTime.hour, _birthTime.minute);
@@ -77,10 +77,53 @@ extension _PersonalFeatures on _ChartPageState {
         candidates.add(ComparisonCandidate(['前一時辰', '目前輸入', '後一時辰'][i],
             _comparisonView(effective, _school), c, effective));
       }
+      SolarTermCompareBundle? solarTerm;
+      try {
+        final nearest = bz.nearestJie(birth);
+        final termClocks =
+            solarTermBoundaryClocks(clock, birth, nearest.term.at);
+        final lichunSchool = nearest.isLichun && _school.yearSwitch != '立春'
+            ? zw.School.fromJson({..._school.toJson(), 'yearSwitch': '立春'})
+            : null;
+        final termCandidates = <ComparisonCandidate>[];
+        final labels = [
+          '${nearest.term.name}前（−5分）',
+          '目前輸入',
+          '${nearest.term.name}後（+5分）',
+        ];
+        for (var i = 0; i < termClocks.length; i++) {
+          final c = termClocks[i];
+          if (c.year < 1600 || c.year > 2600) continue;
+          await _preparePlace(c, _place);
+          final (effective, _) = _effectiveBirth(c, _place);
+          if (effective.year < 1600 || effective.year > 2600) continue;
+          termCandidates.add(ComparisonCandidate(
+            labels[i],
+            _comparisonView(effective, _school),
+            c,
+            effective,
+            lichunView: lichunSchool == null
+                ? null
+                : _comparisonView(effective, lichunSchool),
+          ));
+        }
+        if (termCandidates.length >= 2) {
+          solarTerm = SolarTermCompareBundle(
+            term: nearest.term,
+            signedMinutes: nearest.signedMinutes,
+            isLichun: nearest.isLichun,
+            precisionNote: bz.solarTermPrecisionNote(birth.year),
+            currentYearSwitch: _school.yearSwitch,
+            candidates: termCandidates,
+          );
+        }
+      } catch (_) {}
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => BoundaryComparePage(
               candidates: candidates,
+              solarTerm: solarTerm,
+              initialSolarTerm: initialSolarTerm,
               onApply: (c) {
                 _birthDate = DateTime(c.clock.year, c.clock.month, c.clock.day);
                 _birthTime =

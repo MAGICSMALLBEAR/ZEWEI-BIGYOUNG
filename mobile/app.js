@@ -40,7 +40,7 @@
       data: () => B.toBackup(snapshot()).data,
       save: value => {
         const snap = snapshot(), extra = { ...snap.extra };
-        for (const key of ['events','partners','places','assessments','snapshots','recovery','followups']) {
+        for (const key of ['events','partners','places','assessments','snapshots','recovery','followups','settings']) {
           if (value[key] !== undefined) extra[key] = value[key];
         }
         const active = state.loadedRecord?.id;
@@ -154,7 +154,7 @@
     if (!personalUi) {
       const feature = window.ZiweiPersonalUi || (typeof require === 'function' ? require('./personal_ui.js') : null);
       personalUi = feature.create({ $, Z, B: window.ZiweiBackup, P: window.ZiweiPersonal || require('./personal_data.js'), C: window.ZiweiCompare || require('./chart_comparison_tools.js'),
-        escHtml, showSheet, closeSheet, store, history, saveBlob, snapshot, readAppExtra, writeAppExtra, currentInput, chartOfInput, birthTime, applyInput, readSchoolStore, writeSchoolStore, submit, exportBackup, organizerReminder: () => organizer().reminder(), schedule: (section,id) => organizer().schedule(section,id),
+        escHtml, showSheet, closeSheet, store, history, saveBlob, snapshot, readAppExtra, writeAppExtra, currentInput, chartOfInput, birthTime, applyInput, readSchoolStore, writeSchoolStore, submit, exportBackup, openEncryptedBackup: openEncryptedBackupSheet, organizerReminder: () => organizer().reminder(), schedule: (section,id) => organizer().schedule(section,id),
         state: () => state, openEvents: (s) => {
           const C = window.ZiweiCompare || require('./chart_comparison_tools.js');
           state.eventSnapshotOverride = s;
@@ -867,7 +867,7 @@
 
   function openKsItem(i) {
     const e = state.kbIndex[i];
-    if (e.video != null) { openLectures('全部', { video: e.video, time: e.time }); return; }
+    if (e.kinds.includes('課程') && e.video != null) { openLectures('全部', { video: e.video, time: e.time }); return; }
     showSheet('<h2>' + escHtml(e.title) + '</h2>' + srcHtml(e.raw.source || e.raw, e.raw.teacher ? '' : '大耕') +
       '<p class="mean" style="white-space:pre-wrap"><!--raw-->' + escHtml(e.text) + '<!--/raw--></p>' +
       '<button type="button" class="tool" data-act="ksBack"><b>← 回搜尋結果</b></button>');
@@ -1139,7 +1139,7 @@
     ['我的', '👤', [['histBtn', '命盤紀錄', '存過的命盤，點一筆重新排盤'],
       ['researchTimelineBtn', '跨年度回驗時間軸', '依年份對照流年、事件、快照與回驗'],
       ['integratedReportBtn', '自選章節整合報告', '選擇年度、主題、事件與快照並預覽匯出'],
-      ['chartDataToolsBtn', '命盤資料管理', 'CSV 批次匯入與疑似重複命盤整理'],
+      ['chartDataToolsBtn', '命盤資料管理', 'CSV／Excel (.xlsx) 批次匯入與疑似重複命盤整理'],
       ['backupStatusBtn', '備份狀態', '上次備份時間與待備份變更'],
       ['batchLibraryBtn', '命盤庫批次管理', '批次分類、標籤與指定命盤匯出'],
       ['recoveryBtn','回收桶與操作復原','找回誤刪資料、復原分類與標籤'],
@@ -1151,7 +1151,8 @@
       ['linkBtn', '命盤連結／QR code', '把這張盤編成連結或 QR code，對方一開就排好'],
       ['reportExportBtn', '完整報告匯出', '產出 TXT/PDF 命盤診斷詳批報告'],
       ['exportBtn', '完整備份', '命盤、占卦、學習紀錄與設定匯出成檔案；App 也能還原'],
-      ['importBtn', '還原備份', 'PWA 或 App 的備份檔都可以，與現有資料合併'],
+      ['exportEncryptedBtn', '密碼加密備份', '以 AES-256 密碼加密完整備份，App 與 PWA 互通還原'],
+      ['importBtn', '還原備份', 'PWA 或 App 的備份檔（含密碼加密備份）都可以，與現有資料合併'],
       ['schoolBtn', '門派與盤面設定', '庚干、晚子時、閏月、宮格顯示'],
       ['displayBtn', '顯示設定', '字級、字型、深色模式、宮名、中宮顯示內容']]],
   ];
@@ -1161,6 +1162,7 @@
     if (id === 'integratedReportBtn') { research().report(); return; }
     if (id === 'studyCardsBtn') { research().study(); return; }
     if (id === 'chartDataToolsBtn') { research().dataTools(); return; }
+    if (id === 'exportEncryptedBtn') { openEncryptedBackupSheet(); return; }
     if(id==='recoveryBtn') {organizer().recovery();return;}
     if(id==='unifiedSearchBtn') {organizer().search();return;}
     if(id==='followupsBtn') {organizer().followups();return;}
@@ -3964,9 +3966,20 @@
     const printWindow = window.open('', '_blank');
     if (!printWindow) throw new Error('請允許開啟彈跳視窗以進行列印');
     printWindow.opener = null;
+    const htmlBody = String(text || '').split('\n').map((line, i) => {
+      const t = line.trim();
+      if (i === 0 && t) return '<h1>' + escHtml(t) + '</h1>';
+      if (/^【[^】]+】/.test(t) || /^===/.test(t)) return '<h2>' + escHtml(t) + '</h2>';
+      if (/^[─━\-=]{4,}$/.test(t)) return '<hr>';
+      if (!t) return '<div class="gap"></div>';
+      return '<p>' + escHtml(line) + '</p>';
+    }).join('');
     printWindow.document.write('<!doctype html><meta charset="utf-8"><title>' + escHtml(title) + '</title>' +
-      '<style>body{font-family:system-ui,sans-serif;margin:28px}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}</style>' +
-      '<pre>' + escHtml(text) + '</pre><script>window.onload=()=>window.print();<\/script>');
+      '<style>@page{margin:16mm}body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;margin:24px;color:#1f1a17;line-height:1.65;font-size:13px}' +
+      'h1{font-size:20px;border-bottom:2px solid #8a6d3b;padding-bottom:6px;margin:0 0 12px}' +
+      'h2{font-size:15px;color:#6b4e2e;border-bottom:1px solid #d9cbb6;padding-bottom:3px;margin:18px 0 8px;page-break-after:avoid;break-after:avoid}' +
+      'p{margin:3px 0;white-space:pre-wrap;overflow-wrap:anywhere}hr{border:none;border-top:1px solid #ccc;margin:10px 0}.gap{height:8px}</style>' +
+      htmlBody + '<script>window.onload=()=>window.print();<\/script>');
     printWindow.document.close();
   }
 
@@ -4959,9 +4972,81 @@
     };
   }
 
-  /** 匯入：完整備份（App 或 PWA）先預覽；舊版單張命盤 JSON 直接排盤 */
+  function openEncryptedBackupSheet() {
+    showSheet('<h2>密碼加密備份</h2>' +
+      '<p class="meta">以 AES-256-GCM + PBKDF2-SHA256 加密完整備份，App 與 PWA 皆可解密還原。忘記密碼將無法還原，系統不會保存備份密碼。</p>' +
+      '<div class="synform"><input id="encPass" type="password" placeholder="設定備份密碼（至少 4 字元）"><input id="encPass2" type="password" placeholder="再次輸入密碼"></div>' +
+      '<p id="encErr" class="warn"></p>' +
+      '<button type="button" class="go" data-act="encExportGo">確認加密並匯出</button>');
+    state.sheetAct = async (d) => {
+      if (d.act !== 'encExportGo') return;
+      const C = window.ZiweiBackupCrypto || (typeof require === 'function' ? require('./backup_crypto.js') : null);
+      const errEl = $('encErr');
+      const pass = ($('encPass') && $('encPass').value) || '';
+      const pass2 = ($('encPass2') && $('encPass2').value) || '';
+      if (pass.length < 4) { if (errEl) errEl.textContent = '請輸入至少 4 個字元的備份密碼'; return; }
+      if (pass !== pass2) { if (errEl) errEl.textContent = '兩次輸入的密碼不一致'; return; }
+      if (!C) { if (errEl) errEl.textContent = '加密模組尚未載入'; return; }
+      try {
+        if (errEl) errEl.textContent = '正在加密備份…';
+        const data = window.ZiweiBackup.toBackup(snapshot());
+        const encrypted = await C.encryptBackup(JSON.stringify(data, null, 1), pass);
+        const now = new Date();
+        saveBlob(new Blob([encrypted], { type: 'application/json' }),
+          'ziwei-backup-' + now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + '-encrypted.json');
+        const P = window.ZiweiPersonal || require('./personal_data.js');
+        let meta = {}; try { meta = JSON.parse(store('ziwei.backupState') || '{}'); } catch (_) {}
+        store('ziwei.backupState', JSON.stringify(P.mark(data.data, meta, 'exported')));
+        personal().reminder();
+        state.sheetAct = null;
+        closeSheet();
+        $('hint').textContent = '已匯出密碼加密備份（AES-256）：命盤 ' + data.data.records.length + ' 張、占卦 ' + data.data.divinations.length + ' 筆（不含 Gemini 金鑰）。可在 App 或 PWA 解密還原。';
+      } catch (e) {
+        if (errEl) errEl.textContent = '無法加密備份：' + (e && e.message ? e.message : e);
+      }
+    };
+  }
+
+  function openDecryptSheet(encryptedText, errorMsg) {
+    showSheet('<h2>輸入加密備份密碼</h2>' +
+      '<p class="meta">偵測到密碼加密備份，請輸入匯出時設定的密碼以解密並預覽還原。</p>' +
+      '<div class="synform"><input id="decPass" type="password" placeholder="輸入備份密碼"></div>' +
+      '<p id="decErr" class="warn">' + escHtml(errorMsg || '') + '</p>' +
+      '<button type="button" class="go" data-act="decImportGo">解密並預覽</button>');
+    state.sheetAct = async (d) => {
+      if (d.act !== 'decImportGo') return;
+      const C = window.ZiweiBackupCrypto || (typeof require === 'function' ? require('./backup_crypto.js') : null);
+      const errEl = $('decErr');
+      const pass = ($('decPass') && $('decPass').value) || '';
+      if (!pass) { if (errEl) errEl.textContent = '請輸入備份密碼'; return; }
+      if (!C) { if (errEl) errEl.textContent = '加密模組尚未載入'; return; }
+      try {
+        if (errEl) errEl.textContent = '正在解密…';
+        const plain = await C.decryptBackup(encryptedText, pass);
+        const r = window.ZiweiBackup.parseBackup(plain);
+        if (r.kind === 'single') { state.sheetAct = null; closeSheet(); applyInput(r.input); }
+        else openRestore(r);
+      } catch (e) {
+        const msg = e && e.message ? e.message : String(e);
+        if (e && (e.kind === 'wrongPassword' || e.kind === 'invalidPassword')) {
+          if (errEl) errEl.textContent = msg + '，請再試一次';
+        } else {
+          state.sheetAct = null;
+          closeSheet();
+          $('hint').textContent = '備份無法還原，原有資料保留：' + msg;
+        }
+      }
+    };
+  }
+
+  /** 匯入：完整備份（App 或 PWA，含密碼加密備份）先預覽；舊版單張命盤 JSON 直接排盤 */
   function importText(text) {
     try {
+      const C = window.ZiweiBackupCrypto || (typeof require === 'function' ? require('./backup_crypto.js') : null);
+      if (C && C.isEncrypted(text)) {
+        openDecryptSheet(text);
+        return;
+      }
       const r = window.ZiweiBackup.parseBackup(text);
       if (r.kind === 'single') applyInput(r.input);
       else openRestore(r);

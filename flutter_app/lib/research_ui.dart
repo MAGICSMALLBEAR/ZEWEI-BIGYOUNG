@@ -217,12 +217,14 @@ class IntegratedReportPage extends StatefulWidget {
     required this.export,
     required this.initialYear,
     required this.supportsPdf,
+    this.saveTemplates,
   });
   final LibraryData Function() library;
   final Map<String, String> topics;
   final Future<List<String>> Function(OrganizerRow record, int year,
       bool summary, Set<String> topics, bool sources) chartChapters;
   final Future<void> Function(String text, bool pdf) export;
+  final Future<void> Function(List<OrganizerRow> templates)? saveTemplates;
   final int initialYear;
   final bool supportsPdf;
 
@@ -232,6 +234,7 @@ class IntegratedReportPage extends StatefulWidget {
 
 class _IntegratedReportPageState extends State<IntegratedReportPage> {
   late final year = TextEditingController(text: '${widget.initialYear}');
+  final templateName = TextEditingController();
   String? selected;
   bool summary = true, sources = true, mask = true, notes = false, busy = false;
   final topicIds = <String>{}, events = <String>{}, snapshots = <String>{};
@@ -239,7 +242,78 @@ class _IntegratedReportPageState extends State<IntegratedReportPage> {
   @override
   void dispose() {
     year.dispose();
+    templateName.dispose();
     super.dispose();
+  }
+
+  void _applyTemplate(OrganizerRow tpl) {
+    setState(() {
+      mask = tpl['mask'] == true;
+      summary = tpl['summary'] == true;
+      sources = tpl['sources'] == true;
+      notes = tpl['notes'] == true;
+      topicIds
+        ..clear()
+        ..addAll(((tpl['topics'] as List?) ?? const [])
+            .cast<String>()
+            .where(widget.topics.containsKey));
+    });
+  }
+
+  Future<void> _saveCurrentTemplate() async {
+    final saver = widget.saveTemplates;
+    if (saver == null || busy) return;
+    final name = templateName.text.trim();
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('請先輸入範本名稱')));
+      return;
+    }
+    setState(() => busy = true);
+    try {
+      final next = ResearchTools.upsertReportTemplate(
+        widget.library().settings,
+        {
+          'name': name,
+          'mask': mask,
+          'summary': summary,
+          'sources': sources,
+          'notes': notes,
+          'topics': topicIds.toList(),
+        },
+      );
+      await saver(next);
+      templateName.clear();
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('已儲存章節範本「$name」')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('範本未儲存：$e')));
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _deleteTemplate(String name) async {
+    final saver = widget.saveTemplates;
+    if (saver == null || busy) return;
+    setState(() => busy = true);
+    try {
+      final next = ResearchTools.deleteReportTemplate(
+          widget.library().settings, name);
+      await saver(next);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('無法刪除範本：$e')));
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   Future<void> preview(OrganizerRow record, List<OrganizerRow> eventRows,
@@ -366,11 +440,63 @@ class _IntegratedReportPageState extends State<IntegratedReportPage> {
             set.remove(id);
           }
         });
+    final savedTemplates = ResearchTools.reportTemplates(data.settings);
     return Scaffold(
       appBar: AppBar(title: const Text('自選章節整合報告')),
       body: AbsorbPointer(
         absorbing: busy,
         child: ListView(padding: const EdgeInsets.all(16), children: [
+          if (widget.saveTemplates != null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('常用章節範本',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 6),
+                    if (savedTemplates.isEmpty)
+                      const Text('可將目前勾選的主題與項目存成常用範本，之後一鍵套用。',
+                          style: TextStyle(fontSize: 12))
+                    else
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          for (final tpl in savedTemplates)
+                            InputChip(
+                              label: Text(
+                                  '${tpl['name']}（${(tpl['topics'] as List).length}主題）'),
+                              onPressed: () => _applyTemplate(tpl),
+                              onDeleted: () =>
+                                  _deleteTemplate(tpl['name'] as String),
+                            ),
+                        ],
+                      ),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(
+                        child: TextField(
+                          controller: templateName,
+                          maxLength: 40,
+                          decoration: const InputDecoration(
+                            labelText: '範本名稱（例如：年度感情財運）',
+                            isDense: true,
+                            counterText: '',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton(
+                        onPressed: busy ? null : _saveCurrentTemplate,
+                        child: const Text('存為範本'),
+                      ),
+                    ]),
+                  ],
+                ),
+              ),
+            ),
           _ProfileChoice(
               records: data.records,
               selected: LibraryData.identity(record),

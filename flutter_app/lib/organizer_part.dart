@@ -6,6 +6,7 @@ extension _OrganizerFeatures on _ChartPageState {
     try {
       await _libraryController.update(change);
       if (mounted) _refresh(() {});
+      await _pushFollowupNotifications();
       return true;
     } catch (e) {
       _message('資料未儲存：$e');
@@ -22,6 +23,8 @@ extension _OrganizerFeatures on _ChartPageState {
               library: () => _library,
               change: _changeOrganized,
               onOpen: _openOrganizerTarget,
+              supportsNativePush: Platform.isAndroid || Platform.isIOS,
+              onSyncNativePush: _pushFollowupNotifications,
               onExportIcs: (ics) async {
                 if (!Platform.isWindows) {
                   if (await DeviceServices.saveText('ziwei-review.ics', ics,

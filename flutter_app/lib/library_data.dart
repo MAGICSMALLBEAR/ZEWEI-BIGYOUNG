@@ -188,6 +188,13 @@ class LibraryData {
                 p['school'] is! Map))) {
       throw const FormatException('門派比較方案格式不正確');
     }
+    final reportTemplates = (raw['settings'] as Map?)?['reportTemplates'];
+    if (reportTemplates != null &&
+        (reportTemplates is! List ||
+            reportTemplates.length > 30 ||
+            reportTemplates.any((t) => !ResearchTools.validReportTemplate(t)))) {
+      throw const FormatException('報告章節範本格式不正確');
+    }
     final learning = Map<String, dynamic>.from(raw['learning'] ?? {});
     for (final entry in learning.entries) {
       final value = entry.value;

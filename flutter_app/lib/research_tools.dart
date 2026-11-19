@@ -141,8 +141,94 @@ class ResearchTools {
     ].join('\n\n');
   }
 
+  static const defaultIntervals = [1, 3, 7, 14, 30];
+
+  static bool validReportTemplate(Object? value) {
+    if (value is! Map) return false;
+    final name = value['name'];
+    if (name is! String || name.trim().isEmpty || name.trim().length > 40) {
+      return false;
+    }
+    for (final k in ['mask', 'summary', 'sources', 'notes']) {
+      if (value[k] is! bool) return false;
+    }
+    final topics = value['topics'];
+    if (topics is! List ||
+        topics.length > 40 ||
+        topics.any((t) => t is! String || t.isEmpty || t.length > 40)) {
+      return false;
+    }
+    return true;
+  }
+
+  static List<OrganizerRow> reportTemplates(Map settings) {
+    final raw = settings['reportTemplates'];
+    if (raw is! List) return [];
+    return [
+      for (final item in raw)
+        if (validReportTemplate(item)) Map<String, dynamic>.from(item as Map),
+    ];
+  }
+
+  static List<OrganizerRow> upsertReportTemplate(
+      Map settings, OrganizerRow template) {
+    if (!validReportTemplate(template)) {
+      throw const FormatException('報告章節範本格式不正確（名稱須為 1–40 字）');
+    }
+    final cleanName = (template['name'] as String).trim();
+    final normalized = <String, dynamic>{
+      'name': cleanName,
+      'mask': template['mask'] == true,
+      'summary': template['summary'] == true,
+      'sources': template['sources'] == true,
+      'notes': template['notes'] == true,
+      'topics': (template['topics'] as List).cast<String>().toSet().toList()
+        ..sort(),
+    };
+    final existing = reportTemplates(settings)
+        .where((t) => (t['name'] as String).trim() != cleanName)
+        .toList();
+    return [normalized, ...existing].take(30).toList();
+  }
+
+  static List<OrganizerRow> deleteReportTemplate(Map settings, String name) =>
+      reportTemplates(settings)
+          .where((t) => (t['name'] as String).trim() != name.trim())
+          .toList();
+
+  static List<int>? parseIntervals(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final parts = trimmed
+        .split(RegExp(r'[,，、\s]+'))
+        .where((s) => s.isNotEmpty)
+        .toList();
+    if (parts.isEmpty || parts.length > 10) {
+      throw const FormatException('自訂複習間隔請填 1–10 個天數（例如 1,3,7,14,30）');
+    }
+    final out = <int>[];
+    for (final p in parts) {
+      final n = int.tryParse(p);
+      if (n == null || n < 1 || n > 365) {
+        throw const FormatException('複習間隔天數須為 1–365 的整數');
+      }
+      out.add(n);
+    }
+    return out;
+  }
+
   static bool validCard(Object? value) {
     if (value is! Map) return false;
+    final archived = value['archived'];
+    if (archived != null && archived is! bool) return false;
+    final intervals = value['customIntervals'];
+    if (intervals != null &&
+        (intervals is! List ||
+            intervals.isEmpty ||
+            intervals.length > 10 ||
+            intervals.any((d) => d is! int || d < 1 || d > 365))) {
+      return false;
+    }
     return value['question'] is String &&
         (value['question'] as String).trim().isNotEmpty &&
         (value['question'] as String).length <= 300 &&
@@ -171,7 +257,10 @@ class ResearchTools {
   static OrganizerRow reviewed(Map source, bool correct, {DateTime? now}) {
     final date = now ?? DateTime.now();
     final streak = correct ? (source['streak'] as int) + 1 : 0;
-    const intervals = [1, 3, 7, 14, 30];
+    final rawIntervals = source['customIntervals'];
+    final intervals = (rawIntervals is List && rawIntervals.isNotEmpty)
+        ? rawIntervals.cast<int>()
+        : defaultIntervals;
     final days =
         correct ? intervals[(streak - 1).clamp(0, intervals.length - 1)] : 1;
     return {
@@ -184,6 +273,39 @@ class ResearchTools {
           Organizer.today(DateTime.utc(date.year, date.month, date.day + days)),
       'updatedAt': date.toUtc().toIso8601String(),
     };
+  }
+
+  static OrganizerRow updateCard(
+    Map source, {
+    String? question,
+    String? answer,
+    String? due,
+    bool? archived,
+    List<int>? customIntervals,
+    bool clearCustomIntervals = false,
+    DateTime? now,
+  }) {
+    final next = Map<String, dynamic>.from(source);
+    if (question != null) next['question'] = question.trim();
+    if (answer != null) next['answer'] = answer.trim();
+    if (due != null) next['due'] = due.trim();
+    if (archived != null) {
+      if (archived) {
+        next['archived'] = true;
+      } else {
+        next.remove('archived');
+      }
+    }
+    if (clearCustomIntervals) {
+      next.remove('customIntervals');
+    } else if (customIntervals != null) {
+      next['customIntervals'] = List<int>.from(customIntervals);
+    }
+    next['updatedAt'] = (now ?? DateTime.now()).toUtc().toIso8601String();
+    if (!validCard(next)) {
+      throw const FormatException('複習卡內容、日期或自訂間隔格式不正確');
+    }
+    return next;
   }
 
   static Map<String, dynamic> mergeLearning(

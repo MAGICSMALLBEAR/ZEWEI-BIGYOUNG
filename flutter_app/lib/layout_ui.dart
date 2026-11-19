@@ -219,7 +219,7 @@ extension _LayoutUi on _ChartPageState {
         _ToolItem(Icons.bookmark_add, '儲存命盤', '存進命盤庫並設定分類', _saveCurrentChart),
         _ToolItem(Icons.timeline, '跨年度回驗時間軸', '依年份對照流年、事件、快照與回驗', _openResearchTimeline, needChart: false),
         _ToolItem(Icons.description_outlined, '自選章節整合報告', '選擇年度、主題、事件和快照，再預覽匯出', _openIntegratedReport, needChart: false),
-        _ToolItem(Icons.table_view_outlined, '命盤資料管理', 'CSV 批次匯入及比較合併疑似重複命盤', _openChartDataTools, needChart: false),
+        _ToolItem(Icons.table_view_outlined, '命盤資料管理', 'CSV／Excel (.xlsx) 批次匯入及比較合併疑似重複命盤', _openChartDataTools, needChart: false),
         _ToolItem(Icons.folder_shared, '命盤庫（${_history.length}）', '已存的命盤、分類與同步', _openHistory,
             needChart: false),
         _ToolItem(Icons.restore_from_trash_outlined, '回收桶與操作復原', '找回誤刪資料、復原分類與標籤', _openRecovery, needChart: false),
@@ -231,7 +231,8 @@ extension _LayoutUi on _ChartPageState {
         _ToolItem(Icons.event_note, '事件日誌與年度回顧', '長期追蹤事件，年底對照 12 流月引動與應驗率',
             _openEventLog),
         _ToolItem(Icons.bookmarks_outlined, 'AI 解讀快照', '保存回答與引用，連結事件日誌回驗', _openSnapshots),
-        _ToolItem(Icons.compare_arrows, '出生時間交界比較', '比較交界前後的鐘錶時間與宮星差異', _openBoundaryCompare),
+        _ToolItem(Icons.compare_arrows, '出生時間與節氣交界比較',
+            '比較前後時辰與精確節氣交界的四柱及宮星差異', _openBoundaryCompare),
         _ToolItem(Icons.compare, '門派差異比較', '固定生辰比較單一設定並保存方案', _openSchoolCompare),
         _ToolItem(Icons.ios_share, '分享命盤圖', '輸出命盤圖片', _share),
         _ToolItem(Icons.qr_code_2, '命盤連結／QR code', '把這張盤編成連結或 QR code，對方一開就排好；也可貼上別人的連結',
@@ -388,7 +389,7 @@ extension _LayoutUi on _ChartPageState {
           '節氣',
           bz.birthTermText(term) +
               (term.nearJie
-                  ? '\n⚠ 出生在交節前後 ${bz.nearTermHours} 小時內，八字月柱可能有誤差，請以萬年曆核對。'
+                  ? '\n⚠ 出生在交節前後 ${bz.nearTermHours} 小時內，建議使用「精確節氣交界比較」核對四柱與立春換年差異。'
                   : '')
         ),
       ],
@@ -423,7 +424,7 @@ extension _LayoutUi on _ChartPageState {
                 Expanded(child: Text(v, style: const TextStyle(fontSize: 14))),
               ]),
             ),
-          if (!_privacyMode)
+          if (!_privacyMode) ...[
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
@@ -432,6 +433,15 @@ extension _LayoutUi on _ChartPageState {
                       : '四柱年月依農曆，與排盤一致；此盤依節氣排的八字四柱也相同。',
                   style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
             ),
+            TextButton.icon(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _openBoundaryCompare(initialSolarTerm: true);
+              },
+              icon: const Icon(Icons.compare_arrows, size: 16),
+              label: const Text('比較交節前後四柱與宮位'),
+            ),
+          ],
           if (sv != null) ...[
             const SizedBox(height: 8),
             Text('盤面三層：${_layers.map((e) => e.$1).join('／')}',

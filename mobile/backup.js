@@ -171,8 +171,10 @@
     if (d.settings != null && (typeof d.settings !== 'object' || Array.isArray(d.settings))) throw new Error('settings 格式不正確');
     const presets = d.settings?.schoolPresets;
     if (presets != null && (!Array.isArray(presets) || presets.length > 40 || presets.some(p => !p || typeof p.name !== 'string' || !p.name || p.name.length > 40 || !p.school || typeof p.school !== 'object'))) throw new Error('門派比較方案格式不正確');
-    if (d.learning != null && (typeof d.learning !== 'object' || Array.isArray(d.learning))) throw new Error('learning 格式不正確');
     const research = root.ZiweiResearch || require('./research.js');
+    const reportTemplates = d.settings?.reportTemplates;
+    if (reportTemplates != null && (!Array.isArray(reportTemplates) || reportTemplates.length > 30 || reportTemplates.some(t => !research.validReportTemplate(t)))) throw new Error('報告章節範本格式不正確');
+    if (d.learning != null && (typeof d.learning !== 'object' || Array.isArray(d.learning))) throw new Error('learning 格式不正確');
     for (const [key, card] of Object.entries(d.learning || {})) {
       if (key.startsWith(research.cardPrefix) && !research.validCard(card)) throw new Error('複習卡格式不正確');
     }

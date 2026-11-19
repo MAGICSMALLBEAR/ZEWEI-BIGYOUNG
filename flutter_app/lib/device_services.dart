@@ -9,6 +9,8 @@ class DeviceServices {
       false;
   static Future<String?> readBackup({bool csv = false}) =>
       channel.invokeMethod<String>('readBackup', csv ? {'csv': true} : null);
+  static Future<Uint8List?> readXlsx() =>
+      channel.invokeMethod<Uint8List>('readXlsx');
   static Future<bool> chooseVideoFolder() async =>
       await channel.invokeMethod<bool>('chooseVideoFolder') ?? false;
   static Future<bool> chooseVideo(int episode) async =>

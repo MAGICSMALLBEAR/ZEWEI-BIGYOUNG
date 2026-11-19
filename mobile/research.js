@@ -58,9 +58,49 @@
       ...chapters.filter(c => c.trim())].join('\n\n');
   }
 
+  const defaultIntervals = [1, 3, 7, 14, 30];
+
+  function validReportTemplate(t) {
+    return !!t && typeof t === 'object' && !Array.isArray(t) &&
+      typeof t.name === 'string' && t.name.trim().length > 0 && t.name.trim().length <= 40 &&
+      ['mask', 'summary', 'sources', 'notes'].every(k => typeof t[k] === 'boolean') &&
+      Array.isArray(t.topics) && t.topics.length <= 40 &&
+      t.topics.every(id => typeof id === 'string' && id.length > 0 && id.length <= 40);
+  }
+  const reportTemplates = settings => Array.isArray(settings?.reportTemplates)
+    ? settings.reportTemplates.filter(validReportTemplate) : [];
+  function upsertReportTemplate(settings, tpl) {
+    if (!validReportTemplate(tpl)) throw new Error('報告章節範本格式不正確（名稱須為 1–40 字）');
+    const cleanName = tpl.name.trim();
+    const normalized = {
+      name: cleanName, mask: !!tpl.mask, summary: !!tpl.summary, sources: !!tpl.sources, notes: !!tpl.notes,
+      topics: [...new Set(tpl.topics)].sort(),
+    };
+    return [normalized, ...reportTemplates(settings).filter(t => t.name.trim() !== cleanName)].slice(0, 30);
+  }
+  const deleteReportTemplate = (settings, name) =>
+    reportTemplates(settings).filter(t => t.name.trim() !== String(name ?? '').trim());
+
+  function parseIntervals(raw) {
+    const s = String(raw ?? '').trim();
+    if (!s) return null;
+    const parts = s.split(/[,，、\s]+/).filter(Boolean);
+    if (!parts.length || parts.length > 10) throw new Error('自訂複習間隔請填 1–10 個天數（例如 1,3,7,14,30）');
+    return parts.map(p => {
+      if (!/^\d+$/.test(p)) throw new Error('複習間隔天數須為 1–365 的整數');
+      const n = Number(p);
+      if (n < 1 || n > 365) throw new Error('複習間隔天數須為 1–365 的整數');
+      return n;
+    });
+  }
+
   function validCard(card) {
-    return card && typeof card === 'object' && !Array.isArray(card) &&
-      [['question',300], ['answer',3000], ['source',400]].every(([k,max]) =>
+    if (!card || typeof card !== 'object' || Array.isArray(card)) return false;
+    if (card.archived !== undefined && typeof card.archived !== 'boolean') return false;
+    if (card.customIntervals !== undefined &&
+        (!Array.isArray(card.customIntervals) || !card.customIntervals.length || card.customIntervals.length > 10 ||
+          card.customIntervals.some(d => !Number.isSafeInteger(d) || d < 1 || d > 365))) return false;
+    return [['question',300], ['answer',3000], ['source',400]].every(([k,max]) =>
         typeof card[k] === 'string' && card[k].trim() && card[k].length <= max) &&
       O.dateOK(card.due) && ['streak','mistakes','attempts'].every(k => Number.isSafeInteger(card[k]) && card[k] >= 0) &&
       ['new','correct','wrong'].includes(card.lastResult) &&
@@ -69,10 +109,26 @@
   const cards = learning => Object.entries(learning).filter(([id,c]) => id.startsWith(cardPrefix) && validCard(c));
   function reviewed(card, correct, now = new Date()) {
     const streak = correct ? card.streak + 1 : 0;
-    const days = correct ? [1,3,7,14,30][Math.min(streak - 1, 4)] : 1;
+    const intervals = Array.isArray(card.customIntervals) && card.customIntervals.length ? card.customIntervals : defaultIntervals;
+    const days = correct ? intervals[Math.min(streak - 1, intervals.length - 1)] : 1;
     const due = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
     return { ...card, streak, due: O.today(due), attempts: card.attempts + 1, mistakes: card.mistakes + (correct ? 0 : 1),
       lastResult: correct ? 'correct' : 'wrong', updatedAt: now.toISOString() };
+  }
+  function updateCard(card, patch, now = new Date()) {
+    const next = { ...card };
+    if (patch.question !== undefined) next.question = String(patch.question).trim();
+    if (patch.answer !== undefined) next.answer = String(patch.answer).trim();
+    if (patch.due !== undefined) next.due = String(patch.due).trim();
+    if (patch.archived !== undefined) {
+      if (patch.archived) next.archived = true;
+      else delete next.archived;
+    }
+    if (patch.clearCustomIntervals) delete next.customIntervals;
+    else if (patch.customIntervals !== undefined) next.customIntervals = [...patch.customIntervals];
+    next.updatedAt = now.toISOString();
+    if (!validCard(next)) throw new Error('複習卡內容、日期或自訂間隔格式不正確');
+    return next;
   }
   function mergeLearning(local, incoming, overwrite) {
     const merged = overwrite ? { ...local, ...incoming } : { ...incoming, ...local };
@@ -84,7 +140,11 @@
     return merged;
   }
 
-  const api = { owners, eventDateLabel, snapshotDate, timeline, reviewCounts, report, cardPrefix, outcomes, validCard, cards, reviewed, mergeLearning };
+  const api = {
+    owners, eventDateLabel, snapshotDate, timeline, reviewCounts, report, cardPrefix, outcomes, defaultIntervals,
+    validReportTemplate, reportTemplates, upsertReportTemplate, deleteReportTemplate, parseIntervals,
+    validCard, cards, reviewed, updateCard, mergeLearning,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ZiweiResearch = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

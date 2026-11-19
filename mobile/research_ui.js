@@ -76,18 +76,52 @@
         ['sources','附主題與快照的教材出處'], ['notes','納入個人筆記'],
       ];
       const topics = d.topics();
+      const savedTemplates = R.reportTemplates(value.settings || {});
       const groups = [
         ...(known ? [['topics','流年主題',topics.map(t => [t.id,t.title])]] : []),
         ['events','人生事件',events.map(e => [e.id,R.eventDateLabel(e) + '・' + e.title])],
         ['snapshots','AI 快照',snapshots.map(s => [s.id,s.question])],
       ];
-      sheet('<h2>自選章節整合報告</h2>' + profiles(value.records, B.identity(record)) +
+      const tplHtml = '<div class="tch"><b>常用章節範本</b>' +
+        (savedTemplates.length
+          ? '<div class="dsrow">' + savedTemplates.map((t, i) =>
+              btn('reportTplLoad', t.name + '（' + t.topics.length + '主題）', i) +
+              btn('reportTplDel', '×', t.name)).join('') + '</div>'
+          : '<p class="meta">可將目前勾選的主題與項目存成範本，之後一鍵套用。</p>') +
+        '<div class="synform"><input id="reportTplName" maxlength="40" placeholder="範本名稱（例如：年度感情財運）">' +
+        btn('reportTplSave', '存為範本') + '</div></div>';
+      sheet('<h2>自選章節整合報告</h2>' + tplHtml + profiles(value.records, B.identity(record)) +
         '<label>分析年度 <input id="reportYear" type="number" min="1600" max="2600" value="' + esc(state.year) + '"></label>' +
         (!known ? '<p>這張命盤的時辰尚待確認，可匯出已選事件與快照。</p>' : '') +
         toggles.map(([key,title]) => '<label class="row"><input type="checkbox" id="researchReport_' + key + '"' + (state[key] ? ' checked' : '') + '> ' + title + '</label>').join('') +
         groups.map(([key,title,items]) => '<details><summary>' + title + '（' + items.length + '）</summary>' +
           items.map(([id,name]) => check(key,id,name,state[key].includes(id))).join('') + '</details>').join('') +
         '<p>選用的筆記、事件與 AI 回答會保留原文，分享前可在預覽核對。</p>' + btn('reportPreview','生成預覽'), a => {
+        if (a.act === 'reportTplLoad') {
+          const tpl = savedTemplates[+a.v];
+          if (!tpl) return;
+          state.mask = !!tpl.mask; state.summary = !!tpl.summary; state.sources = !!tpl.sources; state.notes = !!tpl.notes;
+          const validIds = new Set(topics.map(t => t.id));
+          state.topics = tpl.topics.filter(id => validIds.has(id));
+          report(); return;
+        }
+        if (a.act === 'reportTplDel') {
+          const cur = data();
+          const next = R.deleteReportTemplate(cur.settings || {}, a.v);
+          save({ ...cur, settings: { ...(cur.settings || {}), reportTemplates: next } });
+          report(); return;
+        }
+        if (a.act === 'reportTplSave') {
+          syncDraft();
+          const name = ($('reportTplName')?.value || '').trim();
+          if (!name) throw new Error('請先輸入範本名稱');
+          const cur = data();
+          const next = R.upsertReportTemplate(cur.settings || {}, {
+            name, mask: state.mask, summary: state.summary, sources: state.sources, notes: state.notes, topics: state.topics,
+          });
+          save({ ...cur, settings: { ...(cur.settings || {}), reportTemplates: next } });
+          report(); return;
+        }
         if (a.act !== 'reportPreview') return;
         syncDraft();
         if (!/^\d{4}$/.test(state.year) || +state.year < 1600 || +state.year > 2600) throw new Error('請輸入 1600–2600 的分析年度');
@@ -125,15 +159,21 @@
 
     let cardFilter = '到期', revealed = '', studyItems = [];
     function study() {
-      const today = d.today(), cards = R.cards(data().learning || {}).filter(([,c]) =>
-        cardFilter === '全部' || (cardFilter === '錯題本' ? c.lastResult === 'wrong' : c.due <= today))
-        .sort((a,b) => a[1].due.localeCompare(b[1].due));
+      const today = d.today(), cards = R.cards(data().learning || {}).filter(([,c]) => {
+        const archived = !!c.archived;
+        if (cardFilter === '已封存') return archived;
+        if (archived) return false;
+        return cardFilter === '全部' || (cardFilter === '錯題本' ? c.lastResult === 'wrong' : c.due <= today);
+      }).sort((a,b) => a[1].due.localeCompare(b[1].due));
       sheet('<h2>教材複習卡與錯題本</h2>' + btn('studyChoose','從教材建立複習卡') +
-        '<label>篩選 <select id="studyFilter">' + ['到期','錯題本','全部'].map(f => opt(f,f,f === cardFilter)).join('') + '</select></label>' +
+        '<label>篩選 <select id="studyFilter">' + ['到期','錯題本','全部','已封存'].map(f => opt(f,f,f === cardFilter)).join('') + '</select></label>' +
         (cards.map(([id,c]) => '<div class="item"><b>' + esc(c.question) + '</b><p>' +
-          esc('出處 ' + c.source + '・下次 ' + c.due + '・已答 ' + c.attempts + ' 次・錯 ' + c.mistakes + ' 次') + '</p>' +
+          esc('出處 ' + c.source + '・下次 ' + c.due + '・已答 ' + c.attempts + ' 次・錯 ' + c.mistakes + ' 次' +
+            (Array.isArray(c.customIntervals) ? '・間隔 ' + c.customIntervals.join('/') + '天' : '')) + '</p>' +
           (revealed === id ? '<p style="white-space:pre-wrap">' + esc(c.answer) + '</p>' +
-            btn('studyWrong','答錯',id) + btn('studyCorrect','答對',id) : btn('studyReveal','看答案',id)) +
+            (c.archived ? '' : btn('studyWrong','答錯',id) + btn('studyCorrect','答對',id)) : btn('studyReveal','看答案',id)) +
+          btn('studyEdit', '編輯／排程', id) +
+          btn('studyArchive', c.archived ? '解除封存' : '封存', id) +
           ((c.book && c.page != null) || c.video != null ? btn('studySource','開啟原教材',id) : '') + '</div>').join('') ||
           '<p>這個篩選下沒有複習卡。</p>'), async a => {
         if (a.act === 'studyChoose') {
@@ -143,6 +183,17 @@
           studyPicker();
         }
         if (a.act === 'studyReveal') { revealed = a.v; study(); }
+        if (a.act === 'studyEdit') {
+          const cur = data().learning?.[a.v];
+          if (!R.validCard(cur)) throw new Error('這張複習卡已不存在');
+          studyEditExisting(a.v, cur);
+        }
+        if (a.act === 'studyArchive') {
+          const value = data(), cur = value.learning?.[a.v];
+          if (!R.validCard(cur)) throw new Error('這張複習卡已不存在');
+          save({ ...value, learning: { ...value.learning, [a.v]: R.updateCard(cur, { archived: !cur.archived }) } });
+          revealed = ''; study();
+        }
         if (a.act === 'studySource') d.openSource(data().learning[a.v]);
         if (a.act === 'studyCorrect' || a.act === 'studyWrong') {
           const value = data(), card = value.learning[a.v];
@@ -152,6 +203,36 @@
         }
       });
       $('studyFilter').onchange = () => { cardFilter = $('studyFilter').value; revealed = ''; study(); };
+    }
+
+    function studyEditExisting(id, card) {
+      const ivText = Array.isArray(card.customIntervals) ? card.customIntervals.join(',') : '';
+      sheet('<h2>編輯複習卡與排程</h2><p>' + esc(card.source) + '</p>' +
+        '<label>問題 <textarea id="studyQuestion" maxlength="300">' + esc(card.question) + '</textarea></label>' +
+        '<label>答案 <textarea id="studyAnswer" maxlength="3000" rows="6">' + esc(card.answer) + '</textarea></label>' +
+        '<label>下次複習日期（YYYY-MM-DD） <input id="studyDue" value="' + esc(card.due) + '"></label>' +
+        '<div class="dsrow">' + btn('studyShift','今天','0') + btn('studyShift','+3 天','3') + btn('studyShift','+7 天','7') + btn('studyShift','+30 天','30') + '</div>' +
+        '<label>自訂複習間隔天數（選填，預設 1,3,7,14,30） <input id="studyIntervals" placeholder="例如 1,2,5,10,21" value="' + esc(ivText) + '"></label>' +
+        btn('studyUpdate','更新複習卡') + btn('studyCancel','返回'), a => {
+        if (a.act === 'studyCancel') { study(); return; }
+        if (a.act === 'studyShift') {
+          const n = new Date();
+          $('studyDue').value = d.today(new Date(n.getFullYear(), n.getMonth(), n.getDate() + Number(a.v)));
+          return;
+        }
+        if (a.act !== 'studyUpdate') return;
+        const value = data(), cur = value.learning?.[id];
+        if (!R.validCard(cur)) throw new Error('這張複習卡已不存在');
+        const custom = R.parseIntervals($('studyIntervals').value);
+        const updated = R.updateCard(cur, {
+          question: $('studyQuestion').value,
+          answer: $('studyAnswer').value,
+          due: $('studyDue').value,
+          ...(custom ? { customIntervals: custom } : { clearCustomIntervals: true }),
+        });
+        save({ ...value, learning: { ...value.learning, [id]: updated } });
+        study();
+      });
     }
 
     function studyPicker(query = '', page = 0) {
@@ -187,13 +268,41 @@
       });
     }
 
-    let csv = '', entries = null, dataMessage = '';
+    let csv = '', entries = null, dataMessage = '', xlsxWb = null, xlsxSheet = 0, xlsxColMap = {};
+    function previewXlsxSheet(wb, idx) {
+      xlsxSheet = idx;
+      const sh = wb.sheets[idx];
+      xlsxColMap = sh && sh.rows.length ? I.autoMapColumns(sh.rows[0].cells, false) : {};
+      try {
+        entries = I.previewRows(sh.rows, data().records, d.resolvePlace, { columnMap: xlsxColMap, date1904: wb.date1904 });
+        dataMessage = '';
+      } catch (e) {
+        entries = null;
+        dataMessage = '無法預覽工作表「' + sh.name + '」：' + (e && e.message ? e.message : e);
+      }
+    }
     function dataTools() {
       const groups = I.duplicates(data().records);
       const valid = (entries || []).filter(e => e.record).length;
-      sheet('<h2>命盤資料管理</h2><h3>CSV 批次匯入</h3><p>支援 UTF-8 CSV 與中英文欄名。未填出生時間的列會標記時辰不詳。</p>' +
-        btn('csvTemplate','匯出 CSV 範本') + '<input id="csvFile" type="file" accept=".csv,text/csv">' +
-        '<div><textarea id="csvInput" rows="6" placeholder="貼上 CSV（含欄名）" style="width:100%">' + esc(csv) + '</textarea></div>' + btn('csvPreview','逐列預覽') +
+      const X = root.ZiweiXlsx || (typeof require === 'function' ? require('./xlsx_reader.js') : null);
+      let xlsxHtml = '';
+      if (xlsxWb) {
+        const sh = xlsxWb.sheets[xlsxSheet];
+        const header = (sh && sh.rows[0] && sh.rows[0].cells) || [];
+        xlsxHtml = '<div class="tch"><b>已載入 Excel 工作簿（' + xlsxWb.sheets.length + ' 個工作表' + (xlsxWb.date1904 ? '・1904 日期制' : '') + '）</b> ' +
+          btn('xlsxClear', '改回 CSV') +
+          '<div><label>選擇工作表 <select id="xlsxSheetSel">' +
+          xlsxWb.sheets.map((s, i) => opt(i, s.name + '（' + s.rows.length + ' 列）', i === xlsxSheet)).join('') +
+          '</select></label></div>' +
+          (header.length ? '<p class="meta">欄位對應（已自動依標題列配對，可手動調整）</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px">' +
+            Object.entries(I.fieldLabels || {}).map(([k, lbl]) => '<label>' + esc(lbl) + ' <select class="xlsxMapSel" data-field="' + esc(k) + '">' +
+              opt('', '（未對應）', xlsxColMap[k] == null) +
+              header.map((h, ci) => opt(ci, '欄' + (ci + 1) + '：' + h, xlsxColMap[k] === ci)).join('') +
+              '</select></label>').join('') + '</div>' : '') + '</div>';
+      }
+      sheet('<h2>命盤資料管理</h2><h3>CSV／Excel（.xlsx）批次匯入</h3><p>支援 UTF-8 CSV 與標準 .xlsx（可選工作表、自動換算 Excel 日期序號與調整欄位對應）。未填出生時間的列會標記時辰不詳。</p>' +
+        btn('csvTemplate','匯出 CSV 範本') + '<input id="csvFile" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">' +
+        (xlsxWb ? xlsxHtml : '<div><textarea id="csvInput" rows="6" placeholder="貼上 CSV（含欄名）" style="width:100%">' + esc(csv) + '</textarea></div>' + btn('csvPreview','逐列預覽')) +
         (entries ? '<p>可匯入 ' + valid + ' 筆，略過 ' + (entries.length - valid) + ' 筆。</p>' +
           entries.map(e => '<p>' + esc('第 ' + e.line + ' 行・' + (e.error ||
             [label(e.record),e.record.hourUnknown ? '時辰不詳' : e.record.time,e.record.gender,e.record.placeName || '未校正'].join('・'))) + '</p>').join('') +
@@ -202,6 +311,7 @@
         (dataMessage ? '<p role="status">' + esc(dataMessage) + '</p>' : '') +
         (groups.map((g,i) => '<p>' + btn('compareGroup',label(g[0]) + '（' + g.length + ' 筆）',i) + '</p>').join('') || '<p>目前沒有疑似重複資料。</p>'), async a => {
         if (a.act === 'csvTemplate') d.download('ziwei-import-template.csv','\uFEFF' + I.template,'text/csv');
+        if (a.act === 'xlsxClear') { xlsxWb = null; entries = null; dataMessage = ''; dataTools(); }
         if (a.act === 'csvPreview') {
           const input = $('csvInput'), nextCsv = input.value;
           entries = null;
@@ -212,21 +322,51 @@
           dataMessage = ''; dataTools();
         }
         if (a.act === 'csvCommit') {
-          if (!entries || csv !== $('csvInput').value) throw new Error('CSV 已更改，請重新預覽');
+          if (!entries || (!xlsxWb && csv !== $('csvInput').value)) throw new Error('資料已更改，請重新預覽');
           save(I.apply(data(),entries,d.school()));
-          entries = null; dataMessage = '已匯入 ' + valid + ' 筆命盤。'; dataTools();
+          entries = null; xlsxWb = null; dataMessage = '已匯入 ' + valid + ' 筆命盤。'; dataTools();
         }
         if (a.act === 'compareGroup') compare(groups[+a.v]);
+      });
+      if ($('xlsxSheetSel')) {
+        $('xlsxSheetSel').onchange = () => { previewXlsxSheet(xlsxWb, +$('xlsxSheetSel').value); dataTools(); };
+      }
+      document.querySelectorAll('.xlsxMapSel').forEach(sel => {
+        sel.onchange = () => {
+          const k = sel.dataset.field;
+          if (sel.value === '') delete xlsxColMap[k];
+          else xlsxColMap[k] = +sel.value;
+          try {
+            entries = I.previewRows(xlsxWb.sheets[xlsxSheet].rows, data().records, d.resolvePlace, { columnMap: xlsxColMap, date1904: xlsxWb.date1904 });
+            dataMessage = '';
+          } catch (e) {
+            entries = null;
+            dataMessage = '無法預覽：' + (e && e.message ? e.message : e);
+          }
+          dataTools();
+        };
       });
       $('csvFile').onchange = async e => {
         try {
           const file = e.target.files?.[0];
           if (!file) return;
-          if (file.size > 4000000) throw new Error('CSV 檔案過大');
+          const isXlsx = /\.xlsx$/i.test(file.name || '') || file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+          if (file.size > (isXlsx ? 10000000 : 4000000)) throw new Error(isXlsx ? '.xlsx 檔案超過 10 MB' : 'CSV 檔案過大');
           entries = null;
           await d.placesReady();
+          if (isXlsx && X) {
+            const buf = await file.arrayBuffer();
+            if ($('csvFile') !== e.target || e.target.files?.[0] !== file) return;
+            const wb = await X.parse(new Uint8Array(buf));
+            xlsxWb = wb;
+            const firstIdx = wb.sheets.findIndex(s => s.rows.length >= 2);
+            previewXlsxSheet(wb, firstIdx >= 0 ? firstIdx : 0);
+            dataTools();
+            return;
+          }
           const text = await file.text();
           if ($('csvFile') !== e.target || e.target.files?.[0] !== file) return;
+          xlsxWb = null;
           csv = text;
           entries = I.preview(csv,data().records,d.resolvePlace);
           dataMessage = ''; dataTools();

@@ -4,8 +4,14 @@
   const P = root.ZiweiPersonal || require('./personal_data.js');
   const B = root.ZiweiBackup || require('./backup.js');
   const R = root.ZiweiResearch || require('./research.js');
+  const X = root.ZiweiXlsx || (typeof require === 'function' ? require('./xlsx_reader.js') : null);
   const template = '姓名,出生日期,出生時間,性別,出生地,UTC時差,經度,時辰不詳,分類,標籤,備註\r\n' +
     '範例,1990-07-12,08:30,女,台北,,,,家人,範例|待查,此列可刪除\r\n';
+  const fieldLabels = {
+    name: '姓名', date: '出生日期 *', time: '出生時間', gender: '性別 *',
+    place: '出生地', offset: 'UTC時差', longitude: '經度', unknown: '時辰不詳',
+    category: '分類', tags: '標籤', notes: '備註', relationship: '關係',
+  };
   const fields = {
     name: ['姓名','名字','name'], date: ['出生日期','生日','出生年月日','date','birthdate'],
     time: ['出生時間','時間','time','birthtime'], gender: ['性別','gender','sex'],
@@ -54,27 +60,69 @@
   const name = value => String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
   const birthKey = r => P.canonical([r.date, r.hourUnknown ? '' : r.time, r.gender, r.place || '', r.twinOrder || 1]);
   const importKey = r => P.canonical([name(r.name), birthKey(r)]);
-  function preview(input, records, resolvePlace) {
-    const rows = parse(input);
-    if (rows.length < 2) throw new Error('CSV 需要欄名及至少一筆資料');
-    const header = rows[0].cells, index = {};
+  function autoMapColumns(header, throwOnDuplicate = true) {
+    const index = {};
     header.forEach((label, i) => {
       const key = Object.keys(fields).find(k => fields[k].includes(name(label).replace(/[\s_-]+/g, '')));
       if (!key) return;
-      if (Object.hasOwn(index, key)) throw new Error('欄名重複：' + label);
+      if (Object.hasOwn(index, key)) {
+        if (throwOnDuplicate) throw new Error('欄名重複：' + label);
+        return;
+      }
       index[key] = i;
     });
+    return index;
+  }
+
+  function preview(input, records, resolvePlace) {
+    const rows = parse(input);
+    if (rows.length < 2) throw new Error('CSV 需要欄名及至少一筆資料');
+    return previewRows(rows, records, resolvePlace, { strictWidth: true });
+  }
+
+  function previewRows(rows, records, resolvePlace, opts) {
+    const o = opts || {};
+    if (!rows || rows.length < 2) throw new Error('表格需要欄名及至少一筆資料');
+    const header = rows[0].cells;
+    const index = o.columnMap ? { ...o.columnMap } : autoMapColumns(header);
     if (!Object.hasOwn(index, 'date') || !Object.hasOwn(index, 'gender')) throw new Error('至少需要「出生日期」與「性別」欄');
     const seen = new Set(records.map(importKey));
+    const date1904 = !!o.date1904, strictWidth = !!o.strictWidth;
     return rows.slice(1).map(({ line, cells }) => {
-      const value = key => (cells[index[key]] ?? '').trim();
+      const value = key => (index[key] != null && index[key] < cells.length ? String(cells[index[key]] ?? '') : '').trim();
       try {
-        if (cells.length > header.length) throw new Error('欄位數超過標題列');
-        const day = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(value('date'));
+        if (strictWidth && cells.length > header.length) throw new Error('欄位數超過標題列');
+        let rawDate = value('date'), rawTime = value('time');
+        if (X && /^\d+(?:\.\d+)?$/.test(rawDate)) {
+          const serial = Number(rawDate);
+          if (serial >= 1 && serial < 300000) {
+            if (Math.abs(serial - Math.floor(serial)) > 1e-6) {
+              const parts = X.formatExcelDateTime(serial, date1904).split(' ');
+              rawDate = parts[0];
+              if (!rawTime && parts[1]) rawTime = parts[1];
+            } else {
+              rawDate = X.formatExcelDate(serial, date1904);
+            }
+          }
+        } else {
+          const dtm = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T]([01]?\d|2[0-3]):([0-5]\d)(?::\d{2})?$/.exec(rawDate);
+          if (dtm) {
+            rawDate = dtm[1] + '-' + dtm[2] + '-' + dtm[3];
+            if (!rawTime) rawTime = dtm[4].padStart(2, '0') + ':' + dtm[5];
+          }
+        }
+        const day = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(rawDate);
         const date = day ? [day[1], day[2].padStart(2,'0'), day[3].padStart(2,'0')].join('-') : '';
         if (!O.dateOK(date)) throw new Error('出生日期須為有效公曆 YYYY-MM-DD');
         const yes = ['1','true','yes','是','不詳','未知'], no = ['0','false','no','否'];
-        const flag = name(value('unknown')), rawTime = value('time');
+        const flag = name(value('unknown'));
+        if (X && /^(?:0?\.\d+|0)$/.test(rawTime)) {
+          const ts = Number(rawTime);
+          if (ts >= 0 && ts < 1) rawTime = X.formatExcelTime(ts);
+        } else {
+          const hms = /^([01]?\d|2[0-3]):([0-5]\d):[0-5]\d$/.exec(rawTime);
+          if (hms) rawTime = hms[1].padStart(2, '0') + ':' + hms[2];
+        }
         if (flag && ![...yes,...no].includes(flag)) throw new Error('時辰不詳欄請填「是」或「否」');
         const unknown = yes.includes(flag) || (!rawTime && !no.includes(flag));
         const parsedTime = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(rawTime);
@@ -168,7 +216,7 @@
     return O.normalize(captured);
   }
 
-  const api = { template, preview, apply, duplicates, mergeDuplicate };
+  const api = { template, fields, fieldLabels, autoMapColumns, preview, previewRows, apply, duplicates, mergeDuplicate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ZiweiChartImport = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

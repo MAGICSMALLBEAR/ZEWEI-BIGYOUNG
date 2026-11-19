@@ -56,4 +56,22 @@ const roundtrip = B.merge({ history:[], learning:data.learning, extra:{}, school
 assert.equal(roundtrip.learning['study-card:c1'].due,'2026-11-23');
 assert.equal(roundtrip.extra.events[0].profile,'retain');
 assert.equal(roundtrip.extra.recovery.find(r => r.key === 'duplicate').mergedInto,'retain');
-console.log('PASS research CSV preview, merge redirection, timeline, report and study backup');
+
+// 報告章節範本與複習卡編輯／封存／自訂間隔
+const tpls = R.upsertReportTemplate({}, { name: '年度檢視', mask: true, summary: true, sources: true, notes: false, topics: ['wealth', 'career'] });
+assert.equal(tpls.length, 1);
+assert.deepEqual(tpls[0].topics, ['career', 'wealth']);
+const tplBackup = B.parseBackup(JSON.stringify({ format: B.FORMAT, schema: 1, data: { ...shared, settings: { reportTemplates: tpls } } }));
+assert.equal(tplBackup.settings.reportTemplates[0].name, '年度檢視');
+assert.equal(R.deleteReportTemplate({ reportTemplates: tpls }, '年度檢視').length, 0);
+
+const editedCard = R.updateCard(good, { question: '化忌的化解原則？', due: '2026-12-01', customIntervals: [2, 5, 12], archived: true }, new Date(2026, 10, 21, 12));
+assert.equal(editedCard.archived, true);
+assert.deepEqual(editedCard.customIntervals, [2, 5, 12]);
+const unarchived = R.updateCard(editedCard, { archived: false }, new Date(2026, 10, 22, 12));
+assert.equal(unarchived.archived, undefined);
+const nextReview = R.reviewed(unarchived, true, new Date(2026, 10, 22, 12));
+// streak 2 -> 3 => customIntervals[2] = 12 days => 2026-11-22 + 12 = 2026-12-04
+assert.equal(nextReview.due, '2026-12-04');
+assert.throws(() => R.parseIntervals('0,5'), /1–365/);
+console.log('PASS research CSV preview, merge redirection, timeline, report templates and study card management');

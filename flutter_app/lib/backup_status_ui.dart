@@ -7,9 +7,11 @@ class BackupStatusCard extends StatelessWidget {
       {super.key,
       required this.data,
       required this.onBackup,
-      required this.onReminder});
+      required this.onReminder,
+      this.onEncryptedBackup});
   final LibraryData data;
   final VoidCallback onBackup;
+  final VoidCallback? onEncryptedBackup;
   final ValueChanged<bool> onReminder;
   String time(String? text) => text == null
       ? '尚無紀錄'
@@ -34,10 +36,17 @@ class BackupStatusCard extends StatelessWidget {
                   title: const Text('顯示備份提醒'),
                   value: s.enabled,
                   onChanged: onReminder),
-              TextButton.icon(
-                  onPressed: onBackup,
-                  icon: const Icon(Icons.backup),
-                  label: const Text('立即完整備份')),
+              Wrap(spacing: 8, children: [
+                TextButton.icon(
+                    onPressed: onBackup,
+                    icon: const Icon(Icons.backup),
+                    label: const Text('立即完整備份')),
+                if (onEncryptedBackup != null)
+                  TextButton.icon(
+                      onPressed: onEncryptedBackup,
+                      icon: const Icon(Icons.lock_outline),
+                      label: const Text('加密備份')),
+              ]),
             ])));
   }
 }

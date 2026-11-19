@@ -5,6 +5,11 @@
     const hour = effective.getUTCHours(), lower = start + (hour % 2 ? hour : hour - 1) * 3600000;
     return [new Date(+clock + lower - 60000 - +effective), clock, new Date(+clock + lower + 2 * 3600000 + 60000 - +effective)];
   }
+  function solarTermBoundaryClocks(clock, effective, termAtMs, offsetMinutes = 5) {
+    const shift = +clock - +effective;
+    const off = offsetMinutes * 60000;
+    return [new Date(termAtMs - off + shift), clock, new Date(termAtMs + off + shift)];
+  }
   function view(Z, chart, flow = {}) {
     let year = flow.year;
     if (year && (year - chart.lunar.year + 1 < 1 || year - chart.lunar.year + 1 > Math.max(...chart.palaces.filter(p => p.decade).map(p => p.decade[1])))) year = chart.lunar.year;
@@ -60,7 +65,7 @@
     const date = new Date(snapshot.effectiveBirth || input.date + 'T' + input.time + ':00Z');
     return Z.chartFromSolar({ y: date.getUTCFullYear(), m: date.getUTCMonth() + 1, d: date.getUTCDate(), h: date.getUTCHours(), mi: date.getUTCMinutes() }, input.gender, { ...snapshot.school, twinOrder: input.twinOrder || 1 });
   }
-  const api = { boundaryClocks, view, compare, options, snapshotChart };
+  const api = { boundaryClocks, solarTermBoundaryClocks, view, compare, options, snapshotChart };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ZiweiCompare = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

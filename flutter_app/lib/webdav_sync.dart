@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'network_request.dart';
@@ -9,6 +10,50 @@ class RemoteBackup {
   bool get exists => data != null;
   bool get canReplace =>
       etag != null && etag!.startsWith('"') && etag!.endsWith('"');
+}
+
+class RemoteVersion {
+  const RemoteVersion({
+    required this.name,
+    this.modified,
+    this.sizeBytes,
+    this.etag,
+  });
+  final String name;
+  final String? modified;
+  final int? sizeBytes;
+  final String? etag;
+
+  static final _snapshotRe =
+      RegExp(r'^ziwei-backup\.(\d+)\.[0-9a-f]+\.json$');
+
+  bool get isSnapshotVersion => _snapshotRe.hasMatch(name);
+
+  DateTime? get timestamp {
+    final m = _snapshotRe.firstMatch(name);
+    if (m != null) {
+      final us = int.tryParse(m.group(1)!);
+      if (us != null && us > 1000000000000000) {
+        return DateTime.fromMicrosecondsSinceEpoch(us, isUtc: true);
+      }
+    }
+    if (modified != null && modified!.trim().isNotEmpty) {
+      final iso = DateTime.tryParse(modified!.trim());
+      if (iso != null) return iso.toUtc();
+      try {
+        return HttpDate.parse(modified!.trim()).toUtc();
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  String get sizeLabel {
+    final b = sizeBytes;
+    if (b == null || b < 0) return '未知大小';
+    if (b < 1024) return '$b B';
+    if (b < 1024 * 1024) return '${(b / 1024).toStringAsFixed(1)} KB';
+    return '${(b / (1024 * 1024)).toStringAsFixed(2)} MB';
+  }
 }
 
 class SyncConflict implements Exception {
@@ -121,6 +166,114 @@ class WebDavClient {
             12, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'))
         .join();
     return 'ziwei-backup.$stamp.$suffix.json';
+  }
+
+  /// 解析 WebDAV PROPFIND (Depth: 1) 的 XML 回應，挑出安全合法的 .json 備份與歷史版本。
+  static List<RemoteVersion> parsePropfindXml(String xml) {
+    final responses = RegExp(
+      r'<(?:[A-Za-z0-9_-]+:)?response\b[^>]*>([\s\S]*?)</(?:[A-Za-z0-9_-]+:)?response>',
+      caseSensitive: false,
+    ).allMatches(xml);
+    final byName = <String, RemoteVersion>{};
+    String? tagText(String block, String tag) {
+      final m = RegExp(
+        '<([A-Za-z0-9_-]+:)?$tag\\b[^>]*>([\\s\\S]*?)</([A-Za-z0-9_-]+:)?$tag>',
+        caseSensitive: false,
+      ).firstMatch(block);
+      if (m == null) return null;
+      return m
+          .group(2)!
+          .replaceAll('&amp;', '&')
+          .replaceAll('&lt;', '<')
+          .replaceAll('&gt;', '>')
+          .replaceAll('&quot;', '"')
+          .replaceAll('&apos;', "'")
+          .trim();
+    }
+
+    for (final match in responses) {
+      final block = match.group(1)!;
+      if (RegExp(r'<(?:[A-Za-z0-9_-]+:)?collection\b', caseSensitive: false)
+          .hasMatch(block)) {
+        continue;
+      }
+      final rawHref = tagText(block, 'href');
+      if (rawHref == null || rawHref.isEmpty || rawHref.endsWith('/')) {
+        continue;
+      }
+      String decoded;
+      try {
+        decoded = Uri.decodeComponent(Uri.parse(rawHref).path);
+      } catch (_) {
+        decoded = rawHref;
+      }
+      final segments = decoded.split('/').where((s) => s.isNotEmpty).toList();
+      if (segments.isEmpty) continue;
+      final name = segments.last;
+      if (!RegExp(r'^[a-zA-Z0-9._-]+\.json$').hasMatch(name)) continue;
+      final lenText = tagText(block, 'getcontentlength');
+      final sizeBytes = lenText == null ? null : int.tryParse(lenText);
+      final modified = tagText(block, 'getlastmodified');
+      final etag = tagText(block, 'getetag');
+      byName[name] = RemoteVersion(
+        name: name,
+        modified: modified,
+        sizeBytes: sizeBytes,
+        etag: etag,
+      );
+    }
+    final list = byName.values.toList();
+    list.sort((a, b) {
+      final ta = a.timestamp, tb = b.timestamp;
+      if (ta != null && tb != null) {
+        final cmp = tb.compareTo(ta);
+        if (cmp != 0) return cmp;
+      } else if (ta != null || tb != null) {
+        return ta != null ? -1 : 1;
+      }
+      return b.name.compareTo(a.name);
+    });
+    return list;
+  }
+
+  /// 列出雲端目錄內的備份與歷史版本檔（依時間由新到舊）。
+  Future<List<RemoteVersion>> listVersions() async {
+    const propfindBody = '<?xml version="1.0" encoding="utf-8"?>'
+        '<d:propfind xmlns:d="DAV:">'
+        '<d:prop>'
+        '<d:getlastmodified/>'
+        '<d:getcontentlength/>'
+        '<d:getetag/>'
+        '<d:resourcetype/>'
+        '</d:prop>'
+        '</d:propfind>';
+    final response = await _send(
+      base,
+      method: 'PROPFIND',
+      body: propfindBody,
+      headers: {
+        'Depth': '1',
+        'Content-Type': 'application/xml; charset=utf-8',
+      },
+    );
+    if (response.status == 401 || response.status == 403) {
+      throw const FormatException('認證失敗，請檢查帳號與密碼');
+    }
+    if (response.status != 207 && response.status != 200) {
+      throw FormatException(
+          '此伺服器未支援目錄列表（狀態碼 ${response.status}），可手動輸入版本檔名下載。');
+    }
+    return parsePropfindXml(response.body);
+  }
+
+  /// 在選版還原前，將目前本機備份另存為一個獨立雲端版本檔（不覆寫主備份）。
+  Future<String> saveLocalSnapshot(String backup) async {
+    if (utf8.encode(backup).length > 20 * 1024 * 1024) {
+      throw const FormatException('備份超過 20 MB 上限，請先透過本機匯出保留資料');
+    }
+    final version = _versionName();
+    await _put(version, backup, {'If-None-Match': '*'});
+    return version;
   }
 
   /// 先保留遠端舊版與本次新版，再以條件寫入發布；不支援 ETag 時只新增版本檔。

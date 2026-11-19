@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import 'chart_import.dart';
@@ -5,6 +6,7 @@ import 'library_data.dart';
 import 'organizer.dart';
 import 'research_tools.dart';
 import 'search_index.dart';
+import 'xlsx_reader.dart';
 
 class StudyCardsPage extends StatefulWidget {
   const StudyCardsPage(
@@ -49,6 +51,42 @@ class _StudyCardsPageState extends State<StudyCardsPage> {
     }
   }
 
+  Future<void> editCard(String id, OrganizerRow existing) async {
+    if (busy) return;
+    final updated = await showDialog<OrganizerRow>(
+        context: context, builder: (_) => _CardEditor(existing: existing));
+    if (updated == null || !mounted) return;
+    setState(() => busy = true);
+    try {
+      await widget.write(id, updated);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('複習卡未更新：$e')));
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> toggleArchive(String id, OrganizerRow existing) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      final archived = existing['archived'] == true;
+      await widget.write(
+          id, ResearchTools.updateCard(existing, archived: !archived));
+      revealed = null;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('狀態未更新：$e')));
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> mark(String id, bool correct) async {
     if (busy) return;
     setState(() => busy = true);
@@ -70,11 +108,16 @@ class _StudyCardsPageState extends State<StudyCardsPage> {
     final all = ResearchTools.cards(widget.library().learning).entries.toList();
     final today = Organizer.today();
     final rows = all
-        .where((e) => switch (filter) {
-              '到期' => (e.value['due'] as String).compareTo(today) <= 0,
-              '錯題本' => e.value['lastResult'] == 'wrong',
-              _ => true,
-            })
+        .where((e) {
+          final isArchived = e.value['archived'] == true;
+          if (filter == '已封存') return isArchived;
+          if (isArchived) return false;
+          return switch (filter) {
+            '到期' => (e.value['due'] as String).compareTo(today) <= 0,
+            '錯題本' => e.value['lastResult'] == 'wrong',
+            _ => true,
+          };
+        })
         .toList()
       ..sort((a, b) =>
           (a.value['due'] as String).compareTo(b.value['due'] as String));
@@ -88,7 +131,7 @@ class _StudyCardsPageState extends State<StudyCardsPage> {
                 icon: const Icon(Icons.add),
                 label: const Text('從教材建立複習卡')),
             Wrap(spacing: 8, children: [
-              for (final label in ['到期', '錯題本', '全部'])
+              for (final label in ['到期', '錯題本', '全部', '已封存'])
                 ChoiceChip(
                     label: Text(label),
                     selected: label == filter,
@@ -105,6 +148,10 @@ class _StudyCardsPageState extends State<StudyCardsPage> {
                       itemBuilder: (context, i) {
                         final entry = rows[i], card = entry.value;
                         final visible = revealed == entry.key;
+                        final isArchived = card['archived'] == true;
+                        final intervals = card['customIntervals'] is List
+                            ? '・間隔 ${(card['customIntervals'] as List).join('/')}天'
+                            : '';
                         return Card(
                             child: Padding(
                           padding: const EdgeInsets.all(12),
@@ -116,7 +163,7 @@ class _StudyCardsPageState extends State<StudyCardsPage> {
                                         .textTheme
                                         .titleMedium),
                                 Text(
-                                    '出處 ${card['source']}\n下次 ${card['due']}・已答 ${card['attempts']} 次・錯 ${card['mistakes']} 次'),
+                                    '出處 ${card['source']}\n下次 ${card['due']}・已答 ${card['attempts']} 次・錯 ${card['mistakes']} 次$intervals'),
                                 if (visible) SelectableText(card['answer']),
                                 Wrap(spacing: 8, children: [
                                   if (!visible)
@@ -126,7 +173,7 @@ class _StudyCardsPageState extends State<StudyCardsPage> {
                                             : () => setState(
                                                 () => revealed = entry.key),
                                         child: const Text('看答案')),
-                                  if (visible) ...[
+                                  if (visible && !isArchived) ...[
                                     TextButton(
                                         onPressed: busy
                                             ? null
@@ -138,6 +185,17 @@ class _StudyCardsPageState extends State<StudyCardsPage> {
                                             : () => mark(entry.key, true),
                                         child: const Text('答對')),
                                   ],
+                                  TextButton(
+                                      onPressed: busy
+                                          ? null
+                                          : () => editCard(entry.key, card),
+                                      child: const Text('編輯／排程')),
+                                  TextButton(
+                                      onPressed: busy
+                                          ? null
+                                          : () =>
+                                              toggleArchive(entry.key, card),
+                                      child: Text(isArchived ? '解除封存' : '封存')),
                                   if ((card['book'] is String &&
                                           card['page'] is int) ||
                                       card['video'] is int)
@@ -196,71 +254,154 @@ class _StudySourcePickerState extends State<_StudySourcePicker> {
 }
 
 class _CardEditor extends StatefulWidget {
-  const _CardEditor({required this.source});
-  final SearchItem source;
+  const _CardEditor({this.source, this.existing});
+  final SearchItem? source;
+  final OrganizerRow? existing;
   @override
   State<_CardEditor> createState() => _CardEditorState();
 }
 
 class _CardEditorState extends State<_CardEditor> {
-  late final question =
-      TextEditingController(text: '${widget.source.title.trim()}的重點是什麼？');
+  late final question = TextEditingController(
+      text: widget.existing != null
+          ? '${widget.existing!['question']}'
+          : '${widget.source!.title.trim()}的重點是什麼？');
   late final answer = TextEditingController(
-      text: String.fromCharCodes(widget.source.text.runes.take(1200)));
+      text: widget.existing != null
+          ? '${widget.existing!['answer']}'
+          : String.fromCharCodes(widget.source!.text.runes.take(1200)));
+  late final due = TextEditingController(
+      text: widget.existing != null
+          ? '${widget.existing!['due']}'
+          : Organizer.today());
+  late final intervals = TextEditingController(
+      text: widget.existing?['customIntervals'] is List
+          ? (widget.existing!['customIntervals'] as List).join(',')
+          : '');
+  String? errorText;
+
   @override
   void dispose() {
     question.dispose();
     answer.dispose();
+    due.dispose();
+    intervals.dispose();
     super.dispose();
   }
 
+  void _shiftDue(int days) {
+    final now = DateTime.now();
+    due.text =
+        Organizer.today(DateTime.utc(now.year, now.month, now.day + days));
+    setState(() => errorText = null);
+  }
+
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: const Text('確認問答卡'),
-        content: SizedBox(
-            width: 560,
-            child: SingleChildScrollView(
-                child: Column(children: [
-              Text(widget.source.source),
-              TextField(
-                  controller: question,
-                  maxLength: 300,
-                  maxLines: 2,
-                  decoration: const InputDecoration(labelText: '問題'),
-                  onChanged: (_) => setState(() {})),
-              TextField(
-                  controller: answer,
-                  maxLength: 3000,
-                  maxLines: 5,
-                  decoration: const InputDecoration(labelText: '答案'),
-                  onChanged: (_) => setState(() {})),
-            ]))),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context), child: const Text('取消')),
-          FilledButton(
-            onPressed:
-                question.text.trim().isEmpty || answer.text.trim().isEmpty
-                    ? null
-                    : () => Navigator.pop(context, {
-                          'question': question.text.trim(),
-                          'answer': answer.text.trim(),
-                          'source': widget.source.source,
-                          'book': widget.source.book,
-                          'page': widget.source.page,
-                          'video': widget.source.video,
-                          'time': widget.source.time,
-                          'streak': 0,
-                          'attempts': 0,
-                          'mistakes': 0,
-                          'lastResult': 'new',
-                          'due': Organizer.today(),
-                          'updatedAt': DateTime.now().toUtc().toIso8601String(),
-                        }),
-            child: const Text('儲存複習卡'),
-          ),
-        ],
-      );
+  Widget build(BuildContext context) {
+    final isEdit = widget.existing != null;
+    final srcLabel =
+        isEdit ? '${widget.existing!['source']}' : widget.source!.source;
+    return AlertDialog(
+      title: Text(isEdit ? '編輯複習卡與排程' : '確認問答卡'),
+      content: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text(srcLabel),
+                TextField(
+                    controller: question,
+                    maxLength: 300,
+                    maxLines: 2,
+                    decoration: const InputDecoration(labelText: '問題'),
+                    onChanged: (_) => setState(() => errorText = null)),
+                TextField(
+                    controller: answer,
+                    maxLength: 3000,
+                    maxLines: 5,
+                    decoration: const InputDecoration(labelText: '答案'),
+                    onChanged: (_) => setState(() => errorText = null)),
+                TextField(
+                    controller: due,
+                    decoration: const InputDecoration(
+                        labelText: '下次複習日期（YYYY-MM-DD）'),
+                    onChanged: (_) => setState(() => errorText = null)),
+                Wrap(spacing: 6, children: [
+                  for (final (lbl, d) in [
+                    ('今天', 0),
+                    ('+3 天', 3),
+                    ('+7 天', 7),
+                    ('+30 天', 30)
+                  ])
+                    ActionChip(label: Text(lbl), onPressed: () => _shiftDue(d)),
+                ]),
+                TextField(
+                    controller: intervals,
+                    decoration: const InputDecoration(
+                        labelText: '自訂複習間隔天數（選填，預設 1,3,7,14,30）',
+                        hintText: '例如：1,2,5,10,21'),
+                    onChanged: (_) => setState(() => errorText = null)),
+                if (errorText != null)
+                  Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(errorText!,
+                          style: const TextStyle(
+                              color: Color(0xFFB3121B), fontSize: 12))),
+              ]))),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context), child: const Text('取消')),
+        FilledButton(
+          onPressed: question.text.trim().isEmpty || answer.text.trim().isEmpty
+              ? null
+              : () {
+                  try {
+                    final parsedDue = due.text.trim();
+                    if (!Organizer.dateOK(parsedDue)) {
+                      throw const FormatException('下次複習日期須為有效 YYYY-MM-DD');
+                    }
+                    final custom =
+                        ResearchTools.parseIntervals(intervals.text);
+                    if (isEdit) {
+                      Navigator.pop(
+                        context,
+                        ResearchTools.updateCard(
+                          widget.existing!,
+                          question: question.text,
+                          answer: answer.text,
+                          due: parsedDue,
+                          customIntervals: custom,
+                          clearCustomIntervals: custom == null,
+                        ),
+                      );
+                    } else {
+                      Navigator.pop(context, {
+                        'question': question.text.trim(),
+                        'answer': answer.text.trim(),
+                        'source': widget.source!.source,
+                        'book': widget.source!.book,
+                        'page': widget.source!.page,
+                        'video': widget.source!.video,
+                        'time': widget.source!.time,
+                        'streak': 0,
+                        'attempts': 0,
+                        'mistakes': 0,
+                        'lastResult': 'new',
+                        'due': parsedDue,
+                        if (custom != null) 'customIntervals': custom,
+                        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+                      });
+                    }
+                  } catch (e) {
+                    setState(() => errorText = e.toString());
+                  }
+                },
+          child: Text(isEdit ? '更新複習卡' : '儲存複習卡'),
+        ),
+      ],
+    );
+  }
 }
 
 class ChartDataToolsPage extends StatefulWidget {
@@ -271,13 +412,15 @@ class ChartDataToolsPage extends StatefulWidget {
       required this.saveCsv,
       required this.merge,
       required this.exportTemplate,
-      this.readCsv});
+      this.readCsv,
+      this.readXlsx});
   final LibraryData Function() library;
   final CsvPlace? Function(String) resolvePlace;
   final Future<void> Function(List<CsvEntry>) saveCsv;
   final Future<void> Function(OrganizerRow keep, OrganizerRow other) merge;
   final Future<void> Function() exportTemplate;
   final Future<String?> Function()? readCsv;
+  final Future<Uint8List?> Function()? readXlsx;
   @override
   State<ChartDataToolsPage> createState() => _ChartDataToolsPageState();
 }
@@ -285,6 +428,9 @@ class ChartDataToolsPage extends StatefulWidget {
 class _ChartDataToolsPageState extends State<ChartDataToolsPage> {
   final text = TextEditingController();
   List<CsvEntry>? plan;
+  XlsxWorkbook? workbook;
+  int sheetIndex = 0;
+  Map<String, int> columnMap = {};
   String? message;
   bool busy = false;
 
@@ -294,8 +440,42 @@ class _ChartDataToolsPageState extends State<ChartDataToolsPage> {
     super.dispose();
   }
 
+  void _selectSheet(int index) {
+    final wb = workbook;
+    if (wb == null || index < 0 || index >= wb.sheets.length) return;
+    sheetIndex = index;
+    final rows = wb.sheets[index].rows;
+    columnMap = rows.isEmpty
+        ? {}
+        : ChartImport.autoMapColumns(rows.first.cells, throwOnDuplicate: false);
+    _previewXlsx();
+  }
+
+  void _previewXlsx() {
+    final wb = workbook;
+    if (wb == null) return;
+    final sheet = wb.sheets[sheetIndex];
+    try {
+      plan = ChartImport.previewRows(
+        sheet.rows,
+        widget.library().records,
+        widget.resolvePlace,
+        columnMap: columnMap,
+        date1904: wb.date1904,
+      );
+      message = null;
+    } catch (e) {
+      plan = null;
+      message = '無法預覽工作表「${sheet.name}」：$e';
+    }
+  }
+
   void preview() {
     setState(() {
+      if (workbook != null) {
+        _previewXlsx();
+        return;
+      }
       try {
         plan = ChartImport.preview(
             text.text, widget.library().records, widget.resolvePlace);
@@ -339,8 +519,10 @@ class _ChartDataToolsPageState extends State<ChartDataToolsPage> {
     return Scaffold(
         appBar: AppBar(title: const Text('命盤資料管理')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          Text('CSV 批次匯入', style: Theme.of(context).textTheme.titleLarge),
-          const Text('支援 UTF-8 CSV 與中英文欄名。未填出生時間的列會標記時辰不詳。'),
+          Text('CSV／Excel（.xlsx）批次匯入',
+              style: Theme.of(context).textTheme.titleLarge),
+          const Text(
+              '支援 UTF-8 CSV 與標準 .xlsx（可選工作表、自動換算 Excel 日期序號與調整欄位對應）。未填出生時間的列會標記時辰不詳。'),
           Wrap(spacing: 8, children: [
             TextButton(
                 onPressed: busy ? null : () => perform(widget.exportTemplate),
@@ -352,25 +534,142 @@ class _ChartDataToolsPageState extends State<ChartDataToolsPage> {
                       : () => perform(() async {
                             final input = await widget.readCsv!();
                             if (input != null && mounted) {
+                              workbook = null;
                               text.text = input;
                               preview();
                             }
                           }),
                   child: const Text('選擇 CSV 檔')),
+            if (widget.readXlsx != null)
+              TextButton(
+                  onPressed: busy
+                      ? null
+                      : () => perform(() async {
+                            final raw = await widget.readXlsx!();
+                            if (raw != null && mounted) {
+                              final wb = XlsxReader.parse(raw);
+                              final firstNonEmpty = wb.sheets
+                                  .indexWhere((s) => s.rows.length >= 2);
+                              setState(() {
+                                workbook = wb;
+                                _selectSheet(
+                                    firstNonEmpty >= 0 ? firstNonEmpty : 0);
+                              });
+                            }
+                          }),
+                  child: const Text('選擇 Excel (.xlsx)')),
           ]),
-          TextField(
-              controller: text,
-              maxLines: 6,
-              enabled: !busy,
-              decoration: const InputDecoration(
-                  labelText: '貼上 CSV（含欄名）', border: OutlineInputBorder()),
-              onChanged: (_) => setState(() {
-                    plan = null;
-                    message = null;
-                  })),
-          const SizedBox(height: 8),
-          FilledButton.tonal(
-              onPressed: busy ? null : preview, child: const Text('逐列預覽')),
+          if (workbook != null) ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Expanded(
+                        child: Text(
+                          '已載入 Excel 工作簿（${workbook!.sheets.length} 個工作表${workbook!.date1904 ? '・1904 日期制' : ''}）',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () => setState(() {
+                                  workbook = null;
+                                  plan = null;
+                                  message = null;
+                                }),
+                        child: const Text('改回 CSV'),
+                      ),
+                    ]),
+                    DropdownButtonFormField<int>(
+                      initialValue: sheetIndex,
+                      decoration: const InputDecoration(labelText: '選擇工作表'),
+                      items: [
+                        for (var i = 0; i < workbook!.sheets.length; i++)
+                          DropdownMenuItem(
+                            value: i,
+                            child: Text(
+                                '${workbook!.sheets[i].name}（${workbook!.sheets[i].rows.length} 列）'),
+                          ),
+                      ],
+                      onChanged: busy
+                          ? null
+                          : (v) => setState(() => _selectSheet(v ?? 0)),
+                    ),
+                    if (workbook!.sheets[sheetIndex].rows.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      const Text('欄位對應（已自動依標題列配對，可手動調整）',
+                          style: TextStyle(fontSize: 12)),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          for (final entry in ChartImport.fieldLabels.entries)
+                            SizedBox(
+                              width: 156,
+                              child: DropdownButtonFormField<int?>(
+                                key: ValueKey(
+                                    'xlsx-col-$sheetIndex-${entry.key}-${columnMap[entry.key]}'),
+                                initialValue: columnMap[entry.key],
+                                isExpanded: true,
+                                decoration: InputDecoration(
+                                  labelText: entry.value,
+                                  isDense: true,
+                                ),
+                                items: [
+                                  const DropdownMenuItem<int?>(
+                                      value: null, child: Text('（未對應）')),
+                                  for (var ci = 0;
+                                      ci <
+                                          workbook!.sheets[sheetIndex].rows
+                                              .first.cells.length;
+                                      ci++)
+                                    DropdownMenuItem<int?>(
+                                      value: ci,
+                                      child: Text(
+                                        '欄${ci + 1}：${workbook!.sheets[sheetIndex].rows.first.cells[ci]}',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                ],
+                                onChanged: busy
+                                    ? null
+                                    : (v) => setState(() {
+                                          if (v == null) {
+                                            columnMap.remove(entry.key);
+                                          } else {
+                                            columnMap[entry.key] = v;
+                                          }
+                                          _previewXlsx();
+                                        }),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ] else ...[
+            TextField(
+                controller: text,
+                maxLines: 6,
+                enabled: !busy,
+                decoration: const InputDecoration(
+                    labelText: '貼上 CSV（含欄名）', border: OutlineInputBorder()),
+                onChanged: (_) => setState(() {
+                      plan = null;
+                      message = null;
+                    })),
+            const SizedBox(height: 8),
+            FilledButton.tonal(
+                onPressed: busy ? null : preview, child: const Text('逐列預覽')),
+          ],
           if (plan != null) ...[
             Text('可匯入 $valid 筆，略過 ${plan!.length - valid} 筆。'),
             for (final entry in plan!)

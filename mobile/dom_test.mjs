@@ -73,6 +73,7 @@ global.Divination = require('./divination.js');
 global.ZiweiExtra = require('./extra.js')(Z);
 global.ZiweiTools = require('./tools.js');
 global.ZiweiFlying = require('./flying.js');
+global.ZiweiBackupCrypto = require('./backup_crypto.js');
 global.ZiweiCards = require('./cards.js');
 global.HealthMap = require('./health.js');
 global.FortuneCalendar = require('./calendar.js');
@@ -1402,21 +1403,65 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   check(extra.snapshots[0].answer==='保留原始回答','完成待辦不得修改原始 AI 回答');
 }
 
-// 寫入失敗不可關閉表單或顯示成功；可在原表單重試。
-{
-  const before = localStorage.getItem('ziwei.history');
-  const write = localStorage.setItem;
-  store.saveBtn.onclick();
-  el('svName').value = 'storage-failure-check';
-  localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
-  let failed = false;
-  try { act({ act: 'svSave' }); } catch (e) { failed = e.name === 'ZiweiStorageError'; }
-  check(failed && store.hint.textContent.includes('未儲存'), '寫入失敗應清楚報錯');
-  check(localStorage.getItem('ziwei.history') === before && el('svName').value === 'storage-failure-check', '失敗應保留原資料與表單輸入');
-  localStorage.setItem = write;
-  act({ act: 'svSave' });
-  check(localStorage.getItem('ziwei.history').includes('storage-failure-check'), '解除儲存限制後可直接重試');
-}
+  // 寫入失敗不可關閉表單或顯示成功；可在原表單重試。
+  {
+    const before = localStorage.getItem('ziwei.history');
+    const write = localStorage.setItem;
+    store.saveBtn.onclick();
+    el('svName').value = 'storage-failure-check';
+    localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
+    let failed = false;
+    try { act({ act: 'svSave' }); } catch (e) { failed = e.name === 'ZiweiStorageError'; }
+    check(failed && store.hint.textContent.includes('未儲存'), '寫入失敗應清楚報錯');
+    check(localStorage.getItem('ziwei.history') === before && el('svName').value === 'storage-failure-check', '失敗應保留原資料與表單輸入');
+    localStorage.setItem = write;
+    act({ act: 'svSave' });
+    check(localStorage.getItem('ziwei.history').includes('storage-failure-check'), '解除儲存限制後可直接重試');
+  }
+
+  // 密碼加密備份：匯出、錯密碼重試、正確解密還原
+  {
+    let encBlob = null;
+    globalThis.URL.createObjectURL = (b) => { encBlob = b; return 'blob:enc'; };
+    store.sheet.handlers.click({ target: { id: '', closest: (sel) => sel === '[data-tool]' ? { dataset: { tool: 'exportEncryptedBtn' } } : null } });
+    check(store.sheetContent.innerHTML.includes('密碼加密備份'), '開啟密碼加密備份介面');
+    el('encPass').value = '123'; el('encPass2').value = '123';
+    act({ act: 'encExportGo' });
+    check(el('encErr').textContent.includes('至少 4 個字元'), '短密碼應被擋下');
+    el('encPass').value = 'MyVault#2026'; el('encPass2').value = 'OtherPass';
+    act({ act: 'encExportGo' });
+    check(el('encErr').textContent.includes('不一致'), '密碼不一致應提示');
+    el('encPass2').value = 'MyVault#2026';
+    act({ act: 'encExportGo' });
+    await new Promise((r) => setTimeout(r, 80));
+    const encText = await encBlob.text();
+    check(global.ZiweiBackupCrypto.isEncrypted(encText), '應產出加密備份封裝');
+    check(!encText.includes('storage-failure-check'), '加密後不應包含明文姓名');
+    // 匯入加密備份：先試錯密碼再試正確密碼
+    store.importFile.handlers.change({ target: { files: [{ text: encText }], value: 'x' } });
+    check(store.sheetContent.innerHTML.includes('輸入加密備份密碼'), '匯入加密檔應提示輸入密碼');
+    el('decPass').value = 'WrongPass';
+    act({ act: 'decImportGo' });
+    await new Promise((r) => setTimeout(r, 80));
+    check(el('decErr').textContent.includes('密碼不正確'), '錯密碼應在畫面提示重試');
+    el('decPass').value = 'MyVault#2026';
+    act({ act: 'decImportGo' });
+    await new Promise((r) => setTimeout(r, 80));
+    check(store.sheetContent.innerHTML.includes('還原預覽'), '正確密碼應解密進入還原預覽');
+  }
+
+  // 精確節氣交界前後比較（以 2024 立春前 7 分鐘測試）
+  {
+    store.date.value = '2024-02-04'; store.time.value = '16:20'; store.gender.value = '男';
+    store.form.handlers.submit({ preventDefault() {} });
+    store.sheet.handlers.click({ target: { id: '', closest: (sel) => sel === '[data-tool]' ? { dataset: { tool: 'boundaryBtn' } } : null } });
+    check(store.sheetContent.innerHTML.includes('精確節氣交界（立春）'), '交界比較應顯示精確節氣分頁');
+    act({ act: 'boundaryMode', v: 'term' });
+    check(store.sheetContent.innerHTML.includes('最近交節：立春') && store.sheetContent.innerHTML.includes('年柱、月柱'), '節氣模式應顯示立春交節時刻與八字變動柱');
+    act({ act: 'termLichun' });
+    act({ act: 'termPick', v: '2' });
+    check(store.sheetContent.innerHTML.includes('生年干支') || store.sheetContent.innerHTML.includes('差異'), '開啟立春換年預覽應列出受影響盤面差異');
+  }
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +
             `${KB.entries.length} KB entries`);

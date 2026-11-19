@@ -94,6 +94,38 @@ void main() {
     final merged = local.merge(LibraryData.parseBackup(incoming.backup()));
     expect(merged.learning[id]['due'], '2026-11-23');
     expect(merged.learning[id]['source'], '入門班 p71');
+
+    // 編輯、封存、解除封存與自訂複習間隔
+    final edited = ResearchTools.updateCard(twice,
+        question: '化忌的化解原則？',
+        due: '2026-12-01',
+        customIntervals: const [2, 5, 12],
+        archived: true,
+        now: DateTime(2026, 11, 21, 12));
+    expect(edited['archived'], isTrue);
+    expect(edited['customIntervals'], [2, 5, 12]);
+    final unarchived = ResearchTools.updateCard(edited,
+        archived: false, now: DateTime(2026, 11, 22, 12));
+    expect(unarchived.containsKey('archived'), isFalse);
+    final customDue = ResearchTools.reviewed(unarchived, true,
+        now: DateTime(2026, 11, 22, 12));
+    expect(customDue['due'], '2026-12-04');
+
+    // 整合報告章節範本與備份驗證
+    final tpls = ResearchTools.upsertReportTemplate(const {}, {
+      'name': '年度檢視',
+      'mask': true,
+      'summary': true,
+      'sources': true,
+      'notes': false,
+      'topics': ['wealth', 'career'],
+    });
+    expect(tpls.single['topics'], ['career', 'wealth']);
+    final tplLib = data();
+    tplLib.settings['reportTemplates'] = tpls;
+    final restored = LibraryData.parseBackup(tplLib.backup());
+    expect(ResearchTools.reportTemplates(restored.settings).single['name'],
+        '年度檢視');
   });
 
   testWidgets('整合報告預覽後匯出相同內容，預設遮蔽生辰與私人筆記', (tester) async {

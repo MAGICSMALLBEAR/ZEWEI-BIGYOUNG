@@ -65,6 +65,13 @@ extension _ResearchFeatures on _ChartPageState {
                         'ziwei-integrated-report.txt', text, 'text/plain');
                   }
                 },
+                saveTemplates: (templates) async {
+                  await _libraryController.update((data) {
+                    data.settings['reportTemplates'] = templates;
+                    return data;
+                  });
+                  if (mounted) _refresh(() {});
+                },
               )));
     } catch (e) {
       _message('整合報告暫不可用：$e');
@@ -92,8 +99,9 @@ extension _ResearchFeatures on _ChartPageState {
                   if (!ResearchTools.validCard(value)) {
                     throw const FormatException('問題、答案或出處格式不正確');
                   }
-                  final key =
-                      '${ResearchTools.cardPrefix}${DateTime.now().microsecondsSinceEpoch}';
+                  final key = id.isNotEmpty
+                      ? id
+                      : '${ResearchTools.cardPrefix}${DateTime.now().microsecondsSinceEpoch}';
                   data.learning[key] = value;
                 } else {
                   final previous = ResearchTools.cards(data.learning)[id];
@@ -157,6 +165,26 @@ extension _ResearchFeatures on _ChartPageState {
               readCsv: Platform.isAndroid || Platform.isIOS
                   ? () => DeviceServices.readBackup(csv: true)
                   : null,
+              readXlsx: () async {
+                if (Platform.isAndroid || Platform.isIOS) {
+                  return DeviceServices.readXlsx();
+                }
+                if (!mounted) return null;
+                final fields = await showDialog<Map<String, String>>(
+                  context: context,
+                  builder: (_) => const FieldsDialog(
+                    title: '開啟本機 .xlsx 檔案',
+                    fields: {'path': '完整檔案路徑（例如 C:\\Users\\…\\名單.xlsx）'},
+                  ),
+                );
+                final rawPath = (fields?['path'] ?? '').trim().replaceAll('"', '');
+                if (rawPath.isEmpty) return null;
+                final f = File(rawPath);
+                if (!await f.exists()) {
+                  throw const FormatException('找不到指定的 .xlsx 檔案');
+                }
+                return f.readAsBytes();
+              },
               exportTemplate: () => _saveResearchText(
                   'ziwei-import-template.csv',
                   '\uFEFF${ChartImport.template}',

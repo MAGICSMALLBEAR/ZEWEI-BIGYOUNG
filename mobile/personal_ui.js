@@ -13,8 +13,12 @@
       showSheet('<h2>備份狀態</h2><p>尚有 <b>' + s.changed + '</b> 項變更未備份</p><p>上次匯出：' + esc(time(s.exported)) + '<br>上次雲端上傳：' + esc(time(s.uploaded)) + '</p>' +
         (s.enabled && s.overdue ? '<p class="warn">有未備份的資料，建議匯出完整備份。</p>' : '') +
         '<p>匯出紀錄表示瀏覽器已建立下載，請另行確認檔案已保存。部分命盤匯出不會重設完整備份狀態。</p>' +
-        '<button type="button" data-act="backupToggle">備份提醒：' + (s.enabled ? '開啟' : '關閉') + '</button><button type="button" data-act="backupNow" class="go">匯出完整備份</button>');
-      action(a => { if (a.act === 'backupToggle') { store('ziwei.backupState', JSON.stringify({ ...json('ziwei.backupState'), enabled: !s.enabled })); backup(); reminder(); } else if (a.act === 'backupNow') { d.exportBackup(); backup(); } });
+        '<button type="button" data-act="backupToggle">備份提醒：' + (s.enabled ? '開啟' : '關閉') + '</button><button type="button" data-act="backupNow" class="go">匯出完整備份</button><button type="button" data-act="backupEncrypted">密碼加密備份</button>');
+      action(a => {
+        if (a.act === 'backupToggle') { store('ziwei.backupState', JSON.stringify({ ...json('ziwei.backupState'), enabled: !s.enabled })); backup(); reminder(); }
+        else if (a.act === 'backupNow') { d.exportBackup(); backup(); }
+        else if (a.act === 'backupEncrypted' && d.openEncryptedBackup) { d.openEncryptedBackup(); }
+      });
     }
     function reminder() {
       d.organizerReminder?.();
@@ -106,14 +110,72 @@
       const candidates = C.boundaryClocks(clock, effective).map((c, i) => ({ label: ['前一時辰', '目前輸入', '後一時辰'][i], clock: c,
         input: { ...input, date: c.toISOString().slice(0, 10), time: c.toISOString().slice(11, 16) } })).filter(c => +c.input.date.slice(0, 4) >= 1600 && +c.input.date.slice(0, 4) <= 2600)
         .filter(c => { try { chartOfInput(c.input); return true; } catch (_) { return false; } });
+      const Bazi = root.Bazi || (typeof require === 'function' ? require('./bazi.js')(Z) : null);
+      let solarBundle = null;
+      if (Bazi && Bazi.nearestJie && C.solarTermBoundaryClocks) {
+        try {
+          const nj = Bazi.nearestJie(+effective);
+          const tLabels = [nj.term.name + '前（−5分）', '目前輸入', nj.term.name + '後（+5分）'];
+          const tCands = C.solarTermBoundaryClocks(clock, effective, nj.term.at).map((c, i) => ({
+            label: tLabels[i], clock: c,
+            input: { ...input, date: c.toISOString().slice(0, 10), time: c.toISOString().slice(11, 16) },
+          })).filter(c => +c.input.date.slice(0, 4) >= 1600 && +c.input.date.slice(0, 4) <= 2600)
+            .filter(c => { try { chartOfInput(c.input); return true; } catch (_) { return false; } });
+          if (tCands.length >= 2) solarBundle = { ...nj, candidates: tCands, precisionNote: Bazi.precisionNote(bt.y) };
+        } catch (_) {}
+      }
       if (!candidates.length) { showSheet('<h2>沒有可比較的候選</h2><p>請核對生辰與 1600–2600 年範圍。</p>'); return; }
-      const render = index => {
-        const c = candidates[index], cc = c.input, [cy, cm, cd] = cc.date.split('-').map(Number), [ch, cmi] = cc.time.split(':').map(Number);
+      let mode = 'shichen', shichenIdx = 0, termIdx = 0, previewLichun = false;
+      const fmtClock = (c) => c.toISOString().slice(0, 16).replace('T', ' ');
+      const render = () => {
+        const modeBar = solarBundle
+          ? '<div class="dsrow"><button type="button" class="pchip' + (mode === 'shichen' ? ' on' : '') + '" data-act="boundaryMode" data-v="shichen">相鄰時辰交界</button>' +
+            '<button type="button" class="pchip' + (mode === 'term' ? ' on' : '') + '" data-act="boundaryMode" data-v="term">精確節氣交界（' + esc(solarBundle.term.name) + '）</button></div>'
+          : '';
+        if (mode === 'term' && solarBundle) {
+          const list = solarBundle.candidates, c = list[termIdx], cc = c.input;
+          const [cy, cm, cd] = cc.date.split('-').map(Number), [ch, cmi] = cc.time.split(':').map(Number);
+          const corrected = birthTime({ y: cy, m: cm, d: cd, h: ch, mi: cmi }, cc.place).birth;
+          const schoolNow = readSchoolStore();
+          const useLichun = solarBundle.isLichun && schoolNow.yearSwitch !== '立春' && previewLichun;
+          const leftChart = useLichun ? chartOfInput({ ...input, yearSwitch: '立春' }) : base;
+          const rightChart = chartOfInput(useLichun ? { ...cc, yearSwitch: '立春' } : cc);
+          const baseBazi = Bazi.baziPillars(base), candBazi = Bazi.baziPillars(rightChart);
+          const chg = Bazi.changedPillarLabels(baseBazi, candBazi);
+          const preBazi = Bazi.baziPillars(chartOfInput(list[0].input)), postBazi = Bazi.baziPillars(chartOfInput(list[list.length - 1].input));
+          const cross = Bazi.changedPillarLabels(preBazi, postBazi);
+          const lichunBox = (solarBundle.isLichun && schoolNow.yearSwitch !== '立春')
+            ? '<p class="meta">目前換年分界為「正月初一」，立春交界只改變八字年／月柱，紫微命盤不動。</p>' +
+              '<button type="button" class="pchip' + (previewLichun ? ' on' : '') + '" data-act="termLichun">' + (previewLichun ? '☑ ' : '☐ ') + '以「立春換年」預覽紫微宮位差異</button>'
+            : '';
+          showSheet('<h2>出生時間與節氣交界比較</h2>' + modeBar +
+            '<div class="tch"><b>最近交節：' + esc(solarBundle.term.name) + '（' + esc(Bazi.iso(solarBundle.term.at).replace('T', ' ')) + ' UTC+8）</b>' +
+            '<p>' + esc(Bazi.formatTermOffset(solarBundle.term.name, solarBundle.signedMinutes)) + '<br>' + esc(solarBundle.precisionNote) +
+            '<br>交節前後八字變動：' + esc(cross.length ? cross.join('、') : '無') + '（' + esc(Bazi.pillarsText(preBazi) + ' → ' + Bazi.pillarsText(postBazi)) + '）</p>' + lichunBox + '</div>' +
+            list.map((v, i) => '<button type="button" class="pchip' + (i === termIdx ? ' on' : '') + '" data-act="termPick" data-v="' + i + '">' + esc(v.label) + '</button>').join('') +
+            '<p>鐘錶時間：' + esc(fmtClock(c.clock)) + '<br>排盤時間：' + esc(corrected.y + '-' + String(corrected.m).padStart(2, '0') + '-' + String(corrected.d).padStart(2, '0') + ' ' + String(corrected.h).padStart(2, '0') + ':' + String(corrected.mi).padStart(2, '0')) +
+            '<br>八字四柱：' + esc(Bazi.pillarsText(candBazi) + (chg.length ? '（變動：' + chg.join('、') + '）' : '（與目前輸入相同）')) +
+            '<br>紫微四柱：' + esc(Bazi.pillarsText(Bazi.ziweiPillars(rightChart))) + '</p>' +
+            differences(leftChart, rightChart) + '<button type="button" class="go" data-act="termApply">套用此鐘錶時間</button>');
+          action(a => {
+            if (a.act === 'boundaryMode') { mode = a.v; render(); }
+            if (a.act === 'termPick') { termIdx = +a.v; render(); }
+            if (a.act === 'termLichun') { previewLichun = !previewLichun; render(); }
+            if (a.act === 'termApply') { closeSheet(); applyInput(cc); }
+          });
+          return;
+        }
+        const c = candidates[shichenIdx], cc = c.input, [cy, cm, cd] = cc.date.split('-').map(Number), [ch, cmi] = cc.time.split(':').map(Number);
         const corrected = birthTime({ y: cy, m: cm, d: cd, h: ch, mi: cmi }, cc.place).birth;
-        showSheet('<h2>出生時間交界比較</h2><p>依目前出生地與校正方式試排；比較差異不代表時辰已確認。</p>' + candidates.map((v, i) => '<button data-act="boundaryPick" data-v="' + i + '">' + esc(v.label) + '</button>').join('') +
+        showSheet('<h2>出生時間交界比較</h2>' + modeBar + '<p>依目前出生地與校正方式試排；比較差異不代表時辰已確認。</p>' + candidates.map((v, i) => '<button data-act="boundaryPick" data-v="' + i + '">' + esc(v.label) + '</button>').join('') +
           '<p>鐘錶時間：' + esc(cc.date + ' ' + cc.time) + '<br>排盤時間：' + esc(corrected.y + '-' + corrected.m + '-' + corrected.d + ' ' + corrected.h + ':' + String(corrected.mi).padStart(2, '0')) + '</p>' + differences(base, chartOfInput(cc)) + '<button data-act="boundaryApply">套用此鐘錶時間</button>');
-        action(a => { if (a.act === 'boundaryPick') render(+a.v); if (a.act === 'boundaryApply') { closeSheet(); applyInput(cc); } });
-      }; render(0);
+        action(a => {
+          if (a.act === 'boundaryMode') { mode = a.v; render(); }
+          if (a.act === 'boundaryPick') { shichenIdx = +a.v; render(); }
+          if (a.act === 'boundaryApply') { closeSheet(); applyInput(cc); }
+        });
+      };
+      render();
     }
     function school() {
       const input = { ...currentInput() }, original = readSchoolStore(), options = C.options(Z);

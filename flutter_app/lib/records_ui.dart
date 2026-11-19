@@ -26,13 +26,116 @@ extension _RecordFeatures on _ChartPageState {
     }
   }
 
-  Future<void> _backupLibrary() async {
+  Future<String?> _askBackupPassword(
+      {required bool confirm, String? errorText}) async {
+    if (!mounted) return null;
+    final passCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    var obscure = true;
+    var inlineError = errorText;
+    try {
+      return await showDialog<String>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, update) => AlertDialog(
+            title: Text(confirm ? '設定加密備份密碼' : '輸入加密備份密碼'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    confirm
+                        ? '以 AES-256-GCM 加密完整備份，App 與 PWA 皆可解密還原。\n忘記密碼將無法還原，系統不會保存備份密碼。'
+                        : '偵測到密碼加密備份，請輸入匯出時設定的密碼。',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    key: const ValueKey('backup-password-input'),
+                    controller: passCtrl,
+                    obscureText: obscure,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      labelText: '備份密碼（至少 4 字元）',
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                            obscure ? Icons.visibility : Icons.visibility_off),
+                        onPressed: () => update(() => obscure = !obscure),
+                      ),
+                    ),
+                  ),
+                  if (confirm) ...[
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: const ValueKey('backup-password-confirm'),
+                      controller: confirmCtrl,
+                      obscureText: obscure,
+                      decoration: const InputDecoration(labelText: '再次輸入密碼'),
+                    ),
+                  ],
+                  if (inlineError != null && inlineError!.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      inlineError!,
+                      key: const ValueKey('backup-password-error'),
+                      style: const TextStyle(
+                          color: Color(0xFFB3121B), fontSize: 12),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+              FilledButton(
+                onPressed: () {
+                  final pass = passCtrl.text;
+                  if (confirm) {
+                    if (pass.length < BackupCrypto.minPasswordLength) {
+                      update(() => inlineError = '請輸入至少 4 個字元的備份密碼');
+                      return;
+                    }
+                    if (pass != confirmCtrl.text) {
+                      update(() => inlineError = '兩次輸入的密碼不一致');
+                      return;
+                    }
+                  } else if (pass.isEmpty) {
+                    update(() => inlineError = '請輸入備份密碼');
+                    return;
+                  }
+                  Navigator.pop(ctx, pass);
+                },
+                child: Text(confirm ? '確認加密匯出' : '解密並預覽'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      passCtrl.dispose();
+      confirmCtrl.dispose();
+    }
+  }
+
+  Future<void> _backupLibrary({bool encrypted = false}) async {
+    String? password;
+    if (encrypted) {
+      password = await _askBackupPassword(confirm: true);
+      if (password == null || !mounted) return;
+    }
     _library.settings = {..._library.settings, ..._school.toJson()};
     final covered = PersonalData.copy(_library);
+    final dateTag = DateTime.now().toIso8601String().substring(0, 10);
+    final fileName = encrypted
+        ? 'ziwei-backup-$dateTag-encrypted.json'
+        : 'ziwei-backup-$dateTag.json';
     try {
-      final ok = await DeviceServices.saveText(
-          'ziwei-backup-${DateTime.now().toIso8601String().substring(0, 10)}.json',
-          covered.backup());
+      final payload = encrypted
+          ? await BackupCrypto.encryptBackupAsync(covered.backup(), password!)
+          : covered.backup();
+      final ok = await DeviceServices.saveText(fileName, payload);
       if (ok) {
         final recorded = await _persistLibrary(
             PersonalData.markBackup(_library, covered, 'exported'));
@@ -40,15 +143,21 @@ extension _RecordFeatures on _ChartPageState {
           _message('備份檔已交付，但備份狀態未寫入，請重新開啟後核對檔案。');
           return;
         }
-        _message('備份已儲存，包含 ${_history.length} 筆命盤與學習紀錄'
-            '（不含 Gemini API Key 與 WebDAV 密碼，換機後需重新填寫）');
+        _message(encrypted
+            ? '已儲存密碼加密備份（AES-256），包含 ${_history.length} 筆命盤與學習紀錄'
+                '（不含 Gemini API Key 與 WebDAV 密碼）'
+            : '備份已儲存，包含 ${_history.length} 筆命盤與學習紀錄'
+                '（不含 Gemini API Key 與 WebDAV 密碼，換機後需重新填寫）');
       }
     } on MissingPluginException {
+      final payload = encrypted
+          ? await BackupCrypto.encryptBackupAsync(covered.backup(), password!)
+          : covered.backup();
       final dir = await getTemporaryDirectory();
-      final f = await File('${dir.path}/ziwei-backup.json')
-          .writeAsString(covered.backup());
-      final result = await SharePlus.instance
-          .share(ShareParams(files: [XFile(f.path)], text: '紫微斗數使用者資料備份'));
+      final f = await File('${dir.path}/$fileName').writeAsString(payload);
+      final result = await SharePlus.instance.share(ShareParams(
+          files: [XFile(f.path)],
+          text: encrypted ? '紫微斗數密碼加密備份' : '紫微斗數使用者資料備份'));
       if (result.status == ShareResultStatus.success) {
         await _persistLibrary(
             PersonalData.markBackup(_library, covered, 'exported'));
@@ -78,7 +187,27 @@ extension _RecordFeatures on _ChartPageState {
         }
       }
       if (text == null || text.trim().isEmpty || !mounted) return;
-      final incoming = LibraryData.parseBackup(text);
+      var plain = text;
+      if (BackupCrypto.isEncrypted(text)) {
+        String? errorText;
+        while (true) {
+          final pass =
+              await _askBackupPassword(confirm: false, errorText: errorText);
+          if (pass == null || !mounted) return;
+          try {
+            plain = await BackupCrypto.decryptBackupAsync(text, pass);
+            break;
+          } on BackupCryptoException catch (e) {
+            if (e.kind == 'wrongPassword' || e.kind == 'invalidPassword') {
+              errorText = '${e.message}，請再試一次';
+              continue;
+            }
+            rethrow;
+          }
+        }
+      }
+      if (!mounted) return;
+      final incoming = LibraryData.parseBackup(plain);
       var overwrite = false, restoreSettings = true;
       final duplicates = incoming.records
           .where((r) => _history.any(
@@ -341,6 +470,8 @@ extension _RecordFeatures on _ChartPageState {
         BackupStatusCard(
             data: _library,
             onBackup: () => refreshAfter(_backupLibrary),
+            onEncryptedBackup: () =>
+                refreshAfter(() => _backupLibrary(encrypted: true)),
             onReminder: (enabled) async {
               final next = PersonalData.copy(_library);
               next.settings['backupState'] = {
@@ -428,7 +559,13 @@ extension _RecordFeatures on _ChartPageState {
               },
               child: const Text('另存為新命盤')),
           OutlinedButton(
-              onPressed: _backupLibrary, child: const Text('匯出完整備份')),
+              onPressed: () => refreshAfter(_backupLibrary),
+              child: const Text('匯出完整備份')),
+          OutlinedButton.icon(
+              icon: const Icon(Icons.lock_outline, size: 16),
+              onPressed: () =>
+                  refreshAfter(() => _backupLibrary(encrypted: true)),
+              label: const Text('密碼加密備份')),
           OutlinedButton(
               onPressed: () => refreshAfter(_restoreLibrary),
               child: const Text('選檔還原')),

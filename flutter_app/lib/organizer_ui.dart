@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' show MissingPluginException;
+import 'daily_service.dart';
 import 'library_data.dart';
 import 'organizer.dart';
 
@@ -223,25 +225,90 @@ class FollowupsPage extends StatefulWidget {
       required this.change,
       required this.onOpen,
       this.onExportIcs,
+      this.supportsNativePush = false,
+      this.onSyncNativePush,
       this.initialSection,
       this.initialTarget});
   final LibraryData Function() library;
   final OrganizedChange change;
   final Future<void> Function(String section, String id) onOpen;
   final Future<void> Function(String ics)? onExportIcs;
+  final bool supportsNativePush;
+  final Future<Map<String, dynamic>?> Function()? onSyncNativePush;
   final String? initialSection, initialTarget;
   @override
   State<FollowupsPage> createState() => _FollowupsPageState();
 }
 
 class _FollowupsPageState extends State<FollowupsPage> {
+  Map<String, dynamic>? pushStatus;
+  String? pushNotice;
+
   @override
   void initState() {
     super.initState();
+    if (widget.supportsNativePush) {
+      _refreshPushStatus();
+    }
     if (widget.initialSection != null && widget.initialTarget != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) edit(widget.initialSection!, widget.initialTarget!);
       });
+    }
+  }
+
+  Future<void> _refreshPushStatus() async {
+    try {
+      final st = await DailyService.followupStatus();
+      if (mounted) setState(() => pushStatus = st);
+    } on MissingPluginException {
+      // 測試或桌面無原生通道
+    } catch (_) {}
+  }
+
+  Future<void> _updatePushSettings({bool? enabled, int? hour, int? minute}) async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      pushNotice = null;
+      error = null;
+    });
+    try {
+      final prev = widget.library().settings['reviewNotify'] is Map
+          ? Map<String, dynamic>.from(
+              widget.library().settings['reviewNotify'] as Map)
+          : <String, dynamic>{};
+      final nextEnabled = enabled ?? (prev['enabled'] == true);
+      final nextHour = hour ?? (prev['hour'] as int? ?? 9);
+      final nextMinute = minute ?? (prev['minute'] as int? ?? 0);
+      if (nextEnabled) {
+        try {
+          final granted = await DailyService.requestPermission();
+          if (!granted) {
+            pushNotice = '尚未授予通知權限，請到系統設定允許「紫微斗數」發送通知。';
+          }
+        } on MissingPluginException {
+          // 測試環境無原生橋接
+        }
+      }
+      final ok = await widget.change((d) {
+        d.settings['reviewNotify'] = {
+          'enabled': nextEnabled,
+          'hour': nextHour,
+          'minute': nextMinute,
+        };
+        return d;
+      });
+      if (!ok) {
+        error = '推播設定未保存，請重試';
+      } else {
+        final st = await widget.onSyncNativePush?.call();
+        if (mounted && st != null) pushStatus = st;
+      }
+    } catch (e) {
+      if (mounted) error = '推播排程失敗：$e';
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
@@ -339,6 +406,106 @@ class _FollowupsPageState extends State<FollowupsPage> {
                         });
                       }
                     }),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Builder(builder: (ctx) {
+                final cfg = data.settings['reviewNotify'] is Map
+                    ? data.settings['reviewNotify'] as Map
+                    : const {};
+                final enabled = cfg['enabled'] == true;
+                final hour = (cfg['hour'] as int?) ?? 9;
+                final minute = (cfg['minute'] as int?) ?? 0;
+                final hhmm =
+                    '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+                final upcoming = FollowupSchedule.build(data.toJson());
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('原生背景推播通知（不含命盤個資）',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    if (!widget.supportsNativePush)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 4),
+                        child: Text(
+                            '目前平台不支援系統背景推播，請使用開啟畫面提醒或匯出 .ics 行事曆。',
+                            style: TextStyle(fontSize: 12)),
+                      )
+                    else ...[
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('到期日發送背景推播通知'),
+                        subtitle: Text(
+                          '使用通用標題「紫微斗數回驗提醒」，不顯示姓名或筆記；目前排程 ${upcoming.length} 個未來到期日'
+                          '${upcoming.isEmpty ? '' : '（最近：${upcoming.first['date']}）'}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        value: enabled,
+                        onChanged: busy
+                            ? null
+                            : (v) => _updatePushSettings(enabled: v),
+                      ),
+                      Wrap(spacing: 8, children: [
+                        OutlinedButton.icon(
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  final picked = await showTimePicker(
+                                    context: ctx,
+                                    initialTime:
+                                        TimeOfDay(hour: hour, minute: minute),
+                                  );
+                                  if (picked != null && mounted) {
+                                    await _updatePushSettings(
+                                        hour: picked.hour,
+                                        minute: picked.minute);
+                                  }
+                                },
+                          icon: const Icon(Icons.schedule, size: 16),
+                          label: Text('提醒時間 $hhmm'),
+                        ),
+                        TextButton.icon(
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  try {
+                                    final ok =
+                                        await DailyService.notifyFollowupNow();
+                                    if (mounted) {
+                                      setState(() => pushNotice = ok
+                                          ? '已送出測試通知（iOS 約 2 秒後顯示）'
+                                          : '尚未取得通知權限，請先開啟推播並允許通知');
+                                    }
+                                  } on MissingPluginException {
+                                    if (mounted) {
+                                      setState(() =>
+                                          pushNotice = '此環境無原生通知通道');
+                                    }
+                                  }
+                                },
+                          icon: const Icon(Icons.notifications_none, size: 16),
+                          label: const Text('送一則測試通知'),
+                        ),
+                      ]),
+                      if (pushStatus?['permission'] == false && enabled)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 4),
+                          child: Text('⚠ 系統尚未允許通知權限，請於系統設定開啟。',
+                              style: TextStyle(
+                                  fontSize: 12, color: Color(0xFFB3121B))),
+                        ),
+                      if (pushNotice != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(pushNotice!,
+                              style: const TextStyle(fontSize: 12)),
+                        ),
+                    ],
+                  ],
+                );
+              }),
+            ),
+          ),
           FilledButton.icon(
               onPressed: busy ? null : pick,
               icon: const Icon(Icons.add),

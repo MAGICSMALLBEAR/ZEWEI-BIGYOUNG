@@ -3,6 +3,7 @@ import 'dart:math';
 import 'library_data.dart';
 import 'organizer.dart';
 import 'research_tools.dart';
+import 'xlsx_reader.dart';
 
 typedef CsvPlace = ({String id, String name});
 typedef CsvEntry = ({
@@ -99,29 +100,66 @@ class ChartImport {
   static String importKey(Map r) =>
       Organizer.canonical([_name(r['name']), _birthKey(r)]);
 
-  static List<CsvEntry> preview(String input, List<OrganizerRow> records,
-      CsvPlace? Function(String place) resolvePlace) {
-    final rows = _parse(input);
-    if (rows.length < 2) throw const FormatException('CSV 需要欄名及至少一筆資料');
+  static const fieldLabels = <String, String>{
+    'name': '姓名',
+    'date': '出生日期 *',
+    'time': '出生時間',
+    'gender': '性別 *',
+    'place': '出生地',
+    'offset': 'UTC時差',
+    'longitude': '經度',
+    'unknown': '時辰不詳',
+    'category': '分類',
+    'tags': '標籤',
+    'notes': '備註',
+    'relationship': '關係',
+  };
+
+  static Map<String, int> autoMapColumns(List<String> header,
+      {bool throwOnDuplicate = true}) {
     final index = <String, int>{};
-    final header = rows.first.cells;
     for (var i = 0; i < header.length; i++) {
       final label = _name(header[i]).replaceAll(RegExp(r'[\s_-]+'), '');
       for (final entry in fields.entries) {
         if (!entry.value.contains(label)) continue;
         if (index.containsKey(entry.key)) {
-          throw FormatException('欄名重複：${header[i]}');
+          if (throwOnDuplicate) throw FormatException('欄名重複：${header[i]}');
+          continue;
         }
         index[entry.key] = i;
       }
     }
+    return index;
+  }
+
+  static List<CsvEntry> preview(String input, List<OrganizerRow> records,
+      CsvPlace? Function(String place) resolvePlace) {
+    final rows = _parse(input);
+    if (rows.length < 2) throw const FormatException('CSV 需要欄名及至少一筆資料');
+    return previewRows(rows, records, resolvePlace, strictWidth: true);
+  }
+
+  static List<CsvEntry> previewRows(
+    List<({int line, List<String> cells})> rows,
+    List<OrganizerRow> records,
+    CsvPlace? Function(String place) resolvePlace, {
+    Map<String, int>? columnMap,
+    bool date1904 = false,
+    bool strictWidth = false,
+  }) {
+    if (rows.length < 2) throw const FormatException('表格需要欄名及至少一筆資料');
+    final header = rows.first.cells;
+    final index = columnMap != null
+        ? Map<String, int>.from(columnMap)
+        : autoMapColumns(header);
     if (!index.containsKey('date') || !index.containsKey('gender')) {
       throw const FormatException('至少需要「出生日期」與「性別」欄');
     }
     final seen = records.map(importKey).toSet();
     return [
       for (final row in rows.skip(1))
-        _row(row.line, row.cells, header.length, index, seen, resolvePlace),
+        _row(row.line, row.cells, header.length, index, seen, resolvePlace,
+            date1904: date1904, strictWidth: strictWidth),
     ];
   }
 
@@ -131,16 +169,46 @@ class ChartImport {
       int width,
       Map<String, int> index,
       Set<String> seen,
-      CsvPlace? Function(String) resolvePlace) {
+      CsvPlace? Function(String) resolvePlace,
+      {bool date1904 = false,
+      bool strictWidth = true}) {
     String value(String key) {
       final i = index[key];
       return i == null || i >= cells.length ? '' : cells[i].trim();
     }
 
     try {
-      if (cells.length > width) throw const FormatException('欄位數超過標題列');
+      if (strictWidth && cells.length > width) {
+        throw const FormatException('欄位數超過標題列');
+      }
+      var rawDate = value('date');
+      var rawTime = value('time');
+      // 支援未設日期格式的 Excel 數字序號（例如 33066 或 33066.354166）
+      final dateSerial = double.tryParse(rawDate);
+      if (dateSerial != null && dateSerial >= 1 && dateSerial < 300000) {
+        final hasFrac = (dateSerial - dateSerial.floor()).abs() > 1e-6;
+        if (hasFrac) {
+          final dtStr =
+              XlsxReader.formatExcelDateTime(dateSerial, date1904: date1904);
+          final parts = dtStr.split(' ');
+          rawDate = parts[0];
+          if (rawTime.isEmpty && parts.length > 1) rawTime = parts[1];
+        } else {
+          rawDate = XlsxReader.formatExcelDate(dateSerial, date1904: date1904);
+        }
+      } else {
+        final dtMatch = RegExp(
+                r'^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T]([01]?\d|2[0-3]):([0-5]\d)(?::\d{2})?$')
+            .firstMatch(rawDate);
+        if (dtMatch != null) {
+          rawDate = '${dtMatch[1]}-${dtMatch[2]}-${dtMatch[3]}';
+          if (rawTime.isEmpty) {
+            rawTime = '${dtMatch[4]!.padLeft(2, '0')}:${dtMatch[5]}';
+          }
+        }
+      }
       final day = RegExp(r'^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$')
-          .firstMatch(value('date'));
+          .firstMatch(rawDate);
       final date = day == null
           ? ''
           : '${day[1]}-${day[2]!.padLeft(2, '0')}-${day[3]!.padLeft(2, '0')}';
@@ -153,7 +221,17 @@ class ChartImport {
       if (timeFlag.isNotEmpty && ![...yes, ...no].contains(timeFlag)) {
         throw const FormatException('時辰不詳欄請填「是」或「否」');
       }
-      final rawTime = value('time');
+      // 支援 Excel 時間小數序號（0.0–1.0）或 HH:mm:ss
+      final timeSerial = double.tryParse(rawTime);
+      if (timeSerial != null && timeSerial >= 0 && timeSerial < 1) {
+        rawTime = XlsxReader.formatExcelTime(timeSerial);
+      } else {
+        final hms =
+            RegExp(r'^([01]?\d|2[0-3]):([0-5]\d):[0-5]\d$').firstMatch(rawTime);
+        if (hms != null) {
+          rawTime = '${hms[1]!.padLeft(2, '0')}:${hms[2]}';
+        }
+      }
       final unknown =
           yes.contains(timeFlag) || (rawTime.isEmpty && !no.contains(timeFlag));
       final parsedTime =
