@@ -1,7 +1,7 @@
 name: ziwei
 description: 紫微斗數排盤與解讀（離線）
 publish_to: 'none'
-version: 0.37.0+40
+version: 0.38.0+41
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -15,6 +15,8 @@ dependencies:
   material_ui: ^1.11.0
 
 dev_dependencies:
+  integration_test:
+    sdk: flutter
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.2

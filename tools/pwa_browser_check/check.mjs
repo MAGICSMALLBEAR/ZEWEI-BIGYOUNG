@@ -286,6 +286,60 @@ try {
       undo:extra.recovery.some(r=>r.key==='duplicate'&&r.mergedInto==='retain')};
   })()`);
   check('手動合併命盤保留筆記、移轉關聯與快照原始生辰',merge?.kept&&merge?.related&&merge?.undo,JSON.stringify(merge));
+  const v38 = await ev(`(async () => {
+    // 1. 精確節氣交界比較（2026-02-04 04:00 立春前2分）
+    document.getElementById('close').click();
+    document.getElementById('date').value='2026-02-04'; document.getElementById('time').value='04:00'; document.getElementById('place').value='';
+    document.getElementById('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+    document.querySelector('#dock [data-g="1"]').click(); document.querySelector('[data-tool="boundaryBtn"]').click();
+    document.querySelector('[data-act="boundaryMode"][data-v="term"]').click();
+    const termText = document.getElementById('sheetContent').textContent;
+    const termBtn = document.querySelector('[data-act="termLichun"]');
+    if (termBtn) termBtn.click();
+    const lichunOn = document.getElementById('sheetContent').textContent.includes('☑');
+    // 2. 整合報告範本儲存與套用
+    __researchTool(4,'integratedReportBtn');
+    document.querySelector('input[data-report="topics"]').checked=true;
+    document.getElementById('reportTplName').value='瀏覽器常用範本';
+    __researchClick('reportTplSave');
+    const tplSaved = document.getElementById('sheetContent').textContent.includes('瀏覽器常用範本');
+    // 3. 教材複習卡編輯／排程／封存
+    __researchTool(3,'studyCardsBtn');
+    const filt = document.getElementById('studyFilter'); filt.value='全部'; filt.dispatchEvent(new Event('change'));
+    __researchClick('studyEdit');
+    document.getElementById('studyIntervals').value='2,5,10';
+    __researchClick('studyUpdate');
+    const ivText = document.getElementById('sheetContent').textContent.includes('間隔 2/5/10天');
+    __researchClick('studyArchive');
+    const filt2 = document.getElementById('studyFilter'); filt2.value='已封存'; filt2.dispatchEvent(new Event('change'));
+    const archivedVisible = document.getElementById('sheetContent').textContent.includes('解除封存');
+    // 4. 密碼加密備份（WebCrypto AES-256-GCM）匯出與錯誤密碼／正確密碼解密
+    const create=URL.createObjectURL, click=HTMLAnchorElement.prototype.click;
+    let encBlob;
+    try {
+      URL.createObjectURL=blob=>{ encBlob=blob; return create(blob); };
+      HTMLAnchorElement.prototype.click=()=>{};
+      __researchTool(4,'exportEncryptedBtn');
+      document.getElementById('encPass').value='v38-browser-pw';
+      document.getElementById('encPass2').value='v38-browser-pw';
+      document.querySelector('[data-act="encExportGo"]').click();
+      for(let i=0;i<80&&!encBlob;i++) await new Promise(r=>setTimeout(r,50));
+    } finally { URL.createObjectURL=create; HTMLAnchorElement.prototype.click=click; }
+    const encText = encBlob ? await encBlob.text() : '';
+    const isEnc = ZiweiBackupCrypto.isEncrypted(encText);
+    let wrongKind = '', decOk = false;
+    try { await ZiweiBackupCrypto.decryptBackup(encText, 'wrong-pw'); } catch (e) { wrongKind = e.kind || ''; }
+    if (isEnc) {
+      const plain = await ZiweiBackupCrypto.decryptBackup(encText, 'v38-browser-pw');
+      const restored = ZiweiBackup.parseBackup(plain);
+      decOk = restored.kind === 'full' && restored.records.some(r => r.id === 'retain') &&
+        restored.snapshots.some(s => s.id === 'a1' && s.answer === '既有回答');
+    }
+    return { term: termText.includes('最近交節：立春') && termText.includes('2026-02-04 04:02'), lichunOn, tplSaved, ivText, archivedVisible, isEnc, wrongKind, decOk };
+  })()`);
+  check('真瀏覽器精確節氣交界比較顯示立春 04:02 並可切換立春換年預覽', v38?.term && v38?.lichunOn, JSON.stringify(v38));
+  check('真瀏覽器整合報告範本保存與複習卡自訂間隔／封存皆正常', v38?.tplSaved && v38?.ivText && v38?.archivedVisible, JSON.stringify(v38));
+  check('真瀏覽器 WebCrypto 密碼加密備份可匯出、拒錯密碼並正確解密', v38?.isEnc && v38?.wrongKind === 'wrongPassword' && v38?.decOk, JSON.stringify(v38));
   await ev(`caches.open('other-app-cache')`);
   const swp = www + '/sw.js';
   const beforeSw = fs.readFileSync(swp, 'utf8');
