@@ -55,7 +55,17 @@
       const title = (e.teacher || '大耕') + '・' + name + ' ' + where;
       const body = [e.summary, ...(Array.isArray(e.text) ? e.text : []), ...(Array.isArray(e.notes) ? e.notes : []), e.detail]
         .filter((x) => typeof x === 'string' && x).join('\n');
-      out.push({ title, text: body, source: sourceText(e), kinds: ['星曜', ...(e.detail != null ? ['逐字稿'] : [])], raw: e });
+      const citation = e.source && typeof e.source === 'object' ? e.source : e;
+      const page = typeof citation.page === 'number' ? citation.page
+        : (Array.isArray(citation.pages) ? citation.pages.find((p) => typeof p === 'number') : undefined);
+      out.push({
+        title, text: body, source: sourceText(e),
+        kinds: ['星曜', ...(e.detail != null ? ['逐字稿'] : [])],
+        video: citation.video != null ? citation.video : undefined,
+        time: citation.time != null ? citation.time : undefined,
+        book: citation.book != null ? citation.book : undefined,
+        page, raw: e,
+      });
     }));
     (patterns.patterns || []).forEach((e) => out.push({ title: String(e.name), text: e.reading + '\n類型：' + e.kind, source: sourceText(e), kinds: ['格局'], raw: e }));
     (lectures.episodes || []).forEach((e) => e.sections.forEach((s) => out.push({
