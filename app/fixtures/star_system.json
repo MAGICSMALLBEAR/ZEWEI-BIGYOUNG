@@ -1,0 +1,1062 @@
+{
+ "cases": [
+  {
+   "birth": [
+    1990,
+    7,
+    12,
+    4,
+    56,
+    "男"
+   ],
+   "systems": [
+    {
+     "palace": 0,
+     "systemName": "貪狼獨坐在子",
+     "archetype": "空宮借象・靈活變化型",
+     "mainStars": [
+      "貪狼"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 1,
+     "systemName": "天同巨門在丑",
+     "archetype": "暗自圖強・勞心費神型",
+     "mainStars": [
+      "天同",
+      "巨門"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 2,
+     "systemName": "武曲天相在寅",
+     "archetype": "成印持衡・穩健幹練型",
+     "mainStars": [
+      "武曲",
+      "天相"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 3,
+     "systemName": "太陽天梁在卯",
+     "archetype": "陽梁昌祿・監察明鏡型",
+     "mainStars": [
+      "太陽",
+      "天梁"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 4,
+     "systemName": "七殺獨坐在辰",
+     "archetype": "孤膽將軍・開路先鋒型",
+     "mainStars": [
+      "七殺"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 5,
+     "systemName": "天機獨坐在巳",
+     "archetype": "深謀遠慮・智慧機變型",
+     "mainStars": [
+      "天機"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 6,
+     "systemName": "紫微獨坐在午",
+     "archetype": "北極帝王・至尊統領型",
+     "mainStars": [
+      "紫微"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 7,
+     "systemName": "天同巨門在未（借對宮）",
+     "archetype": "暗自圖強・勞心費神型",
+     "mainStars": [
+      "天同",
+      "巨門"
+     ],
+     "isBorrowed": true
+    },
+    {
+     "palace": 8,
+     "systemName": "破軍獨坐在申",
+     "archetype": "破浪先鋒・顛覆改革型",
+     "mainStars": [
+      "破軍"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 9,
+     "systemName": "太陽天梁在酉（借對宮）",
+     "archetype": "陽梁昌祿・監察明鏡型",
+     "mainStars": [
+      "太陽",
+      "天梁"
+     ],
+     "isBorrowed": true
+    },
+    {
+     "palace": 10,
+     "systemName": "廉貞天府在戌",
+     "archetype": "文武同體・沉雄持重大局型",
+     "mainStars": [
+      "廉貞",
+      "天府"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 11,
+     "systemName": "太陰獨坐在亥",
+     "archetype": "月華清輝・溫婉明智型",
+     "mainStars": [
+      "太陰"
+     ],
+     "isBorrowed": false
+    }
+   ],
+   "sanfang": [
+    {
+     "palace": 5,
+     "baiguanScore": 3.36,
+     "shajiScore": 3.04,
+     "netScore": 0.32,
+     "baiguanTier": "良佐相隨・平穩有持",
+     "structureGrade": "中平穩健（依流年運勢靈活發揮）"
+    },
+    {
+     "palace": 1,
+     "baiguanScore": 4.77,
+     "shajiScore": 4.66,
+     "netScore": 0.11,
+     "baiguanTier": "輔佐得力・機遇廣聚",
+     "structureGrade": "開拓磨礪（吉凶交戰，大起大落後大成）"
+    },
+    {
+     "palace": 9,
+     "baiguanScore": 5.16,
+     "shajiScore": 4.72,
+     "netScore": 0.44,
+     "baiguanTier": "輔佐得力・機遇廣聚",
+     "structureGrade": "開拓磨礪（吉凶交戰，大起大落後大成）"
+    },
+    {
+     "palace": 11,
+     "baiguanScore": 2.1,
+     "shajiScore": 1.96,
+     "netScore": 0.14,
+     "baiguanTier": "良佐相隨・平穩有持",
+     "structureGrade": "中平穩健（依流年運勢靈活發揮）"
+    }
+   ],
+   "patterns": [
+    {
+     "name": "財蔭夾印格",
+     "auspicious": true,
+     "palaces": [
+      2,
+      1,
+      3
+     ],
+     "stars": [
+      "天相",
+      "祿存/化祿",
+      "天梁"
+     ]
+    },
+    {
+     "name": "祿馬交馳格",
+     "auspicious": true,
+     "palaces": [
+      8,
+      2
+     ],
+     "stars": [
+      "祿存/化祿",
+      "天馬"
+     ]
+    }
+   ]
+  },
+  {
+   "birth": [
+    1983,
+    11,
+    24,
+    15,
+    50,
+    "女"
+   ],
+   "systems": [
+    {
+     "palace": 0,
+     "systemName": "天同太陰在子（借對宮）",
+     "archetype": "水澄桂萼・溫良文雅型",
+     "mainStars": [
+      "天同",
+      "太陰"
+     ],
+     "isBorrowed": true
+    },
+    {
+     "palace": 1,
+     "systemName": "武曲貪狼在丑（借對宮）",
+     "archetype": "威鎮邊夷・大器晚成型",
+     "mainStars": [
+      "武曲",
+      "貪狼"
+     ],
+     "isBorrowed": true
+    },
+    {
+     "palace": 2,
+     "systemName": "太陽巨門在寅（借對宮）",
+     "archetype": "光明化暗・揚名海外型",
+     "mainStars": [
+      "太陽",
+      "巨門"
+     ],
+     "isBorrowed": true
+    },
+    {
+     "palace": 3,
+     "systemName": "廉貞破軍在卯",
+     "archetype": "赴湯蹈火・創新先鋒型",
+     "mainStars": [
+      "廉貞",
+      "破軍"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 4,
+     "systemName": "天機天梁在辰（借對宮）",
+     "archetype": "神機妙算・善談兵戎型",
+     "mainStars": [
+      "天機",
+      "天梁"
+     ],
+     "isBorrowed": true
+    },
+    {
+     "palace": 5,
+     "systemName": "天府獨坐在巳",
+     "archetype": "南斗令星・庫藏穩健型",
+     "mainStars": [
+      "天府"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 6,
+     "systemName": "天同太陰在午",
+     "archetype": "水澄桂萼・溫良文雅型",
+     "mainStars": [
+      "天同",
+      "太陰"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 7,
+     "systemName": "武曲貪狼在未",
+     "archetype": "威鎮邊夷・大器晚成型",
+     "mainStars": [
+      "武曲",
+      "貪狼"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 8,
+     "systemName": "太陽巨門在申",
+     "archetype": "光明化暗・揚名海外型",
+     "mainStars": [
+      "太陽",
+      "巨門"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 9,
+     "systemName": "天相獨坐在酉",
+     "archetype": "宰相之印・敦厚輔弼型",
+     "mainStars": [
+      "天相"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 10,
+     "systemName": "天機天梁在戌",
+     "archetype": "神機妙算・善談兵戎型",
+     "mainStars": [
+      "天機",
+      "天梁"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 11,
+     "systemName": "紫微七殺在亥",
+     "archetype": "化殺為權・將帥統御型",
+     "mainStars": [
+      "紫微",
+      "七殺"
+     ],
+     "isBorrowed": false
+    }
+   ],
+   "sanfang": [
+    {
+     "palace": 3,
+     "baiguanScore": 3.3,
+     "shajiScore": 3.18,
+     "netScore": 0.12,
+     "baiguanTier": "良佐相隨・平穩有持",
+     "structureGrade": "中平穩健（依流年運勢靈活發揮）"
+    },
+    {
+     "palace": 11,
+     "baiguanScore": 3.18,
+     "shajiScore": 4.08,
+     "netScore": -0.9,
+     "baiguanTier": "良佐相隨・平穩有持",
+     "structureGrade": "開拓磨礪（吉凶交戰，大起大落後大成）"
+    },
+    {
+     "palace": 7,
+     "baiguanScore": 3.81,
+     "shajiScore": 5.94,
+     "netScore": -2.13,
+     "baiguanTier": "輔佐得力・機遇廣聚",
+     "structureGrade": "開拓磨礪（吉凶交戰，大起大落後大成）"
+    },
+    {
+     "palace": 9,
+     "baiguanScore": 4.25,
+     "shajiScore": 1.94,
+     "netScore": 2.31,
+     "baiguanTier": "輔佐得力・機遇廣聚",
+     "structureGrade": "吉多成局（根基穩固，得道多助）"
+    }
+   ],
+   "patterns": []
+  },
+  {
+   "birth": [
+    1995,
+    12,
+    8,
+    0,
+    1,
+    "女"
+   ],
+   "systems": [
+    {
+     "palace": 0,
+     "systemName": "破軍獨坐在子",
+     "archetype": "破浪先鋒・顛覆改革型",
+     "mainStars": [
+      "破軍"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 1,
+     "systemName": "天機獨坐在丑",
+     "archetype": "深謀遠慮・智慧機變型",
+     "mainStars": [
+      "天機"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 2,
+     "systemName": "紫微天府在寅",
+     "archetype": "雙帝同尊・老成制衡型",
+     "mainStars": [
+      "紫微",
+      "天府"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 3,
+     "systemName": "太陰獨坐在卯",
+     "archetype": "月華清輝・溫婉明智型",
+     "mainStars": [
+      "太陰"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 4,
+     "systemName": "貪狼獨坐在辰",
+     "archetype": "空宮借象・靈活變化型",
+     "mainStars": [
+      "貪狼"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 5,
+     "systemName": "巨門獨坐在巳",
+     "archetype": "化暗生光・法理權威型",
+     "mainStars": [
+      "巨門"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 6,
+     "systemName": "廉貞天相在午",
+     "archetype": "端正嚴謹・公門執掌型",
+     "mainStars": [
+      "廉貞",
+      "天相"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 7,
+     "systemName": "天梁獨坐在未",
+     "archetype": "蔭星長老・清高孤拔型",
+     "mainStars": [
+      "天梁"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 8,
+     "systemName": "七殺獨坐在申",
+     "archetype": "孤膽將軍・開路先鋒型",
+     "mainStars": [
+      "七殺"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 9,
+     "systemName": "天同獨坐在酉",
+     "archetype": "天真福相・平易樂活型",
+     "mainStars": [
+      "天同"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 10,
+     "systemName": "武曲獨坐在戌",
+     "archetype": "將星正財・剛果果決型",
+     "mainStars": [
+      "武曲"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 11,
+     "systemName": "太陽獨坐在亥",
+     "archetype": "普照光明・雄心博愛型",
+     "mainStars": [
+      "太陽"
+     ],
+     "isBorrowed": false
+    }
+   ],
+   "sanfang": [
+    {
+     "palace": 11,
+     "baiguanScore": 2.38,
+     "shajiScore": 3.82,
+     "netScore": -1.44,
+     "baiguanTier": "良佐相隨・平穩有持",
+     "structureGrade": "中平穩健（依流年運勢靈活發揮）"
+    },
+    {
+     "palace": 7,
+     "baiguanScore": 5.38,
+     "shajiScore": 2.08,
+     "netScore": 3.3,
+     "baiguanTier": "輔佐得力・機遇廣聚",
+     "structureGrade": "吉多成局（根基穩固，得道多助）"
+    },
+    {
+     "palace": 3,
+     "baiguanScore": 2.86,
+     "shajiScore": 4.75,
+     "netScore": -1.89,
+     "baiguanTier": "良佐相隨・平穩有持",
+     "structureGrade": "中平穩健（依流年運勢靈活發揮）"
+    },
+    {
+     "palace": 5,
+     "baiguanScore": 3.02,
+     "shajiScore": 2.81,
+     "netScore": 0.21,
+     "baiguanTier": "良佐相隨・平穩有持",
+     "structureGrade": "中平穩健（依流年運勢靈活發揮）"
+    }
+   ],
+   "patterns": [
+    {
+     "name": "鈴貪格",
+     "auspicious": true,
+     "palaces": [
+      4
+     ],
+     "stars": [
+      "貪狼",
+      "鈴星"
+     ]
+    }
+   ]
+  },
+  {
+   "birth": [
+    2024,
+    2,
+    5,
+    12,
+    0,
+    "男"
+   ],
+   "systems": [
+    {
+     "palace": 0,
+     "systemName": "七殺獨坐在子",
+     "archetype": "孤膽將軍・開路先鋒型",
+     "mainStars": [
+      "七殺"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 1,
+     "systemName": "太陽太陰在丑（借對宮）",
+     "archetype": "日月同輝・陰陽調和型",
+     "mainStars": [
+      "太陽",
+      "太陰"
+     ],
+     "isBorrowed": true
+    },
+    {
+     "palace": 2,
+     "systemName": "廉貞獨坐在寅",
+     "archetype": "烈火剛骨・才幹卓絕型",
+     "mainStars": [
+      "廉貞"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 3,
+     "systemName": "天機巨門在卯（借對宮）",
+     "archetype": "巨機同臨・思辨論難型",
+     "mainStars": [
+      "天機",
+      "巨門"
+     ],
+     "isBorrowed": true
+    },
+    {
+     "palace": 4,
+     "systemName": "破軍獨坐在辰",
+     "archetype": "破浪先鋒・顛覆改革型",
+     "mainStars": [
+      "破軍"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 5,
+     "systemName": "天同獨坐在巳",
+     "archetype": "天真福相・平易樂活型",
+     "mainStars": [
+      "天同"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 6,
+     "systemName": "武曲天府在午",
+     "archetype": "富庶持重・文武兼濟型",
+     "mainStars": [
+      "武曲",
+      "天府"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 7,
+     "systemName": "太陽太陰在未",
+     "archetype": "日月同輝・陰陽調和型",
+     "mainStars": [
+      "太陽",
+      "太陰"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 8,
+     "systemName": "貪狼獨坐在申",
+     "archetype": "空宮借象・靈活變化型",
+     "mainStars": [
+      "貪狼"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 9,
+     "systemName": "天機巨門在酉",
+     "archetype": "巨機同臨・思辨論難型",
+     "mainStars": [
+      "天機",
+      "巨門"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 10,
+     "systemName": "紫微天相在戌",
+     "archetype": "官印相隨・出仕入閣型",
+     "mainStars": [
+      "紫微",
+      "天相"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 11,
+     "systemName": "天梁獨坐在亥",
+     "archetype": "蔭星長老・清高孤拔型",
+     "mainStars": [
+      "天梁"
+     ],
+     "isBorrowed": false
+    }
+   ],
+   "sanfang": [
+    {
+     "palace": 7,
+     "baiguanScore": 2.88,
+     "shajiScore": 2.86,
+     "netScore": 0.02,
+     "baiguanTier": "良佐相隨・平穩有持",
+     "structureGrade": "中平穩健（依流年運勢靈活發揮）"
+    },
+    {
+     "palace": 3,
+     "baiguanScore": 5.52,
+     "shajiScore": 2.38,
+     "netScore": 3.14,
+     "baiguanTier": "百官群聚・威權極盛",
+     "structureGrade": "吉多成局（根基穩固，得道多助）"
+    },
+    {
+     "palace": 11,
+     "baiguanScore": 5.04,
+     "shajiScore": 3.52,
+     "netScore": 1.52,
+     "baiguanTier": "輔佐得力・機遇廣聚",
+     "structureGrade": "吉多成局（根基穩固，得道多助）"
+    },
+    {
+     "palace": 1,
+     "baiguanScore": 2.6,
+     "shajiScore": 2.54,
+     "netScore": 0.06,
+     "baiguanTier": "良佐相隨・平穩有持",
+     "structureGrade": "中平穩健（依流年運勢靈活發揮）"
+    }
+   ],
+   "patterns": [
+    {
+     "name": "鈴貪格",
+     "auspicious": true,
+     "palaces": [
+      8
+     ],
+     "stars": [
+      "貪狼",
+      "鈴星"
+     ]
+    }
+   ]
+  },
+  {
+   "birth": [
+    1972,
+    1,
+    15,
+    23,
+    30,
+    "男"
+   ],
+   "systems": [
+    {
+     "palace": 0,
+     "systemName": "貪狼獨坐在子",
+     "archetype": "空宮借象・靈活變化型",
+     "mainStars": [
+      "貪狼"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 1,
+     "systemName": "天同巨門在丑",
+     "archetype": "暗自圖強・勞心費神型",
+     "mainStars": [
+      "天同",
+      "巨門"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 2,
+     "systemName": "武曲天相在寅",
+     "archetype": "成印持衡・穩健幹練型",
+     "mainStars": [
+      "武曲",
+      "天相"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 3,
+     "systemName": "太陽天梁在卯",
+     "archetype": "陽梁昌祿・監察明鏡型",
+     "mainStars": [
+      "太陽",
+      "天梁"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 4,
+     "systemName": "七殺獨坐在辰",
+     "archetype": "孤膽將軍・開路先鋒型",
+     "mainStars": [
+      "七殺"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 5,
+     "systemName": "天機獨坐在巳",
+     "archetype": "深謀遠慮・智慧機變型",
+     "mainStars": [
+      "天機"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 6,
+     "systemName": "紫微獨坐在午",
+     "archetype": "北極帝王・至尊統領型",
+     "mainStars": [
+      "紫微"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 7,
+     "systemName": "天同巨門在未（借對宮）",
+     "archetype": "暗自圖強・勞心費神型",
+     "mainStars": [
+      "天同",
+      "巨門"
+     ],
+     "isBorrowed": true
+    },
+    {
+     "palace": 8,
+     "systemName": "破軍獨坐在申",
+     "archetype": "破浪先鋒・顛覆改革型",
+     "mainStars": [
+      "破軍"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 9,
+     "systemName": "太陽天梁在酉（借對宮）",
+     "archetype": "陽梁昌祿・監察明鏡型",
+     "mainStars": [
+      "太陽",
+      "天梁"
+     ],
+     "isBorrowed": true
+    },
+    {
+     "palace": 10,
+     "systemName": "廉貞天府在戌",
+     "archetype": "文武同體・沉雄持重大局型",
+     "mainStars": [
+      "廉貞",
+      "天府"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 11,
+     "systemName": "太陰獨坐在亥",
+     "archetype": "月華清輝・溫婉明智型",
+     "mainStars": [
+      "太陰"
+     ],
+     "isBorrowed": false
+    }
+   ],
+   "sanfang": [
+    {
+     "palace": 1,
+     "baiguanScore": 3.12,
+     "shajiScore": 0.56,
+     "netScore": 2.56,
+     "baiguanTier": "良佐相隨・平穩有持",
+     "structureGrade": "吉多成局（根基穩固，得道多助）"
+    },
+    {
+     "palace": 9,
+     "baiguanScore": 4.74,
+     "shajiScore": 3.53,
+     "netScore": 1.21,
+     "baiguanTier": "輔佐得力・機遇廣聚",
+     "structureGrade": "開拓磨礪（吉凶交戰，大起大落後大成）"
+    },
+    {
+     "palace": 5,
+     "baiguanScore": 4.08,
+     "shajiScore": 2.12,
+     "netScore": 1.96,
+     "baiguanTier": "輔佐得力・機遇廣聚",
+     "structureGrade": "吉多成局（根基穩固，得道多助）"
+    },
+    {
+     "palace": 7,
+     "baiguanScore": 3.24,
+     "shajiScore": 1.7,
+     "netScore": 1.54,
+     "baiguanTier": "良佐相隨・平穩有持",
+     "structureGrade": "吉多成局（根基穩固，得道多助）"
+    }
+   ],
+   "patterns": [
+    {
+     "name": "財蔭夾印格",
+     "auspicious": true,
+     "palaces": [
+      2,
+      1,
+      3
+     ],
+     "stars": [
+      "天相",
+      "祿存/化祿",
+      "天梁"
+     ]
+    }
+   ]
+  },
+  {
+   "birth": [
+    2001,
+    6,
+    1,
+    9,
+    10,
+    "女"
+   ],
+   "systems": [
+    {
+     "palace": 0,
+     "systemName": "太陽獨坐在子",
+     "archetype": "普照光明・雄心博愛型",
+     "mainStars": [
+      "太陽"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 1,
+     "systemName": "天府獨坐在丑",
+     "archetype": "南斗令星・庫藏穩健型",
+     "mainStars": [
+      "天府"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 2,
+     "systemName": "天機太陰在寅",
+     "archetype": "探花才藝・水木清秀型",
+     "mainStars": [
+      "天機",
+      "太陰"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 3,
+     "systemName": "紫微貪狼在卯",
+     "archetype": "桃符之首・情智交融型",
+     "mainStars": [
+      "紫微",
+      "貪狼"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 4,
+     "systemName": "巨門獨坐在辰",
+     "archetype": "化暗生光・法理權威型",
+     "mainStars": [
+      "巨門"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 5,
+     "systemName": "天相獨坐在巳",
+     "archetype": "宰相之印・敦厚輔弼型",
+     "mainStars": [
+      "天相"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 6,
+     "systemName": "天梁獨坐在午",
+     "archetype": "蔭星長老・清高孤拔型",
+     "mainStars": [
+      "天梁"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 7,
+     "systemName": "廉貞七殺在未",
+     "archetype": "雄宿朝元・威震河山型",
+     "mainStars": [
+      "廉貞",
+      "七殺"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 8,
+     "systemName": "天機太陰在申（借對宮）",
+     "archetype": "探花才藝・水木清秀型",
+     "mainStars": [
+      "天機",
+      "太陰"
+     ],
+     "isBorrowed": true
+    },
+    {
+     "palace": 9,
+     "systemName": "紫微貪狼在酉（借對宮）",
+     "archetype": "桃符之首・情智交融型",
+     "mainStars": [
+      "紫微",
+      "貪狼"
+     ],
+     "isBorrowed": true
+    },
+    {
+     "palace": 10,
+     "systemName": "天同獨坐在戌",
+     "archetype": "天真福相・平易樂活型",
+     "mainStars": [
+      "天同"
+     ],
+     "isBorrowed": false
+    },
+    {
+     "palace": 11,
+     "systemName": "武曲破軍在亥",
+     "archetype": "破浪前行・翻天覆地型",
+     "mainStars": [
+      "武曲",
+      "破軍"
+     ],
+     "isBorrowed": false
+    }
+   ],
+   "sanfang": [
+    {
+     "palace": 0,
+     "baiguanScore": 3.18,
+     "shajiScore": 3.22,
+     "netScore": -0.04,
+     "baiguanTier": "良佐相隨・平穩有持",
+     "structureGrade": "中平穩健（依流年運勢靈活發揮）"
+    },
+    {
+     "palace": 8,
+     "baiguanScore": 4.08,
+     "shajiScore": 3.64,
+     "netScore": 0.44,
+     "baiguanTier": "輔佐得力・機遇廣聚",
+     "structureGrade": "開拓磨礪（吉凶交戰，大起大落後大成）"
+    },
+    {
+     "palace": 4,
+     "baiguanScore": 2.7,
+     "shajiScore": 4.66,
+     "netScore": -1.96,
+     "baiguanTier": "良佐相隨・平穩有持",
+     "structureGrade": "中平穩健（依流年運勢靈活發揮）"
+    },
+    {
+     "palace": 6,
+     "baiguanScore": 3.78,
+     "shajiScore": 2.98,
+     "netScore": 0.8,
+     "baiguanTier": "輔佐得力・機遇廣聚",
+     "structureGrade": "中平穩健（依流年運勢靈活發揮）"
+    }
+   ],
+   "patterns": [
+    {
+     "name": "財蔭夾印格",
+     "auspicious": true,
+     "palaces": [
+      5,
+      4,
+      6
+     ],
+     "stars": [
+      "天相",
+      "祿存/化祿",
+      "天梁"
+     ]
+    },
+    {
+     "name": "鈴貪格",
+     "auspicious": true,
+     "palaces": [
+      3
+     ],
+     "stars": [
+      "貪狼",
+      "鈴星"
+     ]
+    }
+   ]
+  }
+ ]
+}

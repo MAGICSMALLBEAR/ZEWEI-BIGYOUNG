@@ -17,7 +17,7 @@ class FlyingTableView extends StatefulWidget {
 }
 
 class _FlyingTableViewState extends State<FlyingTableView> {
-  bool _incoming = true;
+  int _tabIndex = 0; // 0=飛入統計, 1=飛出去向, 2=因果忌格與得失
 
   static const _muted = Color(0xFF8A8378);
 
@@ -31,39 +31,146 @@ class _FlyingTableViewState extends State<FlyingTableView> {
       Text('各宮以宮干起四化（庚干：${widget.chart.geng}）。點宮名看該宮飛星細節。',
           style: const TextStyle(fontSize: 12, color: _muted)),
       const SizedBox(height: 8),
-      SegmentedButton<bool>(
+      SegmentedButton<int>(
         segments: const [
-          ButtonSegment(value: true, label: Text('飛入統計')),
-          ButtonSegment(value: false, label: Text('飛出去向')),
+          ButtonSegment(value: 0, label: Text('飛入統計')),
+          ButtonSegment(value: 1, label: Text('飛出去向')),
+          ButtonSegment(value: 2, label: Text('因果忌格')),
         ],
-        selected: {_incoming},
-        onSelectionChanged: (v) => setState(() => _incoming = v.first),
+        selected: {_tabIndex},
+        onSelectionChanged: (v) => setState(() => _tabIndex = v.first),
       ),
       const SizedBox(height: 8),
-      if (_incoming) ..._summary(t),
-      Table(
-        border: TableBorder.all(color: line, width: 0.6),
-        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-        columnWidths: const {0: FixedColumnWidth(58)},
-        children: [
-          TableRow(
-            decoration: BoxDecoration(color: dark ? Colors.white10 : const Color(0xFFF5F0E6)),
-            children: [
-              _head('宮位'),
-              if (_incoming) _head('生年'),
-              for (final h in huaOrder) _head('化$h', color: arrowNotifier.value.color(h)),
-              if (_incoming) _head('忌沖', color: arrowNotifier.value.color('忌')),
-            ],
+      if (_tabIndex == 2)
+        _buildKarmaAndMatrix(context)
+      else ...[
+        if (_tabIndex == 0) ..._summary(t),
+        Table(
+          border: TableBorder.all(color: line, width: 0.6),
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+          columnWidths: const {0: FixedColumnWidth(58)},
+          children: [
+            TableRow(
+              decoration: BoxDecoration(color: dark ? Colors.white10 : const Color(0xFFF5F0E6)),
+              children: [
+                _head('宮位'),
+                if (_tabIndex == 0) _head('生年'),
+                for (final h in huaOrder) _head('化$h', color: arrowNotifier.value.color(h)),
+                if (_tabIndex == 0) _head('忌沖', color: arrowNotifier.value.color('忌')),
+              ],
+            ),
+            for (final i in t.order) _tabIndex == 0 ? _inRow(t, i) : _outRow(t, i),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+            _tabIndex == 0
+                ? '數字＝12 個宮干的該化飛入本宮幾次（含本宮自化）。忌入 2 次以上標紅、祿入 2 次以上標綠。'
+                : '格內為化入的宮位與星曜；「自化」＝本宮宮干化本宮的星。',
+            style: const TextStyle(fontSize: 11, color: _muted)),
+      ],
+    ]);
+  }
+
+  Widget _buildKarmaAndMatrix(BuildContext context) {
+    final chart = widget.chart;
+    final matrix = evaluateInternalExternalMatrix(chart);
+    final specialJi = scanSpecialJiPatterns(chart);
+    final faxiang = faxiangOf(chart);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+
+    Widget card(String title, List<Widget> children, {Color? headerColor}) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: dark ? Colors.white.withOpacity(0.05) : const Color(0xFFFAF7F2),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: dark ? Colors.white12 : const Color(0xFFE8E0D5)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: headerColor)),
+          const SizedBox(height: 6),
+          ...children,
+        ]),
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      card('六內（我宮）vs 六外（他宮）體用得失', [
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          Chip(
+            label: Text(matrix.archetype, style: const TextStyle(fontWeight: FontWeight.bold)),
+            backgroundColor: const Color(0xFF6C3483).withOpacity(0.15),
           ),
-          for (final i in t.order) _incoming ? _inRow(t, i) : _outRow(t, i),
-        ],
-      ),
-      const SizedBox(height: 8),
-      Text(
-          _incoming
-              ? '數字＝12 個宮干的該化飛入本宮幾次（含本宮自化）。忌入 2 次以上標紅、祿入 2 次以上標綠。'
-              : '格內為化入的宮位與星曜；「自化」＝本宮宮干化本宮的星。',
-          style: const TextStyle(fontSize: 11, color: _muted)),
+          Chip(
+            label: Text('淨受益：${matrix.netBenefit >= 0 ? "+" : ""}${matrix.netBenefit}'),
+            backgroundColor: (matrix.netBenefit >= 0 ? const Color(0xFF107C41) : const Color(0xFFD83B01)).withOpacity(0.15),
+          ),
+          Chip(
+            label: Text('外流耗損分：${matrix.lossRisk}'),
+            backgroundColor: Colors.grey.withOpacity(0.15),
+          ),
+        ]),
+        const SizedBox(height: 4),
+        Text(matrix.archetypeDesc, style: const TextStyle(fontSize: 12.5, height: 1.5)),
+        const SizedBox(height: 8),
+        Text('・我宮化入我宮（內飛內）：${matrix.inToIn.total}（祿${matrix.inToIn.lu} 權${matrix.inToIn.quan} 科${matrix.inToIn.ke} 忌${matrix.inToIn.ji}）· 自得自受、能力累積', style: const TextStyle(fontSize: 12)),
+        Text('・我宮化入他宮（內飛外）：${matrix.inToOut.total}（祿${matrix.inToOut.lu} 權${matrix.inToOut.quan} 科${matrix.inToOut.ke} 忌${matrix.inToOut.ji}）· 資源外溢、布施牽掛', style: const TextStyle(fontSize: 12)),
+        Text('・他宮化入我宮（外飛內）：${matrix.outToIn.total}（祿${matrix.outToIn.lu} 權${matrix.outToIn.quan} 科${matrix.outToIn.ke} 忌${matrix.outToIn.ji}）· 外界滋養、貴人利益', style: const TextStyle(fontSize: 12)),
+        Text('・他宮化入他宮（外飛外）：${matrix.outToOut.total}（祿${matrix.outToOut.lu} 權${matrix.outToOut.quan} 科${matrix.outToOut.ke} 忌${matrix.outToOut.ji}）· 外事自轉、隨緣隨境', style: const TextStyle(fontSize: 12)),
+      ], headerColor: const Color(0xFF6C3483)),
+
+      card('飛星特殊忌格（十二忌論）', [
+        if (specialJi.isEmpty)
+          const Text('全盤無逆水忌、順水忌、拆馬忌、絕命忌等極端凶忌格，氣機流轉平和。', style: TextStyle(fontSize: 12.5, color: _muted))
+        else
+          for (final sj in specialJi)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  margin: const EdgeInsets.only(right: 6, top: 2),
+                  decoration: BoxDecoration(
+                    color: sj.isAuspicious ? const Color(0xFF107C41) : const Color(0xFFD83B01),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(sj.isAuspicious ? '反發吉格' : '凶格警報', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                ),
+                Expanded(
+                  child: Text(sj.summary, style: const TextStyle(fontSize: 12.5, height: 1.4)),
+                ),
+              ]),
+            ),
+      ], headerColor: const Color(0xFFB3121B)),
+
+      card('欽天自化法象生年（自化尋根·體用因果）', [
+        const Text('「自化為用，生年為體；自化必法象生年」。透過後天自化回溯先天定業因由：', style: TextStyle(fontSize: 12, color: _muted)),
+        const SizedBox(height: 6),
+        if (faxiang.isEmpty)
+          const Text('本盤無向心或離心自化，無須法象生年。', style: TextStyle(fontSize: 12.5, color: _muted))
+        else
+          for (final fx in faxiang)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Text('【${zw.pn(fx.palaceName)}】${fx.selfHua.kind}自化${fx.selfHua.hua} ➔ 法象生年${fx.selfHua.hua}【${zw.pn(fx.birthPalaceName)}】', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: Colors.purple.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(fx.relationType, style: const TextStyle(fontSize: 10.5, color: Colors.purple, fontWeight: FontWeight.w600)),
+                  ),
+                ]),
+                Text(fx.summary, style: const TextStyle(fontSize: 11.5, color: _muted, height: 1.4)),
+              ]),
+            ),
+      ], headerColor: const Color(0xFF14508C)),
     ]);
   }
 

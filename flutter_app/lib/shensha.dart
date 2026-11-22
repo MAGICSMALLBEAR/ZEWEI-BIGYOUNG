@@ -65,8 +65,18 @@ const List<ShenshaInfo> shenshaList = [
   ShenshaInfo('天使', '疾厄宮', ShenshaKind.bad, '固定在疾厄宮，主災病；大限流年行經注意健康。'),
 ];
 
+/// 延伸古法小星（六顆冷門小星與副空，預設由設定開關啟用）
+const List<ShenshaInfo> extendedShenshaList = [
+  ShenshaInfo('月馬', '生月', ShenshaKind.good, '生月天馬，主近期差旅、走動、遷動、求財活躍；與生年天馬同宮時驛馬動能倍增。'),
+  ShenshaInfo('副截空', '年干', ShenshaKind.bad, '截路空亡之副空（傍空），力量約為正空之半，主行事偶有阻延、稍受牽絆。'),
+  ShenshaInfo('副旬空', '年干支', ShenshaKind.bad, '旬中空亡之副空（傍空），力量約為正空之半，主該宮事項略顯虛浮或進展遲滯。'),
+  ShenshaInfo('月破', '生月', ShenshaKind.bad, '生月地支對沖之宮，古法用於月令相沖避忌，該宮主暗耗、謀事宜防波折。'),
+  ShenshaInfo('天赦', '生季', ShenshaKind.good, '天赦星，主天降恩澤、遇難呈祥、逢凶化吉，能化解刑煞災非與冤愆。'),
+  ShenshaInfo('劫煞', '年支', ShenshaKind.bad, '年支劫煞，主突發波折、阻礙生變、財物受奪，喜見吉曜化解。'),
+];
+
 final Map<String, ShenshaInfo> shenshaByName = {
-  for (final s in shenshaList) s.name: s
+  for (final s in [...shenshaList, ...extendedShenshaList]) s.name: s
 };
 
 int _m(int v) => v % 12;
@@ -84,6 +94,12 @@ int jiekong(int yearGan) {
   return pair + (yearGan.isOdd ? 1 : 0);
 }
 
+/// 副截空：陽干取陰支、陰干取陽支
+int fujiekong(int yearGan) {
+  final pair = [8, 6, 4, 2, 0][yearGan % 5];
+  return pair + (yearGan.isOdd ? 0 : 1);
+}
+
 /// 旬空：生年所在旬的兩個空亡地支，陽年取陽支、陰年取陰支
 int xunkong(int yearGan, int yearZhi) {
   final start = _m(yearZhi - yearGan);
@@ -91,8 +107,16 @@ int xunkong(int yearGan, int yearZhi) {
   return a.isEven == yearGan.isEven ? a : b;
 }
 
+/// 副旬空：陽年取陰支、陰年取陽支
+int fuxunkong(int yearGan, int yearZhi) {
+  final start = _m(yearZhi - yearGan);
+  final a = _m(start + 10), b = _m(start + 11);
+  return a.isEven == yearGan.isEven ? b : a;
+}
+
 /// 原始輸入算雜曜位置（地支序，子＝0）。month 為排盤用農曆月（1–12），day 為農曆日。
 /// [shenshaRule]：「通行順數」（預設）或「陰陽順逆」（天才天壽及三台八座依 [dayunDirection]）。
+/// [includeExtended]：是否計算延伸古法小星（月馬、副截空、副旬空、月破、天赦、劫煞）。
 Map<String, int> shenshaPositions({
   required int yearGan,
   required int yearZhi,
@@ -103,6 +127,7 @@ Map<String, int> shenshaPositions({
   required int shenIndex,
   String shenshaRule = '通行順數',
   int dayunDirection = 1,
+  bool includeExtended = false,
 }) {
   final yz = yearZhi, yg = yearGan, m = month - 1, hz = hourZhi;
   final zuofu = _m(zw.chen + m), youbi = _m(zw.xu - m);
@@ -110,7 +135,7 @@ Map<String, int> shenshaPositions({
   // 交友宮、疾厄宮：命宮逆數第 7、第 5 宮
   final jiaoyou = _m(mingIndex - 7), jie = _m(mingIndex - 5);
   final stepDir = shenshaRule == '陰陽順逆' ? dayunDirection : 1;
-  return {
+  final out = <String, int>{
     '孤辰': const [2, 5, 8, 11][((yz + 1) ~/ 3) % 4],
     '寡宿': const [10, 1, 4, 7][((yz + 1) ~/ 3) % 4],
     '破碎': const [5, 1, 9][yz % 3],
@@ -145,10 +170,19 @@ Map<String, int> shenshaPositions({
     '天傷': jiaoyou,
     '天使': jie,
   };
+  if (includeExtended) {
+    out['月馬'] = const [8, 5, 2, 11][m % 4];
+    out['副截空'] = fujiekong(yg);
+    out['副旬空'] = fuxunkong(yg, yz);
+    out['月破'] = _m(m + 8);
+    out['天赦'] = const [2, 6, 8, 0][m ~/ 3];
+    out['劫煞'] = const [5, 2, 11, 8][yz % 4];
+  }
+  return out;
 }
 
 /// 命盤上的雜曜位置
-Map<String, int> shenshaOf(zw.Chart c) => shenshaPositions(
+Map<String, int> shenshaOf(zw.Chart c, {bool includeExtended = false}) => shenshaPositions(
       yearGan: c.yearGan,
       yearZhi: c.yearZhi,
       month: c.month,
@@ -158,14 +192,19 @@ Map<String, int> shenshaOf(zw.Chart c) => shenshaPositions(
       shenIndex: c.shenIndex,
       shenshaRule: c.school.shenshaRule,
       dayunDirection: c.dayunDirection,
+      includeExtended: includeExtended,
     );
 
-/// 每宮雜曜清單（依 shenshaList 順序）
-List<List<String>> shenshaByPalace(zw.Chart c) {
-  final pos = shenshaOf(c);
+/// 每宮雜曜清單（依 shenshaList 或 allShenshaList 順序）
+List<List<String>> shenshaByPalace(zw.Chart c, {bool includeExtended = false}) {
+  final pos = shenshaOf(c, includeExtended: includeExtended);
   final out = List.generate(12, (_) => <String>[]);
-  for (final s in shenshaList) {
-    out[pos[s.name]!].add(s.name);
+  final list = includeExtended ? [...shenshaList, ...extendedShenshaList] : shenshaList;
+  for (final s in list) {
+    final idx = pos[s.name];
+    if (idx != null && idx >= 0 && idx < 12) {
+      out[idx].add(s.name);
+    }
   }
   return out;
 }

@@ -190,7 +190,15 @@
     full: '所有輔星＋神煞雜曜＋十二神，運限宮名兩層',
   };
   const COMPACT_AUX = new Set(['左輔', '右弼', '文昌', '文曲', '天魁', '天鉞', '擎羊', '陀羅', '火星', '鈴星', '地空', '地劫', '祿存', '天馬']);
-  const BOARD_THEMES = { default: '預設', traditional: '傳統紅黑', paper: '紙色' };
+  const BOARD_THEMES = {
+    default: '預設',
+    traditional: '傳統紅黑',
+    paper: '紙色',
+    purple: '紫微帝闕',
+    celadon: '青竹幽蘭',
+    indigo: '滄海藍溟',
+    darkGold: '曜石金闕',
+  };
   const densityOf = (p) => (BOARD_DENSITIES[p.boardDensity] ? p.boardDensity : 'standard');
   const boardThemeOf = (p) => (BOARD_THEMES[p.boardTheme] ? p.boardTheme : 'default');
 
@@ -351,8 +359,9 @@
     grid.appendChild(center);
 
     // 計算 33 顆神煞雜曜
+    const extStars = !!prefs().showExtendedStars;
     const shenshaByP = (window.Shensha && state.showShensha !== false)
-      ? window.Shensha.shenshaByPalace(chart) : null;
+      ? window.Shensha.shenshaByPalace(chart, extStars) : null;
     // 十二神（長生、博士、歲前、將前），預設不顯示
     const godsByP = (window.Shensha && state.showGods) ? window.Shensha.twelveGodsOf(chart) : null;
     // 自化標記：↻＝離心（本宮干化本宮星）、向＝向心（對宮干化入）
@@ -382,11 +391,14 @@
       // 四化以小標籤顯示，顏色依層：本命紅、大限綠、流年藍（吳明光盤面的配色）
       const badges = (s) => Z.huaOf(chart, ov, s).map(([layer, mk]) =>
         '<i class="hua ' + LAYER_CLASS[layer] + '">' + mk + '</i>').join('') + flowBadges(s);
+      const AUSPICIOUS_STARS = new Set(['左輔', '右弼', '文昌', '文曲', '天魁', '天鉞', '祿存', '天馬']);
+      const INAUSPICIOUS_STARS = new Set(['擎羊', '陀羅', '火星', '鈴星', '地空', '地劫']);
+      const auxClass = (s) => (AUSPICIOUS_STARS.has(s) ? 'star-auspicious' : (INAUSPICIOUS_STARS.has(s) ? 'star-inauspicious' : 'star-aux'));
       const starHtml = mains.map((s) => {
         const b = p.brightness && p.brightness[s];
-        return '<span class="star">' + s + (b ? '<small class="br">' + escHtml(PR.displayName('brightness', b)) + '</small>' : '') +
+        return '<span class="star major-star">' + s + (b ? '<small class="br">' + escHtml(PR.displayName('brightness', b)) + '</small>' : '') +
           badges(s) + '</span>';
-      }).join('') + (aux.length ? '<span class="aux">' + aux.map((s) => s + badges(s)).join('　') + '</span>' : '');
+      }).join('') + (aux.length ? '<span class="aux">' + aux.map((s) => '<span class="aux-star ' + auxClass(s) + '">' + s + badges(s) + '</span>').join('　') + '</span>' : '');
       const borrowed = mains.length ? [] :
         chart.palaces[(i + 6) % 12].stars.filter((s) => MAIN.has(s));
       const flowHere = activeFlow ? Object.keys(activeFlow.stars || {}).filter((k) => activeFlow.stars[k] === i) : [];
@@ -466,6 +478,11 @@
     renderPeriodBar();
     renderSummary();
     renderQuick();
+    if (window.ZiweiCompanion) {
+      window.ZiweiCompanion.chart = chart;
+      window.ZiweiCompanion.overlay = ov;
+      window.ZiweiCompanion.mount();
+    }
   }
 
   // ---------------------------------------------------------- 0.23.0 版面：摘要列、運限列、中宮資料、底部導覽列
@@ -576,6 +593,9 @@
     state.flySource = i;
     state.flyHidden = false;
     drawFlying();
+    if (window.ZiweiCompanion && state.chart) {
+      window.ZiweiCompanion.onPalaceTap(i, state.chart, state.overlay);
+    }
   }
 
   function toggleFlyHidden() {
@@ -1006,6 +1026,13 @@
       const f = PR.fontByKey(p.fontKey);
       root.style.setProperty('--font', f.family ? '"' + f.family + '",' + BASE_FONT : BASE_FONT);
       if (f.family) loadFontCss(f);
+
+      // 星曜自訂色彩
+      const scColors = PR.starColorsOf(p);
+      root.style.setProperty('--star-major', scColors.major);
+      root.style.setProperty('--star-auspicious', scColors.auspicious);
+      root.style.setProperty('--star-inauspicious', scColors.inauspicious);
+      root.style.setProperty('--star-aux', scColors.auxiliary);
     }
     const dark = prefersDark(p);
     if (root && root.classList && root.classList.toggle) {
@@ -1013,6 +1040,16 @@
       const bt = boardThemeOf(p);
       root.classList.toggle('bt-traditional', bt === 'traditional');
       root.classList.toggle('bt-paper', bt === 'paper');
+      root.classList.toggle('bt-purple', bt === 'purple');
+      root.classList.toggle('bt-celadon', bt === 'celadon');
+      root.classList.toggle('bt-indigo', bt === 'indigo');
+      root.classList.toggle('bt-darkGold', bt === 'darkGold');
+    }
+    const gridEl = $('grid');
+    if (gridEl && gridEl.classList) {
+      const bStyle = PR.borderStyleOf(p);
+      gridEl.classList.remove('border-classic', 'border-rounded', 'border-traditional', 'border-minimal');
+      gridEl.classList.add('border-' + bStyle);
     }
     const meta = document.querySelector && document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', dark ? '#141418' : '#faf8f4');
@@ -1025,6 +1062,33 @@
 
   function displayNamesHtml() {
     return '<h3>星曜與亮度名稱 <button type="button" class="mini" data-act="dsNamesReset">恢復預設</button></h3><p class="meta">只改顯示，不改計算與教材；空白恢復預設，最多 8 字。修改後離開欄位儲存並預覽。</p>' + Object.entries(PR.DISPLAY_NAME_GROUPS).map(([g, ns]) => '<details><summary>' + PR.DISPLAY_NAME_LABELS[g] + '</summary>' + ns.map((n) => '<label style="display:block;margin:6px">' + n + ' <input maxlength="8" data-name-key="' + g + ':' + n + '" value="' + escHtml((prefs().displayNames || {})[g + ':' + n] || '') + '" placeholder="' + n + '"> 預覽：' + escHtml(PR.displayName(g, n)) + '</label>').join('') + '</details>').join('');
+  }
+
+  function borderSettingsHtml() {
+    const p = prefs();
+    const cur = PR.borderStyleOf(p);
+    const chip = (v, label) => '<button type="button" class="pchip' + (v === cur ? ' on' : '') + '" data-act="dsBorder" data-v="' + v + '">' + label + '</button>';
+    return '<h3>宮位邊框風格</h3><div class="dsrow">' +
+      Object.entries(PR.BOARD_BORDER_STYLES).map(([k, label]) => chip(k, label)).join('') +
+      '</div><p class="meta">切換現代圓角卡片、古典雙線、簡約或經典實線邊框。</p>';
+  }
+
+  function starColorsSettingsHtml() {
+    const p = prefs();
+    const sc = PR.starColorsOf(p);
+    const curPreset = p.starPreset || 'classic';
+    const chip = (k, name) => '<button type="button" class="pchip' + (k === curPreset ? ' on' : '') + '" data-act="dsStarPreset" data-v="' + k + '">' + name + '</button>';
+    return '<h3>星曜配色盤 <button type="button" class="mini" data-act="dsStarReset">恢復預設</button></h3>' +
+      '<div class="dsrow">' + Object.entries(PR.STAR_COLOR_PRESETS).map(([k, pr]) => chip(k, pr.name)).join('') + '</div>' +
+      '<div class="synform" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">' +
+      Object.entries(PR.STAR_CATEGORIES).map(([cat, label]) =>
+        '<label style="display:flex;align-items:center;justify-content:space-between;padding:4px 6px;background:var(--card-bg,#fff);border:1px solid var(--line);border-radius:6px;font-size:12px;">' +
+        '<span>' + label + '</span>' +
+        '<input type="color" data-star-cat="' + cat + '" value="' + sc[cat] + '" style="width:36px;height:24px;padding:0;border:0;cursor:pointer;">' +
+        '</label>'
+      ).join('') +
+      '</div>' +
+      '<p class="meta">可快速套用主題預設或點選色盤自由調整 14 主星、六吉、六煞與神煞雜曜色彩。</p>';
   }
 
   function openDisplay() {
@@ -1048,7 +1112,7 @@
       '<h3>宮名</h3><div class="dsrow">' + PR.FRIEND_OPTIONS.map((o) => chip('dsFriend', o, o + '宮', PR.naming.friend === o)).join('') +
       '　' + PR.CAREER_OPTIONS.map((o) => chip('dsCareer', o, o + '宮', PR.naming.career === o)).join('') + '</div>' +
       '<p class="meta">只換顯示名稱，排盤與教材查詢不受影響；教材逐字稿保留原文。</p>' +
-      displayNamesHtml() + arrowSettingsHtml() +
+      displayNamesHtml() + borderSettingsHtml() + starColorsSettingsHtml() + arrowSettingsHtml() +
       '<h3>中宮顯示 <button type="button" class="mini" data-act="dsCenterReset">恢復預設</button></h3>' +
       '<p class="meta">勾選要顯示的項目，▲▼ 調整順序。項目多時中宮字會變小。</p>' +
       layout.map(item).join('') +
@@ -1065,12 +1129,22 @@
       setPrefs({ displayNames: values });
       openDisplay();
     }));
+    document.querySelectorAll('[data-star-cat]').forEach((el) => el.addEventListener('change', () => {
+      const cat = el.dataset.starCat;
+      const curSc = PR.starColorsOf(prefs());
+      curSc[cat] = el.value;
+      setPrefs({ starColors: curSc, starPreset: null });
+      openDisplay();
+    }));
     $('dsText').addEventListener('input', () => setPrefs({ centerText: $('dsText').value }));
     state.sheetAct = (d) => {
       const lay = PR.centerLayoutOf(prefs().centerLayout);
       const k = +d.k;
       switch (d.act) {
         case 'dsNamesReset': setPrefs({ displayNames: {} }); break;
+        case 'dsBorder': setPrefs({ boardBorderStyle: d.v }); break;
+        case 'dsStarPreset': setPrefs({ starPreset: d.v, starColors: { ...PR.STAR_COLOR_PRESETS[d.v] } }); break;
+        case 'dsStarReset': setPrefs({ starPreset: 'classic', starColors: { ...PR.DEFAULT_STAR_COLORS } }); break;
         case 'dsScale': setPrefs({ textScale: +d.v }); break;
         case 'dsTheme': setPrefs({ theme: d.v }); break;
         case 'dsFont': setPrefs({ fontKey: d.v }); break;
@@ -1105,13 +1179,17 @@
   /** 底部導覽列五組功能：[按鈕 id, 名稱, 說明]；只有一項的組直接開啟 */
   const TOOL_GROUPS = [
     ['運勢', '📈', [
+      ['collisionRadarBtn', '三代吉煞重疊雷達', '大限／流年／流月三代四化疊沖、煞星重逢、夾忌與歲前引動掃描'],
       ['calBtn', '流日運勢日曆', '月曆視圖、流日疊宮四化、每日宜忌與十二時辰走勢'],
       ['zeriBtn', '擇日', '依命盤替簽約、搬家、求職等事挑日子與時辰'],
       ['fortuneBtn', '大運走勢', '一生大限與流年起伏走勢圖'],
       ['yingqiBtn', '應期查詢', '掃描未來 10 年流年流月，列出最強祿忌引動年月'],
       ['traceBtn', '四化追蹤鏈', '祿轉祿、忌轉忌，一步步看因果'],
       ['flow', '流月・流日・流時', '逐月、逐日、逐時的四化落宮']]],
-    ['分析', '🔍', [['flyTableBtn', '飛化總表', '12 宮祿權科忌飛入飛出一覽，看哪宮被忌打最多'],
+    ['分析', '🔍', [
+      ['starSystemBtn', '中州派星系與格局深化', '60 星系原型解構、三方四正力量量化、百官朝拱度與主煞互涉格局'],
+      ['flyTableBtn', '飛化總表', '12 宮祿權科忌飛入飛出一覽，看哪宮被忌打最多'],
+      ['taijiBtn', '六親借宮立極', '以任一宮為太極命宮重排全盤十二宮，深入觀照六親造化'],
       ['turnBtn', '轉宮查詢', '把基準宮當作命宮，反查相對宮位與星曜'],
       ['healthBtn', '全息身心健康', '簡少年 Ch9 宮位人體對照，生年忌臟腑與養生處方'],
       ['shenshaBtn', '神煞雜曜與十二神', '每宮神煞、十二神一覽與盤面顯示開關'],
@@ -1130,7 +1208,9 @@
       ['cardsBtn', '紫微牌卡', '大耕老師 70 張超準牌卡，單牌、三牌占、時間之流'],
       ['divineBtn', '紫微占卜', '簡少年紫卦速斷，即問即斷']
     ]],
-    ['學習', '📚', [['lecBtn', '課程', '吳明光課程大綱、收藏、已讀、筆記與影片跳播'],
+    ['學習', '📚', [
+      ['companionTourBtn', '小耕童子新手村導覽', '逐步帶領認識命盤、生辰輸入、運限疊盤與伴侶錦囊功能'],
+      ['lecBtn', '課程', '吳明光課程大綱、收藏、已讀、筆記與影片跳播'],
       ['studyCardsBtn', '教材複習卡與錯題本', '從教材確認問答卡，安排到期複習'],
       ['kbSearchBtn', '教材全文搜尋', '搜尋星曜、宮位、課程或逐字稿'],
       ['snapshotsBtn', 'AI 解讀快照', '回答、設定與引用，連結事件日誌回驗'],
@@ -1153,6 +1233,7 @@
       ['exportBtn', '完整備份', '命盤、占卦、學習紀錄與設定匯出成檔案；App 也能還原'],
       ['exportEncryptedBtn', '密碼加密備份', '以 AES-256 密碼加密完整備份，App 與 PWA 互通還原'],
       ['importBtn', '還原備份', 'PWA 或 App 的備份檔（含密碼加密備份）都可以，與現有資料合併'],
+      ['companionBtn', '導覽伴侶工坊', '選擇小耕、文曲喵、阿龜等 6 款導覽人物或守護寵物'],
       ['schoolBtn', '門派與盤面設定', '庚干、晚子時、閏月、宮格顯示'],
       ['displayBtn', '顯示設定', '字級、字型、深色模式、宮名、中宮顯示內容']]],
   ];
@@ -1171,8 +1252,13 @@
     if (id === 'snapshotsBtn') { personal().snapshots(); return; }
     if (id === 'boundaryBtn') { personal().boundary(); return; }
     if (id === 'schoolCompareBtn') { personal().school(); return; }
+    if (id === 'starSystemBtn') { openStarSystemModal(); return; }
+    if (id === 'collisionRadarBtn') { openCollisionRadarModal(); return; }
+    if (id === 'taijiBtn') { openTaijiModal(); return; }
     if (id === 'flow') { openFlow(); return; }
     if (id === 'displayBtn') { openDisplay(); return; }
+    if (id === 'companionBtn') { if (window.ZiweiCompanion) window.ZiweiCompanion.openSwitchModal(); return; }
+    if (id === 'companionTourBtn') { if (window.ZiweiCompanion) window.ZiweiCompanion.startOnboardingTour({ force: true }); return; }
     if (id === 'flyTableBtn') { openFlyTable(); return; }
     if (id === 'kbSearchBtn') { openKbSearch(); return; }
     if (id === 'aiBtn') { openAi(); return; }
@@ -1315,7 +1401,8 @@
       '<label>多胞胎胎次（第三胎起請選原盤立極宮位）' + sel('schTwin', Object.fromEntries(Array.from({length:12}, (_,i) => [i+1, i===0 ? '長胎或一般盤' : i===1 ? '次胎：遷移立極' : '第 ' + (i+1) + ' 胎（手動指定）'])), String(s.twinOrder)) + '</label>' +
       '<label>宮格下方的運限宮名' + sel('schLabels', { 1: '一層（流年宮名）', 2: '兩層（流年＋大限）', 0: '不顯示' }, String(labelLayers())) + '</label>' +
       '<label>盤面精簡度' + sel('schDensity', BOARD_DENSITY_DESC, densityOf(prefs())).replace(/>(compact|standard|full)：/g, (m, k) => '>' + BOARD_DENSITIES[k] + '：') + '</label>' +
-      '<label>盤面配色（深色模式下一律深色）' + sel('schTheme', BOARD_THEMES, boardThemeOf(prefs())).replace(/>(default|traditional|paper)：/g, '>') + '</label>' +
+      '<label>盤面配色（深色模式下一律深色）' + sel('schTheme', BOARD_THEMES, boardThemeOf(prefs())).replace(/>(default|traditional|paper|purple|celadon|indigo|darkGold)：/g, '>') + '</label>' +
+      '<label><input type="checkbox" id="schExtendedStars"' + (prefs().showExtendedStars ? ' checked' : '') + '> 顯示延伸古法小星（月馬、副截空、副旬空、月破、天赦、劫煞）</label>' +
       '<label>首頁四個問題（今年感情、今年財運、適合什麼工作、今天宜忌）' + sel('schQuick', { on: '顯示', off: '不顯示' }, prefs().quickBar === false ? 'off' : 'on').replace(/>(on|off)：/g, '>') + '</label>' +
       quickKeys().map((k, i) => '<label>首頁按鈕 ' + (i + 1) + '<select id="schQ' + i + '">' + quickChoices().map((c) =>
         '<option value="' + escHtml(c.key) + '"' + (c.key === k ? ' selected' : '') + '>' + escHtml(c.label + '（' + c.sub + '）') + '</option>').join('') + '</select></label>').join('') +
@@ -1355,6 +1442,7 @@
       openSchool();
     });
     $('schTheme').addEventListener('change', () => setPrefs({ boardTheme: $('schTheme').value }));
+    $('schExtendedStars').addEventListener('change', () => { setPrefs({ showExtendedStars: $('schExtendedStars').checked }); if (state.chart) draw(); });
     $('schQuick').addEventListener('change', () => setPrefs({ quickBar: $('schQuick').value !== 'off' }));
     [0, 1, 2, 3].forEach((i) => $('schQ' + i).addEventListener('change', () => {
       setPrefs({ quickButtons: [0, 1, 2, 3].map((k) => $('schQ' + k).value), quickBar: true });
@@ -1512,7 +1600,7 @@
 
     // 神煞雜曜明細
     if (window.Shensha) {
-      const ssList = window.Shensha.shenshaByPalace(chart)[idx] || [];
+      const ssList = window.Shensha.shenshaByPalace(chart, !!prefs().showExtendedStars)[idx] || [];
       if (ssList.length) {
         html += '<div class="item"><span class="k">神煞雜曜（' + ssList.length + '顆）</span>';
         ssList.forEach(name => {
@@ -1574,12 +1662,31 @@
         '</div>';
     }
     if (r.empty) html += '<p class="meta">空宮：借對宮（' + pn(chart.palaces[(idx + 6) % 12].name) + '）看。</p>';
-    html += '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);">' +
-      '<button type="button" class="go" id="sheetTurnBtn" style="width:100%;padding:8px;font-size:calc(12px * var(--fs, 1));">🔄 以本宮【' + pn(p.name) + '】為基準轉宮</button>' +
+    if (window.StarSystem) {
+      const SS = window.StarSystem;
+      const sys = SS.identifyStarSystem(chart, idx);
+      const ev = SS.evaluateSanfangWeights(chart, idx);
+      html += '<div style="background:var(--card-bg, #f0f4f8);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;">' +
+        '<div style="font-weight:700;color:#14508c;font-size:calc(13px * var(--fs, 1));margin-bottom:4px;">🪐 中州派星系：' + escHtml(sys.systemName) + '</div>' +
+        '<div style="font-size:calc(12px * var(--fs, 1));margin-bottom:4px;"><b>本質特徵：</b>' + escHtml(sys.essence) + '</div>' +
+        '<div style="font-size:calc(11.5px * var(--fs, 1));color:var(--muted);margin-bottom:4px;"><b>見吉格局：</b>' + escHtml(sys.auspicious) + '<br><b>見煞破格：</b>' + escHtml(sys.inauspicious) + '</div>' +
+        '<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:calc(12px * var(--fs, 1));display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;">' +
+        '<span>三方力量：<b>' + ev.level + '</b>（吉 +' + ev.auspiciousScore.toFixed(1) + '／煞 -' + ev.inauspiciousScore.toFixed(1) + '）</span>' +
+        '<span>百官朝拱度：<b>' + ev.baiguanRatio.toFixed(0) + '%</b>（' + ev.baiguanCount + '吉曜）</span>' +
+        '</div></div>';
+    }
+    html += '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:flex;gap:8px;flex-direction:column;">' +
+      '<button type="button" class="cand" id="sheetStarSysBtn" style="width:100%;padding:8px;font-size:calc(12px * var(--fs, 1));font-weight:600;background:rgba(20,80,140,0.08);color:#14508c;border-color:rgba(20,80,140,0.25);">🪐 深入中州派星系與三方四正力量評析</button>' +
+      '<button type="button" class="go" id="sheetTaijiBtn" style="width:100%;padding:8px;font-size:calc(12px * var(--fs, 1));">🔄 以本宮【' + pn(p.name) + '】借宮立極（太極翻轉）</button>' +
+      '<button type="button" class="cand" id="sheetTurnBtn" style="width:100%;padding:7px;font-size:calc(11.5px * var(--fs, 1));">🔄 以本宮【' + pn(p.name) + '】為基準轉宮反查</button>' +
       '</div>';
     $('sheetBody').scrollTop = 0;
     $('sheetContent').innerHTML = ptext(html);
     $('sheet').classList.add('open');
+    const ssb = $('sheetStarSysBtn');
+    if (ssb) ssb.onclick = () => { closeSheet(); openStarSystemModal(idx); };
+    const stjb = $('sheetTaijiBtn');
+    if (stjb) stjb.onclick = () => { closeSheet(); openTaijiModal(idx); };
     const stb = $('sheetTurnBtn');
     if (stb) stb.onclick = () => openRelativePalace(p.name);
     bindPalaceNote(p.name);
@@ -2667,7 +2774,8 @@
     const { chart } = state;
     if (!chart || !window.Shensha) return;
     const isShowing = state.showShensha !== false;
-    const byPalace = window.Shensha.shenshaByPalace(chart);
+    const extStars = !!prefs().showExtendedStars;
+    const byPalace = window.Shensha.shenshaByPalace(chart, extStars);
     const gods = window.Shensha.twelveGodsOf(chart);
     const G = window.Shensha.TWELVE_GOD_GROUPS;
 
@@ -2677,6 +2785,10 @@
       '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f3efe7;border-radius:8px;margin-bottom:12px;">' +
       '<span style="font-size:calc(13px * var(--fs, 1));font-weight:600;">在命盤各宮顯示神煞雜曜</span>' +
       '<input type="checkbox" id="toggleShenshaCb" ' + (isShowing ? 'checked' : '') + ' style="width:20px;height:20px;cursor:pointer;">' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f3efe7;border-radius:8px;margin-bottom:12px;">' +
+      '<span style="font-size:calc(13px * var(--fs, 1));font-weight:600;">顯示延伸古法小星（月馬、副截空、副旬空、月破、天赦、劫煞）</span>' +
+      '<input type="checkbox" id="toggleExtendedStarsCb" ' + (extStars ? 'checked' : '') + ' style="width:20px;height:20px;cursor:pointer;">' +
       '</div>' +
       '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f3efe7;border-radius:8px;margin-bottom:12px;">' +
       '<span style="font-size:calc(13px * var(--fs, 1));font-weight:600;">在命盤各宮底部顯示十二神</span>' +
@@ -2717,6 +2829,14 @@
         state.showShensha = cb.checked;
         store('ziwei.showShensha', String(cb.checked));
         draw();
+      };
+    }
+    const extCb = $('toggleExtendedStarsCb');
+    if (extCb) {
+      extCb.onchange = () => {
+        setPrefs({ showExtendedStars: extCb.checked });
+        draw();
+        openShenshaModal();
       };
     }
     const hcb = $('toggleSelfHuaCb');
@@ -3308,6 +3428,269 @@
     }
 
     render();
+  }
+
+  // ---------------------------------------------------------- 運限吉煞碰撞雷達
+  function openCollisionRadarModal() {
+    if (!state.chart) return;
+    const chart = state.chart, ov = state.ov;
+    const decade = ov ? ov.decade : null;
+    const annual = ov ? ov.annual : null;
+    const monthly = (ov && ov.flow && ov.flow.month) ? ov.flow.month : null;
+    const T = window.ZiweiTools;
+    if (!T || typeof T.scanCollisionRadar !== 'function') return;
+
+    const r = T.scanCollisionRadar(chart, decade, annual, monthly);
+    const layersTxt = '本命' + (decade ? '＋' + decade.label : '') + (annual ? '＋' + annual.label : '') + (monthly ? '＋' + monthly.label : '');
+
+    let body = '<h2>⚡ 三代吉煞重疊雷達</h2>' +
+      '<p class="meta">掃描運限多層立體碰撞（' + layersTxt + '）：三忌會沖、祿星疊聚、流煞重逢、羊陀夾忌與歲前凶煞引動。</p>' +
+      '<div style="display:flex;gap:8px;margin-bottom:12px;">' +
+      '  <div style="flex:1;background:#fff5f5;border:1px solid rgba(179,18,27,0.3);border-radius:8px;padding:8px 12px;color:#b3121b;font-weight:700;font-size:calc(13px * var(--fs, 1));">高危變故警訊：' + r.dangerCount + ' 項</div>' +
+      '  <div style="flex:1;background:#f4faf6;border:1px solid rgba(16,124,65,0.3);border-radius:8px;padding:8px 12px;color:#107c41;font-weight:700;font-size:calc(13px * var(--fs, 1));">吉會機遇疊聚：' + r.auspiciousCount + ' 項</div>' +
+      '</div>';
+
+    if (!r.items.length) {
+      body += '<div style="text-align:center;padding:32px 0;color:var(--muted);">目前層級無多重忌沖或重煞碰撞，運局相對平穩。</div>';
+    } else {
+      body += '<div style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto;">';
+      for (const item of r.items) {
+        const bg = item.isDanger ? '#fff5f5' : '#f4faf6';
+        const color = item.isDanger ? '#b3121b' : '#107c41';
+        const pNames = item.palaceNames.map((n) => '【' + pn(n) + '】').join(' ↔ ');
+        body += '<div style="background:' + bg + ';border:1px solid ' + color + '33;border-radius:8px;padding:10px 12px;cursor:pointer;" data-radar-target="' + item.palaces[0] + '">' +
+          '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+          '    <span style="font-weight:700;color:' + color + ';font-size:calc(13.5px * var(--fs, 1));">' + (item.isDanger ? '⚠️ ' : '🌟 ') + item.kind + ' ' + pNames + '</span>' +
+          '    <span style="font-size:calc(11px * var(--fs, 1));color:var(--muted);">' + item.layers.join('・') + '</span>' +
+          '  </div>' +
+          '  <div style="font-size:calc(12.5px * var(--fs, 1));line-height:1.5;margin-bottom:4px;color:var(--text);">' + escHtml(item.summary) + '</div>' +
+          '  <div style="font-size:calc(11px * var(--fs, 1));color:var(--muted);">引動星曜：' + item.stars.join('、') + '（點擊在盤面標示）</div>' +
+          '</div>';
+      }
+      body += '</div>';
+    }
+
+    showModal(body);
+
+    const m = $('modal');
+    if (m) {
+      m.onclick = (e) => {
+        const row = e.target && e.target.closest ? e.target.closest('[data-radar-target]') : null;
+        if (row) {
+          state.relativeTarget = Number(row.dataset.radarTarget);
+          draw();
+          closeModal();
+          $('hint').textContent = '已在盤面標示碰撞宮位【' + pn(chart.palaces[state.relativeTarget].name) + '】';
+        }
+      };
+    }
+  }
+
+  // ---------------------------------------------------------- 六親借宮立極（太極翻轉）
+  function openTaijiModal(initialBase) {
+    if (!state.chart) return;
+    const chart = state.chart;
+    const T = window.ZiweiTools;
+    if (!T || typeof T.rotateTaiji !== 'function') return;
+
+    let base = initialBase != null ? initialBase : ((chart.mingIndex - 1 + 12) % 12);
+
+    function renderTaiji() {
+      const t = T.rotateTaiji(chart, base);
+      const opts = [];
+      for (let i = 0; i < 12; i++) {
+        const roleDef = T.rotateTaiji(chart, i);
+        opts.push('<option value="' + i + '"' + (i === base ? ' selected' : '') + '>【' + pn(chart.palaces[i].name) + '】立極（' + chart.palaces[i].gan + chart.palaces[i].zhi + '）- ' + roleDef.roleLabel + '</option>');
+      }
+
+      let body = '<h2>🔄 六親借宮立極（太極翻轉）</h2>' +
+        '<p class="meta">以任一宮為太極命宮重排全盤十二宮，深入觀照六親之一生格局與吉凶造化。</p>' +
+        '<div style="margin-bottom:10px;">' +
+        '  <select id="taijiBaseSel" style="width:100%;padding:8px 10px;border-radius:6px;border:1px solid var(--line);font-size:calc(13px * var(--fs, 1));font-weight:600;">' + opts.join('') + '</select>' +
+        '</div>' +
+        '<div style="background:var(--card-bg, #f5f5f5);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px;">' +
+        '  <div style="font-weight:700;color:#14508c;font-size:calc(13.5px * var(--fs, 1));margin-bottom:3px;">立極視角：' + t.roleLabel + '</div>' +
+        '  <div style="font-size:calc(12px * var(--fs, 1));color:var(--muted);line-height:1.4;">' + escHtml(t.roleDescription) + '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;margin-bottom:12px;">' +
+        '  <button type="button" id="taijiMarkBtn" class="go" style="flex:1;padding:8px;font-size:calc(12.5px * var(--fs, 1));font-weight:700;">在盤面標示此立極命宮</button>' +
+        '  <button type="button" id="taijiClearBtn" class="cand" style="padding:8px 12px;font-size:calc(12px * var(--fs, 1));">清除標示</button>' +
+        '</div>' +
+        '<h3 style="font-size:calc(13px * var(--fs, 1));margin:0 0 6px;">全盤十二宮太極映射一覽：</h3>' +
+        '<div style="max-height:50vh;overflow-y:auto;border:1px solid var(--line);border-radius:8px;background:var(--card-bg, #fff);">' +
+        '  <table style="width:100%;border-collapse:collapse;font-size:calc(12px * var(--fs, 1));">' +
+        '    <thead><tr style="background:var(--bg);border-bottom:1px solid var(--line);"><th style="padding:6px;text-align:left;">太極宮名</th><th style="padding:6px;text-align:left;">原宮位</th><th style="padding:6px;text-align:left;">坐守主星</th><th style="padding:6px;text-align:left;">立極角色意涵</th></tr></thead>' +
+        '    <tbody>' +
+        t.palaces.map((p) => {
+          const isBase = p.index === base;
+          const bg = isBase ? 'rgba(20,80,140,0.08)' : '';
+          const fw = isBase ? 'font-weight:700;color:#14508c;' : '';
+          return '<tr style="border-bottom:1px solid var(--line);' + (bg ? 'background:' + bg + ';' : '') + '">' +
+            '<td style="padding:7px 6px;' + fw + '">【' + pn(p.taijiName) + '】' + (isBase ? ' 🎯' : '') + '</td>' +
+            '<td style="padding:7px 6px;">' + pn(p.originalName) + '（' + p.gan + p.zhi + '）</td>' +
+            '<td style="padding:7px 6px;color:#c0392b;">' + (p.mainStars.length ? p.mainStars.join('、') : '空宮') + '</td>' +
+            '<td style="padding:7px 6px;color:var(--muted);">' + escHtml(p.relativeMeaning) + '</td>' +
+            '</tr>';
+        }).join('') +
+        '    </tbody>' +
+        '  </table>' +
+        '</div>';
+
+      showModal(body);
+
+      const sel = $('taijiBaseSel');
+      if (sel) sel.onchange = () => { base = Number(sel.value); renderTaiji(); };
+
+      const markBtn = $('taijiMarkBtn');
+      if (markBtn) {
+        markBtn.onclick = () => {
+          state.relativeTarget = base;
+          draw();
+          closeModal();
+          $('hint').textContent = '已在盤面標示【' + t.roleLabel + '】立極命宮（本命' + pn(chart.palaces[base].name) + '）';
+        };
+      }
+      const clearBtn = $('taijiClearBtn');
+      if (clearBtn) {
+        clearBtn.onclick = () => {
+          state.relativeTarget = null;
+          draw();
+          closeModal();
+          $('hint').textContent = '已清除借宮立極標示';
+        };
+      }
+    }
+
+    renderTaiji();
+  }
+
+  // ---------------------------------------------------------- 中州派星系與格局深化彈窗
+  function openStarSystemModal(initialPalace) {
+    if (!state.chart) return;
+    const chart = state.chart;
+    const SS = window.StarSystem;
+    if (!SS || typeof SS.identifyStarSystem !== 'function') return;
+
+    let palaceIdx = initialPalace != null ? initialPalace : chart.mingIndex;
+
+    function renderStarSystem() {
+      const sys = SS.identifyStarSystem(chart, palaceIdx);
+      const ev = SS.evaluateSanfangWeights(chart, palaceIdx);
+      const patterns = SS.scanZhongzhouPatterns(chart);
+
+      const opts = [];
+      for (let i = 0; i < 12; i++) {
+        const pSys = SS.identifyStarSystem(chart, i);
+        opts.push('<option value="' + i + '"' + (i === palaceIdx ? ' selected' : '') + '>【' +
+          pn(chart.palaces[i].name) + '】（' + chart.palaces[i].gan + chart.palaces[i].zhi + '）- ' +
+          escHtml(pSys.systemName) + '</option>');
+      }
+
+      // 等級顏色
+      let levelColor = '#14508c';
+      let levelBg = '#e8f0fe';
+      if (ev.level === '強吉格') { levelColor = '#137333'; levelBg = '#e6f4ea'; }
+      else if (ev.level === '吉大於凶') { levelColor = '#1a73e8'; levelBg = '#e8f0fe'; }
+      else if (ev.level === '吉凶均勢') { levelColor = '#5f6368'; levelBg = '#f1f3f4'; }
+      else if (ev.level === '破耗偏重') { levelColor = '#d93025'; levelBg = '#fce8e6'; }
+      else if (ev.level === '嚴破格') { levelColor = '#a50e0e'; levelBg = '#fce8e6'; }
+
+      let body = '<h2>🪐 中州派星系與格局深化</h2>' +
+        '<p class="meta">中州派 60 星系雙星互涉原型解構、三方四正星曜力量幾何加權量化、百官朝拱度與特殊主煞互涉格局。</p>' +
+        '<div style="margin-bottom:10px;">' +
+        '  <select id="starSysPalaceSel" style="width:100%;padding:8px 10px;border-radius:6px;border:1px solid var(--line);font-size:calc(13px * var(--fs, 1));font-weight:600;">' + opts.join('') + '</select>' +
+        '</div>' +
+        '<div style="background:var(--card-bg, #f0f4f8);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px;">' +
+        '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+        '    <span style="font-weight:700;color:#14508c;font-size:calc(14px * var(--fs, 1));">星系原型：' + escHtml(sys.systemName) + '</span>' +
+        '    <span style="font-size:calc(11.5px * var(--fs, 1));color:var(--muted);">本宮：' + (sys.palaceStars.join('、') || '無主星') + ' ｜ 對宮：' + (sys.oppositeStars.join('、') || '無主星') + '</span>' +
+        '  </div>' +
+        '  <div style="font-size:calc(12px * var(--fs, 1));line-height:1.5;margin-bottom:6px;"><b>本質特徵：</b>' + escHtml(sys.essence) + '</div>' +
+        '  <div style="font-size:calc(11.5px * var(--fs, 1));line-height:1.4;color:#137333;margin-bottom:4px;"><b>✨ 見吉昇華：</b>' + escHtml(sys.auspicious) + '</div>' +
+        '  <div style="font-size:calc(11.5px * var(--fs, 1));line-height:1.4;color:#c5221f;"><b>⚠️ 見煞破格：</b>' + escHtml(sys.inauspicious) + '</div>' +
+        '</div>' +
+        '<div style="background:var(--card-bg, #fff);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px;">' +
+        '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+        '    <span style="font-weight:700;font-size:calc(13.5px * var(--fs, 1));">三方四正星曜力量量化評估</span>' +
+        '    <span style="padding:2px 8px;border-radius:12px;font-size:calc(11.5px * var(--fs, 1));font-weight:700;color:' + levelColor + ';background:' + levelBg + ';">' + ev.level + '（淨分 ' + (ev.netScore > 0 ? '+' : '') + ev.netScore.toFixed(1) + '）</span>' +
+        '  </div>' +
+        '  <div style="font-size:calc(12px * var(--fs, 1));display:flex;gap:16px;margin-bottom:8px;">' +
+        '    <span style="color:#137333;">吉曜朝拱分：<b>+' + ev.auspiciousScore.toFixed(1) + '</b></span>' +
+        '    <span style="color:#c5221f;">煞忌破耗分：<b>-' + ev.inauspiciousScore.toFixed(1) + '</b></span>' +
+        '    <span>百官朝拱度：<b>' + ev.baiguanRatio.toFixed(0) + '%</b></span>' +
+        '  </div>' +
+        '  <div style="font-size:calc(11.5px * var(--fs, 1));line-height:1.5;">' +
+        '    <div style="margin-bottom:4px;"><b>朝拱吉曜：</b>' + (ev.baiguanStars.length ? ev.baiguanStars.join('、') : '三方四正無見八大吉曜') + '</div>' +
+        '    <div><b>逢遇煞忌：</b>' + (ev.inauspiciousStars.length ? ev.inauspiciousStars.join('、') : '三方四正未見主要六煞化忌') + '</div>' +
+        '  </div>' +
+        '</div>' +
+        '<div style="background:var(--card-bg, #fff);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px;">' +
+        '  <div style="font-weight:700;font-size:calc(13.5px * var(--fs, 1));margin-bottom:6px;">全盤中州派特殊互涉格局（' + patterns.length + '）</div>' +
+        '  <div style="font-size:calc(11.5px * var(--fs, 1));color:var(--muted);margin-bottom:8px;">涵蓋天相生死夾（刑忌夾印 vs 財蔭夾印）、火貪鈴貪、火羊鈴陀鑄劍格、祿馬交馳格：</div>' +
+        (patterns.length === 0 ? '<div style="font-size:calc(12px * var(--fs, 1));color:var(--muted);padding:8px 0;">全盤未見上述特定特殊互涉格局</div>' :
+          '<div style="display:flex;flex-direction:column;gap:8px;">' +
+          patterns.map((p, idx) => {
+            const isCur = p.palaceIndex === palaceIdx;
+            const pBadgeColor = p.kind === '吉' ? '#137333' : (p.kind === '凶' ? '#c5221f' : '#14508c');
+            const pBadgeBg = p.kind === '吉' ? '#e6f4ea' : (p.kind === '凶' ? '#fce8e6' : '#e8f0fe');
+            return '<div style="border:1px solid ' + (isCur ? '#14508c' : 'var(--line)') + ';border-radius:6px;padding:8px 10px;background:' + (isCur ? 'rgba(20,80,140,0.04)' : 'transparent') + ';">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+              '  <span style="font-weight:700;font-size:calc(12.5px * var(--fs, 1));">【' + pn(chart.palaces[p.palaceIndex].name) + '】' + escHtml(p.name) + '</span>' +
+              '  <span style="font-size:calc(11px * var(--fs, 1));font-weight:600;padding:1px 6px;border-radius:8px;color:' + pBadgeColor + ';background:' + pBadgeBg + ';">' + p.kind + '格</span>' +
+              '</div>' +
+              '<div style="font-size:calc(12px * var(--fs, 1));font-weight:600;color:var(--ink);margin-bottom:2px;">' + escHtml(p.summary) + '</div>' +
+              '<div style="font-size:calc(11.5px * var(--fs, 1));color:var(--muted);line-height:1.4;margin-bottom:4px;">' + escHtml(p.detail) + '</div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;font-size:calc(11px * var(--fs, 1));">' +
+              '  <span style="color:var(--muted);">涉入星曜：' + p.stars.join('、') + '</span>' +
+              (isCur ? '<span style="color:#14508c;font-weight:600;">（目前檢視中）</span>' :
+                '<button type="button" class="pat-jump-btn" data-p="' + p.palaceIndex + '" style="padding:2px 8px;font-size:calc(11px * var(--fs, 1));border:1px solid var(--line);border-radius:4px;background:var(--bg);cursor:pointer;">查看此宮</button>') +
+              '</div>' +
+            '</div>';
+          }).join('') + '</div>') +
+        '</div>' +
+        '<div style="display:flex;gap:8px;">' +
+        '  <button type="button" id="starSysSelectPalaceBtn" class="go" style="flex:1;padding:8px;font-size:calc(12.5px * var(--fs, 1));font-weight:700;">在盤面選取此宮位</button>' +
+        '  <button type="button" id="starSysTaijiBtn" class="cand" style="padding:8px 12px;font-size:calc(12px * var(--fs, 1));">以此宮立極</button>' +
+        '</div>';
+
+      showModal(body);
+
+      const sel = $('starSysPalaceSel');
+      if (sel) {
+        sel.onchange = () => {
+          palaceIdx = Number(sel.value);
+          renderStarSystem();
+        };
+      }
+
+      const modalEl = $('modalBody');
+      if (modalEl) {
+        modalEl.querySelectorAll('.pat-jump-btn').forEach((btn) => {
+          btn.onclick = () => {
+            palaceIdx = Number(btn.dataset.p);
+            renderStarSystem();
+          };
+        });
+      }
+
+      const selBtn = $('starSysSelectPalaceBtn');
+      if (selBtn) {
+        selBtn.onclick = () => {
+          closeModal();
+          select(palaceIdx);
+        };
+      }
+
+      const tjBtn = $('starSysTaijiBtn');
+      if (tjBtn) {
+        tjBtn.onclick = () => {
+          closeModal();
+          openTaijiModal(palaceIdx);
+        };
+      }
+    }
+
+    renderStarSystem();
   }
 
   // ---------------------------------------------------------- 定盤助手（進階事件驗證＋十二時辰比對）
@@ -3917,6 +4300,12 @@
     if ('serviceWorker' in navigator) registerServiceWorker();
     // 首頁畫好後背景載入三師教材（teachers.js），點宮位時多半已經好了
     setTimeout(() => { loadTeachers(); }, 800);
+    // 新手村互動導覽（若尚未完成則自動引導）
+    setTimeout(() => {
+      if (window.ZiweiCompanion && typeof window.ZiweiCompanion.startOnboardingTour === 'function') {
+        window.ZiweiCompanion.startOnboardingTour();
+      }
+    }, 600);
   }
 
   // ---------------------------------------------------------- 離線快取與新版提示

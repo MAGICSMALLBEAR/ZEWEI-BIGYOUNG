@@ -9,7 +9,7 @@ const Map<ss.ShenshaKind, Color> _shenshaColor = {
 extension _ShenshaUi on _ChartPageState {
   /// 宮位面板中的雜曜段落
   List<Widget> _shenshaAt(zw.Palace p) {
-    final names = ss.shenshaByPalace(_chart!)[p.index];
+    final names = ss.shenshaByPalace(_chart!, includeExtended: _showExtendedStars)[p.index];
     if (names.isEmpty) return const [];
     return [
       const Divider(),

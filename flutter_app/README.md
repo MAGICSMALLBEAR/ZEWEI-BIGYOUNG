@@ -1,10 +1,10 @@
 # Flutter App
 
-**目前版本 0.38.0+41，Android APK 已打包**。Dart 引擎與 Android／iOS／Windows 介面，主畫面以十二宮命盤為中心。
+**目前版本 0.39.0+42，Android APK 已打包**。Dart 引擎與 Android／iOS／Windows 介面，主畫面以十二宮命盤為中心。
 
 [回專案首頁](../README.md) · [圖文使用手冊](../docs/使用手冊.md) · [開發與維護指南](../docs/開發與維護指南.md)
 
-0.38.0 的加密備份、WebDAV 歷史選版、精確節氣比較、`.xlsx` 匯入、報告範本／PDF 排版、複習卡進階管理與待回驗推播見[0.38.0 操作說明](../docs/加密備份節氣與進階管理_v0.38.0.md)。0.37.0 的回驗時間軸、報告、複習卡及批次匯入見[0.37.0 操作](../docs/時間軸報告與命盤資料管理_v0.37.0.md)。
+0.39.0 的 WebDAV 端對端加密與 App 啟動鎖（PIN／生物辨識）見[0.39.0 說明](../docs/隱私與資料安全強化_v0.39.0.md)。0.38.0 的加密備份、WebDAV 歷史選版、精確節氣比較、`.xlsx` 匯入、報告範本／PDF 排版、複習卡進階管理與待回驗推播見[0.38.0 操作說明](../docs/加密備份節氣與進階管理_v0.38.0.md)。
 
 0.35.0 新增功能入口與驗證結果見[五項功能操作說明](../docs/五項功能交付與操作_2026-11-18.md)。下方截圖仍為 0.34.0。
 
@@ -50,7 +50,7 @@ Dart 對跑會讀取上層 `app/fixtures/` 及 `knowledge/`，請保留整個專
 
 | 平台 | 狀態 |
 |---|---|
-| Android | 本機 Release APK `release/ziwei-0.38.0.apk`。支援 Android 7.0 以上，targetSdk 36。v2 簽章與 0.37.0 相同，可覆蓋安裝 |
+| Android | 本機 Release APK `release/ziwei-0.39.0.apk`。支援 Android 7.0 以上，targetSdk 36。v2 簽章與 0.38.0 相同，可覆蓋安裝 |
 | iOS | Actions 產生未簽名 `.ipa`，最低 iOS 15；需自行簽署側載，仍待實機驗收 |
 | Windows | 寬螢幕三欄、方向鍵切宮、PageUp／PageDown 換流年；完整桌面建置及原生能力仍待實機驗收 |
 

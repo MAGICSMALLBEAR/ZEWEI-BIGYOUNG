@@ -63,7 +63,7 @@ void main() {
     expect(DisplayPrefs.fromSettings({'textScale': 1.3, 'fontKey': 'iansui'}),
         const DisplayPrefs(scale: 1.3, fontKey: 'iansui'));
     expect(DisplayPrefs.fromSettings({'textScale': 5, 'fontKey': 'comic'}), const DisplayPrefs());
-    expect(textScaleOptions.map((o) => o.$1), ['小', '中', '大', '特大']);
+    expect(textScaleOptions.map((o) => o.$1), ['極小', '小', '中', '中大', '大', '特大']);
     expect(fontOptions.where((f) => !f.isSystem).length, greaterThanOrEqualTo(10));
     expect(fontOptions.where((f) => f.bundled && !f.isSystem).map((f) => f.family),
         ['Huninn', 'Noto Sans TC', 'Iansui']);

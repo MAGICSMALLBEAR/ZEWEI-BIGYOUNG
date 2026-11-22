@@ -52,8 +52,17 @@
     { name: '天使', basis: '疾厄宮', kind: '凶', meaning: '固定在疾厄宮，主災病；大限流年行經注意健康。' },
   ];
 
+  const EXTENDED_SHENSHA_LIST = [
+    { name: '月馬', basis: '生月', kind: '吉', meaning: '生月天馬，主近期差旅、走動、遷動、求財活躍；與生年天馬同宮時驛馬動能倍增。' },
+    { name: '副截空', basis: '年干', kind: '凶', meaning: '截路空亡之副空（傍空），力量約為正空之半，主行事偶有阻延、稍受牽絆。' },
+    { name: '副旬空', basis: '年干支', kind: '凶', meaning: '旬中空亡之副空（傍空），力量約為正空之半，主該宮事項略顯虛浮或進展遲滯。' },
+    { name: '月破', basis: '生月', kind: '凶', meaning: '生月地支對沖之宮，古法用於月令相沖避忌，該宮主暗耗、謀事宜防波折。' },
+    { name: '天赦', basis: '生季', kind: '吉', meaning: '天赦星，主天降恩澤、遇難呈祥、逢凶化吉，能化解刑煞災非與冤愆。' },
+    { name: '劫煞', basis: '年支', kind: '凶', meaning: '年支劫煞，主突發波折、阻礙生變、財物受奪，喜見吉曜化解。' },
+  ];
+
   const SHENSHA_BY_NAME = {};
-  SHENSHA_LIST.forEach(s => { SHENSHA_BY_NAME[s.name] = s; });
+  [...SHENSHA_LIST, ...EXTENDED_SHENSHA_LIST].forEach(s => { SHENSHA_BY_NAME[s.name] = s; });
 
   function _m(v) { return ((v % 12) + 12) % 12; }
 
@@ -72,6 +81,11 @@
     return pair + (yg % 2 === 1 ? 1 : 0);
   }
 
+  function fujiekong(yg) {
+    const pair = [8, 6, 4, 2, 0][yg % 5];
+    return pair + (yg % 2 === 1 ? 0 : 1);
+  }
+
   function xunkong(yg, yz) {
     const start = _m(yz - yg);
     const a = _m(start + 10);
@@ -79,8 +93,15 @@
     return (a % 2 === 0) === (yg % 2 === 0) ? a : b;
   }
 
+  function fuxunkong(yg, yz) {
+    const start = _m(yz - yg);
+    const a = _m(start + 10);
+    const b = _m(start + 11);
+    return (a % 2 === 0) === (yg % 2 === 0) ? b : a;
+  }
+
   /**
-   * 計算 33 顆神煞雜曜在 12 地支宮位的位置（0=子, 1=丑, ..., 11=亥）
+   * 計算 33 顆神煞雜曜（及可選的延伸古法小星）在 12 地支宮位的位置（0=子, 1=丑, ..., 11=亥）
    */
   function shenshaPositions(params) {
     const yg = params.yearGan;
@@ -99,7 +120,7 @@
     const jiaoyou = _m(mingIndex - 7);
     const jie = _m(mingIndex - 5);
 
-    return {
+    const out = {
       '孤辰': [2, 5, 8, 11][Math.floor(((yz + 1) / 3)) % 4],
       '寡宿': [10, 1, 4, 7][Math.floor(((yz + 1) / 3)) % 4],
       '破碎': [5, 1, 9][yz % 3],
@@ -134,14 +155,24 @@
       '天傷': jiaoyou,
       '天使': jie,
     };
+    if (params.includeExtended) {
+      out['月馬'] = [8, 5, 2, 11][m % 4];
+      out['副截空'] = fujiekong(yg);
+      out['副旬空'] = fuxunkong(yg, yz);
+      out['月破'] = _m(m + 8);
+      out['天赦'] = [2, 6, 8, 0][Math.floor(m / 3)];
+      out['劫煞'] = [5, 2, 11, 8][yz % 4];
+    }
+    return out;
   }
 
   /**
    * 計算命盤中各宮位包含的神煞雜曜清單
    * @param {Object} chart - 由 ziwei.js 生成的 Chart 物件
+   * @param {boolean} [includeExtended=false] - 是否納入延伸古法小星
    * @returns {Array<Array<string>>} 長度 12 的陣列，索引 0~11 對應子~亥宮位中的神煞名稱清單
    */
-  function shenshaByPalace(chart) {
+  function shenshaByPalace(chart, includeExtended = false) {
     const pos = shenshaPositions({
       yearGan: chart.yearGan,
       yearZhi: chart.yearZhi,
@@ -152,10 +183,12 @@
       shenIndex: chart.shenIndex,
       shenshaRule: chart.school && chart.school.shenshaRule,
       dayunDirection: chart.dayunDirection,
+      includeExtended: includeExtended,
     });
 
     const out = Array.from({ length: 12 }, () => []);
-    SHENSHA_LIST.forEach(s => {
+    const list = includeExtended ? [...SHENSHA_LIST, ...EXTENDED_SHENSHA_LIST] : SHENSHA_LIST;
+    list.forEach(s => {
       const pIdx = pos[s.name];
       if (pIdx !== undefined && pIdx >= 0 && pIdx < 12) {
         out[pIdx].push(s.name);
@@ -266,9 +299,12 @@
 
   return {
     list: SHENSHA_LIST,
+    extendedList: EXTENDED_SHENSHA_LIST,
     byName: SHENSHA_BY_NAME,
     jiekong: jiekong,
+    fujiekong: fujiekong,
     xunkong: xunkong,
+    fuxunkong: fuxunkong,
     shenshaPositions: shenshaPositions,
     shenshaByPalace: shenshaByPalace,
     MING_ZHU, SHEN_ZHU, mingZhu, shenZhu,

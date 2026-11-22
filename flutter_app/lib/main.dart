@@ -26,6 +26,8 @@ import 'yindong.dart' as yd;
 import 'overlay_rules.dart' as orl;
 import 'ziwei.dart' as zw;
 import 'library_data.dart';
+import 'app_lock.dart';
+import 'app_lock_ui.dart';
 import 'backup_crypto.dart';
 import 'library_repository.dart';
 import 'app_controllers.dart';
@@ -50,6 +52,7 @@ import 'content_search.dart' hide sourceText;
 import 'rectification.dart';
 import 'comparison_chart.dart';
 import 'palace_tools.dart';
+import 'star_system.dart';
 import 'report_export.dart';
 import 'place_editor.dart';
 import 'divination_records.dart';
@@ -95,6 +98,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'daily_service.dart';
 import 'daily_reminder_ui.dart';
 import 'research_tools.dart';
+import 'companion.dart';
+import 'companion_ui.dart';
 import 'research_ui.dart';
 import 'research_library_ui.dart';
 import 'chart_import.dart';
@@ -204,8 +209,12 @@ class ChartPage extends StatefulWidget {
   State<ChartPage> createState() => _ChartPageState();
 }
 
-class _ChartPageState extends State<ChartPage> {
+class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   final _shareKey = GlobalKey();
+  bool _appLocked = false;
+  DateTime? _backgroundedAt;
+  AppLockConfig get _appLockConfig =>
+      AppLockConfig.fromSettings(_library.settings);
   late final Future<LibraryRepository> _repository = _docDir().then(LibraryRepository.new);
   late final _libraryController = LibraryController(
     read: widget.loadLibrary ?? () async => (await _repository).load(),
@@ -275,6 +284,9 @@ class _ChartPageState extends State<ChartPage> {
   String get _density => densityOf(_library.settings);
   BoardPalette get _palette =>
       boardPalette(themeOf(_library.settings), Theme.of(context).brightness == Brightness.dark);
+  String get _borderStyle => borderStyleOf(_library.settings);
+  StarPalette get _starPalette =>
+      starPaletteOf(_library.settings, Theme.of(context).brightness == Brightness.dark);
 
   zw.Chart? get _chart => _chartController.value?.chart;
   zw.Overlay? get _overlay => _chartController.value?.overlay;
@@ -298,6 +310,7 @@ class _ChartPageState extends State<ChartPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _yearCtrl = TextEditingController(text: _year?.toString() ?? '');
     _almanacReady.then((_) {
       if (mounted) setState(() {});
@@ -339,6 +352,11 @@ class _ChartPageState extends State<ChartPage> {
     });
     _rebuild();
     _loadHistory();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !CompanionController.instance.hasOnboarded) {
+        showCompanionOnboardingTour(context);
+      }
+    });
   }
 
   // 門派設定存在 App 文件夾的小檔案（不另外引入設定套件）；舊版只存庚干在 geng.txt
@@ -356,6 +374,9 @@ class _ChartPageState extends State<ChartPage> {
 
   /// 盤面是否顯示神煞雜曜（存在 library.json 的 settings）
   bool get _showShensha => _library.settings['showShensha'] == true;
+
+  /// 盤面是否顯示延伸古法小星（月馬、副截空、副旬空、月破、天赦、劫煞）
+  bool get _showExtendedStars => _library.settings['showExtendedStars'] == true;
 
   /// 盤面是否顯示十二神（長生、博士、歲前、將前）
   bool get _showTwelveGods => _library.settings['showTwelveGods'] == true;
@@ -384,6 +405,13 @@ class _ChartPageState extends State<ChartPage> {
 
   Future<void> _setShowShensha(bool v) async {
     setState(() => _library.settings = {..._library.settings, 'showShensha': v});
+    try {
+      await _persistLibrary();
+    } catch (_) {}
+  }
+
+  Future<void> _setShowExtendedStars(bool v) async {
+    setState(() => _library.settings = {..._library.settings, 'showExtendedStars': v});
     try {
       await _persistLibrary();
     } catch (_) {}
@@ -440,6 +468,7 @@ class _ChartPageState extends State<ChartPage> {
           onSave: save,
           extraSections: [
             DisplayNamesSection(settings: () => _library.settings, onSave: save),
+            BorderAndStarSection(settings: () => _library.settings, onSave: save),
             ArrowSettingsSection(onSave: save),
             CenterSettingsSection(settings: () => _library.settings, onSave: save),
           ],
@@ -483,7 +512,17 @@ class _ChartPageState extends State<ChartPage> {
         arrowNotifier.value = ArrowStyle.fromJson(data.settings['arrowStyle']);
         final rate = data.settings['ttsRate'];
         if (rate is num) TtsService.instance.rate = rate.toDouble();
+        final lockCfg = AppLockConfig.fromSettings(data.settings);
+        if (lockCfg.isConfigured) {
+          _appLocked = true;
+        }
       });
+      final lockRaw = data.settings['appLock'];
+      if (lockRaw is Map &&
+          lockRaw['enabled'] == true &&
+          !AppLockConfig.fromSettings(data.settings).isConfigured) {
+        _message('本機安全憑證區找不到啟動鎖 PIN，已暫時解除鎖定，請至「我的 → App 啟動鎖」重新設定。');
+      }
       _rebuild();
       _loadSavedFont();
       if (data.recoveryNotice != null) _message(data.recoveryNotice!);
@@ -566,7 +605,44 @@ class _ChartPageState extends State<ChartPage> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _backgroundedAt ??= DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      if (_userDataReady &&
+          !_appLocked &&
+          _appLockConfig.shouldRelock(_backgroundedAt, DateTime.now())) {
+        setState(() => _appLocked = true);
+      }
+      _backgroundedAt = null;
+    }
+  }
+
+  Future<void> _openAppLockSettings() async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => AppLockSettingsDialog(
+        initial: _appLockConfig,
+        onSave: (next) async {
+          _library.settings = {
+            ..._library.settings,
+            LibraryData.appLockSetting: next.toJson(),
+          };
+          return _persistLibrary();
+        },
+        onLockNow: () {
+          if (mounted && _appLockConfig.isConfigured) {
+            setState(() => _appLocked = true);
+          }
+        },
+      ),
+    );
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _yearCtrl.dispose();
     _zoomCtrl.dispose();
     _libraryRevision.dispose();
@@ -686,10 +762,26 @@ class _ChartPageState extends State<ChartPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_userDataReady && _appLocked && _appLockConfig.isConfigured) {
+      return AppLockScreen(
+        config: _appLockConfig,
+        onUnlocked: () => setState(() {
+          _appLocked = false;
+          _backgroundedAt = null;
+        }),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('紫微斗數'),
         actions: [
+          if (_userDataReady && _appLockConfig.isConfigured)
+            IconButton(
+              key: const ValueKey('app-lock-now-btn'),
+              tooltip: '立即鎖定 App',
+              icon: const Icon(Icons.lock_outline),
+              onPressed: () => setState(() => _appLocked = true),
+            ),
           if (_wide) _saveButton(icon: true),
           IconButton(
               tooltip: '教材全文搜尋',
@@ -733,29 +825,34 @@ class _ChartPageState extends State<ChartPage> {
           }
           final kb = snapshot.data!;
           if (_wide) return _buildWideLayout(kb);
-          // 命盤優先：生辰收成一行摘要，功能收進底部導覽列
-          return Column(
+          // 命盤優先：生辰收成一行摘要，功能收進底部導覽列；右下角常駐導覽伴侶懸浮掛件
+          return Stack(
             children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      _buildBirthSummary(kb),
-                      if (_error != null)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(_error!,
-                              style: const TextStyle(color: Colors.red)),
-                        ),
-                      _buildPeriodBar(),
-                      _toolsStatus(),
-                      _quickBar(kb),
-                      _buildChart(kb),
-                      _traceStepsPanel(),
-                    ],
+              Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          _buildBirthSummary(kb),
+                          if (_error != null)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Text(_error!,
+                                  style: const TextStyle(color: Colors.red)),
+                            ),
+                          _buildPeriodBar(),
+                          _toolsStatus(),
+                          _quickBar(kb),
+                          _buildChart(kb),
+                          _traceStepsPanel(),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
+              CompanionFloatingWidget(chart: _chart),
             ],
           );
         },

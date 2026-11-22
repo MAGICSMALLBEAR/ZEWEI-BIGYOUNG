@@ -80,4 +80,101 @@ const memory = (data = {}) => ({ data: { ...data }, getItem(k) { return this.dat
   const response = new Response('x'.repeat(50));
   assert.match(await ai.askGemini({ ...options, maxBytes: 10, fetch: async () => response }), /大小/);
 }
-console.log('PASS storage recovery, cache isolation, AI timeout/cancellation/body limit');
+// IndexedDB 大容量儲存：自動遷移、清空 localStorage 後還原、超量溢出、純 IDB 模式與寫入錯誤回復
+{
+  function makeFakeIdb(backing = new Map(), opts = {}) {
+    return {
+      open() {
+        const req = {};
+        queueMicrotask(() => {
+          const db = {
+            objectStoreNames: { contains: () => true },
+            createObjectStore() {},
+            transaction(_name, mode) {
+              const tx = { oncomplete: null, onerror: null, onabort: null };
+              const ops = [];
+              tx.objectStore = () => ({
+                getAll() {
+                  const r = {};
+                  queueMicrotask(() => {
+                    r.result = [...backing.entries()].map(([k, v]) => ({ k, v }));
+                    if (r.onsuccess) r.onsuccess();
+                  });
+                  return r;
+                },
+                put(obj) { ops.push(['put', obj.k, obj.v]); },
+                delete(k) { ops.push(['del', k]); },
+              });
+              if (mode === 'readwrite') {
+                queueMicrotask(() => {
+                  if (opts.failWrite) {
+                    tx.error = new Error('IDB QuotaExceeded');
+                    if (tx.onerror) tx.onerror();
+                    return;
+                  }
+                  for (const op of ops) {
+                    if (op[0] === 'put') backing.set(op[1], op[2]);
+                    else backing.delete(op[1]);
+                  }
+                  if (tx.oncomplete) tx.oncomplete();
+                });
+              }
+              return tx;
+            },
+          };
+          req.result = db;
+          if (req.onupgradeneeded) req.onupgradeneeded();
+          if (req.onsuccess) req.onsuccess();
+        });
+        return req;
+      },
+    };
+  }
+
+  const backing = new Map();
+  const idbOpts = { failWrite: false };
+  const fakeIdb = makeFakeIdb(backing, idbOpts);
+  const ls = memory({ 'ziwei.history': '[{"name":"舊資料"}]', 'ziwei.geng': '大耕' });
+  const errs = [];
+  const disk1 = create(() => ls, (e) => errs.push(e), { indexedDB: fakeIdb, spillThresholdBytes: 64 });
+  const h1 = await disk1.hydrate();
+  assert.equal(h1.engine, 'hybrid');
+  assert.equal(h1.migrated, 2);
+  assert.equal(backing.get('ziwei.history'), '[{"name":"舊資料"}]');
+
+  // 模擬超量資料撞到 localStorage QuotaExceededError -> 自動無痛溢出至 IndexedDB
+  const bigValue = 'X'.repeat(120);
+  const origSet = ls.setItem.bind(ls);
+  ls.setItem = (k, v) => {
+    if (String(v).length > 80) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; }
+    origSet(k, v);
+  };
+  assert.equal(disk1.write('ziwei.big', bigValue), true);
+  await disk1.flush();
+  assert.equal(disk1.read('ziwei.big'), bigValue);
+  assert.equal(backing.get('ziwei.big'), bigValue);
+  assert.equal(errs.length, 0);
+
+  // 模擬重開頁面且 localStorage 已被清空 -> hydrate() 從 IndexedDB 完整還原
+  const emptyLs = memory({});
+  const disk2 = create(() => emptyLs, (e) => errs.push(e), { indexedDB: fakeIdb, spillThresholdBytes: 64 });
+  const h2 = await disk2.hydrate();
+  assert.equal(h2.hydrated, 3);
+  assert.equal(disk2.read('ziwei.history'), '[{"name":"舊資料"}]');
+  assert.equal(disk2.read('ziwei.big'), bigValue);
+
+  // 切換純 IndexedDB 大容量模式 -> 驗證並清理 localStorage，且失敗寫入會回復快取並通知錯誤
+  const ls3 = memory({ 'ziwei.history': '[{"name":"甲"}]' });
+  const disk3 = create(() => ls3, (e) => errs.push(e), { indexedDB: fakeIdb });
+  await disk3.hydrate();
+  const info3 = await disk3.enableIdbOnly();
+  assert.equal(info3.engine, 'idb-only');
+  assert.equal(ls3.getItem('ziwei.history'), null);
+  assert.equal(disk3.read('ziwei.history'), '[{"name":"甲"}]');
+  idbOpts.failWrite = true;
+  disk3.write('ziwei.history', '[{"name":"寫不進去的資料"}]');
+  await disk3.flush();
+  assert.equal(errs.length, 1);
+  assert.equal(disk3.read('ziwei.history'), '[{"name":"甲"}]');
+}
+console.log('PASS storage recovery, IndexedDB migration/spillover, cache isolation, AI timeout/cancellation/body limit');

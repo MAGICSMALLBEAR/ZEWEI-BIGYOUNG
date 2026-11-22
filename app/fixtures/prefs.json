@@ -3603,7 +3603,232 @@
       "遷移"
      ]
     }
-   ]
+   ],
+   "faxiang": [
+    {
+     "palace": 0,
+     "hua": "祿",
+     "birthPalace": 3,
+     "birthStar": "太陽",
+     "relType": "內用外體"
+    },
+    {
+     "palace": 1,
+     "hua": "權",
+     "birthPalace": 2,
+     "birthStar": "武曲",
+     "relType": "內用外體"
+    },
+    {
+     "palace": 2,
+     "hua": "科",
+     "birthPalace": 1,
+     "birthStar": "天同",
+     "relType": "外用內體"
+    },
+    {
+     "palace": 3,
+     "hua": "科",
+     "birthPalace": 1,
+     "birthStar": "天同",
+     "relType": "外用內體"
+    },
+    {
+     "palace": 3,
+     "hua": "權",
+     "birthPalace": 2,
+     "birthStar": "武曲",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 5,
+     "hua": "科",
+     "birthPalace": 1,
+     "birthStar": "天同",
+     "relType": "外用內體"
+    },
+    {
+     "palace": 6,
+     "hua": "權",
+     "birthPalace": 2,
+     "birthStar": "武曲",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 8,
+     "hua": "權",
+     "birthPalace": 2,
+     "birthStar": "武曲",
+     "relType": "內用外體"
+    },
+    {
+     "palace": 10,
+     "hua": "忌",
+     "birthPalace": 2,
+     "birthStar": "天相",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 11,
+     "hua": "祿",
+     "birthPalace": 3,
+     "birthStar": "太陽",
+     "relType": "外用外體"
+    }
+   ],
+   "specialJi": [],
+   "matrix": {
+    "inToIn": 4,
+    "inToOut": 16,
+    "outToIn": 12,
+    "outToOut": 16,
+    "netBenefit": 0,
+    "lossRisk": 8,
+    "archetype": "慈悲奉獻型"
+   },
+   "collision": {
+    "dangerCount": 2,
+    "auspiciousCount": 2,
+    "items": [
+     {
+      "kind": "疊祿交馳",
+      "danger": false,
+      "palaces": [
+       3
+      ],
+      "stars": [
+       "本命太陽化祿",
+       "流年祿存"
+      ]
+     },
+     {
+      "kind": "疊祿交馳",
+      "danger": false,
+      "palaces": [
+       8
+      ],
+      "stars": [
+       "大限破軍化祿",
+       "本命祿存"
+      ]
+     },
+     {
+      "kind": "羊陀夾忌",
+      "danger": true,
+      "palaces": [
+       0,
+       11,
+       1
+      ],
+      "stars": [
+       "擎羊",
+       "陀羅",
+       "化忌"
+      ]
+     },
+     {
+      "kind": "白虎逢羊",
+      "danger": true,
+      "palaces": [
+       1
+      ],
+      "stars": [
+       "流年白虎",
+       "擎羊"
+      ]
+     }
+    ]
+   },
+   "taiji": {
+    "baseIndex": 4,
+    "roleLabel": "母親／手足（兄弟宮）",
+    "palaces": [
+     {
+      "index": 0,
+      "taijiName": "財帛",
+      "stars": [
+       "貪狼"
+      ]
+     },
+     {
+      "index": 1,
+      "taijiName": "子女",
+      "stars": [
+       "天同",
+       "巨門"
+      ]
+     },
+     {
+      "index": 2,
+      "taijiName": "夫妻",
+      "stars": [
+       "武曲",
+       "天相"
+      ]
+     },
+     {
+      "index": 3,
+      "taijiName": "兄弟",
+      "stars": [
+       "太陽",
+       "天梁"
+      ]
+     },
+     {
+      "index": 4,
+      "taijiName": "命宮",
+      "stars": [
+       "七殺"
+      ]
+     },
+     {
+      "index": 5,
+      "taijiName": "父母",
+      "stars": [
+       "天機"
+      ]
+     },
+     {
+      "index": 6,
+      "taijiName": "福德",
+      "stars": [
+       "紫微"
+      ]
+     },
+     {
+      "index": 7,
+      "taijiName": "田宅",
+      "stars": []
+     },
+     {
+      "index": 8,
+      "taijiName": "官祿",
+      "stars": [
+       "破軍"
+      ]
+     },
+     {
+      "index": 9,
+      "taijiName": "交友",
+      "stars": []
+     },
+     {
+      "index": 10,
+      "taijiName": "遷移",
+      "stars": [
+       "廉貞",
+       "天府"
+      ]
+     },
+     {
+      "index": 11,
+      "taijiName": "疾厄",
+      "stars": [
+       "太陰"
+      ]
+     }
+    ]
+   }
   },
   {
    "input": [
@@ -4432,7 +4657,220 @@
       "子女"
      ]
     }
-   ]
+   ],
+   "faxiang": [
+    {
+     "palace": 6,
+     "hua": "權",
+     "birthPalace": 8,
+     "birthStar": "巨門",
+     "relType": "內用外體"
+    },
+    {
+     "palace": 7,
+     "hua": "祿",
+     "birthPalace": 3,
+     "birthStar": "破軍",
+     "relType": "內用外體"
+    },
+    {
+     "palace": 7,
+     "hua": "權",
+     "birthPalace": 8,
+     "birthStar": "巨門",
+     "relType": "內用外體"
+    },
+    {
+     "palace": 8,
+     "hua": "祿",
+     "birthPalace": 3,
+     "birthStar": "破軍",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 8,
+     "hua": "忌",
+     "birthPalace": 7,
+     "birthStar": "貪狼",
+     "relType": "外用內體"
+    },
+    {
+     "palace": 10,
+     "hua": "祿",
+     "birthPalace": 3,
+     "birthStar": "破軍",
+     "relType": "內用外體"
+    },
+    {
+     "palace": 10,
+     "hua": "權",
+     "birthPalace": 8,
+     "birthStar": "巨門",
+     "relType": "內用外體"
+    }
+   ],
+   "specialJi": [],
+   "matrix": {
+    "inToIn": 12,
+    "inToOut": 8,
+    "outToIn": 18,
+    "outToOut": 10,
+    "netBenefit": 5,
+    "lossRisk": 5,
+    "archetype": "中庸動態型"
+   },
+   "collision": {
+    "dangerCount": 2,
+    "auspiciousCount": 3,
+    "items": [
+     {
+      "kind": "雙祿引動",
+      "danger": false,
+      "palaces": [
+       0,
+       6
+      ],
+      "stars": [
+       "大限太陰化祿"
+      ]
+     },
+     {
+      "kind": "疊祿交馳",
+      "danger": false,
+      "palaces": [
+       3
+      ],
+      "stars": [
+       "本命破軍化祿",
+       "流年祿存"
+      ]
+     },
+     {
+      "kind": "疊祿交馳",
+      "danger": false,
+      "palaces": [
+       6
+      ],
+      "stars": [
+       "大限太陰化祿",
+       "大限祿存"
+      ]
+     },
+     {
+      "kind": "羊陀夾忌",
+      "danger": true,
+      "palaces": [
+       6,
+       5,
+       7
+      ],
+      "stars": [
+       "擎羊",
+       "陀羅",
+       "化忌"
+      ]
+     },
+     {
+      "kind": "白虎逢羊",
+      "danger": true,
+      "palaces": [
+       1
+      ],
+      "stars": [
+       "流年白虎",
+       "擎羊"
+      ]
+     }
+    ]
+   },
+   "taiji": {
+    "baseIndex": 2,
+    "roleLabel": "母親／手足（兄弟宮）",
+    "palaces": [
+     {
+      "index": 0,
+      "taijiName": "夫妻",
+      "stars": []
+     },
+     {
+      "index": 1,
+      "taijiName": "兄弟",
+      "stars": []
+     },
+     {
+      "index": 2,
+      "taijiName": "命宮",
+      "stars": []
+     },
+     {
+      "index": 3,
+      "taijiName": "父母",
+      "stars": [
+       "廉貞",
+       "破軍"
+      ]
+     },
+     {
+      "index": 4,
+      "taijiName": "福德",
+      "stars": []
+     },
+     {
+      "index": 5,
+      "taijiName": "田宅",
+      "stars": [
+       "天府"
+      ]
+     },
+     {
+      "index": 6,
+      "taijiName": "官祿",
+      "stars": [
+       "天同",
+       "太陰"
+      ]
+     },
+     {
+      "index": 7,
+      "taijiName": "交友",
+      "stars": [
+       "武曲",
+       "貪狼"
+      ]
+     },
+     {
+      "index": 8,
+      "taijiName": "遷移",
+      "stars": [
+       "太陽",
+       "巨門"
+      ]
+     },
+     {
+      "index": 9,
+      "taijiName": "疾厄",
+      "stars": [
+       "天相"
+      ]
+     },
+     {
+      "index": 10,
+      "taijiName": "財帛",
+      "stars": [
+       "天機",
+       "天梁"
+      ]
+     },
+     {
+      "index": 11,
+      "taijiName": "子女",
+      "stars": [
+       "紫微",
+       "七殺"
+      ]
+     }
+    ]
+   }
   },
   {
    "input": [
@@ -5221,7 +5659,242 @@
       "福德"
      ]
     }
-   ]
+   ],
+   "faxiang": [
+    {
+     "palace": 3,
+     "hua": "忌",
+     "birthPalace": 3,
+     "birthStar": "太陰",
+     "relType": "內用內體"
+    },
+    {
+     "palace": 5,
+     "hua": "祿",
+     "birthPalace": 1,
+     "birthStar": "天機",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 5,
+     "hua": "忌",
+     "birthPalace": 3,
+     "birthStar": "太陰",
+     "relType": "外用內體"
+    },
+    {
+     "palace": 7,
+     "hua": "科",
+     "birthPalace": 2,
+     "birthStar": "紫微",
+     "relType": "內用內體"
+    },
+    {
+     "palace": 10,
+     "hua": "科",
+     "birthPalace": 2,
+     "birthStar": "紫微",
+     "relType": "內用內體"
+    },
+    {
+     "palace": 10,
+     "hua": "權",
+     "birthPalace": 7,
+     "birthStar": "天梁",
+     "relType": "內用內體"
+    },
+    {
+     "palace": 11,
+     "hua": "權",
+     "birthPalace": 7,
+     "birthStar": "天梁",
+     "relType": "外用內體"
+    }
+   ],
+   "specialJi": [
+    {
+     "name": "糾纏忌",
+     "auspicious": false,
+     "source": 6,
+     "target": 10
+    }
+   ],
+   "matrix": {
+    "inToIn": 9,
+    "inToOut": 11,
+    "outToIn": 12,
+    "outToOut": 16,
+    "netBenefit": 0,
+    "lossRisk": 6,
+    "archetype": "慈悲奉獻型"
+   },
+   "collision": {
+    "dangerCount": 4,
+    "auspiciousCount": 2,
+    "items": [
+     {
+      "kind": "雙忌同宮",
+      "danger": true,
+      "palaces": [
+       3
+      ],
+      "stars": [
+       "本命太陰化忌",
+       "流年太陰化忌"
+      ]
+     },
+     {
+      "kind": "疊祿交馳",
+      "danger": false,
+      "palaces": [
+       1
+      ],
+      "stars": [
+       "本命天機化祿",
+       "流年天機化祿"
+      ]
+     },
+     {
+      "kind": "疊祿交馳",
+      "danger": false,
+      "palaces": [
+       3
+      ],
+      "stars": [
+       "本命祿存",
+       "流年祿存"
+      ]
+     },
+     {
+      "kind": "雙陀同宮",
+      "danger": true,
+      "palaces": [
+       2
+      ],
+      "stars": [
+       "本命陀羅",
+       "流年陀羅"
+      ]
+     },
+     {
+      "kind": "羊刃重逢",
+      "danger": true,
+      "palaces": [
+       4
+      ],
+      "stars": [
+       "本命擎羊",
+       "流年擎羊"
+      ]
+     },
+     {
+      "kind": "羊陀夾忌",
+      "danger": true,
+      "palaces": [
+       3,
+       2,
+       4
+      ],
+      "stars": [
+       "擎羊",
+       "陀羅",
+       "化忌"
+      ]
+     }
+    ]
+   },
+   "taiji": {
+    "baseIndex": 10,
+    "roleLabel": "母親／手足（兄弟宮）",
+    "palaces": [
+     {
+      "index": 0,
+      "taijiName": "福德",
+      "stars": [
+       "破軍"
+      ]
+     },
+     {
+      "index": 1,
+      "taijiName": "田宅",
+      "stars": [
+       "天機"
+      ]
+     },
+     {
+      "index": 2,
+      "taijiName": "官祿",
+      "stars": [
+       "紫微",
+       "天府"
+      ]
+     },
+     {
+      "index": 3,
+      "taijiName": "交友",
+      "stars": [
+       "太陰"
+      ]
+     },
+     {
+      "index": 4,
+      "taijiName": "遷移",
+      "stars": [
+       "貪狼"
+      ]
+     },
+     {
+      "index": 5,
+      "taijiName": "疾厄",
+      "stars": [
+       "巨門"
+      ]
+     },
+     {
+      "index": 6,
+      "taijiName": "財帛",
+      "stars": [
+       "廉貞",
+       "天相"
+      ]
+     },
+     {
+      "index": 7,
+      "taijiName": "子女",
+      "stars": [
+       "天梁"
+      ]
+     },
+     {
+      "index": 8,
+      "taijiName": "夫妻",
+      "stars": [
+       "七殺"
+      ]
+     },
+     {
+      "index": 9,
+      "taijiName": "兄弟",
+      "stars": [
+       "天同"
+      ]
+     },
+     {
+      "index": 10,
+      "taijiName": "命宮",
+      "stars": [
+       "武曲"
+      ]
+     },
+     {
+      "index": 11,
+      "taijiName": "父母",
+      "stars": [
+       "太陽"
+      ]
+     }
+    ]
+   }
   },
   {
    "input": [
@@ -6087,7 +6760,193 @@
       "財帛"
      ]
     }
-   ]
+   ],
+   "faxiang": [
+    {
+     "palace": 2,
+     "hua": "祿",
+     "birthPalace": 4,
+     "birthStar": "破軍",
+     "relType": "內用外體"
+    },
+    {
+     "palace": 4,
+     "hua": "科",
+     "birthPalace": 7,
+     "birthStar": "太陰",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 5,
+     "hua": "權",
+     "birthPalace": 9,
+     "birthStar": "巨門",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 6,
+     "hua": "科",
+     "birthPalace": 7,
+     "birthStar": "太陰",
+     "relType": "內用外體"
+    },
+    {
+     "palace": 7,
+     "hua": "忌",
+     "birthPalace": 8,
+     "birthStar": "貪狼",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 9,
+     "hua": "祿",
+     "birthPalace": 4,
+     "birthStar": "破軍",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 9,
+     "hua": "祿",
+     "birthPalace": 4,
+     "birthStar": "破軍",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 10,
+     "hua": "權",
+     "birthPalace": 9,
+     "birthStar": "巨門",
+     "relType": "內用外體"
+    }
+   ],
+   "specialJi": [],
+   "matrix": {
+    "inToIn": 9,
+    "inToOut": 11,
+    "outToIn": 11,
+    "outToOut": 17,
+    "netBenefit": -2,
+    "lossRisk": 7,
+    "archetype": "慈悲奉獻型"
+   },
+   "collision": {
+    "dangerCount": 1,
+    "auspiciousCount": 1,
+    "items": [
+     {
+      "kind": "雙祿引動",
+      "danger": false,
+      "palaces": [
+       3,
+       9
+      ],
+      "stars": [
+       "流年天機化祿"
+      ]
+     },
+     {
+      "kind": "白虎逢羊",
+      "danger": true,
+      "palaces": [
+       1
+      ],
+      "stars": [
+       "流年白虎",
+       "擎羊"
+      ]
+     }
+    ]
+   },
+   "taiji": {
+    "baseIndex": 6,
+    "roleLabel": "母親／手足（兄弟宮）",
+    "palaces": [
+     {
+      "index": 0,
+      "taijiName": "遷移",
+      "stars": [
+       "七殺"
+      ]
+     },
+     {
+      "index": 1,
+      "taijiName": "疾厄",
+      "stars": []
+     },
+     {
+      "index": 2,
+      "taijiName": "財帛",
+      "stars": [
+       "廉貞"
+      ]
+     },
+     {
+      "index": 3,
+      "taijiName": "子女",
+      "stars": []
+     },
+     {
+      "index": 4,
+      "taijiName": "夫妻",
+      "stars": [
+       "破軍"
+      ]
+     },
+     {
+      "index": 5,
+      "taijiName": "兄弟",
+      "stars": [
+       "天同"
+      ]
+     },
+     {
+      "index": 6,
+      "taijiName": "命宮",
+      "stars": [
+       "武曲",
+       "天府"
+      ]
+     },
+     {
+      "index": 7,
+      "taijiName": "父母",
+      "stars": [
+       "太陽",
+       "太陰"
+      ]
+     },
+     {
+      "index": 8,
+      "taijiName": "福德",
+      "stars": [
+       "貪狼"
+      ]
+     },
+     {
+      "index": 9,
+      "taijiName": "田宅",
+      "stars": [
+       "天機",
+       "巨門"
+      ]
+     },
+     {
+      "index": 10,
+      "taijiName": "官祿",
+      "stars": [
+       "紫微",
+       "天相"
+      ]
+     },
+     {
+      "index": 11,
+      "taijiName": "交友",
+      "stars": [
+       "天梁"
+      ]
+     }
+    ]
+   }
   },
   {
    "input": [
@@ -6852,7 +7711,162 @@
       "田宅"
      ]
     }
-   ]
+   ],
+   "faxiang": [
+    {
+     "palace": 1,
+     "hua": "祿",
+     "birthPalace": 1,
+     "birthStar": "巨門",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 2,
+     "hua": "權",
+     "birthPalace": 3,
+     "birthStar": "太陽",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 2,
+     "hua": "忌",
+     "birthPalace": 10,
+     "birthStar": "文昌",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 3,
+     "hua": "權",
+     "birthPalace": 3,
+     "birthStar": "太陽",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 11,
+     "hua": "科",
+     "birthPalace": 4,
+     "birthStar": "文曲",
+     "relType": "外用內體"
+    }
+   ],
+   "specialJi": [],
+   "matrix": {
+    "inToIn": 4,
+    "inToOut": 16,
+    "outToIn": 8,
+    "outToOut": 20,
+    "netBenefit": -4,
+    "lossRisk": 6,
+    "archetype": "天生受福型"
+   },
+   "collision": {
+    "dangerCount": 1,
+    "auspiciousCount": 0,
+    "items": [
+     {
+      "kind": "雙忌對沖",
+      "danger": true,
+      "palaces": [
+       4,
+       10
+      ],
+      "stars": [
+       "大限文曲化忌",
+       "本命文昌化忌"
+      ]
+     }
+    ]
+   },
+   "taiji": {
+    "baseIndex": 0,
+    "roleLabel": "母親／手足（兄弟宮）",
+    "palaces": [
+     {
+      "index": 0,
+      "taijiName": "命宮",
+      "stars": [
+       "貪狼"
+      ]
+     },
+     {
+      "index": 1,
+      "taijiName": "父母",
+      "stars": [
+       "天同",
+       "巨門"
+      ]
+     },
+     {
+      "index": 2,
+      "taijiName": "福德",
+      "stars": [
+       "武曲",
+       "天相"
+      ]
+     },
+     {
+      "index": 3,
+      "taijiName": "田宅",
+      "stars": [
+       "太陽",
+       "天梁"
+      ]
+     },
+     {
+      "index": 4,
+      "taijiName": "官祿",
+      "stars": [
+       "七殺"
+      ]
+     },
+     {
+      "index": 5,
+      "taijiName": "交友",
+      "stars": [
+       "天機"
+      ]
+     },
+     {
+      "index": 6,
+      "taijiName": "遷移",
+      "stars": [
+       "紫微"
+      ]
+     },
+     {
+      "index": 7,
+      "taijiName": "疾厄",
+      "stars": []
+     },
+     {
+      "index": 8,
+      "taijiName": "財帛",
+      "stars": [
+       "破軍"
+      ]
+     },
+     {
+      "index": 9,
+      "taijiName": "子女",
+      "stars": []
+     },
+     {
+      "index": 10,
+      "taijiName": "夫妻",
+      "stars": [
+       "廉貞",
+       "天府"
+      ]
+     },
+     {
+      "index": 11,
+      "taijiName": "兄弟",
+      "stars": [
+       "太陰"
+      ]
+     }
+    ]
+   }
   },
   {
    "input": [
@@ -7674,7 +8688,175 @@
       "遷移"
      ]
     }
-   ]
+   ],
+   "faxiang": [
+    {
+     "palace": 0,
+     "hua": "祿",
+     "birthPalace": 4,
+     "birthStar": "巨門",
+     "relType": "外用內體"
+    },
+    {
+     "palace": 0,
+     "hua": "忌",
+     "birthPalace": 5,
+     "birthStar": "文昌",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 2,
+     "hua": "權",
+     "birthPalace": 0,
+     "birthStar": "太陽",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 9,
+     "hua": "科",
+     "birthPalace": 9,
+     "birthStar": "文曲",
+     "relType": "外用外體"
+    },
+    {
+     "palace": 11,
+     "hua": "祿",
+     "birthPalace": 4,
+     "birthStar": "巨門",
+     "relType": "內用內體"
+    },
+    {
+     "palace": 11,
+     "hua": "祿",
+     "birthPalace": 4,
+     "birthStar": "巨門",
+     "relType": "內用內體"
+    }
+   ],
+   "specialJi": [
+    {
+     "name": "糾纏忌",
+     "auspicious": false,
+     "source": 3,
+     "target": 5
+    }
+   ],
+   "matrix": {
+    "inToIn": 8,
+    "inToOut": 12,
+    "outToIn": 12,
+    "outToOut": 16,
+    "netBenefit": 2,
+    "lossRisk": 5,
+    "archetype": "天生受福型"
+   },
+   "collision": {
+    "dangerCount": 1,
+    "auspiciousCount": 0,
+    "items": [
+     {
+      "kind": "雙忌同宮",
+      "danger": true,
+      "palaces": [
+       5
+      ],
+      "stars": [
+       "本命文昌化忌",
+       "大限天相化忌"
+      ]
+     }
+    ]
+   },
+   "taiji": {
+    "baseIndex": 11,
+    "roleLabel": "母親／手足（兄弟宮）",
+    "palaces": [
+     {
+      "index": 0,
+      "taijiName": "父母",
+      "stars": [
+       "太陽"
+      ]
+     },
+     {
+      "index": 1,
+      "taijiName": "福德",
+      "stars": [
+       "天府"
+      ]
+     },
+     {
+      "index": 2,
+      "taijiName": "田宅",
+      "stars": [
+       "天機",
+       "太陰"
+      ]
+     },
+     {
+      "index": 3,
+      "taijiName": "官祿",
+      "stars": [
+       "紫微",
+       "貪狼"
+      ]
+     },
+     {
+      "index": 4,
+      "taijiName": "交友",
+      "stars": [
+       "巨門"
+      ]
+     },
+     {
+      "index": 5,
+      "taijiName": "遷移",
+      "stars": [
+       "天相"
+      ]
+     },
+     {
+      "index": 6,
+      "taijiName": "疾厄",
+      "stars": [
+       "天梁"
+      ]
+     },
+     {
+      "index": 7,
+      "taijiName": "財帛",
+      "stars": [
+       "廉貞",
+       "七殺"
+      ]
+     },
+     {
+      "index": 8,
+      "taijiName": "子女",
+      "stars": []
+     },
+     {
+      "index": 9,
+      "taijiName": "夫妻",
+      "stars": []
+     },
+     {
+      "index": 10,
+      "taijiName": "兄弟",
+      "stars": [
+       "天同"
+      ]
+     },
+     {
+      "index": 11,
+      "taijiName": "命宮",
+      "stars": [
+       "武曲",
+       "破軍"
+      ]
+     }
+    ]
+   }
   }
  ]
 }

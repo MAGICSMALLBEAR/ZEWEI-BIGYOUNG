@@ -9,6 +9,7 @@ import 'ai_context.dart';
 import 'lecture_pages.dart';
 import 'library_data.dart';
 import 'network_request.dart';
+import 'companion.dart';
 
 /// AI 智能解讀助教介面
 class AiAssistantPage extends StatefulWidget {
@@ -459,11 +460,102 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     );
   }
 
+  Widget _buildMentorCard() {
+    final controller = CompanionController.instance;
+    final char = controller.active;
+    final state = _isLoading
+        ? CompanionState.thinking
+        : (_turns.isNotEmpty ? CompanionState.happy : CompanionState.speaking);
+    final statusText = _isLoading
+        ? '正在翻閱三師講義與星曜因果鏈，為您深入推演中...'
+        : (_turns.isNotEmpty
+            ? '推演完成！已融合命盤三方四正與三師教材為您解惑。'
+            : '主人好！任何關於本盤主星、飛星或運限的疑惑，我結合三師教材為您拆解。');
+
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: char.themeColor.withOpacity(0.3)),
+      ),
+      color: char.badgeBg.withOpacity(0.55),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: char.themeColor, width: 2),
+                color: char.badgeBg,
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/companions/${char.id}_${state.name}.png',
+                  width: 48,
+                  height: 48,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => Icon(Icons.psychology, color: char.themeColor),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        char.name,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: char.themeColor,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: char.badgeBg,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: char.themeColor.withOpacity(0.3)),
+                        ),
+                        child: Text(
+                          char.title,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: char.themeColor,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    statusText,
+                    style: TextStyle(fontSize: 12, height: 1.35, color: Theme.of(context).textTheme.bodyMedium?.color),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Gemini 智能問答頁籤
   Widget _buildGeminiAiTab() {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        _buildMentorCard(),
         // API Key 設定卡片
         Card(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -664,6 +756,37 @@ class _AiAssistantPageState extends State<AiAssistantPage>
               : '追問會附上本段對話。更改附帶資料選項會開啟新的脈絡。'),
         const SizedBox(height: 8),
 
+        if (_isLoading)
+          Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            color: const Color(0xFFF9F7FB),
+            elevation: 1,
+            margin: const EdgeInsets.only(bottom: 10),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: Image.asset(
+                      'assets/companions/${CompanionController.instance.active.id}_thinking.png',
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '${CompanionController.instance.active.name}正在推演盤面因果與三師講義中...',
+                      style: const TextStyle(fontSize: 12.5, color: Colors.purple, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
         // AI 多輪對話紀錄卡片
         for (var idx = 0; idx < _turns.length; idx++) ...[
           Card(
@@ -684,14 +807,33 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                         color: Color(0xFF4A3728)),
                   ),
                   const Divider(height: 14),
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.smart_toy, size: 18, color: Color(0xFF673AB7)),
-                      SizedBox(width: 6),
+                      Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: CompanionController.instance.active.themeColor),
+                          color: CompanionController.instance.active.badgeBg,
+                        ),
+                        child: ClipOval(
+                          child: Image.asset(
+                            'assets/companions/${CompanionController.instance.active.id}_speaking.png',
+                            width: 22,
+                            height: 22,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => Icon(Icons.psychology, size: 14, color: CompanionController.instance.active.themeColor),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
                       Text(
-                        'AI 智能助教解惑：',
+                        '${CompanionController.instance.active.name}（AI 智能助教解惑）：',
                         style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 14.5),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14.5,
+                            color: CompanionController.instance.active.themeColor),
                       ),
                     ],
                   ),

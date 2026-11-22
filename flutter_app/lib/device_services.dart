@@ -52,4 +52,29 @@ class DeviceServices {
         'language': language,
         'prompt': prompt,
       });
+
+  /// 檢查裝置是否支援生物辨識或系統鎖屏驗證（Windows／測試環境自動回傳 false）。
+  static Future<bool> biometricAvailable() async {
+    try {
+      return await channel.invokeMethod<bool>('biometricAvailable') ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// 呼叫系統生物辨識或鎖屏驗證（使用者取消或失敗回傳 false）。
+  static Future<bool> biometricAuth(
+      {String reason = '驗證身分以解鎖紫微斗數'}) async {
+    try {
+      return await channel.invokeMethod<bool>(
+              'biometricAuth', {'reason': reason}) ??
+          false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
 }

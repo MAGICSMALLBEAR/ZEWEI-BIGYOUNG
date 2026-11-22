@@ -11,9 +11,14 @@ from palace_tools import (  # noqa: E402
     HUA_ORDER,
     FlyingTable,
     birth_self_reactions,
+    evaluate_internal_external_matrix,
+    faxiang_of,
     heluo_and_anhe_of,
     laiyin_detail,
     period_flying_from,
+    rotate_taiji,
+    scan_collision_radar,
+    scan_special_ji_patterns,
     self_hua_chains,
 )
 from periods import decade_of, year_period  # noqa: E402
@@ -91,6 +96,89 @@ for c in DATA["table"]:
         c["periodFly"],
         tag + " periodFly",
     )
+    if "faxiang" in c:
+        fx = faxiang_of(chart)
+        eq(
+            [
+                {
+                    "palace": x["palace"],
+                    "hua": x["self_hua"][1],
+                    "birthPalace": x["birth_palace"],
+                    "birthStar": x["birth_star"],
+                    "relType": x["relation_type"],
+                }
+                for x in fx
+            ],
+            c["faxiang"],
+            tag + " faxiang",
+        )
+    if "specialJi" in c:
+        sj = scan_special_ji_patterns(chart)
+        eq(
+            [
+                {
+                    "name": x["name"],
+                    "auspicious": x["is_auspicious"],
+                    "source": x["source_palace"],
+                    "target": x["target_palace"],
+                }
+                for x in sj
+            ],
+            c["specialJi"],
+            tag + " specialJi",
+        )
+    if "matrix" in c:
+        m = evaluate_internal_external_matrix(chart)
+        eq(
+            {
+                "inToIn": m["in_to_in"]["total"],
+                "inToOut": m["in_to_out"]["total"],
+                "outToIn": m["out_to_in"]["total"],
+                "outToOut": m["out_to_out"]["total"],
+                "netBenefit": m["net_benefit"],
+                "lossRisk": m["loss_risk"],
+                "archetype": m["archetype"],
+            },
+            c["matrix"],
+            tag + " matrix",
+        )
+    if "collision" in c:
+        col = scan_collision_radar(chart, decade=layers[1][1], annual=layers[2][1])
+        eq(
+            {
+                "dangerCount": col["danger_count"],
+                "auspiciousCount": col["auspicious_count"],
+                "items": [
+                    {
+                        "kind": it["kind"],
+                        "danger": it["is_danger"],
+                        "palaces": it["palaces"],
+                        "stars": it["stars"],
+                    }
+                    for it in col["items"]
+                ],
+            },
+            c["collision"],
+            tag + " collision",
+        )
+    if "taiji" in c:
+        t = rotate_taiji(chart, (chart.ming_index - 1 + 12) % 12)
+        eq(
+            {
+                "baseIndex": t["base_index"],
+                "roleLabel": t["role_label"],
+                "palaces": [
+                    {
+                        "index": p["index"],
+                        "taijiName": p["taiji_name"],
+                        "stars": p["main_stars"],
+                    }
+                    for p in t["palaces"]
+                ],
+            },
+            c["taiji"],
+            tag + " taiji",
+        )
 
 if fails:
     print(f"FAIL {len(fails)} 項與 Flutter 版不一致：")

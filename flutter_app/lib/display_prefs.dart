@@ -5,10 +5,12 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// 字級四段
+/// 字級六段
 const textScaleOptions = <(String, double)>[
+  ('極小', 0.85),
   ('小', 0.9),
   ('中', 1.0),
+  ('中大', 1.1),
   ('大', 1.15),
   ('特大', 1.3),
 ];

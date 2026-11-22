@@ -70,6 +70,11 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
       'text': '民國七十九年十月二十八透早四點 查埔',
     },
     {
+      'lang': '台語',
+      'label': '台語：1990年7月12號 下晝4點56分 查某',
+      'text': '1990年7月12號 下晝4點56分 查某',
+    },
+    {
       'lang': '英文',
       'label': '英文：July 12 1990 at 4:56 AM Male',
       'text': 'July 12 1990 at 4:56 AM Male',
@@ -78,6 +83,11 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
       'lang': '英文',
       'label': '英文：October 28th 1985 3:30 pm female',
       'text': 'October 28th 1985 3:30 pm female',
+    },
+    {
+      'lang': '英文',
+      'label': '英文：12 July 1990 4 56 am male',
+      'text': '12 July 1990 4 56 am male',
     },
   ];
 
@@ -94,7 +104,10 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
       });
       return;
     }
-    final res = VoiceBirthParser.parse(text);
+    final prefCode = _selectedLang == '英文'
+        ? 'en'
+        : (_selectedLang == '台語' ? 'tw' : 'zh');
+    final res = VoiceBirthParser.parse(text, preferredLang: prefCode);
     setState(() {
       _parseResult = res;
     });
@@ -107,7 +120,11 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
 
     try {
       final code = _langCodes[_selectedLang] ?? 'zh-TW';
-      final prompt = '請以$_selectedLang說出出生年、月、日、時間與性別';
+      final prompt = _selectedLang == '英文'
+          ? 'Please speak birth year, month, day, time and gender (e.g. July 12 1990 at 4:56 AM Male)'
+          : (_selectedLang == '台語'
+              ? '請以台語講出出生年、月、日、時間佮性別（例如：千九百九十年七月十二下晡四點五十六 查某）'
+              : '請以國語說出出生年、月、日、時間與性別（例如：民國七十九年七月十二日 下午四點五十六分 男）');
       final text = await DeviceServices.recognizeSpeech(
         language: code,
         prompt: prompt,
@@ -135,9 +152,12 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  void _applySample(String text) {
-    _textController.text = text;
-    _onTextChange(text);
+  void _applySample(Map<String, String> sample) {
+    setState(() {
+      _selectedLang = sample['lang']!;
+      _textController.text = sample['text']!;
+    });
+    _onTextChange(sample['text']!);
   }
 
   void _submit() {
@@ -218,7 +238,14 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                         label: Text(lang),
                         selected: selected,
                         onSelected: (val) {
-                          if (val) setState(() => _selectedLang = lang);
+                          if (val) {
+                            setState(() {
+                              _selectedLang = lang;
+                              if (_textController.text.isNotEmpty) {
+                                _onTextChange(_textController.text);
+                              }
+                            });
+                          }
                         },
                       );
                     }).toList(),
@@ -317,7 +344,7 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                           size: 14,
                         ),
                         label: Text(sample['label']!, style: const TextStyle(fontSize: 11)),
-                        onPressed: () => _applySample(sample['text']!),
+                        onPressed: () => _applySample(sample),
                       ),
                     );
                   }).toList(),

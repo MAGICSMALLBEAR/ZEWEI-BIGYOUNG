@@ -140,7 +140,7 @@
   }
 
   // ---------------------------------------------------------------- 字級與字型（PWA 用網頁字型，不打包）
-  const TEXT_SCALES = [['小', 0.9], ['中', 1.0], ['大', 1.15], ['特大', 1.3]];
+  const TEXT_SCALES = [['極小', 0.85], ['小', 0.9], ['中', 1.0], ['中大', 1.1], ['大', 1.15], ['特大', 1.3]];
   const FONTS = [
     ['system', '系統預設', null, '手機內建字型'],
     ['huninn', '粉圓體', 'Huninn', '圓體，柔和好讀'],
@@ -246,7 +246,48 @@
   function displayName(g, n) { return displayNames[g + ':' + n] || n; }
   function annotatedName(g, n) { const v = displayName(g, n); return v === n ? n : v + '〔' + n + '〕'; }
 
+  // ---------------------------------------------------------------- 宮位邊框風格與星曜自訂色彩
+  const BOARD_BORDER_STYLES = {
+    classic: '經典實線',
+    rounded: '圓角卡片',
+    traditional: '古典雙線',
+    minimal: '簡約無框',
+  };
+  function borderStyleOf(s) {
+    const v = s && s.boardBorderStyle;
+    return BOARD_BORDER_STYLES[v] ? v : 'classic';
+  }
+
+  const STAR_CATEGORIES = {
+    major: '14 主星',
+    auspicious: '六吉星',
+    inauspicious: '六煞星',
+    auxiliary: '雜曜神煞',
+  };
+
+  const STAR_COLOR_PRESETS = {
+    classic: { name: '經典雅致', major: '#212121', auspicious: '#1976d2', inauspicious: '#c62828', auxiliary: '#616161' },
+    imperial: { name: '皇家紫金', major: '#6a1b9a', auspicious: '#d48806', inauspicious: '#cf1322', auxiliary: '#595959' },
+    vibrant: { name: '活力鮮明', major: '#0958d9', auspicious: '#389e0d', inauspicious: '#d4380d', auxiliary: '#722ed1' },
+    darkGold: { name: '黑金曜石', major: '#ffd700', auspicious: '#e6a23c', inauspicious: '#f56c6c', auxiliary: '#909399' },
+  };
+
+  const DEFAULT_STAR_COLORS = { ...STAR_COLOR_PRESETS.classic };
+
+  function starColorsOf(s) {
+    const raw = (s && s.starColors) || {};
+    const preset = (s && s.starPreset && STAR_COLOR_PRESETS[s.starPreset]) ? STAR_COLOR_PRESETS[s.starPreset] : null;
+    const base = preset ? { ...preset } : { ...DEFAULT_STAR_COLORS };
+    return {
+      major: (typeof raw.major === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.major)) ? raw.major : base.major,
+      auspicious: (typeof raw.auspicious === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.auspicious)) ? raw.auspicious : base.auspicious,
+      inauspicious: (typeof raw.inauspicious === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.inauspicious)) ? raw.inauspicious : base.inauspicious,
+      auxiliary: (typeof raw.auxiliary === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.auxiliary)) ? raw.auxiliary : base.auxiliary,
+    };
+  }
+
   const api = {
+    BOARD_BORDER_STYLES, borderStyleOf, STAR_CATEGORIES, STAR_COLOR_PRESETS, DEFAULT_STAR_COLORS, starColorsOf,
     DISPLAY_NAME_GROUPS, DISPLAY_NAME_LABELS, normalizeDisplayNames, applyDisplayNames, displayName, annotatedName,
     FRIEND_OPTIONS, CAREER_OPTIONS, naming, applyNaming, pn, palaceText,
     CENTER_ITEMS, CENTER_DEFAULT_ON, centerLayoutOf, PLACEHOLDERS, expandText,

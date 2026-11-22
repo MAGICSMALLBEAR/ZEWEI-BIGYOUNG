@@ -138,7 +138,7 @@ extension _BoardUi on _ChartPageState {
     final aux = visibleAux(p.stars.where((s) => !kb.isMain(s)).toList(), _density);
     final pal = _palette;
     final shensha =
-        _showShensha ? ss.shenshaByPalace(_chart!)[p.index] : const <String>[];
+        _showShensha ? ss.shenshaByPalace(_chart!, includeExtended: _showExtendedStars)[p.index] : const <String>[];
     final gods = _showTwelveGods ? ss.twelveGodsOf(_chart!) : null;
     final borrowed = stars.isNotEmpty
         ? const <String>[]
@@ -169,6 +169,7 @@ extension _BoardUi on _ChartPageState {
               _showSelfHua = true;
               _flyingHidden = false;
             });
+            CompanionController.instance.onPalaceTap(p, _chart, _overlay);
           }
         },
         onDoubleTap: _toggleFlyingHidden,
@@ -293,12 +294,24 @@ extension _BoardUi on _ChartPageState {
                   for (final a in aux)
                     Text.rich(
                       TextSpan(children: [
-                        TextSpan(text: a),
+                        TextSpan(
+                          text: a,
+                          style: TextStyle(
+                            color: auspiciousStars.contains(a)
+                                ? _starPalette.auspicious
+                                : inauspiciousStars.contains(a)
+                                    ? _starPalette.inauspicious
+                                    : _starPalette.auxiliary,
+                            fontWeight: auspiciousStars.contains(a) || inauspiciousStars.contains(a)
+                                ? FontWeight.w600
+                                : FontWeight.normal,
+                          ),
+                        ),
                         ..._badges(a, 7),
                         ..._extraStarMarks(p, a, 7)
                       ]),
                       softWrap: false,
-                      style: TextStyle(fontSize: 8, color: pal.auxStar),
+                      style: const TextStyle(fontSize: 8),
                     ),
                 ],
               ),
@@ -328,7 +341,7 @@ extension _BoardUi on _ChartPageState {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: pal.mainStar,
+                              color: _starPalette.major,
                             ),
                             children: [
                               if (p.brightness[s] != null)
@@ -459,8 +472,32 @@ extension _BoardUi on _ChartPageState {
     final flying = _shownFlying != null &&
         flyingFrom(_chart!, _shownFlying!).any((m) => m.target == index);
     final onCard = _cardHighlightIndices.contains(index);
+
+    final bStyle = _borderStyle;
+    BorderRadius? borderRadius;
+    List<BoxShadow>? shadows;
+    double effectiveWidth = width;
+
+    if (bStyle == 'rounded') {
+      borderRadius = BorderRadius.circular(8);
+      shadows = [
+        BoxShadow(
+          color: Colors.black.withOpacity(isDark ? 0.2 : 0.04),
+          blurRadius: 4,
+          offset: const Offset(0, 1),
+        ),
+      ];
+    } else if (bStyle == 'minimal') {
+      effectiveWidth = (width == 0.8) ? 0.4 : width;
+    } else if (bStyle == 'traditional') {
+      borderRadius = BorderRadius.circular(2);
+      effectiveWidth = (width == 0.8) ? 1.4 : width;
+    }
+
     return BoxDecoration(
         color: color,
+        borderRadius: borderRadius,
+        boxShadow: shadows,
         border: Border.all(
             color: onCard
                 ? Colors.deepPurple
@@ -473,7 +510,7 @@ extension _BoardUi on _ChartPageState {
                         : borderColor,
             width: onCard || _relativeTarget == index || _shownFlying == index || flying
                 ? 2.5
-                : width));
+                : effectiveWidth));
   }
 
   Widget _centerTile(zw.Chart chart, double cw, double ch) {

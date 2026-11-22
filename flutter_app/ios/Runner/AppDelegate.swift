@@ -2,6 +2,7 @@ import AVFoundation
 import AVKit
 import CoreLocation
 import Flutter
+import LocalAuthentication
 import Speech
 import UIKit
 import UniformTypeIdentifiers
@@ -338,6 +339,21 @@ import Security
       timeZoneOffset(args, result)
     case "searchCities":
       searchCities(args["query"] as? String ?? "", result)
+    case "biometricAvailable":
+      let ctx = LAContext()
+      var err: NSError?
+      result(ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err))
+    case "biometricAuth":
+      let reason = args["reason"] as? String ?? "驗證身分以解鎖紫微斗數"
+      let ctx = LAContext()
+      var err: NSError?
+      guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err) else {
+        result(false)
+        return
+      }
+      ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, _ in
+        DispatchQueue.main.async { result(ok) }
+      }
     case "saveText":
       let name = args["name"] as? String ?? "ziwei-backup.json"
       let data = Data((args["text"] as? String ?? "").utf8)

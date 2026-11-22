@@ -57,7 +57,17 @@ SHENSHA_LIST: list[tuple[str, str, str, str]] = [
     ("天傷", "交友宮", "凶", "固定在交友宮，主虛耗損失；大限流年行經須防損。"),
     ("天使", "疾厄宮", "凶", "固定在疾厄宮，主災病；大限流年行經注意健康。"),
 ]
-SHENSHA_BY_NAME = {s[0]: s for s in SHENSHA_LIST}
+
+EXTENDED_SHENSHA_LIST: list[tuple[str, str, str, str]] = [
+    ("月馬", "生月", "吉", "生月天馬，主近期差旅、走動、遷動、求財活躍；與生年天馬同宮時驛馬動能倍增。"),
+    ("副截空", "年干", "凶", "截路空亡之副空（傍空），力量約為正空之半，主行事偶有阻延、稍受牽絆。"),
+    ("副旬空", "年干支", "凶", "旬中空亡之副空（傍空），力量約為正空之半，主該宮事項略顯虛浮或進展遲滯。"),
+    ("月破", "生月", "凶", "生月地支對沖之宮，古法用於月令相沖避忌，該宮主暗耗、謀事宜防波折。"),
+    ("天赦", "生季", "吉", "天赦星，主天降恩澤、遇難呈祥、逢凶化吉，能化解刑煞災非與冤愆。"),
+    ("劫煞", "年支", "凶", "年支劫煞，主突發波折、阻礙生變、財物受奪，喜見吉曜化解。"),
+]
+
+SHENSHA_BY_NAME = {s[0]: s for s in (SHENSHA_LIST + EXTENDED_SHENSHA_LIST)}
 
 _TIANGUAN = [7, 4, 5, 2, 3, 9, 11, 9, 10, 6]
 _TIANFU = [9, 8, 0, 11, 3, 2, 6, 5, 6, 5]
@@ -72,6 +82,11 @@ def jiekong(year_gan: int) -> int:
     return [8, 6, 4, 2, 0][year_gan % 5] + (year_gan % 2)
 
 
+def fujiekong(year_gan: int) -> int:
+    """副截空：陽干取陰支、陰干取陽支。"""
+    return [8, 6, 4, 2, 0][year_gan % 5] + (0 if year_gan % 2 == 1 else 1)
+
+
 def xunkong(year_gan: int, year_zhi: int) -> int:
     """旬空：生年所在旬的兩個空亡地支，陽年取陽支、陰年取陰支。"""
     start = (year_zhi - year_gan) % 12
@@ -79,15 +94,23 @@ def xunkong(year_gan: int, year_zhi: int) -> int:
     return a if (a % 2 == 0) == (year_gan % 2 == 0) else b
 
 
+def fuxunkong(year_gan: int, year_zhi: int) -> int:
+    """副旬空：陽年取陰支、陰年取陽支。"""
+    start = (year_zhi - year_gan) % 12
+    a, b = (start + 10) % 12, (start + 11) % 12
+    return b if (a % 2 == 0) == (year_gan % 2 == 0) else a
+
+
 def shensha_positions(year_gan: int, year_zhi: int, month: int, day: int,
                       hour_zhi: int, ming_index: int, shen_index: int,
-                      shensha_rule: str = "通行順數", dayun_direction: int = 1) -> dict[str, int]:
+                      shensha_rule: str = "通行順數", dayun_direction: int = 1,
+                      include_extended: bool = False) -> dict[str, int]:
     """雜曜位置（地支序，子＝0）。month 為排盤用農曆月（1–12），day 為農曆日。"""
     yz, yg, m, hz = year_zhi, year_gan, month - 1, hour_zhi
     zuofu, youbi = (CHEN + m) % 12, (XU - m) % 12
     chang, qu = (XU - hz) % 12, (CHEN + hz) % 12
     step_dir = dayun_direction if shensha_rule == "陰陽順逆" else 1
-    return {
+    out = {
         "孤辰": [2, 5, 8, 11][((yz + 1) // 3) % 4],
         "寡宿": [10, 1, 4, 7][((yz + 1) // 3) % 4],
         "破碎": [5, 1, 9][yz % 3],
@@ -122,20 +145,30 @@ def shensha_positions(year_gan: int, year_zhi: int, month: int, day: int,
         "天傷": (ming_index - 7) % 12,   # 交友宮：命宮逆數第 7 宮
         "天使": (ming_index - 5) % 12,   # 疾厄宮：命宮逆數第 5 宮
     }
+    if include_extended:
+        out["月馬"] = [8, 5, 2, 11][m % 4]
+        out["副截空"] = fujiekong(yg)
+        out["副旬空"] = fuxunkong(yg, yz)
+        out["月破"] = (m + 8) % 12
+        out["天赦"] = [2, 6, 8, 0][m // 3]
+        out["劫煞"] = [5, 2, 11, 8][yz % 4]
+    return out
 
 
-def shensha_of(chart: Chart) -> dict[str, int]:
+def shensha_of(chart: Chart, include_extended: bool = False) -> dict[str, int]:
     """命盤上的雜曜位置。"""
     return shensha_positions(chart.year_gan, chart.year_zhi, chart.month or chart.lunar.month,
                              chart.lunar.day, chart.hour_zhi, chart.ming_index, chart.shen_index,
-                             chart.shensha_rule, chart.dayun_direction)
+                             chart.shensha_rule, chart.dayun_direction,
+                             include_extended=include_extended)
 
 
-def shensha_by_palace(chart: Chart) -> list[list[str]]:
-    """每宮雜曜清單（依 SHENSHA_LIST 順序）。"""
-    pos = shensha_of(chart)
+def shensha_by_palace(chart: Chart, include_extended: bool = False) -> list[list[str]]:
+    """每宮雜曜清單（依 SHENSHA_LIST 或 extended 順序）。"""
+    pos = shensha_of(chart, include_extended=include_extended)
     out: list[list[str]] = [[] for _ in range(12)]
-    for name, *_ in SHENSHA_LIST:
+    s_list = (SHENSHA_LIST + EXTENDED_SHENSHA_LIST) if include_extended else SHENSHA_LIST
+    for name, *_ in s_list:
         out[pos[name]].append(name)
     return out
 

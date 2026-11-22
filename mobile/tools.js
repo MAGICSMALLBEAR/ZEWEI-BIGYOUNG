@@ -10,6 +10,7 @@
   const pn = (n) => { const P = globalThis.ZiweiPrefs; return P ? P.pn(n) : n; };
 
   const Z = (typeof module !== 'undefined' && module.exports) ? require('./ziwei.js') : root.Ziwei;
+  const Shensha = (typeof module !== 'undefined' && module.exports) ? require('./shensha.js') : (root.Shensha || root.ZiweiShensha);
   const HUAS = ['祿', '權', '科', '忌'];
 
   // ------------------------------------------------------------ 飛化
@@ -585,6 +586,646 @@
     };
   }
 
+  // ------------------------------------------------------------ 六內六外宮分界
+  const INTERNAL_PALACES = new Set(['命宮', '兄弟', '財帛', '疾厄', '官祿', '田宅']);
+  function isInternalPalaceName(name) {
+    return INTERNAL_PALACES.has((name || '').replace('宮', ''));
+  }
+
+  // ------------------------------------------------------------ 欽天自化法象生年與歸元
+  function faxiangOf(chart) {
+    const allSelf = selfHuaOf(chart);
+    const out = [];
+    const birthMap = {};
+    for (let i = 0; i < 12; i++) {
+      const marks = chart.palaces[i].sihuaMarks || chart.palaces[i].sihua || {};
+      for (const [star, hua] of Object.entries(marks)) {
+        birthMap[hua] = [i, star];
+      }
+    }
+    for (const sh of allSelf) {
+      const bt = birthMap[sh.hua];
+      if (!bt) continue;
+      const bPalace = bt[0], bStar = bt[1];
+      const pName = chart.palaces[sh.palace].name;
+      const bName = chart.palaces[bPalace].name;
+      const useIn = isInternalPalaceName(pName);
+      const bodyIn = isInternalPalaceName(bName);
+      const isSelf = sh.palace === bPalace;
+      const relType = (useIn && bodyIn) ? '內用內體'
+        : (useIn && !bodyIn) ? '內用外體'
+        : (!useIn && bodyIn) ? '外用內體'
+        : '外用外體';
+
+      let desc = '';
+      if (isSelf) {
+        desc = '【同宮自化同象法象】本宮坐生年' + sh.hua + '（' + bStar + '）又逢' + sh.kind + '自化' + sh.hua + '：體用同宮、直接顯化，吉凶加倍顯露。';
+      } else if (relType === '內用內體') {
+        desc = '自化在六內【' + pn(pName) + '】（用），法象生年' + sh.hua + '在六內【' + pn(bName) + '】（體·' + bStar + '）：事物由自身資源發動，成果亦歸自身掌控，凡事靠自己落實。';
+      } else if (relType === '內用外體') {
+        desc = '自化在六內【' + pn(pName) + '】（用），法象生年' + sh.hua + '在六外【' + pn(bName) + '】（體·' + bStar + '）：自身所得或所受，根源來自外部人事牽引與機緣安排。';
+      } else if (relType === '外用內體') {
+        desc = '自化在六外【' + pn(pName) + '】（用），法象生年' + sh.hua + '在六內【' + pn(bName) + '】（體·' + bStar + '）：對外顯化的人際舞台與互動，發動機與根本底氣皆在於自身實質積累。';
+      } else {
+        desc = '自化在六外【' + pn(pName) + '】（用），法象生年' + sh.hua + '在六外【' + pn(bName) + '】（體·' + bStar + '）：外部人事環境之間的互動自轉，隨緣應對，非個人主觀意願所能獨斷。';
+      }
+
+      out.push({
+        palace: sh.palace,
+        palaceName: pName,
+        selfHua: [sh.palace, sh.hua, sh.star, sh.centripetal],
+        birthPalace: bPalace,
+        birthPalaceName: bName,
+        birthStar: bStar,
+        isSelfPalace: isSelf,
+        useInternal: useIn,
+        bodyInternal: bodyIn,
+        relationType: relType,
+        summary: desc,
+      });
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------ 飛星四化特殊忌格
+  function scanSpecialJiPatterns(chart) {
+    const out = [];
+    const allFlying = [];
+    for (let i = 0; i < 12; i++) allFlying.push(flyingFrom(chart, i));
+    const oppIdx = (idx) => (idx + 6) % 12;
+    const hasBirth = (idx, hua) => {
+      const marks = chart.palaces[idx].sihuaMarks || chart.palaces[idx].sihua || {};
+      return Object.values(marks).includes(hua);
+    };
+
+    // 1. 逆水忌
+    const sanheMe = [chart.mingIndex, (chart.mingIndex - 4 + 12) % 12, (chart.mingIndex - 8 + 12) % 12];
+    for (const src of sanheMe) {
+      const opp = oppIdx(src);
+      const oppHasBirthJi = hasBirth(opp, '忌');
+      const oppHasSelfJi = allFlying[opp].some((m) => m.self && m.hua === '忌');
+      const flyToOppJi = allFlying[src].filter((m) => m.hua === '忌' && m.target === opp);
+      if (flyToOppJi.length && oppHasBirthJi && !oppHasSelfJi) {
+        out.push({
+          name: '逆水忌',
+          isAuspicious: true,
+          sourcePalace: src,
+          targetPalace: opp,
+          stars: flyToOppJi.map((m) => m.star),
+          summary: '【逆水忌】' + pn(chart.palaces[src].name) + '化忌入對宮【' + pn(chart.palaces[opp].name) + '】，逢對宮生年忌阻擋反彈回本宮！主在逆境與異鄉暴發，絕處逢生大發橫財！',
+        });
+      }
+    }
+
+    // 2. 順水忌
+    const internalFour = [chart.mingIndex, (chart.mingIndex - 4 + 12) % 12, (chart.mingIndex - 8 + 12) % 12, (chart.mingIndex - 9 + 12) % 12];
+    for (const src of internalFour) {
+      const opp = oppIdx(src);
+      const oppHasBirthJi = hasBirth(opp, '忌');
+      const oppHasSelfJi = allFlying[opp].some((m) => m.self && m.hua === '忌');
+      const flyToOppJi = allFlying[src].filter((m) => m.hua === '忌' && m.target === opp);
+      if (flyToOppJi.length && !oppHasBirthJi && oppHasSelfJi) {
+        out.push({
+          name: '順水忌',
+          isAuspicious: false,
+          sourcePalace: src,
+          targetPalace: opp,
+          stars: flyToOppJi.map((m) => m.star),
+          summary: '【順水忌】' + pn(chart.palaces[src].name) + '化忌入對宮【' + pn(chart.palaces[opp].name) + '】，對宮又自化忌洩出，水流直瀉無阻，主耗散外流、付出無報、為人作嫁。',
+        });
+      }
+    }
+
+    // 3. 拆馬忌
+    const maPalaces = [2, 5, 8, 11];
+    for (const p of maPalaces) {
+      const birthJi = hasBirth(p, '忌');
+      const selfJi = allFlying[p].filter((m) => m.self && m.hua === '忌');
+      if (birthJi && selfJi.length) {
+        out.push({
+          name: '拆馬忌',
+          isAuspicious: false,
+          sourcePalace: p,
+          targetPalace: p,
+          stars: selfJi.map((m) => m.star),
+          summary: '【拆馬忌】四馬地（' + chart.palaces[p].zhi + '·' + pn(chart.palaces[p].name) + '）坐生年忌又自化忌出，驛馬奔波多勞，手足/合夥易分道揚鑣，聚少離多。',
+        });
+      }
+    }
+    for (let i = 0; i < maPalaces.length; i++) {
+      for (let j = i + 1; j < maPalaces.length; j++) {
+        const p1 = maPalaces[i], p2 = maPalaces[j];
+        const p1ToP2 = allFlying[p1].some((m) => m.hua === '忌' && m.target === p2);
+        const p2ToP1 = allFlying[p2].some((m) => m.hua === '忌' && m.target === p1);
+        if (p1ToP2 && p2ToP1) {
+          out.push({
+            name: '拆馬忌（四馬互沖）',
+            isAuspicious: false,
+            sourcePalace: p1,
+            targetPalace: p2,
+            stars: [],
+            summary: '【拆馬忌】四馬地【' + pn(chart.palaces[p1].name) + '】與【' + pn(chart.palaces[p2].name) + '】相互化忌對沖，驛動奔波、動盪不安之象。',
+          });
+        }
+      }
+    }
+
+    // 4. 絕命忌
+    const ming = chart.mingIndex;
+    const jie = (ming - 5 + 12) % 12;
+    const fumu = (ming - 11 + 12) % 12;
+    const xiong = (ming - 1 + 12) % 12;
+    const jieToFumu = allFlying[jie].filter((m) => m.hua === '忌' && m.target === fumu);
+    if (jieToFumu.length) {
+      out.push({
+        name: '絕命忌（父疾線）',
+        isAuspicious: false,
+        sourcePalace: jie,
+        targetPalace: fumu,
+        stars: jieToFumu.map((m) => m.star),
+        summary: '【絕命忌】疾厄宮化忌入父母宮，直沖對宮疾厄自身光明身體線，主病疾傷痛、手術或文書官非受創。',
+      });
+    }
+    const mingToJie = allFlying[ming].filter((m) => m.hua === '忌' && m.target === jie);
+    if (mingToJie.length) {
+      out.push({
+        name: '絕命忌（命入疾厄）',
+        isAuspicious: false,
+        sourcePalace: ming,
+        targetPalace: jie,
+        stars: mingToJie.map((m) => m.star),
+        summary: '【絕命忌】命宮化忌入疾厄宮直沖父母宮，心性固執、親力親為易積勞成疾。',
+      });
+    }
+    const mingToXiong = allFlying[ming].filter((m) => m.hua === '忌' && m.target === xiong);
+    const xiongSelfJi = allFlying[xiong].filter((m) => m.self && m.hua === '忌');
+    if (mingToXiong.length && xiongSelfJi.length) {
+      out.push({
+        name: '絕命忌（兄友線）',
+        isAuspicious: false,
+        sourcePalace: ming,
+        targetPalace: xiong,
+        stars: mingToXiong.map((m) => m.star),
+        summary: '【絕命忌】命宮化忌入兄弟宮且兄弟自化忌出，衝破兄友劫數床位線，損耗現金財庫並傷及身體元氣。',
+      });
+    }
+
+    // 5. 糾纏忌
+    for (let i = 0; i < 12; i++) {
+      for (let j = i + 1; j < 12; j++) {
+        const iToJ = allFlying[i].filter((m) => m.hua === '忌' && m.target === j);
+        const jToI = allFlying[j].filter((m) => m.hua === '忌' && m.target === i);
+        if (iToJ.length && jToI.length) {
+          out.push({
+            name: '糾纏忌',
+            isAuspicious: false,
+            sourcePalace: i,
+            targetPalace: j,
+            stars: iToJ.map((m) => m.star).concat(jToI.map((m) => m.star)),
+            summary: '【糾纏忌】' + pn(chart.palaces[i].name) + '與' + pn(chart.palaces[j].name) + '互化忌入對方，彼此牽扯糾葛難解，怨偶討債或合作死結。',
+          });
+        }
+      }
+    }
+
+    // 6. 破庫忌與庫忌
+    const kuPalaces = [1, 4, 7, 10];
+    const caibo = (ming - 4 + 12) % 12;
+    const tianzhai = (ming - 9 + 12) % 12;
+    for (const p of kuPalaces) {
+      if (p === caibo || p === tianzhai) {
+        const opp = oppIdx(p);
+        const oppJi = allFlying[p].filter((m) => m.hua === '忌' && m.target === opp);
+        const selfJi = allFlying[p].filter((m) => m.self && m.hua === '忌');
+        const birthJi = hasBirth(p, '忌');
+        if (oppJi.length || selfJi.length) {
+          out.push({
+            name: '破庫忌',
+            isAuspicious: false,
+            sourcePalace: p,
+            targetPalace: oppJi.length ? opp : p,
+            stars: oppJi.map((m) => m.star).concat(selfJi.map((m) => m.star)),
+            summary: '【破庫忌】四庫地之' + pn(chart.palaces[p].name) + '（' + chart.palaces[p].zhi + '）化忌衝對宮或自化忌出，庫藏外洩，財留不住、家產多破耗。',
+          });
+        } else if (birthJi && !selfJi.length) {
+          const marks = chart.palaces[p].sihuaMarks || chart.palaces[p].sihua || {};
+          const stars = Object.entries(marks).filter((e) => e[1] === '忌').map((e) => e[0]);
+          out.push({
+            name: '庫忌',
+            isAuspicious: true,
+            sourcePalace: p,
+            targetPalace: p,
+            stars,
+            summary: '【庫忌】生年忌坐四庫地之' + pn(chart.palaces[p].name) + '（' + chart.palaces[p].zhi + '）且無自化，忌入庫位守成，為人極度節儉惜金，財入庫而不輕出。',
+          });
+        }
+      }
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------ 六內六外宮體用得失矩陣
+  function evaluateInternalExternalMatrix(chart) {
+    const allFlying = [];
+    for (let i = 0; i < 12; i++) {
+      allFlying.push(...flyingFrom(chart, i));
+    }
+
+    function filterGroup(srcIn, tgtIn) {
+      const lst = allFlying.filter((m) => {
+        const s = isInternalPalaceName(chart.palaces[m.source].name);
+        const t = isInternalPalaceName(chart.palaces[m.target].name);
+        return s === srcIn && t === tgtIn;
+      });
+      return {
+        lu: lst.filter((m) => m.hua === '祿').length,
+        quan: lst.filter((m) => m.hua === '權').length,
+        ke: lst.filter((m) => m.hua === '科').length,
+        ji: lst.filter((m) => m.hua === '忌').length,
+        total: lst.length,
+      };
+    }
+
+    const inToIn = filterGroup(true, true);
+    const inToOut = filterGroup(true, false);
+    const outToIn = filterGroup(false, true);
+    const outToOut = filterGroup(false, false);
+
+    const netBenefit = (outToIn.lu + outToIn.quan) - (inToOut.lu + inToOut.quan);
+    const lossRisk = inToOut.ji + outToIn.ji;
+
+    let archetype = '';
+    let archetypeDesc = '';
+
+    if (outToIn.lu + outToIn.quan >= 4 && outToIn.ji <= 2) {
+      archetype = '天生受福型';
+      archetypeDesc = '外界貴人多助，社會與他人多方滋養，得道多助，機遇頻仍，利於合作與受惠。';
+    } else if (inToIn.total >= 14) {
+      archetype = '自立更生型';
+      archetypeDesc = '我宮內部閉環強大，自力奮鬥、不假外求，凡事靠自己打造一片天地。';
+    } else if (inToOut.lu + inToOut.quan >= 5) {
+      archetype = '慈悲奉獻型';
+      archetypeDesc = '資源熱心外溢，善待身邊眾生，多為他人鋪路著想，燃燒自己照亮他人。';
+    } else if (inToOut.ji >= 4 || outToIn.ji >= 4) {
+      archetype = '人情牽纏型';
+      archetypeDesc = '人情糾葛與債務牽連較多，付出易招非議，宜明辨界線、修持內心定力。';
+    } else {
+      archetype = '中庸動態型';
+      archetypeDesc = '內外流動適中平衡，依大限流年時空機緣靈活應變。';
+    }
+
+    return {
+      inToIn, inToOut, outToIn, outToOut,
+      netBenefit, lossRisk, archetype, archetypeDesc,
+    };
+  }
+
+  // ------------------------------------------------------------ 運限活盤多層立體碰撞雷達
+  function scanCollisionRadar(chart, decade, annual, monthly) {
+    if (decade && typeof decade === 'object' && ('decade' in decade || 'annual' in decade)) {
+      const opts = decade;
+      decade = opts.decade;
+      annual = opts.annual;
+      monthly = opts.monthly;
+    }
+    const items = [];
+    const layers = [
+      ['本命', null],
+      ...(decade ? [['大限', decade]] : []),
+      ...(annual ? [['流年', annual]] : []),
+      ...(monthly ? [['流月', monthly]] : []),
+    ];
+
+    const palaceHuas = Array.from({ length: 12 }, () => []);
+    for (let i = 0; i < 12; i++) {
+      const marks = chart.palaces[i].sihuaMarks || chart.palaces[i].sihua || {};
+      for (const [star, hua] of Object.entries(marks)) {
+        palaceHuas[i].push(['本命', hua, star]);
+      }
+    }
+
+    for (const [layer, p] of layers) {
+      if (!p) continue;
+      for (const [hua, star] of Object.entries(p.sihua || {})) {
+        const targetIdx = chart.palaces.find((pl) => pl.stars.includes(star)).index;
+        palaceHuas[targetIdx].push([layer, hua, star]);
+      }
+    }
+
+    // 檢查忌重碰撞（三忌同宮、三忌會沖、雙忌同宮、雙忌對沖）
+    for (let i = 0; i < 12; i++) {
+      const jis = palaceHuas[i].filter((x) => x[1] === '忌');
+      const pName = chart.palaces[i].name;
+      const opp = Z.opposite(i);
+      const oppName = chart.palaces[opp].name;
+      const oppJis = palaceHuas[opp].filter((x) => x[1] === '忌');
+
+      if (jis.length >= 3) {
+        items.push({
+          kind: '三忌同宮',
+          isDanger: true,
+          palaces: [i],
+          palaceNames: [pName],
+          stars: jis.map((x) => x[0] + x[2] + '化忌'),
+          layers: [...new Set(jis.map((x) => x[0]))],
+          summary: '【三忌同宮】' + jis.map((x) => x[0] + x[2] + '化忌').join('、') + '齊聚【' + pn(pName) + '】！忌重深陷，為極度凶險的重大破敗、傷病或變動應期，直沖對宮【' + pn(oppName) + '】！',
+        });
+      } else if (i < opp && (jis.length + oppJis.length >= 3)) {
+        items.push({
+          kind: '三忌會沖',
+          isDanger: true,
+          palaces: [i, opp],
+          palaceNames: [pName, oppName],
+          stars: jis.map((x) => x[0] + x[2] + '化忌').concat(oppJis.map((x) => x[0] + x[2] + '化忌')),
+          layers: [...new Set(jis.map((x) => x[0]).concat(oppJis.map((x) => x[0])))],
+          summary: '【三忌會沖】本宮【' + pn(pName) + '】與對宮【' + pn(oppName) + '】三代化忌互沖！雙線動盪，需格外防範突發災厄、官非或重大挫折。',
+        });
+      } else if (jis.length === 2) {
+        items.push({
+          kind: '雙忌同宮',
+          isDanger: true,
+          palaces: [i],
+          palaceNames: [pName],
+          stars: jis.map((x) => x[0] + x[2] + '化忌'),
+          layers: [...new Set(jis.map((x) => x[0]))],
+          summary: '【雙忌同宮】' + jis.map((x) => x[0] + x[2] + '化忌').join('、') + '匯聚於【' + pn(pName) + '】，事端加倍糾結、阻滯反覆，直沖對宮【' + pn(oppName) + '】。',
+        });
+      } else if (i < opp && jis.length === 1 && oppJis.length === 1) {
+        items.push({
+          kind: '雙忌對沖',
+          isDanger: true,
+          palaces: [i, opp],
+          palaceNames: [pName, oppName],
+          stars: [jis[0][0] + jis[0][2] + '化忌', oppJis[0][0] + oppJis[0][2] + '化忌'],
+          layers: [...new Set([jis[0][0], oppJis[0][0]])],
+          summary: '【雙忌對沖】【' + pn(pName) + '】（' + jis[0][0] + '忌）與【' + pn(oppName) + '】（' + oppJis[0][0] + '忌）相沖對射，形成對立撕扯與不安之象。',
+        });
+      }
+    }
+
+    // 檢查祿吉碰撞（三祿吉會、疊祿交馳、雙祿引動）
+    for (let i = 0; i < 12; i++) {
+      const lus = palaceHuas[i].filter((x) => x[1] === '祿');
+      const pName = chart.palaces[i].name;
+      const opp = Z.opposite(i);
+      const oppName = chart.palaces[opp].name;
+      const oppLus = palaceHuas[opp].filter((x) => x[1] === '祿');
+
+      const extraLuStars = [];
+      if (chart.palaces[i].stars.includes('祿存')) extraLuStars.push('本命祿存');
+      if (decade && decade.stars && decade.stars['大祿'] === i) extraLuStars.push('大限祿存');
+      if (annual && annual.stars && annual.stars['年祿'] === i) extraLuStars.push('流年祿存');
+      const totalLuCount = lus.length + extraLuStars.length;
+
+      if (totalLuCount >= 3) {
+        items.push({
+          kind: '三祿吉會',
+          isDanger: false,
+          palaces: [i],
+          palaceNames: [pName],
+          stars: lus.map((x) => x[0] + x[2] + '化祿').concat(extraLuStars),
+          layers: [...new Set(lus.map((x) => x[0]).concat(extraLuStars.map((s) => s.slice(0, 2))))],
+          summary: '【三祿吉會】三代祿星交馳匯聚於【' + pn(pName) + '】，財祿氣盛、貴人高照，為開創收益之大吉機遇！',
+        });
+      } else if (totalLuCount >= 2) {
+        items.push({
+          kind: '疊祿交馳',
+          isDanger: false,
+          palaces: [i],
+          palaceNames: [pName],
+          stars: lus.map((x) => x[0] + x[2] + '化祿').concat(extraLuStars),
+          layers: [...new Set(lus.map((x) => x[0]).concat(extraLuStars.map((s) => s.slice(0, 2))))],
+          summary: '【疊祿交馳】多層祿星在【' + pn(pName) + '】疊聚，財富與資源機遇疊加倍增。',
+        });
+      } else if (i < opp && (totalLuCount >= 1 && oppLus.length > 0)) {
+        items.push({
+          kind: '雙祿引動',
+          isDanger: false,
+          palaces: [i, opp],
+          palaceNames: [pName, oppName],
+          stars: lus.map((x) => x[0] + x[2] + '化祿').concat(oppLus.map((x) => x[0] + x[2] + '化祿')),
+          layers: [...new Set(lus.map((x) => x[0]).concat(oppLus.map((x) => x[0])))],
+          summary: '【雙祿引動】本宮【' + pn(pName) + '】與對宮【' + pn(oppName) + '】祿星相互照會，內外逢吉。',
+        });
+      }
+    }
+
+    // 檢查流煞重逢（雙羊、雙陀）
+    const yangPalaces = {};
+    for (const p of chart.palaces) {
+      if (p.stars.includes('擎羊')) yangPalaces['本命擎羊'] = p.index;
+    }
+    if (decade && decade.stars && decade.stars['大羊'] != null) yangPalaces['大限擎羊'] = decade.stars['大羊'];
+    if (annual && annual.stars && annual.stars['年羊'] != null) yangPalaces['流年擎羊'] = annual.stars['年羊'];
+
+    const tuoPalaces = {};
+    for (const p of chart.palaces) {
+      if (p.stars.includes('陀羅')) tuoPalaces['本命陀羅'] = p.index;
+    }
+    if (decade && decade.stars && decade.stars['大陀'] != null) tuoPalaces['大限陀羅'] = decade.stars['大陀'];
+    if (annual && annual.stars && annual.stars['年陀'] != null) tuoPalaces['流年陀羅'] = annual.stars['年陀'];
+
+    for (let i = 0; i < 12; i++) {
+      const matchedYangs = Object.entries(yangPalaces).filter((e) => e[1] === i).map((e) => e[0]);
+      if (matchedYangs.length >= 2) {
+        items.push({
+          kind: '羊刃重逢',
+          isDanger: true,
+          palaces: [i],
+          palaceNames: [chart.palaces[i].name],
+          stars: matchedYangs,
+          layers: matchedYangs.map((s) => s.slice(0, 2)),
+          summary: '【羊刃重逢】' + matchedYangs.join('與') + '同宮於【' + pn(chart.palaces[i].name) + '】！羊刃重疊凶煞倍增，防金屬利器血光、車禍開刀及心浮氣躁致災。',
+        });
+      }
+      const matchedTuos = Object.entries(tuoPalaces).filter((e) => e[1] === i).map((e) => e[0]);
+      if (matchedTuos.length >= 2) {
+        items.push({
+          kind: '雙陀同宮',
+          isDanger: true,
+          palaces: [i],
+          palaceNames: [chart.palaces[i].name],
+          stars: matchedTuos,
+          layers: matchedTuos.map((s) => s.slice(0, 2)),
+          summary: '【雙陀同宮】' + matchedTuos.join('與') + '同宮於【' + pn(chart.palaces[i].name) + '】！拖延阻力倍增，凡事暗中生變，防暗疾纏綿或小人算計。',
+        });
+      }
+    }
+
+    // 凶煞夾忌（羊陀夾忌、火鈴夾忌）
+    const yangValues = Object.values(yangPalaces);
+    const tuoValues = Object.values(tuoPalaces);
+    for (let i = 0; i < 12; i++) {
+      const hasJi = palaceHuas[i].some((x) => x[1] === '忌');
+      if (!hasJi) continue;
+      const left = (i - 1 + 12) % 12;
+      const right = (i + 1) % 12;
+      const leftHasYang = yangValues.includes(left);
+      const rightHasYang = yangValues.includes(right);
+      const leftHasTuo = tuoValues.includes(left);
+      const rightHasTuo = tuoValues.includes(right);
+
+      if ((leftHasYang && rightHasTuo) || (leftHasTuo && rightHasYang)) {
+        items.push({
+          kind: '羊陀夾忌',
+          isDanger: true,
+          palaces: [i, left, right],
+          palaceNames: [chart.palaces[i].name, chart.palaces[left].name, chart.palaces[right].name],
+          stars: ['擎羊', '陀羅', '化忌'],
+          layers: ['本宮忌', '左鄰煞', '右鄰煞'],
+          summary: '【羊陀夾忌】【' + pn(chart.palaces[i].name) + '】坐化忌，左右鄰宮被擎羊與陀羅夾制，形成「羊陀夾忌」凶格，主孤立無援、進退維谷。',
+        });
+      }
+
+      const hasHuoLeft = chart.palaces[left].stars.includes('火星');
+      const hasHuoRight = chart.palaces[right].stars.includes('火星');
+      const hasLingLeft = chart.palaces[left].stars.includes('鈴星');
+      const hasLingRight = chart.palaces[right].stars.includes('鈴星');
+      if ((hasHuoLeft && hasLingRight) || (hasLingLeft && hasHuoRight)) {
+        items.push({
+          kind: '火鈴夾忌',
+          isDanger: true,
+          palaces: [i, left, right],
+          palaceNames: [chart.palaces[i].name, chart.palaces[left].name, chart.palaces[right].name],
+          stars: ['火星', '鈴星', '化忌'],
+          layers: ['本宮忌', '左火星', '右鈴星'],
+          summary: '【火鈴夾忌】【' + pn(chart.palaces[i].name) + '】坐化忌，左右被火星與鈴星所夾，主突發意外、暴烈變故或火災驚擾。',
+        });
+      }
+    }
+
+    // 歲前凶煞動態引動
+    if (annual && Shensha && typeof Shensha.suiqianOf === 'function') {
+      const suiqian = Shensha.suiqianOf(annual.zhi);
+      const baihuIdx = suiqian.indexOf('白虎');
+      if (baihuIdx !== -1 && yangValues.includes(baihuIdx)) {
+        items.push({
+          kind: '白虎逢羊',
+          isDanger: true,
+          palaces: [baihuIdx],
+          palaceNames: [chart.palaces[baihuIdx].name],
+          stars: ['流年白虎', '擎羊'],
+          layers: ['流年歲前', '羊刃'],
+          summary: '【白虎逢羊】流年白虎逢擎羊同度於【' + pn(chart.palaces[baihuIdx].name) + '】，古訣「白虎逢羊，血光刑傷」，需格外防範車禍血光與開刀。',
+        });
+      }
+
+      const sangmenIdx = suiqian.indexOf('喪門');
+      const diaokeIdx = suiqian.indexOf('弔客');
+      for (const pIdx of [sangmenIdx, diaokeIdx]) {
+        if (pIdx === -1) continue;
+        const pStars = chart.palaces[pIdx].stars;
+        const hasKuXu = pStars.includes('天哭') || pStars.includes('天虛');
+        const hasJi = palaceHuas[pIdx].some((x) => x[1] === '忌') || palaceHuas[Z.opposite(pIdx)].some((x) => x[1] === '忌');
+        if (hasKuXu && hasJi) {
+          items.push({
+            kind: '喪弔哭虛',
+            isDanger: true,
+            palaces: [pIdx],
+            palaceNames: [chart.palaces[pIdx].name],
+            stars: ['喪門/弔客', '天哭/天虛', '化忌'],
+            layers: ['流年', '本命神煞', '化忌引動'],
+            summary: '【喪弔哭虛】流年喪門/弔客會合天哭天虛並見化忌引動於【' + pn(chart.palaces[pIdx].name) + '】，主家事多憂，宜多關照長輩安康。',
+          });
+          break;
+        }
+      }
+
+      const guanfuIdx = suiqian.indexOf('官符');
+      if (guanfuIdx !== -1) {
+        const pStars = chart.palaces[guanfuIdx].stars;
+        const hasXing = pStars.includes('天刑');
+        const hasJi = palaceHuas[guanfuIdx].some((x) => x[1] === '忌') || palaceHuas[Z.opposite(guanfuIdx)].some((x) => x[1] === '忌');
+        if (hasXing && hasJi) {
+          items.push({
+            kind: '官符天刑',
+            isDanger: true,
+            palaces: [guanfuIdx],
+            palaceNames: [chart.palaces[guanfuIdx].name],
+            stars: ['流年官符', '天刑', '化忌'],
+            layers: ['流年歲前', '本命雜曜', '化忌'],
+            summary: '【官符天刑】流年官符逢天刑且見化忌引動於【' + pn(chart.palaces[guanfuIdx].name) + '】，防合約是非、官司訴訟或司法審查。',
+          });
+        }
+      }
+    }
+
+    const dangerCount = items.filter((x) => x.isDanger).length;
+    const auspiciousCount = items.filter((x) => !x.isDanger).length;
+
+    return {
+      items,
+      decadeLabel: decade ? decade.label : null,
+      annualLabel: annual ? annual.label : null,
+      monthlyLabel: monthly ? monthly.label : null,
+      dangerCount,
+      auspiciousCount,
+    };
+  }
+
+  // ------------------------------------------------------------ 六親全盤借宮立極（太極翻轉）
+  const TAIJI_ROLE_DEFINITIONS = [
+    [0, '本我（命宮）', '自我視角：觀照自身一生格局與修持'],
+    [1, '母親／手足（兄弟宮）', '以兄弟宮立極：觀照母親或手足之命運、其配偶為田宅、身體為遷移'],
+    [2, '配偶／伴侶（夫妻宮）', '以夫妻宮立極：觀照伴侶之一生、其工作事業為福德、財務為遷移'],
+    [3, '子女／合夥（子女宮）', '以子女宮立極：觀照子女晚輩或合夥人、其事業為父母、身心為奴僕'],
+    [4, '現金／財務（財帛宮）', '以財帛宮立極：觀照資金流動與營利實體、其庫位為田宅、氣數為命宮'],
+    [5, '身心／肉體（疾厄宮）', '以疾厄宮立極：觀照深層體質與脾氣潛意識、其事業為兄弟、心神為田宅'],
+    [6, '外出／舞台（遷移宮）', '以遷移宮立極：觀照出外機遇與海外社會舞台、其事業為夫妻、財運為福德'],
+    [7, '眾生／人脈（交友宮）', '以交友宮立極：觀照朋友同事與客戶大眾、其事業為子女、財力為田宅'],
+    [8, '事業／功名（官祿宮）', '以官祿宮立極：觀照工作成就與事業興衰、其資金為命宮、團隊為田宅'],
+    [9, '家宅／店產（田宅宮）', '以田宅宮立極：觀照不動產、祖業、店鋪或實體公司之興衰運作'],
+    [10, '精神／福德（福德宮）', '以福德宮立極：觀照心靈福分、因果造化與精神享受之本源'],
+    [11, '父親／文書（父母宮）', '以父母宮立極：觀照父親、長輩長官或考運文書、其身心為命宮'],
+  ];
+
+  const TAIJI_MEANINGS = {
+    '命宮': '【立極核心】此對象之本質、性格與自我認同',
+    '兄弟': '此對象之手足同儕、親密合作夥伴與現金庫位',
+    '夫妻': '此對象之感情姻緣、配偶伴侶與異性相處',
+    '子女': '此對象之子女晚輩、下屬學生與合夥投資',
+    '財帛': '此對象之現金收入、財務運作與賺錢能力',
+    '疾厄': '此對象之身體健康、體質病厄與脾氣深層',
+    '遷移': '此對象之外出機遇、社會人脈與外在表現',
+    '交友': '此對象之人際圈、同事朋友與眾生對待',
+    '官祿': '此對象之工作事業、職位功名與行動氣數',
+    '田宅': '此對象之家庭房產、家族不動產與資產總庫',
+    '福德': '此對象之精神生活、興趣嗜好與因果福報',
+    '父母': '此對象之長輩長官、父母文書與法律名分',
+  };
+
+  function rotateTaiji(chart, baseIndex) {
+    const roleDef = TAIJI_ROLE_DEFINITIONS.find((r) => r[0] === (chart.mingIndex - baseIndex + 12) % 12)
+      || [0, '自訂宮位', '以指定宮位立極'];
+
+    const palaces = [];
+    for (let i = 0; i < 12; i++) {
+      const original = chart.palaces[i];
+      const taijiNameIdx = (baseIndex - i + 12) % 12;
+      const taijiName = Z.PALACE_NAMES[taijiNameIdx];
+      const meaning = TAIJI_MEANINGS[taijiName] || '';
+
+      palaces.push({
+        index: i,
+        originalName: original.name,
+        taijiName,
+        gan: original.gan,
+        zhi: original.zhi,
+        mainStars: original.stars.filter((s) => Z.MAIN_STARS.includes(s)),
+        sihuaMarks: original.sihuaMarks || original.sihua || {},
+        relativeMeaning: meaning,
+      });
+    }
+
+    return {
+      baseIndex,
+      baseOriginalName: chart.palaces[baseIndex].name,
+      roleLabel: roleDef[1],
+      roleDescription: roleDef[2],
+      palaces,
+    };
+  }
+
   const api = {
     HUAS, flyingFrom, trace, traceTopic, TRACE_TOPICS, compareLuJi, narrative, remedyTips, clashImpact, stepAction,
     SEARCH_STARS, SEARCH_TYPES, BUREAUS, criterionLabel, matchCriterion, matchAll, makeSearch, runSearch, hourText,
@@ -592,6 +1233,8 @@
     laiyinIndex, LAIYIN_MEANING, selfHuaOf,
     STAR_YINYANG, starGenderLabel, birthSelfReactions, selfHuaChains,
     laiyinDetail, periodFlyingFrom, heluoAndAnheOf,
+    isInternalPalaceName, faxiangOf, scanSpecialJiPatterns, evaluateInternalExternalMatrix,
+    scanCollisionRadar, rotateTaiji,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ZiweiTools = api;

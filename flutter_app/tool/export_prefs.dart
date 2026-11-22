@@ -137,6 +137,68 @@ void main() {
                 'clashRoles': [for (final r in pm.clashRoles) r.$2],
               },
           ],
+          'faxiang': [
+            for (final fx in faxiangOf(c))
+              {
+                'palace': fx.palace,
+                'hua': fx.selfHua.hua,
+                'birthPalace': fx.birthPalace,
+                'birthStar': fx.birthStar,
+                'relType': fx.relationType,
+              },
+          ],
+          'specialJi': [
+            for (final sj in scanSpecialJiPatterns(c))
+              {
+                'name': sj.name,
+                'auspicious': sj.isAuspicious,
+                'source': sj.sourcePalace,
+                'target': sj.targetPalace,
+              },
+          ],
+          'matrix': () {
+            final m = evaluateInternalExternalMatrix(c);
+            return {
+              'inToIn': m.inToIn.total,
+              'inToOut': m.inToOut.total,
+              'outToIn': m.outToIn.total,
+              'outToOut': m.outToOut.total,
+              'netBenefit': m.netBenefit,
+              'lossRisk': m.lossRisk,
+              'archetype': m.archetype,
+            };
+          }(),
+          'collision': () {
+            final r = scanCollisionRadar(c, decade: layers[1].$2, annual: layers[2].$2);
+            return {
+              'dangerCount': r.dangerCount,
+              'auspiciousCount': r.auspiciousCount,
+              'items': [
+                for (final it in r.items)
+                  {
+                    'kind': it.kind,
+                    'danger': it.isDanger,
+                    'palaces': it.palaces,
+                    'stars': it.stars,
+                  },
+              ],
+            };
+          }(),
+          'taiji': () {
+            final t = rotateTaiji(c, (c.mingIndex - 1 + 12) % 12);
+            return {
+              'baseIndex': t.baseIndex,
+              'roleLabel': t.roleLabel,
+              'palaces': [
+                for (final p in t.palaces)
+                  {
+                    'index': p.index,
+                    'taijiName': p.taijiName,
+                    'stars': p.mainStars,
+                  },
+              ],
+            };
+          }(),
         };
       }(),
   ];

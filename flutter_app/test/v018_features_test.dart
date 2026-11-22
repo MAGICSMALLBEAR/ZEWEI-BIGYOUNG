@@ -88,6 +88,42 @@ void main() {
     expect(pos['寡宿'], zw.chen);
   });
 
+  test('延伸古法小星：開關啟用後納入月馬、副截空、副旬空、月破、天赦、劫煞', () {
+    final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男', school: const zw.School(leap: '本月'));
+    // 預設關閉：只含原本 33 顆
+    final posBase = shenshaOf(c, includeExtended: false);
+    expect(posBase.length, shenshaList.length);
+    expect(posBase.containsKey('月馬'), isFalse);
+
+    // 開啟延伸小星：含 39 顆
+    final posExt = shenshaOf(c, includeExtended: true);
+    expect(posExt.length, shenshaList.length + extendedShenshaList.length);
+    expect(posExt.length, 39);
+
+    // 1990-07-12 為庚午年閏五月二十日（排盤月份 m=5 即農曆五月午月，年干庚=6，年支午=6）
+    // 庚年：截空午(6)，副截空未(7)
+    expect(posExt['副截空'], zw.wei);
+    // 庚午年（甲子旬）：旬空戌(10)，副旬空亥(11)
+    expect(posExt['副旬空'], zw.hai);
+    // 五月（午月，寅午戌）：月馬在申(8)
+    expect(posExt['月馬'], zw.shen);
+    // 五月（午月）：月破在子(0)
+    expect(posExt['月破'], zw.zi);
+    // 夏季（農曆4-6月）：天赦在午(6)
+    expect(posExt['天赦'], zw.wu);
+    // 午年（寅午戌火局）：劫煞在亥(11)
+    expect(posExt['劫煞'], zw.hai);
+
+    final palExt = shenshaByPalace(c, includeExtended: true);
+    expect(palExt.expand((e) => e).length, 39);
+    expect(palExt[zw.wei].contains('副截空'), isTrue);
+    expect(palExt[zw.hai].contains('副旬空'), isTrue);
+    expect(palExt[zw.hai].contains('劫煞'), isTrue);
+    expect(palExt[zw.shen].contains('月馬'), isTrue);
+    expect(palExt[zw.zi].contains('月破'), isTrue);
+    expect(palExt[zw.wu].contains('天赦'), isTrue);
+  });
+
   test('反查尋盤：結果反驗成立；chartFromLunar 與 chartFromSolar 一致', () {
     final r = runSearch(const SearchQuery(criteria: [
       SearchCriterion(type: 'starPalace', star: '紫微', palace: '命宮'),

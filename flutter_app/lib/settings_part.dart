@@ -117,19 +117,26 @@ extension _SettingsUi on _ChartPageState {
         Text(boardDensityDesc[_density]!, style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Row(children: [
-            const Expanded(child: Text('盤面配色', style: TextStyle(fontSize: 13))),
-            SegmentedButton<String>(
-              key: const ValueKey('board-theme'),
-              segments: [
-                for (final e in boardThemes.entries) ButtonSegment(value: e.key, label: Text(e.value)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('盤面配色', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final e in boardThemes.entries)
+                  ChoiceChip(
+                    key: ValueKey('board-theme-${e.key}'),
+                    label: Text(e.value, style: const TextStyle(fontSize: 12)),
+                    selected: themeOf(_library.settings) == e.key,
+                    onSelected: (selected) async {
+                      if (!selected) return;
+                      _library.settings = {..._library.settings, 'boardTheme': e.key};
+                      await _persistLibrary();
+                      setSheet(() {});
+                    },
+                  ),
               ],
-              selected: {themeOf(_library.settings)},
-              onSelectionChanged: (v) async {
-                _library.settings = {..._library.settings, 'boardTheme': v.first};
-                await _persistLibrary();
-                setSheet(() {});
-              },
             ),
           ]),
         ),
@@ -179,6 +186,19 @@ extension _SettingsUi on _ChartPageState {
           },
           title: const Text('顯示十二神'),
           subtitle: const Text('長生、博士、歲前、將前四組，以小字列在宮格底部；點宮位看意涵',
+              style: TextStyle(fontSize: 11)),
+        ),
+        SwitchListTile(
+          key: const ValueKey('extended-stars-switch'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          value: _showExtendedStars,
+          onChanged: (v) {
+            _setShowExtendedStars(v);
+            setSheet(() {});
+          },
+          title: const Text('顯示延伸古法小星'),
+          subtitle: const Text('月馬（生月天馬）、副截空、副旬空、月破、天赦、年支劫煞等 6 顆古法小星',
               style: TextStyle(fontSize: 11)),
         ),
         Padding(

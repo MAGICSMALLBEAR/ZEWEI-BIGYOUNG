@@ -171,8 +171,12 @@
   .cell .annual { font-size:calc(10px * var(--fs, 1)); color:var(--accent); }
   .cell .dlimit { font-size:calc(10px * var(--fs, 1)); color:var(--blue); }
   .cell .stars { margin-top:2px; display:flex; flex-direction:column; gap:1px; }
-  .cell .star { font-size:calc(14px * var(--fs, 1)); font-weight:600; line-height:1.25; }
-  .cell .aux { font-size:calc(10px * var(--fs, 1)); color:#5d574f; line-height:1.35; }
+  .cell .star { font-size:calc(14px * var(--fs, 1)); font-weight:600; line-height:1.25; color:var(--star-major, inherit); }
+  .cell .star.major-star { color:var(--star-major, inherit); }
+  .cell .star-auspicious { color:var(--star-auspicious, #1976d2) !important; font-weight:600; }
+  .cell .star-inauspicious { color:var(--star-inauspicious, #c62828) !important; font-weight:600; }
+  .cell .star-aux { color:var(--star-aux, #5d574f); }
+  .cell .aux { font-size:calc(10px * var(--fs, 1)); color:var(--star-aux, #5d574f); line-height:1.35; }
   .cell .star .br { font-size:calc(9px * var(--fs, 1)); font-weight:400; color:#8a8378; margin-left:1px; }
   /* 四化標籤：本命紅、大限綠、流年藍 */
   .hua { font-style:normal; font-size:calc(9px * var(--fs, 1)); font-weight:600; color:#fff; border-radius:2px;
@@ -426,12 +430,13 @@
   #gridWrap { overflow:auto; -webkit-overflow-scrolling:touch; }
   #zoomBar { display:flex; justify-content:flex-end; gap:4px; margin:-6px 10px 0; }
   #zoomBar button { width:auto; padding:2px 10px; font-size:calc(13px * var(--fs, 1)); opacity:.85; }
-  /* 盤面配色：傳統紅黑、紙色（深色模式不套用） */
+  /* 盤面配色：傳統紅黑、紙色、紫微帝闕、青竹幽蘭、滄海藍溟、曜石金闕 */
   html.bt-traditional:not(.dark) #grid { background:#9c1c1c; border-color:#9c1c1c; }
   html.bt-traditional:not(.dark) .cell .star { color:#b3121b; }
   html.bt-traditional:not(.dark) .cell .aux, html.bt-traditional:not(.dark) .cell .name { color:#1a1a1a; }
   html.bt-traditional:not(.dark) .cell .gz { color:#9c1c1c; }
   html.bt-traditional:not(.dark) #center { background:#fffbf7; }
+
   html.bt-paper:not(.dark) #grid { background:#8b6b3e; border-color:#8b6b3e; }
   html.bt-paper:not(.dark) .cell:not(.hl-self):not(.hl-szz):not(.hl-flank):not(.hl-rel) { background:#fbf5e6; }
   html.bt-paper:not(.dark) .cell .star { color:#3b2a1a; }
@@ -439,9 +444,389 @@
   html.bt-paper:not(.dark) .cell .name { color:#5a3e1b; }
   html.bt-paper:not(.dark) .cell .gz { color:#8b6b3e; }
   html.bt-paper:not(.dark) #center { background:#f7eedb; }
+
+  html.bt-purple:not(.dark) #grid { background:#6b2d82; border-color:#6b2d82; }
+  html.bt-purple:not(.dark) .cell:not(.hl-self):not(.hl-szz):not(.hl-flank):not(.hl-rel) { background:#fcf9fd; }
+  html.bt-purple:not(.dark) .cell .star { color:#4a154b; }
+  html.bt-purple:not(.dark) .cell .aux { color:#5c2d66; }
+  html.bt-purple:not(.dark) .cell .name { color:#6b2d82; }
+  html.bt-purple:not(.dark) .cell .gz { color:#8b4d9e; }
+  html.bt-purple:not(.dark) #center { background:#faf5fc; }
+
+  html.bt-celadon:not(.dark) #grid { background:#2d5a43; border-color:#2d5a43; }
+  html.bt-celadon:not(.dark) .cell:not(.hl-self):not(.hl-szz):not(.hl-flank):not(.hl-rel) { background:#f7faf8; }
+  html.bt-celadon:not(.dark) .cell .star { color:#1b3d2c; }
+  html.bt-celadon:not(.dark) .cell .aux { color:#355e49; }
+  html.bt-celadon:not(.dark) .cell .name { color:#2d5a43; }
+  html.bt-celadon:not(.dark) .cell .gz { color:#4c7862; }
+  html.bt-celadon:not(.dark) #center { background:#f4f8f5; }
+
+  html.bt-indigo:not(.dark) #grid { background:#1f4e79; border-color:#1f4e79; }
+  html.bt-indigo:not(.dark) .cell:not(.hl-self):not(.hl-szz):not(.hl-flank):not(.hl-rel) { background:#f6f9fc; }
+  html.bt-indigo:not(.dark) .cell .star { color:#102a45; }
+  html.bt-indigo:not(.dark) .cell .aux { color:#2b4c6f; }
+  html.bt-indigo:not(.dark) .cell .name { color:#1f4e79; }
+  html.bt-indigo:not(.dark) .cell .gz { color:#416b95; }
+  html.bt-indigo:not(.dark) #center { background:#f5f8fb; }
+
+  html.bt-darkGold #grid { background:#c5a059; border-color:#c5a059; }
+  html.bt-darkGold .cell:not(.hl-self):not(.hl-szz):not(.hl-flank):not(.hl-rel) { background:#1c1c22; }
+  html.bt-darkGold .cell .star { color:#ffdf7a; }
+  html.bt-darkGold .cell .aux { color:#e5c158; }
+  html.bt-darkGold .cell .name { color:#ffdf7a; }
+  html.bt-darkGold .cell .gz { color:#c5a059; }
+  html.bt-darkGold #center { background:#1a1a20; }
   .leaprule { color:var(--muted); } .leaprule.warn { color:#b3121b; }
   .qrbox { width:220px; margin:6px auto; background:#fff; padding:6px; border-radius:6px; }
   .qrbox svg { width:100%; height:auto; display:block; }
+
+  /* ---------------------------------------------------------- 導覽伴侶與浮動氣泡錦囊 */
+  #companionWidget {
+    position: fixed;
+    right: 14px;
+    bottom: calc(64px + env(safe-area-inset-bottom) + 12px);
+    z-index: 25;
+    pointer-events: auto;
+  }
+  .companion-avatar-btn {
+    width: 52px;
+    height: 52px;
+    padding: 2px;
+    border-radius: 50%;
+    border: 2px solid var(--line);
+    background: #ffffff;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+    outline: none;
+    margin-left: auto;
+  }
+  .companion-avatar-btn:hover { transform: scale(1.08); }
+  .companion-avatar-btn:active { transform: scale(0.94); }
+  .companion-bubble {
+    position: absolute;
+    right: 0;
+    bottom: 60px;
+    width: 290px;
+    max-width: calc(100vw - 32px);
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    animation: companionPop 0.25s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    transform-origin: bottom right;
+  }
+  .companion-bubble.open { display: flex; }
+  @keyframes companionPop {
+    from { opacity: 0; transform: scale(0.85) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .companion-bubble .bubble-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 6px;
+  }
+  .companion-bubble .bubble-title { font-size: calc(13px * var(--fs, 1)); font-weight: 600; }
+  .companion-bubble .bubble-title small { font-weight: normal; opacity: 0.85; font-size: calc(11px * var(--fs, 1)); }
+  .companion-bubble .bubble-actions { display: flex; gap: 4px; align-items: center; }
+  .companion-bubble .bubble-btn-switch {
+    background: #f0ebe1;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: calc(11px * var(--fs, 1));
+    padding: 2px 7px;
+    cursor: pointer;
+    color: var(--ink);
+    width: auto;
+  }
+  .companion-bubble .bubble-btn-close {
+    background: transparent;
+    border: 0;
+    font-size: calc(14px * var(--fs, 1));
+    padding: 0 4px;
+    cursor: pointer;
+    color: var(--muted);
+    width: auto;
+  }
+  .companion-bubble .bubble-body {
+    font-size: calc(12.5px * var(--fs, 1));
+    line-height: 1.5;
+    color: var(--ink);
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  /* 伴侶選擇彈窗 */
+  .companion-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .companion-modal .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
+  }
+  .companion-modal .modal-content {
+    position: relative;
+    z-index: 2;
+    background: #faf8f4;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    width: 90%;
+    max-width: 420px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.25);
+  }
+  .companion-modal .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .companion-modal .modal-head h3 { margin: 0; font-size: calc(16px * var(--fs, 1)); }
+  .companion-modal .modal-close {
+    background: transparent;
+    border: 0;
+    font-size: 18px;
+    cursor: pointer;
+    color: var(--muted);
+    width: auto;
+  }
+  .companion-modal .recommend-btn {
+    width: 100%;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    background: #fbf5e6;
+    border: 1px solid #d4b160;
+    border-radius: 10px;
+    font-size: calc(13px * var(--fs, 1));
+    font-weight: 600;
+    color: #8c6314;
+    cursor: pointer;
+  }
+  .companion-modal .companion-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .companion-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .companion-card:hover { background: #fdfbf7; transform: translateX(2px); }
+  .companion-card.active { background: #fbf8f0; border-color: #d4b160; }
+  .companion-card .card-avatar { flex: 0 0 38px; }
+  .companion-card .card-info { flex: 1; min-width: 0; }
+  .companion-card .card-head { display: flex; align-items: center; gap: 6px; font-size: calc(13px * var(--fs, 1)); }
+  .companion-card .card-tag { font-size: 10px; padding: 1px 5px; border-radius: 4px; font-weight: 600; }
+  .companion-card .card-title { font-size: 11px; color: var(--muted); display: block; margin: 1px 0; }
+  .companion-card .card-desc { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .companion-card .cur-badge { font-size: 11px; color: #b3862c; font-weight: 600; white-space: nowrap; }
+  .companion-card .select-btn { width: auto; font-size: 11px; padding: 4px 8px; background: var(--ink); color: #fff; border: 0; border-radius: 6px; }
+
+  html.dark .companion-avatar-btn { background: #23232a; border-color: #444; box-shadow: 0 4px 14px rgba(0,0,0,0.45); }
+  html.dark .companion-bubble { background: #1e1e24; border-color: #3a3a44; color: #e8e2d6; }
+  html.dark .companion-bubble .bubble-btn-switch { background: #2a2a34; border-color: #444; color: #ddd; }
+  html.dark .companion-modal .modal-content { background: #1a1a20; border-color: #33333c; color: #e8e2d6; }
+  html.dark .companion-modal .recommend-btn { background: #2c2518; border-color: #8c6e26; color: #e5c378; }
+  html.dark .companion-card { background: #23232a; border-color: #33333c; }
+  html.dark .companion-card:hover { background: #2a2a32; }
+  html.dark .companion-card.active { background: #352d1d; border-color: #c5a059; }
+  html.dark .companion-card .select-btn { background: #e8e2d6; color: #141418; }
+
+  /* 宮位邊框風格 */
+  #grid.border-classic {
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  #grid.border-rounded {
+    gap: 8px;
+    background: transparent;
+    border: none;
+    padding: 4px;
+  }
+  #grid.border-rounded .cell,
+  #grid.border-rounded #center {
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  }
+  #grid.border-traditional {
+    gap: 2px;
+    background: var(--line);
+    border: 4px double var(--line);
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
+  }
+  #grid.border-traditional .cell {
+    border: 1px solid rgba(0, 0, 0, 0.08);
+  }
+  #grid.border-minimal {
+    gap: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+  }
+  #grid.border-minimal .cell {
+    border: 0.5px solid rgba(128, 128, 128, 0.2);
+    border-radius: 0;
+  }
+  #grid.border-minimal #center {
+    border: 0.5px solid rgba(128, 128, 128, 0.2);
+    border-radius: 0;
+  }
+
+  /* 小耕童子新手村導覽 */
+  .companion-tour-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0, 0, 0, 0.65);
+    display: none;
+    pointer-events: auto;
+    overflow: hidden;
+  }
+  .companion-tour-spotlight {
+    position: absolute;
+    border-radius: 10px;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.65), 0 0 15px #ffd54f, inset 0 0 10px #ffd54f;
+    border: 2px solid #ffd54f;
+    pointer-events: none;
+    transition: all 0.3s ease;
+    animation: tourPulse 1.8s infinite ease-in-out;
+  }
+  @keyframes tourPulse {
+    0%, 100% { box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.65), 0 0 12px #ffd54f, inset 0 0 8px #ffd54f; }
+    50% { box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.65), 0 0 24px #ffb300, inset 0 0 14px #ffb300; }
+  }
+  .companion-tour-dialog {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    width: calc(100vw - 32px);
+    max-width: 440px;
+    background: var(--card-bg, #fff);
+    color: var(--ink, #212121);
+    border-radius: 16px;
+    padding: 16px 18px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    border: 2px solid var(--comp-theme, #2e7d32);
+    z-index: 10001;
+    animation: tourCardIn 0.25s ease-out;
+  }
+  @keyframes tourCardIn {
+    from { opacity: 0; transform: translate(-50%, 15px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .tour-dialog-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .tour-avatar {
+    flex: 0 0 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tour-header-meta {
+    flex: 1;
+    min-width: 0;
+  }
+  .tour-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--comp-theme, #2e7d32);
+    background: #e8f5e9;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-bottom: 2px;
+  }
+  html.dark .tour-badge {
+    background: #1b5e20;
+    color: #c8e6c9;
+  }
+  .tour-title {
+    margin: 0;
+    font-size: calc(15px * var(--fs, 1));
+    font-weight: 700;
+  }
+  .tour-body {
+    font-size: calc(13px * var(--fs, 1));
+    line-height: 1.55;
+    color: var(--ink);
+    margin-bottom: 14px;
+  }
+  .tour-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .tour-action-group {
+    display: flex;
+    gap: 8px;
+  }
+  .tour-btn-skip {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: #757575;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .tour-btn-prev {
+    background: var(--btn-sec-bg, #f5f5f5);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tour-btn-next {
+    background: var(--comp-theme, #2e7d32);
+    border: none;
+    color: #fff;
+    padding: 6px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(46, 125, 50, 0.3);
+  }
 </style>
 </head>
 <body>
@@ -502,6 +887,7 @@
   <button id="lecBtn" type="button">課程</button>
   <button id="schoolBtn" type="button">門派</button>
   <button id="shenshaBtn" type="button">✨ 神煞</button>
+  <button id="companionBtn" type="button">🌟 導覽伴侶</button>
   <select id="geng" title="庚干四化門派">
     <option value="陽武同相">庚：陽武同相</option>
     <option value="陽武陰同">庚：陽武陰同</option>
@@ -542,6 +928,7 @@
 <script src="fortune_curve.js"></script>
 <script src="divination.js"></script>
 <script src="tools.js"></script>
+<script src="star_system.js"></script>
 <script src="zeri.js"></script>
 <script src="bazi.js"></script>
 <script src="prefs.js"></script>
@@ -575,6 +962,7 @@
 <script src="xlsx_reader.js"></script>
 <script src="chart_import.js"></script>
 <script src="research_ui.js"></script>
+<script src="companion.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,11 +1,23 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ziwei/backup_crypto.dart';
+import 'package:ziwei/credential_store.dart';
 import 'package:ziwei/library_data.dart';
+import 'package:ziwei/library_repository.dart';
 import 'package:ziwei/sync_plan.dart';
 import 'package:ziwei/webdav_sync.dart';
 
 class _RealHttpOverrides extends HttpOverrides {}
+
+class _MemCredentials implements CredentialStore {
+  Map<String, String> values = {};
+  @override
+  Future<Map<String, String>> read() async => Map.from(values);
+  @override
+  Future<void> write(Map<String, String> next) async =>
+      values = Map.from(next);
+}
 
 void main() {
   test('parsePropfindXml 解析不同命名空間並過濾目錄與非 JSON，依時間由新到舊排序', () {
@@ -172,5 +184,64 @@ void main() {
             .having((e) => e.message, 'message', contains('未支援目錄列表'))),
       );
     }, _RealHttpOverrides());
+  });
+
+  test('WebDAV 端對端加密：上傳主檔與歷史快照皆為密文，且 encryptPass 只進安全憑證區不寫入磁碟與備份', () async {
+    final dir = await Directory.systemTemp.createTemp('ziwei-dav-enc-');
+    addTearDown(() => dir.delete(recursive: true));
+    final creds = _MemCredentials();
+    final repo = LibraryRepository(dir.path, credentials: creds);
+    final loaded = await repo.load();
+    loaded.records.add(LibraryData.record({
+      'id': 'rec-secret',
+      'name': '機密命主王小明',
+      'date': '1991-05-06',
+      'time': '09:15',
+      'gender': '男',
+      'notes': '絕不可明文外洩的私人筆記',
+    }));
+    loaded.settings['webdav'] = {
+      'url': 'https://dav.example.com/',
+      'user': 'alice',
+      'pass': 'dav-app-pass',
+      'encrypt': true,
+      'encryptPass': 'e2ee-secret-999',
+    };
+    await repo.save(loaded);
+
+    // 憑證區應保存 encryptPass；磁碟 library.json 與匯出備份絕不可出現密碼明文
+    expect(creds.values['webdav_encrypt_pass'], 'e2ee-secret-999');
+    final diskJson = await File('${dir.path}/library.json').readAsString();
+    expect(diskJson.contains('e2ee-secret-999'), isFalse);
+    expect(diskJson.contains('dav-app-pass'), isFalse);
+    final exported = loaded.backup();
+    expect(exported.contains('e2ee-secret-999'), isFalse);
+    expect(exported.contains('dav-app-pass'), isFalse);
+
+    // 重新載入應自動由安全憑證區帶回 encryptPass
+    final reloaded = await LibraryRepository(dir.path, credentials: creds).load();
+    expect((reloaded.settings['webdav'] as Map)['encrypt'], isTrue);
+    expect((reloaded.settings['webdav'] as Map)['encryptPass'], 'e2ee-secret-999');
+
+    // 密碼不足 4 字元應拒絕加密上傳
+    await expectLater(
+      prepareWebDavPayload(exported, encrypt: true, encryptPassword: '123'),
+      throwsA(isA<FormatException>()),
+    );
+
+    // 啟用端對端加密後，上傳 payload 不含命主姓名或筆記，且可正確解密還原
+    final encPayload = await prepareWebDavPayload(
+      exported,
+      encrypt: true,
+      encryptPassword: 'e2ee-secret-999',
+    );
+    expect(BackupCrypto.isEncrypted(encPayload), isTrue);
+    expect(encPayload.contains('機密命主王小明'), isFalse);
+    expect(encPayload.contains('絕不可明文外洩'), isFalse);
+    final decrypted =
+        await BackupCrypto.decryptBackupAsync(encPayload, 'e2ee-secret-999');
+    final parsed = LibraryData.parseBackup(decrypted);
+    expect(parsed.records.single['name'], '機密命主王小明');
+    expect(parsed.records.single['notes'], '絕不可明文外洩的私人筆記');
   });
 }

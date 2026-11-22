@@ -340,6 +340,25 @@ try {
   check('真瀏覽器精確節氣交界比較顯示立春 04:02 並可切換立春換年預覽', v38?.term && v38?.lichunOn, JSON.stringify(v38));
   check('真瀏覽器整合報告範本保存與複習卡自訂間隔／封存皆正常', v38?.tplSaved && v38?.ivText && v38?.archivedVisible, JSON.stringify(v38));
   check('真瀏覽器 WebCrypto 密碼加密備份可匯出、拒錯密碼並正確解密', v38?.isEnc && v38?.wrongKind === 'wrongPassword' && v38?.decOk, JSON.stringify(v38));
+  const idbSwitch = await ev(`(async () => {
+    await window.__ziweiDisk.flush();
+    const beforeInfo = window.__ziweiDisk.info();
+    const afterInfo = await window.__ziweiDisk.enableIdbOnly();
+    const lsEmpty = localStorage.getItem('ziwei.history') === null;
+    return { idbReady: beforeInfo.idbReady, engine: afterInfo.engine, lsEmpty, keys: afterInfo.keys };
+  })()`);
+  await go();
+  await ev(`new Promise(r => { let n = 0; const t = () => (window.__ziweiDisk && window.__ziweiDisk.info().engine === 'idb-only' && document.querySelector('.cell')) ? r(true) : (++n > 100 ? r(false) : setTimeout(t, 50)); t(); })`);
+  const idbReload = await ev(`(() => {
+    const info = window.__ziweiDisk.info();
+    const raw = window.__ziweiDisk.read('ziwei.history');
+    const hist = raw ? JSON.parse(raw) : [];
+    return { engine: info.engine, lsStillEmpty: localStorage.getItem('ziwei.history') === null, restoredCount: hist.length };
+  })()`);
+  check('真瀏覽器 IndexedDB 純大容量模式可遷移、清空 localStorage 並重整完整還原',
+    idbSwitch?.idbReady && idbSwitch?.engine === 'idb-only' && idbSwitch?.lsEmpty &&
+    idbReload?.engine === 'idb-only' && idbReload?.lsStillEmpty && idbReload?.restoredCount >= 3,
+    JSON.stringify({ idbSwitch, idbReload }));
   await ev(`caches.open('other-app-cache')`);
   const swp = www + '/sw.js';
   const beforeSw = fs.readFileSync(swp, 'utf8');

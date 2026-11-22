@@ -171,6 +171,7 @@ extension _LayoutUi on _ChartPageState {
     final mode = themeNotifier.value;
     return [
       _ToolGroup('運勢', Icons.trending_up, [
+        _ToolItem(Icons.radar, '三代吉煞重疊雷達', '大限／流年／流月三代四化疊沖、煞星重逢、夾忌與歲前引動掃描', _openCollisionRadar),
         _ToolItem(Icons.calendar_month, '運勢日曆', '每天、每個時辰的吉凶一覽', _openFortuneCalendar),
         _ToolItem(Icons.event_available, '擇日', '依命盤替簽約、搬家、求職等事挑日子與時辰', _openZeri),
         _ToolItem(Icons.show_chart, '大運走勢', '一生大限與流年起伏走勢圖', _openFortuneCurve),
@@ -182,7 +183,8 @@ extension _LayoutUi on _ChartPageState {
       _ToolGroup('分析', Icons.insights, [
         _ToolItem(Icons.alt_route, '飛星', '宮干四化飛入哪一宮', () => _openFlying(_chart!.mingIndex)),
         _ToolItem(Icons.grid_on, '飛化總表', '12 宮祿權科忌飛入飛出一覽，看哪宮被忌打最多', _openFlyingTable),
-        _ToolItem(Icons.swap_horiz, '轉宮', '以任一宮為命宮重排，看六親', () => _openRelativePalace()),
+        _ToolItem(Icons.swap_horiz, '六親借宮立極', '以任一宮為太極命宮重排全盤，深入觀照六親造化', () => _openTaijiSheet()),
+        _ToolItem(Icons.auto_stories, '中州派星系與格局深化', '60 星系原型解構、三方四正力量量化、百官朝拱度與主煞互涉格局', () => _openStarSystemAnalysis()),
         _ToolItem(Icons.star_outline, '神煞雜曜與十二神', '每宮神煞、長生博士歲前將前一覽', _openShenshaTable),
         _ToolItem(Icons.health_and_safety, '全息健康', '疾厄與身體部位對照', _openHealthMap),
         _ToolItem(Icons.person_search_outlined, '本命主題', '個性、婚姻、財富、工作、健康、六親：一生的傾向（三師教材整理）',
@@ -238,6 +240,14 @@ extension _LayoutUi on _ChartPageState {
         _ToolItem(Icons.qr_code_2, '命盤連結／QR code', '把這張盤編成連結或 QR code，對方一開就排好；也可貼上別人的連結',
             _openShareLink),
         _ToolItem(Icons.text_fields, '顯示設定', '字級、字型、飛星箭頭顏色、中宮顯示內容', _openDisplaySettings,
+            needChart: false),
+        _ToolItem(
+            Icons.lock_outline,
+            'App 啟動鎖與隱私',
+            _appLockConfig.isConfigured
+                ? '已啟用 PIN 啟動鎖，點擊調整或立即鎖定'
+                : '設定啟動 PIN 碼與生物辨識解鎖，避免借用裝置時側看',
+            _openAppLockSettings,
             needChart: false),
         _ToolItem(_privacyMode ? Icons.visibility_off : Icons.visibility,
             _privacyMode ? '關閉隱私遮罩' : '開啟隱私遮罩', '隱藏出生年月日，方便截圖分享',

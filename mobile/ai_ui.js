@@ -26,11 +26,16 @@
     const A = window.ZiweiAiContext;
     const list = Array.isArray(state.aiChat) ? state.aiChat : [];
     if (!list.length) return '';
+    const comp = window.ZiweiCompanion ? window.ZiweiCompanion.active : null;
+    const compName = comp ? comp.name : '耕雲先生';
+    const compId = comp ? comp.id : 'master_gengyun';
+    const miniAvatar = window.ZiweiCompanion ? window.ZiweiCompanion.renderAvatarHtml(compId, 'speaking', 22) : '';
+
     return list.map((t, i) => {
       if (t.role === 'user') {
         return '<div class="tch"><span class="k">我（提問）</span><span class="v" style="white-space:pre-wrap">' + escHtml(t.display) + '</span></div>';
       }
-      let h = '<div class="tch"><span class="k">AI 智能助教解惑</span><span class="v" style="white-space:pre-wrap">' + escHtml(t.display) + '</span></div>';
+      let h = '<div class="tch"><span class="k" style="display:flex;align-items:center;gap:6px;">' + miniAvatar + '<span>' + escHtml(compName) + '（AI 智能助教解惑）</span></span><span class="v" style="white-space:pre-wrap">' + escHtml(t.display) + '</span></div>';
       if (t.ctx && A && i === list.length - 1) {
         const refHtml = (r) => '<div class="tch"><span class="k">[' + r.id + '] ' + escHtml(r.teacher + '・' + r.title) + '</span><span class="v">' +
           escHtml(r.text) + '</span>' + srcHtml(r.source, r.teacher) + '</div>';
@@ -60,7 +65,31 @@
     state.aiTab = tab;
     const g = gemini();
     const quickList = (curCustom && Array.isArray(curCustom.quickPrompts) && curCustom.quickPrompts.length) ? curCustom.quickPrompts : AI_QUICK;
+
+    const comp = window.ZiweiCompanion ? window.ZiweiCompanion.active : null;
+    const compName = comp ? comp.name : '耕雲先生';
+    const compTitle = comp ? comp.title : 'AI 智能導師';
+    const compId = comp ? comp.id : 'master_gengyun';
+    const compTheme = comp ? comp.themeColor : '#212121';
+    const compBadgeBg = comp ? comp.badgeBg : '#f5f5f5';
+
+    const mentorCard = window.ZiweiCompanion ? `
+      <div class="ai-mentor-card" style="display:flex;align-items:center;gap:12px;background:var(--card-bg,#fff);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0 12px;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+        <div id="aiMentorAvatar" style="flex:0 0 46px;">${window.ZiweiCompanion.renderAvatarHtml(compId, 'speaking', 46)}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;font-size:calc(13.5px * var(--fs, 1));color:${compTheme};display:flex;align-items:center;gap:6px;">
+            <span>${compName}</span>
+            <small style="font-weight:normal;opacity:0.85;font-size:11px;padding:1px 6px;border-radius:4px;background:${compBadgeBg};">${compTitle}</small>
+          </div>
+          <div id="aiMentorStatus" style="font-size:calc(12px * var(--fs, 1));color:var(--ink);margin-top:2px;line-height:1.4;">
+            主人好！任何關於本盤主星、飛星或運限的疑惑，我結合三師教材為您拆解。
+          </div>
+        </div>
+      </div>
+    ` : '';
+
     let html = '<h2>' + escHtml((curCustom && curCustom.title) || 'AI 智能解讀助教') + '</h2>' +
+      mentorCard +
       (curCustom && curCustom.note ? '<p class="meta">' + escHtml(curCustom.note) + '</p>' : '') +
       '<div class="dsrow">' + [['local', '三師本地智慧'], ['gemini', 'Gemini 智能問答']]
       .map(([v, l]) => '<button type="button" class="pchip' + (v === tab ? ' on' : '') + '" data-act="aiTab" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
@@ -165,6 +194,14 @@
     const prevHtml = renderAiChatHtml();
     $('aiPreviewOut').innerHTML = '';
     $('aiOut').innerHTML = ptext(prevHtml + (preview ? '' : '<p class="meta">AI 思考中…</p>'));
+    const comp = window.ZiweiCompanion ? window.ZiweiCompanion.active : null;
+    const compId = comp ? comp.id : 'master_gengyun';
+    if (!preview) {
+      const mentorStatus = $('aiMentorStatus');
+      if (mentorStatus) mentorStatus.textContent = '正在翻閱三師講義與星曜因果鏈，為您深入推演中...';
+      const mentorAvatar = $('aiMentorAvatar');
+      if (mentorAvatar && window.ZiweiCompanion) mentorAvatar.innerHTML = window.ZiweiCompanion.renderAvatarHtml(compId, 'thinking', 46);
+    }
     const withRefs = !$('aiRefs') || $('aiRefs').checked !== false;
     if (!(state.aiCustom && state.aiCustom.noRefs)) state.aiNoRefs = !withRefs;
     const withInsights = !state.aiCustom && $('aiInsights')?.checked === true;
@@ -227,8 +264,16 @@
     aiRequest = null;
     if (/^(API 呼叫失敗|請求發生例外)/.test(String(res))) {
       $('aiOut').innerHTML = ptext(prevHtml + '<div class="tch"><span class="k">連線提示</span><span class="v" style="white-space:pre-wrap">' + escHtml(res) + '</span></div>');
+      const mentorStatus = $('aiMentorStatus');
+      if (mentorStatus) mentorStatus.textContent = '連線遭遇狀況，請檢查金鑰或網路連線。';
+      const mentorAvatar = $('aiMentorAvatar');
+      if (mentorAvatar && window.ZiweiCompanion) mentorAvatar.innerHTML = window.ZiweiCompanion.renderAvatarHtml(compId, 'alert', 46);
       return;
     }
+    const mentorStatus = $('aiMentorStatus');
+    if (mentorStatus) mentorStatus.textContent = '推演完成！以下結合命盤格局與三師教材為您解析：';
+    const mentorAvatar = $('aiMentorAvatar');
+    if (mentorAvatar && window.ZiweiCompanion) mentorAvatar.innerHTML = window.ZiweiCompanion.renderAvatarHtml(compId, 'happy', 46);
     chat.push({ role: 'user', display: prompt, sentText });
     chat.push({ role: 'model', display: res, sentText: res, ctx, snapshot: { ...savedContext, answer: res, createdAt: new Date().toISOString(), cited: ctx ? window.ZiweiAiContext.cited(ctx, res).map(r => r.id) : [], review: { status: '待驗證', note: '', eventIds: [] } } });
     state.aiChat = chat;

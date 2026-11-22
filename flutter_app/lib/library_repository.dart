@@ -20,6 +20,17 @@ class LibraryRepository {
             (data.settings['webdav'] as Map)['pass'] is String &&
             ((data.settings['webdav'] as Map)['pass'] as String).isNotEmpty)
           'webdav_pass': (data.settings['webdav'] as Map)['pass'] as String,
+        if (data.settings['webdav'] is Map &&
+            (data.settings['webdav'] as Map)['encryptPass'] is String &&
+            ((data.settings['webdav'] as Map)['encryptPass'] as String)
+                .isNotEmpty)
+          'webdav_encrypt_pass':
+              (data.settings['webdav'] as Map)['encryptPass'] as String,
+        if (data.settings['appLock'] is Map &&
+            (data.settings['appLock'] as Map)['pinHash'] is String &&
+            ((data.settings['appLock'] as Map)['pinHash'] as String).isNotEmpty)
+          'app_lock_hash':
+              (data.settings['appLock'] as Map)['pinHash'] as String,
       };
   Future<void> _storeSecrets(Map<String, String> values) async {
     if (_savedSecrets != null &&
@@ -46,16 +57,33 @@ class LibraryRepository {
         (data.settings['webdav'] as Map)['pass'] == '') {
       values.remove('webdav_pass');
     }
+    if (data.settings['webdav'] is Map &&
+        (data.settings['webdav'] as Map)['encryptPass'] == '') {
+      values.remove('webdav_encrypt_pass');
+    }
+    if (data.settings['appLock'] is Map &&
+        (data.settings['appLock'] as Map)['pinHash'] == '') {
+      values.remove('app_lock_hash');
+    }
     // 先確認憑證已安全保存，再修改任何含明文的舊資料檔。
     await _storeSecrets(values);
     data.settings.remove('gemini_api_key');
     if (values['gemini_api_key'] != null) {
       data.settings['gemini_api_key'] = values['gemini_api_key'];
     }
-    if (values['webdav_pass'] != null) {
+    if (values['webdav_pass'] != null ||
+        values['webdav_encrypt_pass'] != null) {
       data.settings['webdav'] = {
         ...(data.settings['webdav'] as Map? ?? {}),
-        'pass': values['webdav_pass']
+        if (values['webdav_pass'] != null) 'pass': values['webdav_pass'],
+        if (values['webdav_encrypt_pass'] != null)
+          'encryptPass': values['webdav_encrypt_pass'],
+      };
+    }
+    if (values['app_lock_hash'] != null) {
+      data.settings['appLock'] = {
+        ...(data.settings['appLock'] as Map? ?? {}),
+        'pinHash': values['app_lock_hash'],
       };
     }
     await data.save(directory);
@@ -106,7 +134,8 @@ class LibraryRepository {
       } on FormatException {
         // 保留壞檔供復原，僅遮掉已知憑證欄位，不丟棄其他命盤內容。
         clean = raw.replaceAllMapped(
-            RegExp(r'("(?:gemini_api_key|pass)"\s*:\s*)"(?:\\.|[^"\\])*"'),
+            RegExp(
+                r'("(?:gemini_api_key|pass|encryptPass|pinHash)"\s*:\s*)"(?:\\.|[^"\\])*"'),
             (m) => '${m[1]}""');
       }
       if (clean == raw) continue;

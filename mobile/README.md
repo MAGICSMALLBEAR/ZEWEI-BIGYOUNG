@@ -1,6 +1,6 @@
 # Web PWA
 
-紫微斗數的 JavaScript／瀏覽器版本，原始碼功能對應 **v0.38.0**，離線快取為依部署路徑隔離的 **`v41`**。[0.38.0 新版操作](../docs/加密備份節氣與進階管理_v0.38.0.md) · [0.37.0 操作](../docs/時間軸報告與命盤資料管理_v0.37.0.md)。
+紫微斗數的 JavaScript／瀏覽器版本，原始碼功能對應 **v0.39.0**，離線快取為依部署路徑隔離的 **`v42`**。[0.39.0 隱私與儲存升級](../docs/隱私與資料安全強化_v0.39.0.md) · [0.38.0 操作](../docs/加密備份節氣與進階管理_v0.38.0.md) · [0.37.0 操作](../docs/時間軸報告與命盤資料管理_v0.37.0.md)。
 
 回收桶／復原、統一搜尋、待回驗清單與提醒，見[三項功能操作](../docs/三項整理功能交付與操作_2026-11-18.md)。
 
@@ -34,6 +34,7 @@ python -m http.server 8765 --directory mobile
 | `ziwei.js` | 曆法、安星、門派與運限 |
 | `extra.js`／`tools.js`／`flying.js` | 延伸分析、四化追蹤、飛星與工具 |
 | `learn.js`／`ai_context.js`／`chart_text.js`／`unknown_hour.js` | 學習、Gemini 問答、整盤文字與十二時辰比較 |
+| `storage.js`／`library_store.js` | 部署路徑隔離的 IndexedDB 大容量持久化、自動遷移溢出與 `localStorage` 交易復原 |
 | `backup_crypto.js`／`backup.js`／`prefs.js` | AES-256-GCM 密碼加密備份、完整備份、設定、顯示與別名 |
 | `xlsx_reader.js`／`chart_import.js`／`research.js`／`research_ui.js` | `.xlsx`／CSV 匯入、整合報告範本、複習卡進階管理與時間軸 |
 | `calendar.js`／`daily.js`／`zeri.js`／`fortune_curve.js` | 日曆、提醒資料、擇日與大運走勢 |

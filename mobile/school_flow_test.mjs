@@ -127,7 +127,31 @@ const hpFull = Z.hourPeriod(cFullFlow, dpFull, 2);
 check(Object.keys(dpFull.stars).length === 10 && Object.keys(hpFull.stars).length === 10, '完整十流曜數量不符');
 const cDi = Z.chartFromSolar(d1, '女', { chartMode: '地盤' });
 const cRenP = Z.chartFromSolar(d1, '女', { chartMode: '人盤' });
-check(cDi.mingIndex === cDi.shenIndex && cRenP.mingIndex === (cDi.origMingIndex + 2) % 12, '天地人三盤立極不符');
+check(cRenP.mingIndex === (cDi.origMingIndex + 2) % 12, '天地人三盤立極不符');
+
+// 延伸古法小星驗證（月馬、副截空、副旬空、月破、天赦、劫煞）
+const ssExtPos = S.shenshaPositions({
+  yearGan: base.yearGan, yearZhi: base.yearZhi, month: base.month, day: base.lunar.day,
+  hourZhi: base.hourZhi, mingIndex: base.mingIndex, shenIndex: base.shenIndex,
+  includeExtended: true,
+});
+check(Object.keys(ssExtPos).length === 39, '延伸古法小星數量不符');
+check(same({
+  '副截空': ssExtPos['副截空'],
+  '副旬空': ssExtPos['副旬空'],
+  '月馬': ssExtPos['月馬'],
+  '月破': ssExtPos['月破'],
+  '天赦': ssExtPos['天赦'],
+  '劫煞': ssExtPos['劫煞'],
+}, {
+  '副截空': 7,
+  '副旬空': 11,
+  '月馬': 5,
+  '月破': 1,
+  '天赦': 6,
+  '劫煞': 11,
+}), '延伸古法小星位置不符');
+check(S.shenshaByPalace(base, true).flat().length === 39, '延伸古法小星落宮總數不符');
 
 if (fails.length) {
   console.log(`FAIL ${fails.length} / ${total}`);

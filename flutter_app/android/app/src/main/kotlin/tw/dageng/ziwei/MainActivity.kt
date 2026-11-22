@@ -4,7 +4,13 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import android.app.Activity
+import android.app.KeyguardManager
+import android.content.Context
 import android.content.Intent
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
+import android.os.Build
+import android.os.CancellationSignal
 import java.io.ByteArrayOutputStream
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -25,6 +31,7 @@ class MainActivity: FlutterActivity() {
     private var pending: MethodChannel.Result? = null
     private var pendingText: String? = null
     private var pendingEpisode: Int = 0
+    private var authPending: MethodChannel.Result? = null
     private val videos by lazy { getSharedPreferences("course-videos", MODE_PRIVATE) }
 
     // 每日流日提醒：通知權限請求的回呼、從通知／小工具點進來的旗標
@@ -314,8 +321,18 @@ class MainActivity: FlutterActivity() {
                         val prompt = call.argument<String>("prompt") ?: "請說出出生生辰（西元/民國、月日時分、性別）"
                         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+                            val targetLang = when {
+                                lang.startsWith("nan", ignoreCase = true) || lang.startsWith("zh-min", ignoreCase = true) -> "zh-TW"
+                                lang.startsWith("en", ignoreCase = true) -> "en-US"
+                                else -> lang
+                            }
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, targetLang)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, targetLang)
+                            if (lang.startsWith("nan", ignoreCase = true) || lang.startsWith("zh-min", ignoreCase = true)) {
+                                putExtra("android.speech.extra.EXTRA_ADDITIONAL_LANGUAGES", arrayOf("nan-TW", "zh-TW", "cmn-Hant-TW"))
+                            }
                             putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+                            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
                         }
                         try {
                             startActivityForResult(intent, 1106)
@@ -324,14 +341,90 @@ class MainActivity: FlutterActivity() {
                             result.error("no_speech_service", "裝置未支援語音識別服務: ${e.message}", null)
                         }
                     }
+                    "biometricAvailable" -> {
+                        result.success(isBiometricOrCredentialAvailable())
+                    }
+                    "biometricAuth" -> {
+                        val reason = call.argument<String>("reason") ?: "驗證身分以解鎖紫微斗數"
+                        authenticateBiometric(reason, result)
+                    }
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) { pending = null; pendingText = null; result.error("device", e.message, null) }
         }
     }
 
+    private fun isBiometricOrCredentialAvailable(): Boolean {
+        val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bm = getSystemService(BiometricManager::class.java)
+            if (bm != null) {
+                val ok = bm.canAuthenticate(
+                    BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                )
+                if (ok == BiometricManager.BIOMETRIC_SUCCESS) return true
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val bm = getSystemService(BiometricManager::class.java)
+            if (bm != null && bm.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS) return true
+        }
+        return km?.isDeviceSecure == true
+    }
+
+    private fun authenticateBiometric(reason: String, result: MethodChannel.Result) {
+        if (authPending != null) { result.success(false); return }
+        if (!isBiometricOrCredentialAvailable()) { result.success(false); return }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            var replied = false
+            fun finish(ok: Boolean) {
+                if (replied) return
+                replied = true
+                runOnUiThread { result.success(ok) }
+            }
+            try {
+                val builder = BiometricPrompt.Builder(this)
+                    .setTitle("解鎖紫微斗數")
+                    .setSubtitle(reason)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    builder.setAllowedAuthenticators(
+                        BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    builder.setDeviceCredentialAllowed(true)
+                }
+                val prompt = builder.build()
+                val signal = CancellationSignal()
+                prompt.authenticate(signal, mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult?) { finish(true) }
+                    override fun onAuthenticationError(code: Int, err: CharSequence?) { finish(false) }
+                    override fun onAuthenticationFailed() { /* 系統允許重試，待成功或取消 */ }
+                })
+                return
+            } catch (_: Exception) {
+                finish(false)
+                return
+            }
+        }
+        val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        @Suppress("DEPRECATION")
+        val intent = km?.createConfirmDeviceCredentialIntent("解鎖紫微斗數", reason)
+        if (intent == null) { result.success(false); return }
+        authPending = result
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, 1108)
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 1108) {
+            val cb = authPending ?: return
+            authPending = null
+            cb.success(resultCode == Activity.RESULT_OK)
+            return
+        }
         if (requestCode !in 1101..1107) return
         val callback = pending ?: return
         val text = pendingText

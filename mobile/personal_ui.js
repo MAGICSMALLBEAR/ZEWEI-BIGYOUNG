@@ -7,17 +7,40 @@
     const option = (v, label, selected) => '<option value="' + esc(v) + '"' + (selected ? ' selected' : '') + '>' + esc(label) + '</option>';
     const json = key => { try { return JSON.parse(store(key) || '{}'); } catch (_) { return {}; } };
     const download = (data, name) => saveBlob(new Blob([JSON.stringify({ format: B.FORMAT, schema: B.SCHEMA, createdAt: new Date().toISOString(), data }, null, 1)], { type: 'application/json' }), name);
-    function backup() {
+    function backup(storageNote = '') {
       const s = P.status(appData(), json('ziwei.backupState'));
       const time = v => v ? new Date(v).toLocaleString() : '尚無紀錄';
+      const st = d.storageInfo ? d.storageInfo() : null;
+      const fmtBytes = (b) => b >= 1024 * 1024 ? (b / (1024 * 1024)).toFixed(2) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+      const engineLabel = !st ? ''
+        : st.engine === 'idb-only' ? 'IndexedDB 純大容量模式（不受 localStorage 5 MB 限制）'
+        : st.engine === 'hybrid' ? 'IndexedDB 自動同步鏡像 ＋ localStorage（超量自動溢出至 IndexedDB）'
+        : 'localStorage（目前環境未啟用 IndexedDB）';
+      const storageHtml = st
+        ? '<div class="tch"><b>本機儲存引擎</b><p>' + esc(engineLabel) +
+          '<br>目前資料量約 ' + esc(fmtBytes(st.bytes || 0)) +
+          (st.idbReady ? '・IndexedDB 鍵數 ' + st.keys + (st.spilled ? '（溢出 ' + st.spilled + ' 項）' : '') : '') +
+          '</p>' +
+          (storageNote ? '<p class="meta">' + esc(storageNote) + '</p>' : '') +
+          (st.idbReady && st.engine !== 'idb-only' ? '<button type="button" data-act="storageIdbOnly">切換純 IndexedDB 大容量模式</button>' : '') +
+          (st.idbReady ? '<button type="button" data-act="storageSync">同步寫入 IndexedDB</button>' : '') + '</div>'
+        : '';
       showSheet('<h2>備份狀態</h2><p>尚有 <b>' + s.changed + '</b> 項變更未備份</p><p>上次匯出：' + esc(time(s.exported)) + '<br>上次雲端上傳：' + esc(time(s.uploaded)) + '</p>' +
         (s.enabled && s.overdue ? '<p class="warn">有未備份的資料，建議匯出完整備份。</p>' : '') +
         '<p>匯出紀錄表示瀏覽器已建立下載，請另行確認檔案已保存。部分命盤匯出不會重設完整備份狀態。</p>' +
-        '<button type="button" data-act="backupToggle">備份提醒：' + (s.enabled ? '開啟' : '關閉') + '</button><button type="button" data-act="backupNow" class="go">匯出完整備份</button><button type="button" data-act="backupEncrypted">密碼加密備份</button>');
-      action(a => {
+        '<button type="button" data-act="backupToggle">備份提醒：' + (s.enabled ? '開啟' : '關閉') + '</button><button type="button" data-act="backupNow" class="go">匯出完整備份</button><button type="button" data-act="backupEncrypted">密碼加密備份</button>' +
+        storageHtml);
+      action(async a => {
         if (a.act === 'backupToggle') { store('ziwei.backupState', JSON.stringify({ ...json('ziwei.backupState'), enabled: !s.enabled })); backup(); reminder(); }
         else if (a.act === 'backupNow') { d.exportBackup(); backup(); }
         else if (a.act === 'backupEncrypted' && d.openEncryptedBackup) { d.openEncryptedBackup(); }
+        else if (a.act === 'storageIdbOnly' && d.enableIdbOnly) {
+          try { await d.enableIdbOnly(); backup('已驗證並切換至純 IndexedDB 大容量模式，已釋放 localStorage 空間。'); }
+          catch (e) { backup('切換失敗，原資料保留：' + (e && e.message ? e.message : e)); }
+        } else if (a.act === 'storageSync' && d.syncStorage) {
+          try { await d.syncStorage(); backup('已完成 IndexedDB 鏡像同步。'); }
+          catch (e) { backup('同步失敗：' + (e && e.message ? e.message : e)); }
+        }
       });
     }
     function reminder() {

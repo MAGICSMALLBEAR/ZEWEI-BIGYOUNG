@@ -18,10 +18,14 @@ class WebDavSyncDialog extends StatefulWidget {
 }
 
 class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
-  late final TextEditingController _url, _user, _pass;
+  late final TextEditingController _url, _user, _pass, _encPass;
   final _file = TextEditingController(text: 'ziwei-backup.json');
   RequestCancellation? _request;
-  bool _busy = false, _localHttp = false, _restoreSettings = false;
+  bool _busy = false,
+      _localHttp = false,
+      _restoreSettings = false,
+      _encrypt = false,
+      _obscureEnc = true;
   String _status = '';
   @override
   void initState() {
@@ -30,13 +34,16 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
     _url = TextEditingController(text: config['url'] as String? ?? '');
     _user = TextEditingController(text: config['user'] as String? ?? '');
     _pass = TextEditingController(text: config['pass'] as String? ?? '');
+    _encPass =
+        TextEditingController(text: config['encryptPass'] as String? ?? '');
     _localHttp = config['allowLocalHttp'] == true;
+    _encrypt = config['encrypt'] == true;
   }
 
   @override
   void dispose() {
     _request?.cancel();
-    for (final c in [_url, _user, _pass, _file]) {
+    for (final c in [_url, _user, _pass, _encPass, _file]) {
       c.dispose();
     }
     super.dispose();
@@ -65,6 +72,28 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
                                 : '依上次同步結果比對；單邊刪除且另一邊未修改的資料會一併刪除。'),
                             if (upload && source.exists && !source.canReplace)
                               const Text('此伺服器未提供版本保護，上傳將另存版本檔。'),
+                            if (upload && _encrypt)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 4),
+                                child: Text(
+                                    '本次將以 AES-256-GCM 端對端加密上傳，雲端僅存密文（App／PWA 密碼備份皆可解密）。',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF1F6A3A))),
+                              ),
+                            if (upload &&
+                                !_encrypt &&
+                                source.exists &&
+                                BackupCrypto.isEncrypted(source.data!))
+                              const Padding(
+                                padding: EdgeInsets.only(top: 4),
+                                child: Text(
+                                    '注意：目前雲端備份為加密格式，你未開啟端對端加密，確認上傳將會以明文取代！',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFFB3121B))),
+                              ),
                             for (final d in plan.differences)
                               ExpansionTile(
                                   title: Text('${d.sectionTitle}：${d.label}'),
@@ -118,6 +147,19 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
     var plain = text;
     if (BackupCrypto.isEncrypted(text)) {
       String? errorText;
+      final savedPass = _encPass.text;
+      if (savedPass.length >= 4) {
+        try {
+          plain = await BackupCrypto.decryptBackupAsync(text, savedPass);
+          return LibraryData.parseBackup(plain);
+        } on BackupCryptoException catch (e) {
+          if (e.kind == 'wrongPassword' || e.kind == 'invalidPassword') {
+            errorText = '已填寫的加密密碼無法解密此雲端檔案，請輸入當時加密的密碼';
+          } else {
+            rethrow;
+          }
+        }
+      }
       while (true) {
         if (!mounted) return null;
         final passCtrl = TextEditingController();
@@ -340,8 +382,15 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
     }
     String? safetyVersion;
     if (saveSafetyCopy) {
-      setState(() => _status = '正在先保存目前本機現況到雲端歷史版本…');
-      safetyVersion = await client.saveLocalSnapshot(local.backup());
+      setState(() => _status = _encrypt
+          ? '正在以密碼加密並保存目前本機現況到雲端歷史版本…'
+          : '正在先保存目前本機現況到雲端歷史版本…');
+      final safetyPayload = await prepareWebDavPayload(
+        local.backup(),
+        encrypt: _encrypt,
+        encryptPassword: _encPass.text,
+      );
+      safetyVersion = await client.saveLocalSnapshot(safetyPayload);
       cancellation.check();
     }
     final LibraryData next;
@@ -389,11 +438,18 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
       final local = LibraryData.fromJson(
           jsonDecode(jsonEncode(widget.library().toJson())) as Map);
       final original = canonical(local.toJson());
+      if (_encrypt && _encPass.text.length < 4 && (action == 'upload' || action == 'history')) {
+        if (action == 'upload') {
+          throw const FormatException('已勾選雲端端對端加密，請先輸入至少 4 個字元的加密密碼');
+        }
+      }
       local.settings['webdav'] = {
         'url': _url.text.trim(),
         'user': _user.text.trim(),
         'pass': _pass.text,
-        'allowLocalHttp': _localHttp
+        'allowLocalHttp': _localHttp,
+        'encrypt': _encrypt,
+        'encryptPass': _encPass.text,
       };
       if (action == 'test') {
         final message = await client.testConnection();
@@ -428,9 +484,20 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
       cancellation.check();
       String message;
       if (action == 'upload') {
+        if (_encrypt && mounted) {
+          setState(() => _status = '正在以 AES-256-GCM 加密備份並上傳…');
+        }
+        final payload = await prepareWebDavPayload(
+          merged.backup(),
+          encrypt: _encrypt,
+          encryptPassword: _encPass.text,
+        );
+        cancellation.check();
         final outcome =
-            await client.upload(merged.backup(), source, fileName: fileName);
-        message = outcome.message;
+            await client.upload(payload, source, fileName: fileName);
+        message = _encrypt
+            ? '${outcome.message}\n（已採用 AES-256-GCM 端對端加密，雲端僅保存密文）'
+            : outcome.message;
         if (!outcome.published) {
           cancellation.check();
           if (!await widget.save(PersonalData.markBackup(local, local, 'uploaded'), original)) {
@@ -493,6 +560,32 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
                   controller: _file,
                   enabled: !_busy,
                   decoration: const InputDecoration(labelText: '遠端檔名')),
+              SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('端對端加密上傳（AES-256-GCM）'),
+                  subtitle: const Text(
+                      '上傳雲端主檔與歷史快照前先加密，與 App／PWA 密碼備份格式互通',
+                      style: TextStyle(fontSize: 11)),
+                  value: _encrypt,
+                  onChanged: _busy
+                      ? null
+                      : (v) => setState(() => _encrypt = v)),
+              if (_encrypt || _encPass.text.isNotEmpty)
+                TextField(
+                    controller: _encPass,
+                    enabled: !_busy,
+                    obscureText: _obscureEnc,
+                    decoration: InputDecoration(
+                        labelText: '雲端備份加密密碼（至少 4 字元）',
+                        helperText: '僅保存在本機安全憑證區，不隨備份匯出；忘記密碼將無法解密雲端檔',
+                        helperMaxLines: 2,
+                        suffixIcon: IconButton(
+                          icon: Icon(_obscureEnc
+                              ? Icons.visibility
+                              : Icons.visibility_off),
+                          onPressed: () =>
+                              setState(() => _obscureEnc = !_obscureEnc),
+                        ))),
               CheckboxListTile(
                   title: const Text('允許私人區網 HTTP（帳密與備份未加密傳輸）'),
                   value: _localHttp,

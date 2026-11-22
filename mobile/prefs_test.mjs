@@ -75,6 +75,60 @@ for (const c of DATA.table) {
     targetRoles: pm.targetRoles.map((r) => r.palaceName),
     clashRoles: pm.clashRoles.map((r) => r.palaceName),
   })), c.periodFly, tag + ' periodFly');
+  if (c.faxiang) {
+    eq(T.faxiangOf(chart).map((x) => ({
+      palace: x.palace,
+      hua: x.selfHua[1],
+      birthPalace: x.birthPalace,
+      birthStar: x.birthStar,
+      relType: x.relationType,
+    })), c.faxiang, tag + ' faxiang');
+  }
+  if (c.specialJi) {
+    eq(T.scanSpecialJiPatterns(chart).map((x) => ({
+      name: x.name,
+      auspicious: x.isAuspicious,
+      source: x.sourcePalace,
+      target: x.targetPalace,
+    })), c.specialJi, tag + ' specialJi');
+  }
+  if (c.matrix) {
+    const m = T.evaluateInternalExternalMatrix(chart);
+    eq({
+      inToIn: m.inToIn.total,
+      inToOut: m.inToOut.total,
+      outToIn: m.outToIn.total,
+      outToOut: m.outToOut.total,
+      netBenefit: m.netBenefit,
+      lossRisk: m.lossRisk,
+      archetype: m.archetype,
+    }, c.matrix, tag + ' matrix');
+  }
+  if (c.collision) {
+    const col = T.scanCollisionRadar(chart, layers[1][1], layers[2][1]);
+    eq({
+      dangerCount: col.dangerCount,
+      auspiciousCount: col.auspiciousCount,
+      items: col.items.map((it) => ({
+        kind: it.kind,
+        danger: it.isDanger,
+        palaces: it.palaces,
+        stars: it.stars,
+      })),
+    }, c.collision, tag + ' collision');
+  }
+  if (c.taiji) {
+    const t = T.rotateTaiji(chart, (chart.mingIndex - 1 + 12) % 12);
+    eq({
+      baseIndex: t.baseIndex,
+      roleLabel: t.roleLabel,
+      palaces: t.palaces.map((p) => ({
+        index: p.index,
+        taijiName: p.taijiName,
+        stars: p.mainStars,
+      })),
+    }, c.taiji, tag + ' taiji');
+  }
 }
 
 // 箭頭樣式：與 Dart ArrowStyle.fromJson 相同的規則

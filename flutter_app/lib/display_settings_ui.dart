@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'display_prefs.dart';
+import 'board_style.dart';
 
 /// 顯示設定面板：字級、字型（之後的飛星箭頭、中宮顯示也放這裡）
 class DisplaySettingsView extends StatefulWidget {
@@ -86,10 +87,19 @@ class _DisplaySettingsViewState extends State<DisplaySettingsView> {
         const SizedBox(height: 12),
         const Text('字級', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
-        SegmentedButton<double>(
-          segments: [for (final (label, v) in textScaleOptions) ButtonSegment(value: v, label: Text(label))],
-          selected: {prefs.scale},
-          onSelectionChanged: (v) => _apply(prefs.copyWith(scale: v.first)),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final (label, v) in textScaleOptions)
+              ChoiceChip(
+                label: Text(label, style: const TextStyle(fontSize: 12)),
+                selected: (prefs.scale - v).abs() < 0.01,
+                onSelected: (selected) {
+                  if (selected) _apply(prefs.copyWith(scale: v));
+                },
+              ),
+          ],
         ),
         const Text('全 App 的文字一起放大縮小，會再乘上手機系統的字級設定。', style: _muted),
         const SizedBox(height: 16),
@@ -131,6 +141,97 @@ class _DisplaySettingsViewState extends State<DisplaySettingsView> {
               onPressed: () => _removeFont(f))
           : (!ready && !busy ? const Icon(Icons.download, size: 20) : null),
       onTap: _downloading != null ? null : () => _pickFont(f),
+    );
+  }
+}
+
+/// 宮位邊框風格與星曜配色盤設定區塊
+class BorderAndStarSection extends StatefulWidget {
+  const BorderAndStarSection({
+    super.key,
+    required this.settings,
+    required this.onSave,
+  });
+
+  final Map<String, dynamic> Function() settings;
+  final Future<void> Function(Map<String, dynamic> patch) onSave;
+
+  @override
+  State<BorderAndStarSection> createState() => _BorderAndStarSectionState();
+}
+
+class _BorderAndStarSectionState extends State<BorderAndStarSection> {
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.settings();
+    final curBorder = borderStyleOf(s);
+    final curStar = s['starPreset'] as String? ?? 'classic';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Divider(),
+        const Text(
+          '宮位邊框風格',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          '切換現代圓角卡片、古典雙線、簡約或經典實線邊框。',
+          style: TextStyle(fontSize: 11, color: Color(0xFF8A8378)),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final entry in boardBorderStyles.entries)
+              ChoiceChip(
+                label: Text(entry.value, style: const TextStyle(fontSize: 12)),
+                selected: curBorder == entry.key,
+                onSelected: (selected) async {
+                  if (selected) {
+                    await widget.onSave({'boardBorderStyle': entry.key});
+                    if (mounted) setState(() {});
+                  }
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          '星曜配色盤',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          '為 14 主星、六吉星、六煞星與雜曜神煞挑選配色主題。',
+          style: TextStyle(fontSize: 11, color: Color(0xFF8A8378)),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final p in const [
+              ('classic', '經典雅致'),
+              ('imperial', '皇家紫金'),
+              ('vibrant', '活力鮮明'),
+              ('darkGold', '黑金曜石'),
+            ])
+              ChoiceChip(
+                label: Text(p.$2, style: const TextStyle(fontSize: 12)),
+                selected: curStar == p.$1,
+                onSelected: (selected) async {
+                  if (selected) {
+                    await widget.onSave({'starPreset': p.$1});
+                    if (mounted) setState(() {});
+                  }
+                },
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

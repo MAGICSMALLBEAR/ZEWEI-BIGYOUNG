@@ -21,6 +21,8 @@ __pycache__/
 node_modules/
 
 # 本機雜項
+.dart-tool/
+.dart_cache/
 .github/modernize/
 npm.ps1
 *.log.tmp

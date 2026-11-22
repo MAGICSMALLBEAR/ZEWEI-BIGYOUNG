@@ -17,6 +17,413 @@ extension _PalaceTools on _ChartPageState {
         ));
   }
 
+  void _openCollisionRadar() {
+    _sheet<void>((ctx, _) {
+      final chart = _chart!;
+      final decadeP = _overlay?.decade;
+      final annualP = _overlay?.annual;
+      final monthP = _monthP;
+      final r = scanCollisionRadar(chart,
+          decade: decadeP, annual: annualP, monthly: monthP);
+      final hasDecade = decadeP != null;
+      final hasAnnual = annualP != null;
+      final hasMonthly = monthP != null;
+
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          Icon(Icons.radar, color: Color(0xFFB3121B)),
+          SizedBox(width: 8),
+          Text('三代吉煞重疊雷達',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        ]),
+        const SizedBox(height: 4),
+        Text(
+            '掃描運限多層立體碰撞（本命'
+            '${hasDecade ? '＋${decadeP.label}' : ''}'
+            '${hasAnnual ? '＋${annualP.label}' : ''}'
+            '${hasMonthly ? '＋${monthP.label}' : ''}）：'
+            '三忌會沖、祿星疊聚、流煞重逢、羊陀夾忌與歲前凶煞引動。',
+            style: const TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+        const SizedBox(height: 10),
+        Row(children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFDE8E8),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                  color: const Color(0xFFB3121B).withValues(alpha: 0.3)),
+            ),
+            child: Text('高危變故警訊：${r.dangerCount} 項',
+                style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFB3121B))),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8F5E9),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                  color: const Color(0xFF107C41).withValues(alpha: 0.3)),
+            ),
+            child: Text('吉會機遇疊聚：${r.auspiciousCount} 項',
+                style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF107C41))),
+          ),
+        ]),
+        const Divider(),
+        if (r.items.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(
+              child: Text('目前層級無多重忌沖或重煞碰撞，運局相對平穩。',
+                  style: TextStyle(color: Color(0xFF8A8378))),
+            ),
+          )
+        else
+          for (final item in r.items)
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              elevation: 0,
+              color: item.isDanger
+                  ? const Color(0xFFFFF5F5)
+                  : const Color(0xFFF4FAF6),
+              shape: RoundedRectangleBorder(
+                side: BorderSide(
+                  color: item.isDanger
+                      ? const Color(0xFFB3121B).withValues(alpha: 0.2)
+                      : const Color(0xFF107C41).withValues(alpha: 0.2),
+                ),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: ListTile(
+                dense: true,
+                leading: Icon(
+                  item.isDanger ? Icons.warning_amber_rounded : Icons.stars,
+                  color: item.isDanger
+                      ? const Color(0xFFB3121B)
+                      : const Color(0xFF107C41),
+                ),
+                title: Row(children: [
+                  Text(item.kind,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: item.isDanger
+                            ? const Color(0xFFB3121B)
+                            : const Color(0xFF107C41),
+                      )),
+                  const SizedBox(width: 8),
+                  Text(
+                    item.palaceNames.map((n) => '【${zw.pn(n)}】').join(' ↔ '),
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ]),
+                subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 2),
+                      Text(item.summary,
+                          style: const TextStyle(fontSize: 12, height: 1.4)),
+                      const SizedBox(height: 2),
+                      Text('引動星曜／層級：${item.stars.join("、")}',
+                          style: const TextStyle(
+                              fontSize: 11, color: Color(0xFF8A8378))),
+                    ]),
+                onTap: () {
+                  _refresh(() {
+                    _relativeTarget = item.palaces.first;
+                  });
+                  Navigator.pop(ctx);
+                },
+              ),
+            ),
+      ]);
+    });
+  }
+
+  void _openTaijiSheet([int? initialBase]) {
+    var baseIndex = initialBase ?? (_chart!.mingIndex - 1 + 12) % 12;
+    _sheet<void>((ctx, update) {
+      final chart = _chart!;
+      final t = rotateTaiji(chart, baseIndex);
+
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          Icon(Icons.swap_horiz, color: Color(0xFF14508C)),
+          SizedBox(width: 8),
+          Text('六親借宮立極（太極翻轉）',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        ]),
+        const SizedBox(height: 4),
+        const Text('以任一宮為太極命宮重排全盤，深入觀照六親之一生格局與吉凶造化。',
+            style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+        const SizedBox(height: 8),
+        DropdownButton<int>(
+          value: baseIndex,
+          isExpanded: true,
+          items: [
+            for (var i = 0; i < 12; i++)
+              DropdownMenuItem(
+                value: i,
+                child: Text(
+                  '【${zw.pn(chart.palaces[i].name)}】立極（${chart.palaces[i].gan}${chart.palaces[i].zhi}）- ${taijiRoleDefinitions.firstWhere((r) => r.$1 == (chart.mingIndex - i + 12) % 12, orElse: () => (
+                        0,
+                        '自訂',
+                        ''
+                      )).$2}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: (v) => update(() => baseIndex = v!),
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F4F8),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('當前立極視角：${t.roleLabel}',
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold, color: Color(0xFF14508C))),
+            const SizedBox(height: 2),
+            Text(t.roleDescription,
+                style: const TextStyle(fontSize: 12, color: Color(0xFF555555))),
+          ]),
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          FilledButton.tonal(
+            onPressed: () {
+              _refresh(() => _relativeTarget = baseIndex);
+              Navigator.pop(ctx);
+            },
+            child: const Text('在盤面標示此立極命宮'),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: () {
+              _refresh(() => _relativeTarget = null);
+              Navigator.pop(ctx);
+            },
+            child: const Text('清除標示'),
+          ),
+        ]),
+        const Divider(),
+        const Text('全盤十二宮太極映射一覽：',
+            style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 4),
+        for (final p in t.palaces)
+          ListTile(
+            dense: true,
+            visualDensity: const VisualDensity(horizontal: 0, vertical: -2),
+            leading: CircleAvatar(
+              radius: 14,
+              backgroundColor: p.index == baseIndex
+                  ? const Color(0xFF14508C)
+                  : const Color(0xFFE0E0E0),
+              child: Text(
+                p.taijiName.substring(0, 1),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: p.index == baseIndex ? Colors.white : Colors.black87,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            title: Row(children: [
+              Text(
+                '太極【${zw.pn(p.taijiName)}】',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: p.index == baseIndex ? const Color(0xFF14508C) : null,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text('（原 ${zw.pn(p.originalName)}·${p.gan}${p.zhi}）',
+                  style:
+                      const TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+            ]),
+            subtitle: Text(
+              '${p.relativeMeaning}｜主星：${p.mainStars.isEmpty ? '無主星' : p.mainStars.join("、")}',
+              style: const TextStyle(fontSize: 11.5),
+            ),
+            onTap: () {
+              _refresh(() => _relativeTarget = p.index);
+              Navigator.pop(ctx);
+            },
+          ),
+      ]);
+    });
+  }
+
+  void _openStarSystemAnalysis([int? initialPalace]) {
+    var palaceIdx = initialPalace ?? _chart!.mingIndex;
+    _sheet<void>((ctx, update) {
+      final chart = _chart!;
+      final sys = identifyStarSystem(chart, palaceIdx);
+      final ev = evaluateSanfangWeights(chart, palaceIdx);
+      final patterns = scanZhongzhouPatterns(chart);
+
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          Icon(Icons.auto_stories, color: Color(0xFF14508C)),
+          SizedBox(width: 8),
+          Text('中州派星系與格局深化',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        ]),
+        const SizedBox(height: 4),
+        const Text('中州派 60 星系原型解構、三方四正星曜力量量化、百官朝拱度與主煞互涉格局。',
+            style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+        const SizedBox(height: 10),
+        DropdownButton<int>(
+          value: palaceIdx,
+          isExpanded: true,
+          items: [
+            for (var i = 0; i < 12; i++)
+              DropdownMenuItem(
+                value: i,
+                child: Text(
+                  '【${zw.pn(chart.palaces[i].name)}】（${chart.palaces[i].gan}${chart.palaces[i].zhi}）- ${identifyStarSystem(chart, i).systemName}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: (v) => update(() => palaceIdx = v!),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F4F8),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFD0DCE5)),
+          ),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('星系原型：${sys.systemName}（${sys.archetype}）',
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF14508C),
+                    fontSize: 13.5)),
+            const SizedBox(height: 4),
+            Text(sys.essence,
+                style: const TextStyle(fontSize: 12, height: 1.5)),
+            const SizedBox(height: 4),
+            Text('🌟 見吉昇華：${sys.auspiciousTraits}',
+                style: const TextStyle(
+                    fontSize: 11.5, color: Color(0xFF107C41), height: 1.4)),
+            const SizedBox(height: 2),
+            Text('⚠️ 見煞隱患：${sys.inauspiciousTraits}',
+                style: const TextStyle(
+                    fontSize: 11.5, color: Color(0xFFB3121B), height: 1.4)),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFAFAFA),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFE0E0E0)),
+          ),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              Text('百官朝拱度：${ev.baiguanTier}',
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: Color(0xFF333333))),
+              Text('淨分 ${ev.netScore > 0 ? "+" : ""}${ev.netScore}',
+                  style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: ev.netScore >= 0
+                          ? const Color(0xFF107C41)
+                          : const Color(0xFFB3121B))),
+            ]),
+            const SizedBox(height: 4),
+            Text('格局綜合定性：${ev.structureGrade}',
+                style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                    color: ev.netScore >= 0
+                        ? const Color(0xFF107C41)
+                        : const Color(0xFFB3121B))),
+            const SizedBox(height: 4),
+            Text(
+                '・吉曜匯聚（+${ev.baiguanScore}分）：${ev.auspiciousStars.isEmpty ? "無主力吉曜" : ev.auspiciousStars.join("、")}',
+                style: const TextStyle(
+                    fontSize: 11, color: Color(0xFF555555), height: 1.3)),
+            Text(
+                '・煞忌破耗（-${ev.shajiScore}分）：${ev.inauspiciousStars.isEmpty ? "無重大煞忌" : ev.inauspiciousStars.join("、")}',
+                style: const TextStyle(
+                    fontSize: 11, color: Color(0xFF777777), height: 1.3)),
+          ]),
+        ),
+        const Divider(),
+        const Text('全盤中州派特殊互涉格局：',
+            style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        if (patterns.isEmpty)
+          const Text('本盤未形成特殊天相生死夾局或火鈴暴發等極端格局。',
+              style: TextStyle(color: Color(0xFF8A8378), fontSize: 12))
+        else
+          for (final pt in patterns)
+            Card(
+              margin: const EdgeInsets.only(bottom: 6),
+              elevation: 0,
+              color: pt.isAuspicious
+                  ? const Color(0xFFF4FAF6)
+                  : const Color(0xFFFFF5F5),
+              shape: RoundedRectangleBorder(
+                side: BorderSide(
+                  color: pt.isAuspicious
+                      ? const Color(0xFF107C41).withValues(alpha: 0.2)
+                      : const Color(0xFFB3121B).withValues(alpha: 0.2),
+                ),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: ListTile(
+                dense: true,
+                visualDensity: const VisualDensity(horizontal: 0, vertical: -2),
+                leading: Icon(
+                  pt.isAuspicious ? Icons.verified : Icons.warning_amber,
+                  color: pt.isAuspicious
+                      ? const Color(0xFF107C41)
+                      : const Color(0xFFB3121B),
+                ),
+                title: Text(pt.name,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: pt.isAuspicious
+                          ? const Color(0xFF107C41)
+                          : const Color(0xFFB3121B),
+                    )),
+                subtitle: Text(pt.summary,
+                    style: const TextStyle(fontSize: 11.5, height: 1.3)),
+                onTap: () {
+                  _refresh(() => _relativeTarget = pt.palaces.first);
+                  Navigator.pop(ctx);
+                },
+              ),
+            ),
+      ]);
+    });
+  }
+
   void _openFlying(int initial) {
     var source = initial;
     _refresh(() {
@@ -31,8 +438,9 @@ extension _PalaceTools on _ChartPageState {
       final rel = heluoAndAnheOf(chart, source);
       final reactions =
           birthSelfReactions(chart).where((r) => r.palace == source).toList();
-      final chains =
-          selfHuaChains(chart).where((c) => c.items.any((s) => s.palace == source)).toList();
+      final chains = selfHuaChains(chart)
+          .where((c) => c.items.any((s) => s.palace == source))
+          .toList();
       final activePeriods = [
         for (final (layer, p) in layers)
           if (p != null) (layer, p),
@@ -52,7 +460,8 @@ extension _PalaceTools on _ChartPageState {
             items: [
               for (final p in chart.palaces)
                 DropdownMenuItem(
-                    value: p.index, child: Text('${zw.pn(p.name)}（${p.gan}${p.zhi}）'))
+                    value: p.index,
+                    child: Text('${zw.pn(p.name)}（${p.gan}${p.zhi}）'))
             ],
             onChanged: (v) {
               _refresh(() => _flyingSource = v!);
@@ -92,7 +501,9 @@ extension _PalaceTools on _ChartPageState {
               '$layer（${zw.ganChars[p.gan]}干）：${[
                 for (final e in p.sihuaMap.entries)
                   () {
-                    final idx = chart.palaces.firstWhere((pl) => pl.stars.contains(e.value)).index;
+                    final idx = chart.palaces
+                        .firstWhere((pl) => pl.stars.contains(e.value))
+                        .index;
                     final role = p.names[idx] ?? chart.palaces[idx].name;
                     return '${e.value}化${e.key}→${zw.pn(role)}';
                   }()
@@ -115,7 +526,8 @@ extension _PalaceTools on _ChartPageState {
           Text('${h.kind}自化${h.hua}：${h.star}（${starGenderLabel(h.star)}）'
               '${h.centripetal ? '（${zw.pn(chart.palaces[zw.opposite(source)].name)}宮干化入）' : ''}'),
         if (!selfHuaOf(chart).any((h) => h.palace == source))
-          const Text('本宮沒有向心或離心自化。', style: TextStyle(color: Color(0xFFAAAAAA))),
+          const Text('本宮沒有向心或離心自化。',
+              style: TextStyle(color: Color(0xFFAAAAAA))),
         for (final r in reactions)
           Text('【${r.kind}】${r.summary}',
               style: const TextStyle(fontSize: 12, color: Color(0xFFB3121B))),
@@ -129,13 +541,15 @@ extension _PalaceTools on _ChartPageState {
         if (rel.heluoLinks.isNotEmpty)
           Text('共宗互飛：${fmtLinks(rel.heluoLinks)}',
               style: const TextStyle(fontSize: 12)),
-        Text('暗合宮：${zw.pn(chart.palaces[rel.anhePartner].name)}（${chart.palaces[rel.anhePartner].zhi}）',
+        Text(
+            '暗合宮：${zw.pn(chart.palaces[rel.anhePartner].name)}（${chart.palaces[rel.anhePartner].zhi}）',
             style: const TextStyle(fontSize: 12)),
         if (rel.anheLinks.isNotEmpty)
           Text('暗合互飛：${fmtLinks(rel.anheLinks)}',
               style: const TextStyle(fontSize: 12)),
         for (final s in rel.sharedTargets)
-          Text('共振：$s', style: const TextStyle(fontSize: 12, color: Color(0xFF14508C))),
+          Text('共振：$s',
+              style: const TextStyle(fontSize: 12, color: Color(0xFF14508C))),
         SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('在盤面顯示自化標記（↻離心、向＝向心）'),
@@ -186,7 +600,8 @@ extension _PalaceTools on _ChartPageState {
                 DropdownMenuItem(value: p, child: Text('相對：${zw.pn(p)}'))
             ],
             onChanged: (v) => update(() => target = v!)),
-        Text('${zw.pn(base)}之${zw.pn(target)} → 本命${zw.pn(result.name)}（${result.gan}${result.zhi}）',
+        Text(
+            '${zw.pn(base)}之${zw.pn(target)} → 本命${zw.pn(result.name)}（${result.gan}${result.zhi}）',
             style: const TextStyle(fontWeight: FontWeight.bold)),
         Text('主星：${result.stars.where(zw.mainStars.contains).join('、')}'),
         FilledButton(
@@ -237,13 +652,23 @@ extension _PalaceTools on _ChartPageState {
     final here = selfHuaOf(chart).where((h) => h.palace == p.index).toList();
     final reactions =
         birthSelfReactions(chart).where((r) => r.palace == p.index).toList();
-    final chains =
-        selfHuaChains(chart).where((c) => c.items.any((s) => s.palace == p.index)).toList();
+    final chains = selfHuaChains(chart)
+        .where((c) => c.items.any((s) => s.palace == p.index))
+        .toList();
     final rel = heluoAndAnheOf(chart, p.index);
     final hasRel = rel.heluoLinks.isNotEmpty ||
         rel.anheLinks.isNotEmpty ||
         rel.sharedTargets.isNotEmpty;
-    if (!isLaiyin && here.isEmpty && reactions.isEmpty && !hasRel) return const [];
+    final fxList = faxiangOf(chart).where((f) => f.palace == p.index).toList();
+    final sjList = scanSpecialJiPatterns(chart)
+        .where((s) => s.sourcePalace == p.index || s.targetPalace == p.index)
+        .toList();
+    if (!isLaiyin &&
+        here.isEmpty &&
+        reactions.isEmpty &&
+        !hasRel &&
+        fxList.isEmpty &&
+        sjList.isEmpty) return const [];
     const style = TextStyle(fontSize: 12.5, height: 1.6);
     String fmtLinks(List<FlyingMark> links) => links
         .map((m) =>
@@ -254,7 +679,9 @@ extension _PalaceTools on _ChartPageState {
       if (isLaiyin) ...[
         Text('來因宮（生年干 ${zw.ganChars[chart.yearGan]} 所在）',
             style: const TextStyle(
-                fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF8E44AD))),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF8E44AD))),
         Text(zw.PalaceNaming.text(laiyin.meaning), style: style),
         Text(laiyin.tiYongSummary, style: style),
         const SizedBox(height: 4),
@@ -275,6 +702,32 @@ extension _PalaceTools on _ChartPageState {
               style: style.copyWith(color: const Color(0xFF6C3483))),
         const SizedBox(height: 4),
       ],
+      if (fxList.isNotEmpty) ...[
+        const Text('欽天自化法象生年（因果溯源）',
+            style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF14508C))),
+        for (final fx in fxList)
+          Text(
+              '・法象生年${fx.selfHua.hua}【${zw.pn(fx.birthPalaceName)}】（${fx.birthStar}）：${fx.summary}',
+              style: style.copyWith(color: const Color(0xFF14508C))),
+        const SizedBox(height: 4),
+      ],
+      if (sjList.isNotEmpty) ...[
+        const Text('飛星特殊忌格',
+            style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFFB3121B))),
+        for (final sj in sjList)
+          Text('・${sj.name}：${sj.summary}',
+              style: style.copyWith(
+                  color: sj.isAuspicious
+                      ? const Color(0xFF107C41)
+                      : const Color(0xFFB3121B))),
+        const SizedBox(height: 4),
+      ],
       if (hasRel) ...[
         const Text('河洛共宗與暗合互照',
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
@@ -288,6 +741,74 @@ extension _PalaceTools on _ChartPageState {
           Text('・$s', style: style.copyWith(color: const Color(0xFF14508C))),
         const SizedBox(height: 4),
       ],
+      const SizedBox(height: 6),
+      Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF7F9FC),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.auto_stories, size: 15, color: Color(0xFF14508C)),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '中州派星系：${identifyStarSystem(chart, p.index).systemName}（${identifyStarSystem(chart, p.index).archetype}）',
+                style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF14508C)),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 3),
+          Text(identifyStarSystem(chart, p.index).essence,
+              style: const TextStyle(
+                  fontSize: 11.5, color: Color(0xFF555555), height: 1.4)),
+          const SizedBox(height: 4),
+          Text(
+              '三方四正：百官朝拱 ${evaluateSanfangWeights(chart, p.index).baiguanScore}分（${evaluateSanfangWeights(chart, p.index).baiguanTier}）｜煞忌破耗 ${evaluateSanfangWeights(chart, p.index).shajiScore}分',
+              style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF333333))),
+          Text('格局定性：${evaluateSanfangWeights(chart, p.index).structureGrade}',
+              style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: evaluateSanfangWeights(chart, p.index).netScore >= 0
+                      ? const Color(0xFF107C41)
+                      : const Color(0xFFB3121B))),
+        ]),
+      ),
+      const SizedBox(height: 6),
+      Builder(
+        builder: (bCtx) => Row(children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.swap_horiz, size: 15),
+              label: Text('以【${zw.pn(p.name)}】借宮立極'),
+              onPressed: () {
+                Navigator.pop(bCtx);
+                _openTaijiSheet(p.index);
+              },
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.auto_stories, size: 15),
+              label: const Text('星系格局詳析'),
+              onPressed: () {
+                Navigator.pop(bCtx);
+                _openStarSystemAnalysis(p.index);
+              },
+            ),
+          ),
+        ]),
+      ),
     ];
   }
 
@@ -295,7 +816,8 @@ extension _PalaceTools on _ChartPageState {
         if (_activeTrace != null)
           InputChip(
               avatar: const Icon(Icons.hub, size: 16, color: Colors.deepOrange),
-              label: Text('四化追蹤：${_activeTrace!.mode}（${_activeTrace!.initialPalaceName}出發·共${_activeTrace!.steps.length}步）'),
+              label: Text(
+                  '四化追蹤：${_activeTrace!.mode}（${_activeTrace!.initialPalaceName}出發·共${_activeTrace!.steps.length}步）'),
               deleteIcon: const Icon(Icons.close, size: 16),
               onPressed: () => _openSihuaTrace(_activeTrace!.initialPalace),
               onDeleted: () => _refresh(() {
@@ -304,7 +826,8 @@ extension _PalaceTools on _ChartPageState {
                   })),
         if (_flyingSource != null)
           InputChip(
-              avatar: const Icon(Icons.alt_route, size: 16, color: Colors.deepOrange),
+              avatar: const Icon(Icons.alt_route,
+                  size: 16, color: Colors.deepOrange),
               label: Text(_flyingHidden
                   ? '飛星已隱藏：${_palaceWithGong(_flyingSource!)}（雙擊宮位顯示）'
                   : '飛星：${_palaceWithGong(_flyingSource!)}（再點看解讀・雙擊隱藏）'),
@@ -315,11 +838,13 @@ extension _PalaceTools on _ChartPageState {
                   })),
         if (_relativeTarget != null)
           Chip(
-              label: Text('標示：${zw.pn(_chart!.palaces[_relativeTarget!].name)}'),
+              label:
+                  Text('標示：${zw.pn(_chart!.palaces[_relativeTarget!].name)}'),
               onDeleted: () => _refresh(() => _relativeTarget = null)),
         if (_cardHighlightIndices.isNotEmpty)
           Chip(
-              avatar: const Icon(Icons.style, size: 14, color: Colors.deepPurple),
+              avatar:
+                  const Icon(Icons.style, size: 14, color: Colors.deepPurple),
               label: Text('牌卡標示：${_cardHighlightLabel ?? ''}'),
               onDeleted: () => _refresh(() {
                     _cardHighlightIndices = const {};

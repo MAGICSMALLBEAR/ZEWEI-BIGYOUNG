@@ -215,7 +215,7 @@ extension _PalaceDetailUi on _ChartPageState {
       final mk = p.sihuaMarks[s];
       b.writeln('$s${mk == null ? '' : '化$mk'}。${kb.starPalace(s, p.name)?.summary ?? ''}');
     }
-    final sha = ss.shenshaByPalace(_chart!)[p.index];
+    final sha = ss.shenshaByPalace(_chart!, includeExtended: _showExtendedStars)[p.index];
     if (sha.isNotEmpty) {
       b.writeln('雜曜：${[for (final n in sha) '$n，${ss.shenshaByName[n]!.meaning}'].join('')}');
     }
