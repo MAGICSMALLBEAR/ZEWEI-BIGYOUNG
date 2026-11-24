@@ -50,7 +50,7 @@ Dart 對跑會讀取上層 `app/fixtures/` 及 `knowledge/`，請保留整個專
 
 | 平台 | 狀態 |
 |---|---|
-| Android | 本機 Release APK `release/ziwei-0.43.0.apk`。支援 Android 7.0 以上，targetSdk 36。v2 簽章與 0.42.0 相同，可覆蓋安裝 |
+| Android | 本機 Release APK `release/ziwei-0.44.0.apk`。支援 Android 7.0 以上，targetSdk 36。v2 簽章與 0.43.0 相同，可覆蓋安裝 |
 | iOS | Actions 產生未簽名 `.ipa`，最低 iOS 15；需自行簽署側載，仍待實機驗收 |
 | Windows | 寬螢幕三欄、方向鍵切宮、PageUp／PageDown 換流年；完整桌面建置及原生能力仍待實機驗收 |
 

@@ -200,22 +200,46 @@ store.form.handlers.submit({ preventDefault() {} });
 // 底部導覽列：五組；多項的組開清單，單項的組直接開功能
 check(store.dock.innerHTML.includes('運勢') && store.dock.innerHTML.includes('我的'), '底部導覽列缺分組');
 store.dock.onclick(click({ g: '0' }));
-check(store.sheetContent.innerHTML.includes('data-tool="calBtn"') && store.sheetContent.innerHTML.includes('data-tool="zeriBtn"'), '運勢組應列出日曆與擇日');
+check(store.toolOut.innerHTML.includes('data-tool="calBtn"') && store.toolOut.innerHTML.includes('data-tool="zeriBtn"'), '運勢組應列出日曆與擇日');
 store.calBtn.onclick();
 check(store.sheetContent.innerHTML.includes('紫微流日運勢日曆'), '點日曆應開啟流日運勢日曆');
 check(store.sheetContent.innerHTML.includes('大耕老師流日宜忌建議'), '日曆應有流日宜忌建議');
 store.dock.onclick(click({ g: '1' }));
-check(store.sheetContent.innerHTML.includes('data-tool="healthBtn"'), '分析組應列出全息身心健康');
+check(store.toolOut.innerHTML.includes('data-tool="healthBtn"') && store.toolOut.innerHTML.includes('🏛 格局與星系'), '分析組應分段並列出全息健康');
 store.healthBtn.onclick();
 check(store.sheetContent.innerHTML.includes('全息身心健康對照'), '點健康應開啟全息身心健康對照面板');
 check(store.sheetContent.innerHTML.includes('生年化忌重點臟腑'), '全息健康應標出生年化忌重點臟腑');
 store.dock.onclick(click({ g: '2' }));
-check(store.sheetContent.innerHTML.includes('紫微牌卡') && store.sheetContent.innerHTML.includes('紫微占卜'), '占卜組有兩項，應列出牌卡與占卜');
+check(store.toolOut.innerHTML.includes('紫微牌卡') && store.toolOut.innerHTML.includes('紫微占卦'), '占卜組有兩項，應列出占卦與牌卡');
 store.cardsBtn.onclick();
 check(store.sheetContent.innerHTML.includes('大耕老師超準紫微牌卡'), '點牌卡應開啟牌卡面板');
 check(store.sheetContent.innerHTML.includes('大耕三牌占'), '牌卡應有大耕三牌占選項');
 store.divineBtn.onclick();
 check(store.sheetContent.innerHTML.includes('簡少年紫微占卜'), '點占卜應開啟占卜面板');
+// 功能選單：「我的」分段、找功能搜尋（名稱＋別名、多詞、跨組）與「飛星」入口
+store.dock.onclick(click({ g: '4' }));
+check(store.toolOut.innerHTML.includes('💾 備份與還原') && store.toolOut.innerHTML.includes('data-tool="voiceBirthBtn"') &&
+  store.toolOut.innerHTML.includes('📄 報告與分享'), '我的組應有備份與還原、報告與分享分段及語音生辰輸入');
+{
+  const q = document.getElementById('toolQ');
+  const find = (text) => { q.value = text; q.handlers.input(); return store.toolOut.innerHTML; };
+  let r = find('備份');
+  check(['backupStatusBtn', 'exportBtn', 'exportEncryptedBtn', 'importBtn'].every((id) => r.includes('data-tool="' + id + '"')) && !r.includes('data-tool="calBtn"'),
+    '搜尋「備份」應跨組列出四項備份功能');
+  r = find('轉宮');
+  check(r.includes('data-tool="turnBtn"') && r.includes('data-tool="taijiBtn"') && r.includes('分析・🔀 飛星與宮位'), '搜尋「轉宮」應列出轉宮查詢與六親借宮立極並標出所在分組');
+  r = find('時辰 交界');
+  check((r.match(/data-tool=/g) || []).length === 1 && r.includes('data-tool="boundaryBtn"'), '多個關鍵字要同時符合');
+  r = find('格局');
+  check(['patternOverviewBtn', 'starSystemBtn', 'customPatternsBtn', 'searchBtn'].every((id) => r.includes('data-tool="' + id + '"')), '搜尋「格局」應列出格局相關功能');
+  r = find('zzz不存在');
+  check(r.includes('沒有符合的功能'), '找不到時應提示換個說法');
+  find('');
+  check(store.toolOut.innerHTML.includes('📁 命盤與資料管理') && !store.toolOut.innerHTML.includes('找到'), '清空搜尋應回到分組清單');
+}
+store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: 'flyBtn' } } : null) } });
+check(store.flyBar.innerHTML.includes('飛星：命宮'), '分析→飛星應從命宮起畫飛星');
+store.flyBar.onclick({ target: { closest: () => ({ dataset: { fly: 'clear' } }) } });
 const wealth = tbtns.find((b) => b.textContent === '財運');
 wealth.onclick();
 const rep = store.sheetContent.innerHTML;
@@ -695,6 +719,29 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   check(store.flyBar.innerHTML.includes('飛星：' + Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '本月' }).palaces[0].name), '點宮名應在盤上顯示該宮飛星');
   store.flyBar.onclick({ target: { closest: () => ({ dataset: { fly: 'clear' } }) } });
   check(store.flyBar.innerHTML === '' && layer().innerHTML === '', '✕ 應清除飛星');
+
+  // 本盤格局總覽（目前盤面疊著流年：本命格局＋疊盤才成立的標「流年」）
+  tool('patternOverviewBtn');
+  {
+    const c0 = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '本月' });
+    const natalN = Z.patternOverview(Z.findPatterns(c0, window.PATTERNS, null, true)).total;
+    let po = store.sheetContent.innerHTML;
+    const num = (re) => +((po.match(re) || [])[1] || -1);
+    const total = num(/全部 (\d+)/), ji = num(/吉格 (\d+)/), xiong = num(/凶格 (\d+)/), zhong = Math.max(0, num(/中格 (\d+)/));
+    const pals = [...po.matchAll(/data-act="poPal" data-v="(\d+)">[^<]* (\d+)</g)];
+    check(po.includes('本盤格局總覽') && total > natalN && ji + xiong + zhong === total, '格局總覽依吉凶中分組，數量加總一致（含流年）');
+    check((po.match(/data-act="poGo"/g) || []).length === total && pals.reduce((a, m) => a + +m[2], 0) === total, '每條格局都有「看這一宮」，宮位分布加總一致');
+    check((po.match(/・流年/g) || []).length === total - natalN, '只在疊盤成立的格局標「流年」');
+    act({ act: 'poKind', v: '凶' });
+    po = store.sheetContent.innerHTML;
+    check(!po.includes('吉格（') && po.includes('凶格（' + xiong + '）'), '切到凶格只顯示凶格');
+    act({ act: 'poKind', v: '' });
+    act({ act: 'poPal', v: pals[0][1] });
+    po = store.sheetContent.innerHTML;
+    check((po.match(/data-act="poGo"/g) || []).length === +pals[0][2], '點宮位只看該宮格局');
+    act({ act: 'poGo', v: pals[0][1] });
+    check(store.sheetContent.innerHTML.includes('<h2>' + c0.palaces[+pals[0][1]].name), '看這一宮應開宮位詳情');
+  }
 
   // 合盤四柱：晚子時「當日」不把日柱往後
   const c23 = Z.chartFromSolar({ y: 1995, m: 12, d: 7, h: 23, mi: 30 }, '女', { lateZi: '當日' });

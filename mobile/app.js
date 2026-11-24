@@ -712,6 +712,56 @@
           '" data-v="' + c + '" style="background:' + PR.cssColor(c) + '" aria-label="化' + h + '顏色"></button>').join('') + '</div>').join('');
   }
 
+  // ---------------------------------------------------------- 本盤格局總覽
+  // 全盤格局（有流年時三層疊盤；本命沒有、疊盤才成立的標 flow），與 Flutter _patternOverviewData 同規則
+  function patternOverviewData() {
+    const { chart, ov } = state;
+    const ep = effectivePatterns();
+    if (!chart || !ep) return null;
+    const natal = Z.findPatterns(chart, ep, null, true);
+    const all = ov ? Z.findPatterns(chart, ep, Z.boardTokens(Z.layerItems(ov)), true) : null;
+    return Z.patternOverview(natal, all);
+  }
+
+  function openPatternOverview(kind, palace) {
+    const { chart, ov } = state;
+    const o = patternOverviewData();
+    if (!chart || !o) return;
+    kind = kind || null;
+    palace = palace == null || palace === '' ? null : +palace;
+    const rules = ((effectivePatterns() || {}).patterns || []).length;
+    const chip = (v, label, on) => '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-act="poKind" data-v="' + v + '">' + label + '</button>';
+    let html = '<h2>本盤格局總覽</h2><p class="meta">以 ' + rules + ' 條格局規則（含自訂）檢查全盤，含空宮借星。' +
+      (ov ? '已疊入目前運限：只在疊盤才成立的標「流年」。' : '') + '</p>';
+    if (!o.total) {
+      html += '<p>本盤沒有符合的格局。</p><button type="button" data-act="poRules">查看或自訂格局規則</button>';
+    } else {
+      html += '<div class="dsrow">' + chip('', '全部 ' + o.total, !kind) +
+        Z.PATTERN_KIND_ORDER.filter((k) => o.count(k)).map((k) => chip(k, k + '格 ' + o.count(k), kind === k)).join('') + '</div>' +
+        '<p class="meta">宮位分布（點選只看該宮）</p><div class="dsrow">' +
+        o.perPalace.map((r) => '<button type="button" class="pchip' + (palace === r.index ? ' on' : '') + '" data-act="poPal" data-v="' + r.index + '">' +
+          pn(r.palace) + ' ' + r.count + '</button>').join('') + '</div>';
+      const shown = o.filter(kind, palace);
+      if (!shown.length) html += '<p>這個篩選條件下沒有格局。</p>';
+      Z.PATTERN_KIND_ORDER.forEach((k) => {
+        const rows = shown.filter((e) => e.hit.kind === k);
+        if (!rows.length) return;
+        html += '<h3 class="po-h ' + k + '">' + k + '格（' + rows.length + '）</h3>' + rows.map(({ hit: h, flow }) =>
+          '<div class="pat ' + h.kind + '"><span class="k">' + escHtml(h.name) + ' <small>' + pn(h.palace) + '宮' +
+          (h.borrowed ? '・借星' : '') + (flow ? '・流年' : '') + '</small>' +
+          ' <button type="button" class="pchip" data-act="poGo" data-v="' + h.index + '">看這一宮</button></span>' +
+          '<span class="v">' + h.reading + '</span>' + srcHtml(h.source) + '</div>').join('');
+      });
+    }
+    showSheet(html);
+    state.sheetAct = (d) => {
+      if (d.act === 'poKind') openPatternOverview(d.v, palace);
+      else if (d.act === 'poPal') openPatternOverview(kind, palace === +d.v ? null : d.v);
+      else if (d.act === 'poRules') { state.sheetAct = null; openCustomPatterns(); }
+      else if (d.act === 'poGo') { state.sheetAct = null; openSheet(+d.v); }
+    };
+  }
+
   // ---------------------------------------------------------- 十二宮飛化總表
   function openFlyTable(mode) {
     const { chart } = state;
@@ -1235,71 +1285,146 @@
   }
 
   /** 底部導覽列五組功能：[按鈕 id, 名稱, 說明]；只有一項的組直接開啟 */
+  // 分組、分段與順序和 Flutter layout_ui.dart _toolGroups 一致，由 app/test_menu_parity.py 檢查
+  // 每列：[id, 名稱, 說明, 分段]
   const TOOL_GROUPS = [
     ['運勢', '📈', [
       ['collisionRadarBtn', '三代吉煞重疊雷達', '大限／流年／流月三代四化疊沖、煞星重逢、夾忌與歲前引動掃描'],
-      ['calBtn', '流日運勢日曆', '月曆視圖、流日疊宮四化、每日宜忌與十二時辰走勢'],
+      ['calBtn', '運勢日曆', '月曆視圖、流日疊宮四化、每日宜忌與十二時辰走勢'],
       ['zeriBtn', '擇日', '依命盤替簽約、搬家、求職等事挑日子與時辰'],
       ['fortuneBtn', '大運走勢', '一生大限與流年起伏走勢圖'],
       ['yingqiBtn', '應期查詢', '掃描未來 10 年流年流月，列出最強祿忌引動年月'],
       ['traceBtn', '四化追蹤鏈', '祿轉祿、忌轉忌，一步步看因果'],
       ['flow', '流月・流日・流時', '逐月、逐日、逐時的四化落宮']]],
     ['分析', '🔍', [
-      ['starSystemBtn', '中州派星系與格局深化', '60 星系原型解構、三方四正力量量化、百官朝拱度與主煞互涉格局'],
-      ['flyTableBtn', '飛化總表', '12 宮祿權科忌飛入飛出一覽，看哪宮被忌打最多'],
-      ['taijiBtn', '六親借宮立極', '以任一宮為太極命宮重排全盤十二宮，深入觀照六親造化'],
-      ['turnBtn', '轉宮查詢', '把基準宮當作命宮，反查相對宮位與星曜'],
-      ['healthBtn', '全息身心健康', '簡少年 Ch9 宮位人體對照，生年忌臟腑與養生處方'],
-      ['shenshaBtn', '神煞雜曜與十二神', '每宮神煞、十二神一覽與盤面顯示開關'],
-      ['rectifyBtn', '定盤', '時辰不確定時，用十二時辰比對'],
-      ['boundaryBtn', '出生時間交界比較', '比較交界前後的時間與宮星差異'],
-      ['schoolCompareBtn', '門派差異比較', '比較設定與保存方案'],
-      ['unknownHourBtn', '時辰不詳', '不知道出生時辰：列出 12 個時辰都一樣的部分與各宮可能的主星'],
-      ['synBtn', '合盤', '兩人命盤互看（太歲入卦）'],
-      ['groupSynBtn', '多人關係圖', '三人以上兩兩合盤評分矩陣，點擊查看雙向太歲入卦'],
-      ['natalBtn', '本命主題', '個性、婚姻、財富、工作、健康、六親：一生的傾向（三師教材整理）'],
-      ['similarBtn', '相似命盤比對', '搜尋同命宮主星、同格局或同大限走向並對照經歷'],
-      ['searchBtn', '反查尋盤', '依星曜、四化或格局反查出生時間'],
-      ['customPatternsBtn', '自訂格局規則', '管理 68 條格局與自訂判斷式並匯出入規則集'],
-      ['statsBtn', '標籤統計', '依標籤統計紀錄裡的同類盤']]],
+      ['flyBtn', '飛星', '宮干四化飛入哪一宮（從命宮起，點其他宮可換起點）', '🔀 飛星與宮位'],
+      ['flyTableBtn', '飛化總表', '12 宮祿權科忌飛入飛出一覽，看哪宮被忌打最多', '🔀 飛星與宮位'],
+      ['turnBtn', '轉宮查詢', '把基準宮當作命宮，反查相對宮位與星曜', '🔀 飛星與宮位'],
+      ['taijiBtn', '六親借宮立極', '以任一宮為太極命宮重排全盤十二宮，深入觀照六親造化', '🔀 飛星與宮位'],
+      ['patternOverviewBtn', '本盤格局總覽', '全盤成立的吉格、凶格一次看，依宮位篩選並跳到該宮', '🏛 格局與星系'],
+      ['starSystemBtn', '中州派星系與格局深化', '60 星系原型解構、三方四正力量量化、百官朝拱度與主煞互涉格局', '🏛 格局與星系'],
+      ['natalBtn', '本命主題', '個性、婚姻、財富、工作、健康、六親：一生的傾向（三師教材整理）', '🏛 格局與星系'],
+      ['shenshaBtn', '神煞雜曜與十二神', '每宮神煞、十二神一覽與盤面顯示開關', '🏛 格局與星系'],
+      ['healthBtn', '全息健康', '簡少年 Ch9 宮位人體對照，生年忌臟腑與養生處方', '🏛 格局與星系'],
+      ['synBtn', '合盤', '兩人命盤互看（太歲入卦）', '👥 合盤與比對'],
+      ['groupSynBtn', '多人關係圖', '三人以上兩兩合盤評分矩陣，點擊查看雙向太歲入卦', '👥 合盤與比對'],
+      ['similarBtn', '相似命盤比對', '搜尋同命宮主星、同格局或同大限走向並對照經歷', '👥 合盤與比對'],
+      ['statsBtn', '同類盤統計', '依分類與標籤統計命盤紀錄裡的同類盤', '👥 合盤與比對'],
+      ['rectifyBtn', '定盤', '時辰不確定時，用十二時辰比對', '⏱ 時辰與定盤'],
+      ['unknownHourBtn', '時辰不詳', '不知道出生時辰：列出 12 個時辰都一樣的部分與各宮可能的主星', '⏱ 時辰與定盤'],
+      ['boundaryBtn', '出生時間與節氣交界比較', '比較交界前後的時間與宮星差異', '⏱ 時辰與定盤'],
+      ['schoolCompareBtn', '門派差異比較', '比較設定與保存方案', '⏱ 時辰與定盤'],
+      ['searchBtn', '反查尋盤', '依星曜、四化或格局反查出生時間', '🔧 反查與規則'],
+      ['customPatternsBtn', '自訂格局規則', '管理 68 條格局與自訂判斷式並匯出入規則集', '🔧 反查與規則']]],
     ['占卜', '🔮', [
-      ['cardsBtn', '紫微牌卡', '大耕老師 70 張超準牌卡，單牌、三牌占、時間之流'],
-      ['divineBtn', '紫微占卜', '簡少年紫卦速斷，即問即斷']
+      ['divineBtn', '紫微占卦', '簡少年紫卦速斷，即問即斷'],
+      ['cardsBtn', '紫微牌卡', '大耕老師 70 張超準牌卡，單牌、三牌占、時間之流']
     ]],
     ['學習', '📚', [
-      ['companionTourBtn', '小耕童子新手村導覽', '逐步帶領認識命盤、生辰輸入、運限疊盤與伴侶錦囊功能'],
-      ['lecBtn', '課程', '吳明光課程大綱、收藏、已讀、筆記與影片跳播'],
-      ['studyCardsBtn', '教材複習卡與錯題本', '從教材確認問答卡，安排到期複習'],
-      ['kbSearchBtn', '教材全文搜尋', '搜尋星曜、宮位、課程或逐字稿'],
-      ['snapshotsBtn', 'AI 解讀快照', '回答、設定與引用，連結事件日誌回驗'],
-      ['aiBtn', 'AI 助教', '三師本地論斷與 Gemini 問答'],
-      ['copyChartTextBtn', '複製命盤給 AI', '整張盤與目前運限轉成文字，貼到 ChatGPT、Claude 等提問']]],
+      ['companionBtn', '導覽伴侶工坊', '選擇小耕、文曲喵、阿龜等 7 款導覽人物或守護寵物', '🧭 導覽與伴侶'],
+      ['companionTourBtn', '小耕童子新手村導覽', '逐步帶領認識命盤、生辰輸入、運限疊盤與伴侶錦囊功能', '🧭 導覽與伴侶'],
+      ['lecBtn', '課程', '吳明光課程大綱、收藏、已讀、筆記與影片跳播', '📚 教材與學習'],
+      ['kbSearchBtn', '教材全文搜尋', '搜尋星曜、宮位、課程或逐字稿', '📚 教材與學習'],
+      ['studyCardsBtn', '教材複習卡與錯題本', '從教材確認問答卡，安排到期複習', '📚 教材與學習'],
+      ['aiBtn', 'AI 助教', '三師本地論斷與 Gemini 問答', '🤖 AI 智能解讀'],
+      ['copyChartTextBtn', '複製命盤給 AI', '整張盤與目前運限轉成文字，貼到 ChatGPT、Claude 等提問', '🤖 AI 智能解讀']]],
     ['我的', '👤', [
-      ['histBtn', '命盤紀錄', '存過的命盤，點一筆重新排盤', '📁 命盤與資料管理'],
+      ['histBtn', '命盤庫', '存過的命盤，點一筆重新排盤', '📁 命盤與資料管理'],
+      ['voiceBirthBtn', '語音生辰輸入', '以國語、台語或英文口語說出生辰，快速排盤', '📁 命盤與資料管理'],
       ['chartDataToolsBtn', '命盤資料管理', 'CSV／Excel (.xlsx) 批次匯入與疑似重複命盤整理', '📁 命盤與資料管理'],
       ['batchLibraryBtn', '命盤庫批次管理', '批次分類、標籤與指定命盤匯出', '📁 命盤與資料管理'],
       ['recoveryBtn', '回收桶與操作復原', '找回誤刪資料、復原分類與標籤', '📁 命盤與資料管理'],
       ['unifiedSearchBtn', '跨資料搜尋', '命盤、筆記、事件、教材與 AI 回答', '📁 命盤與資料管理'],
-      ['backupStatusBtn', '備份狀態', '上次備份時間與待備份變更', '📁 命盤與資料管理'],
-      ['exportBtn', '完整備份', '命盤、占卦、學習紀錄與設定匯出成檔案；App 也能還原', '📁 命盤與資料管理'],
-      ['exportEncryptedBtn', '密碼加密備份', '以 AES-256 密碼加密完整備份，App 與 PWA 互通還原', '📁 命盤與資料管理'],
-      ['importBtn', '還原備份', 'PWA 或 App 的備份檔（含密碼加密備份）都可以，與現有資料合併', '📁 命盤與資料管理'],
-
+      ['backupStatusBtn', '備份狀態', '上次備份時間與待備份變更', '💾 備份與還原'],
+      ['exportBtn', '完整備份', '命盤、占卦、學習紀錄與設定匯出成檔案；App 也能還原', '💾 備份與還原'],
+      ['exportEncryptedBtn', '密碼加密備份', '以 AES-256 密碼加密完整備份，App 與 PWA 互通還原', '💾 備份與還原'],
+      ['importBtn', '還原備份', 'PWA 或 App 的備份檔（含密碼加密備份）都可以，與現有資料合併', '💾 備份與還原'],
       ['followupsBtn', '待回驗清單與提醒', '安排回驗日期、查看到期與完成狀態', '📅 驗證追蹤與日誌'],
       ['dailyBtn', '每日運勢提醒', '今日流日四化與宜忌卡片、匯出行事曆每天提醒', '📅 驗證追蹤與日誌'],
       ['eventLogBtn', '事件日誌與年度回顧', '長期追蹤事件，年底對照 12 流月引動與應驗率', '📅 驗證追蹤與日誌'],
       ['researchTimelineBtn', '跨年度回驗時間軸', '依年份對照流年、事件、快照與回驗', '📅 驗證追蹤與日誌'],
-      ['integratedReportBtn', '自選章節整合報告', '選擇年度、主題、事件與快照並預覽匯出', '📅 驗證追蹤與日誌'],
-
-      ['share', '分享命盤圖', '輸出命盤圖片', '⚙️ 比較、分享與設定'],
-      ['linkBtn', '命盤連結／QR code', '把這張盤編成連結或 QR code，對方一開就排好', '⚙️ 比較、分享與設定'],
-      ['reportExportBtn', '完整報告匯出', '產出 TXT/PDF 命盤診斷詳批報告', '⚙️ 比較、分享與設定'],
-      ['companionBtn', '導覽伴侶工坊', '選擇小耕、文曲喵、阿龜等 6 款導覽人物或守護寵物', '⚙️ 比較、分享與設定'],
-      ['voiceBirthBtn', '語音生辰輸入', '以國語、台語或口語字句快速排盤', '⚙️ 比較、分享與設定'],
-      ['schoolBtn', '門派與盤面設定', '庚干、晚子時、閏月、宮格顯示', '⚙️ 比較、分享與設定'],
-      ['displayBtn', '顯示設定', '字級、字型、深色模式、宮名、中宮顯示內容', '⚙️ 比較、分享與設定']
+      ['snapshotsBtn', 'AI 解讀快照', '回答、設定與引用，連結事件日誌回驗', '📅 驗證追蹤與日誌'],
+      ['integratedReportBtn', '自選章節整合報告', '選擇年度、主題、事件與快照並預覽匯出', '📄 報告與分享'],
+      ['reportExportBtn', '完整報告匯出', '產出 TXT/PDF 命盤診斷詳批報告', '📄 報告與分享'],
+      ['share', '分享命盤圖', '輸出命盤圖片', '📄 報告與分享'],
+      ['linkBtn', '命盤連結／QR code', '把這張盤編成連結或 QR code，對方一開就排好', '📄 報告與分享'],
+      ['schoolBtn', '門派與盤面設定', '庚干、晚子時、閏月、宮格顯示', '⚙️ 設定'],
+      ['displayBtn', '顯示設定', '字級、字型、深色模式、宮名、中宮顯示內容', '⚙️ 設定']
     ]],
   ];
+
+  // 功能搜尋：口語別名（與 Flutter tool_menu.dart toolKeywords 相同）
+  const TOOL_KEYWORDS = {
+    '三代吉煞重疊雷達': '碰撞 疊沖 雙忌 三忌 疊祿 夾忌',
+    '運勢日曆': '流日 每天 吉凶 時辰 月曆',
+    '擇日': '挑日子 搬家 簽約 求職 黃曆 農民曆',
+    '大運走勢': '大限 一生 曲線 起伏',
+    '應期查詢': '什麼時候 應驗 時間點 引動',
+    '四化追蹤鏈': '祿轉祿 忌轉忌 因果 追忌 追祿',
+    '流月・流日・流時': '流月 流日 流時 逐月 逐日',
+    '飛星': '宮干 四化 飛化 自化',
+    '飛化總表': '飛入 飛出 忌沖 因果忌格',
+    '轉宮查詢': '轉宮 六親 相對宮 父母之疾厄',
+    '六親借宮立極': '轉宮 太極 立極 六親 重排',
+    '本盤格局總覽': '格局 吉格 凶格',
+    '中州派星系與格局深化': '格局 星系 原型 百官朝拱 三方四正',
+    '本命主題': '個性 婚姻 感情 財富 工作 健康 六親',
+    '神煞雜曜與十二神': '長生 博士 歲前 將前 雜曜 小星',
+    '全息健康': '身體 疾厄 臟腑 養生',
+    '合盤': '兩人 配對 夫妻 太歲入卦',
+    '多人關係圖': '三人 團隊 家人 合盤',
+    '相似命盤比對': '同格局 同主星 相似',
+    '同類盤統計': '標籤 分類 統計 分布',
+    '定盤': '時辰 校正 事件 不確定',
+    '時辰不詳': '時辰 不知道 未知',
+    '出生時間與節氣交界比較': '時辰 交界 節氣 前後',
+    '門派差異比較': '門派 設定 比較 方案',
+    '反查尋盤': '格局 反查 生日 出生時間',
+    '自訂格局規則': '格局 規則 判斷式',
+    '紫微占卦': '占卜 卜卦 問事',
+    '紫微牌卡': '抽牌 牌卡 占卜',
+    '導覽伴侶工坊': '伴侶 寵物 角色 小耕',
+    '小耕童子新手村導覽': '新手 教學 導覽',
+    '課程': '影片 講義 老師',
+    '教材全文搜尋': '搜尋 講義 逐字稿',
+    '教材複習卡與錯題本': '複習 問答 錯題',
+    'AI 助教': '問問題 人工智慧 Gemini',
+    '複製命盤給 AI': 'ChatGPT Claude 文字',
+    '儲存命盤': '存檔 存盤',
+    '命盤庫': '命盤紀錄 已存 分類 同步',
+    '語音生辰輸入': '語音 說話 台語 英文',
+    '命盤資料管理': 'CSV Excel 匯入 重複',
+    '命盤庫批次管理': '批次 標籤 分類 匯出',
+    '回收桶與操作復原': '誤刪 復原 還原',
+    '跨資料搜尋': '搜尋 筆記 事件',
+    '備份狀態': '備份 上次備份',
+    '完整備份': '備份 匯出 檔案',
+    '密碼加密備份': '備份 加密 密碼',
+    '還原備份': '備份 還原 匯入',
+    '待回驗清單與提醒': '回驗 驗證 提醒',
+    '每日運勢提醒': '通知 推播 行事曆 小工具',
+    '事件日誌與年度回顧': '事件 日誌 回顧 應驗',
+    '跨年度回驗時間軸': '時間軸 回驗 年份',
+    'AI 解讀快照': 'AI 保存 快照',
+    '自選章節整合報告': '報告 PDF 匯出',
+    '完整報告匯出': '報告 PDF TXT 匯出 列印',
+    '分享命盤圖': '分享 圖片 海報 截圖',
+    '命盤連結／QR code': '連結 QR 分享',
+    '門派與盤面設定': '設定 晚子時 閏月 四化版本',
+    '顯示設定': '字級 字型 宮名 中宮 深色',
+    'App 啟動鎖與隱私': '密碼 PIN 指紋 鎖',
+    '隱私遮罩': '隱私 遮蔽 生日',
+    '切換深淺色': '深色 淺色 夜間',
+  };
+
+  // 每個以空白分隔的詞都要出現在名稱、說明、分組、分段或別名中（不分大小寫）
+  function toolMatches(query, label, desc, group, section) {
+    const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return false;
+    const base = String(label).replace(/（[^）]*）$/, '').trim();
+    const hay = [base, desc, group || '', section || '', TOOL_KEYWORDS[base] || ''].join(' ').toLowerCase();
+    return words.every((w) => hay.includes(w));
+  }
 
   function runTool(id) {
     if (id === 'researchTimelineBtn') { research().timeline(); return; }
@@ -1323,11 +1448,13 @@
     if (id === 'companionBtn') { if (window.ZiweiCompanion) window.ZiweiCompanion.openSwitchModal(); return; }
     if (id === 'companionTourBtn') { if (window.ZiweiCompanion) window.ZiweiCompanion.startOnboardingTour({ force: true }); return; }
     if (id === 'flyTableBtn') { openFlyTable(); return; }
+    if (id === 'patternOverviewBtn') { openPatternOverview(); return; }
     if (id === 'kbSearchBtn') { openKbSearch(); return; }
     if (id === 'aiBtn') { openAi(); return; }
     if (id === 'copyChartTextBtn') { copyChartText(); return; }
     if (id === 'unknownHourBtn') { openUnknownHour(); return; }
     if (id === 'turnBtn') { openRelativePalace(); return; }
+    if (id === 'flyBtn') { if (!state.chart) return; state.flySource = state.chart.mingIndex; state.flyHidden = false; drawFlying(); return; }
     if (id === 'customPatternsBtn') { openCustomPatterns(); return; }
     if (id === 'yingqiBtn') { openYingqiModal(); return; }
     if (id === 'similarBtn') { openSimilarModal(); return; }
@@ -1404,20 +1531,37 @@
     });
   }
 
+  // 功能清單：上方「找功能」可跨五組搜尋名稱、說明與口語別名；k 為 null 時直接進入搜尋
   function openGroup(k) {
-    const [name, , items] = TOOL_GROUPS[k];
-    if (items.length === 1) { runTool(items[0][0]); return; }
-    let curSection = null;
-    let html = '<h2>' + name + '</h2>';
-    for (const item of items) {
-      const [id, label, desc, section] = item;
-      if (section && section !== curSection) {
-        curSection = section;
-        html += '<div class="tool-section-header" style="font-size:12px;font-weight:700;color:var(--accent,#c5a059);padding:10px 4px 4px;margin-top:6px;border-bottom:1px dashed var(--line);">' + curSection + '</div>';
+    const grp = k == null ? null : TOOL_GROUPS[k];
+    if (grp && grp[2].length === 1) { runTool(grp[2][0][0]); return; }
+    state.toolQ = '';
+    showSheet('<h2>' + (grp ? grp[0] : '找功能') + '</h2><div class="synform"><input id="toolQ" type="search" ' +
+      'placeholder="找功能：例如 備份、轉宮、格局、時辰" aria-label="找功能"></div><div id="toolOut"></div>');
+    $('toolQ').addEventListener('input', () => { state.toolQ = $('toolQ').value; renderToolList(k); });
+    renderToolList(k);
+  }
+
+  function renderToolList(k) {
+    const q = (state.toolQ || '').trim();
+    const head = (t) => '<div class="tool-section-header" style="font-size:12px;font-weight:700;color:var(--accent,#c5a059);padding:10px 4px 4px;margin-top:6px;border-bottom:1px dashed var(--line);">' + t + '</div>';
+    const btn = ([id, label, desc], where) => '<button type="button" class="tool" data-tool="' + id + '"><b>' + label + '</b><small>' +
+      (where ? escHtml(where) + '・' : '') + desc + '</small></button>';
+    let html = '';
+    if (q || k == null) {
+      const hits = [];
+      TOOL_GROUPS.forEach(([g, , items]) => items.forEach((it) => { if (toolMatches(q, it[1], it[2], g, it[3])) hits.push([g, it]); }));
+      html = head(q ? '找到 ' + hits.length + ' 項' : '輸入關鍵字，跨五組找功能') +
+        hits.map(([g, it]) => btn(it, g + (it[3] ? '・' + it[3] : ''))).join('') +
+        (q && !hits.length ? '<p class="meta">沒有符合的功能，換個說法試試，例如「報告」「健康」「合盤」。</p>' : '');
+    } else {
+      let cur = null;
+      for (const it of TOOL_GROUPS[k][2]) {
+        if (it[3] && it[3] !== cur) { cur = it[3]; html += head(cur); }
+        html += btn(it);
       }
-      html += '<button type="button" class="tool" data-tool="' + id + '"><b>' + label + '</b><small>' + desc + '</small></button>';
     }
-    showSheet(html);
+    $('toolOut').innerHTML = html;
   }
 
   function schoolNote(chart) {
@@ -1669,13 +1813,9 @@
       }
     }
     // 格局判斷式：本宮命中的格局（吉／凶／中以顏色區分）；有流年時用三層疊盤，流年才出現的標「流年」
-    const ep = effectivePatterns();
-    if (ep) {
-      const natal = new Set(Z.findPatterns(chart, ep, null, true).map((h) => h.id + '@' + h.index));
-      const all = ov ? Z.findPatterns(chart, ep, Z.boardTokens(Z.layerItems(ov)), true) :
-        Z.findPatterns(chart, ep, null, true);
-      all.filter((h) => h.index === idx).forEach((h) => {
-        const flow = !natal.has(h.id + '@' + h.index);
+    const po = patternOverviewData();
+    if (po) {
+      po.filter(null, idx).forEach(({ hit: h, flow }) => {
         const tag = (flow ? '流年格局 ' : '格局 ') + (h.borrowed ? '〔借星〕' : '');
         html += '<div class="pat ' + h.kind + '"><span class="k">' + tag + h.name +
           '（' + h.kind + '）</span><span class="v">' + h.reading + '</span>' +

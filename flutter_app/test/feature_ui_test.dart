@@ -250,6 +250,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('本盤格局總覽：吉凶分組、宮位篩選並跳到宮位詳情', (tester) async {
+    await start(tester);
+    await openTool(tester, '本盤格局總覽');
+    expect(find.text('本盤格局總覽'), findsOneWidget);
+    expect(find.textContaining('吉格（'), findsOneWidget);
+    expect(find.textContaining('凶格（'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('po-kind-凶')));
+    expect(find.textContaining('吉格（'), findsNothing);
+    expect(find.textContaining('凶格（'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('po-kind-all')));
+    final palaceChip = find.byWidgetPredicate((w) => w is FilterChip && '${w.key}'.contains('po-palace-')).first;
+    await tap(tester, palaceChip);
+    final before = find.text('看這一宮').evaluate().length;
+    expect(before, greaterThan(0));
+    await tap(tester, find.text('看這一宮').first);
+    expect(find.text('本盤格局總覽'), findsNothing);
+    expect(find.textContaining('宮干飛星／自化'), findsOneWidget); // 已開宮位詳情
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('功能選單：分析分段、跨組找功能、轉宮查詢與完整報告入口', (tester) async {
+    await start(tester);
+    await tap(tester, find.text('分析').last);
+    expect(find.text('🔀 飛星與宮位'), findsOneWidget);
+    expect(find.text('⏱ 時辰與定盤'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('tool-search')), '備份');
+    await settle(tester);
+    expect(find.textContaining('找到 4 項'), findsOneWidget);
+    for (final t in ['備份狀態', '完整備份', '密碼加密備份', '還原備份']) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+    expect(find.textContaining('我的・💾 備份與還原'), findsWidgets);
+    await tester.enterText(find.byKey(const ValueKey('tool-search')), '轉宮');
+    await settle(tester);
+    expect(find.text('六親借宮立極'), findsOneWidget);
+    await tap(tester, find.text('轉宮查詢'));
+    expect(find.textContaining('父母之疾厄'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('完整報告匯出：預選目前命盤並勾選全部主題', (tester) async {
+    await start(tester);
+    await openTool(tester, '儲存命盤');
+    await tester.enterText(field('姓名／稱呼 *'), '報告測試');
+    await tap(tester, find.text('確定儲存'));
+    await openTool(tester, '完整報告匯出');
+    final topicCount = ((jsonDecode(File('assets/topics.json').readAsStringSync()) as Map)['topics'] as List).length;
+    expect(find.text('自選章節整合報告'), findsWidgets);
+    expect(find.text('流年主題（已選 $topicCount 項）'), findsOneWidget, reason: '完整報告應預先勾選全部主題');
+    expect(find.textContaining('報告測試'), findsWidgets, reason: '應預選目前命盤');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('自訂出生地可保存並校正，報告匯出會傳完整內容', (tester) async {
     await start(tester);
     await openBirthForm(tester);

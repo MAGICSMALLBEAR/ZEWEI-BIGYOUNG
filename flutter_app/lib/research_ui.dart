@@ -218,6 +218,8 @@ class IntegratedReportPage extends StatefulWidget {
     required this.initialYear,
     required this.supportsPdf,
     this.saveTemplates,
+    this.initialRecord,
+    this.allTopics = false,
   });
   final LibraryData Function() library;
   final Map<String, String> topics;
@@ -227,6 +229,12 @@ class IntegratedReportPage extends StatefulWidget {
   final Future<void> Function(List<OrganizerRow> templates)? saveTemplates;
   final int initialYear;
   final bool supportsPdf;
+
+  /// 預選的命盤（LibraryData.identity）；找不到時用第一筆
+  final String? initialRecord;
+
+  /// 「完整報告匯出」：預先勾選全部主題與命盤筆記
+  final bool allTopics;
 
   @override
   State<IntegratedReportPage> createState() => _IntegratedReportPageState();
@@ -238,6 +246,16 @@ class _IntegratedReportPageState extends State<IntegratedReportPage> {
   String? selected;
   bool summary = true, sources = true, mask = true, notes = false, busy = false;
   final topicIds = <String>{}, events = <String>{}, snapshots = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    selected = widget.initialRecord;
+    if (widget.allTopics) {
+      topicIds.addAll(widget.topics.keys);
+      notes = true;
+    }
+  }
 
   @override
   void dispose() {

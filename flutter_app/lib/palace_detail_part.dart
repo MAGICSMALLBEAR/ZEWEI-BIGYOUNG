@@ -26,20 +26,119 @@ extension _PalaceDetailUi on _ChartPageState {
       ];
 
 
-  /// 本宮格局：有流年時用三層疊盤，回傳 (格局, 是否流年才出現)
-  List<(pt.PatternHit, bool)> _patternsAt(int index) {
+  /// 全盤格局：有流年時用三層疊盤；本命沒有、疊盤才成立的標 flow
+  PatternOverview? _patternOverviewData() {
     final pat = _effectivePatterns;
-    if (pat == null) return const [];
+    if (pat == null || _chart == null) return null;
     final natal = pt.findPatterns(_chart!, pat, null, true);
-    final keys = {for (final h in natal) '${h.id}@${h.index}'};
     final all = _overlay == null
-        ? natal
+        ? null
         : pt.findPatterns(
             _chart!, pat, yd.boardTokens(yd.layerItems(_overlay!)), true);
-    return [
-      for (final h in all)
-        if (h.index == index) (h, !keys.contains('${h.id}@${h.index}')),
-    ];
+    return buildPatternOverview(natal, all);
+  }
+
+  /// 本宮格局：回傳 (格局, 是否流年才出現)
+  List<(pt.PatternHit, bool)> _patternsAt(int index) => [
+        for (final e in _patternOverviewData()?.filter(palace: index) ?? const <PatternOverviewItem>[])
+          (e.hit, e.flow),
+      ];
+
+  static String _patternTag(pt.PatternHit h, bool flow) =>
+      flow ? (h.borrowed ? '流年借星格局' : '流年格局') : (h.borrowed ? '借星格局' : '格局');
+
+  /// 分析 → 本盤格局總覽：全盤命中格局依吉凶中分組，可依宮位篩選、點選跳到該宮詳情
+  void _openPatternOverview(Kb kb) {
+    String? kind;
+    int? palace;
+    _sheet<void>((ctx, update) {
+      final o = _patternOverviewData();
+      final chart = _chart!;
+      final rules = ((_effectivePatterns?['patterns'] as List?) ?? const []).length;
+      if (o == null) return const Text('格局資料尚未載入');
+      final shown = o.filter(kind: kind, palace: palace);
+      Widget kindChip(String? k, String label, int n) => ChoiceChip(
+            key: ValueKey('po-kind-${k ?? 'all'}'),
+            label: Text('$label $n', style: TextStyle(fontSize: 12, color: k == null ? null : _kindColor[k])),
+            selected: kind == k,
+            onSelected: (_) => update(() => kind = k),
+          );
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('本盤格局總覽', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 4),
+        Text(
+            '以 $rules 條格局規則（含自訂）檢查全盤，含空宮借星。'
+            '${_overlay == null ? '' : '已疊入目前運限：只在疊盤才成立的標「流年」。'}',
+            style: const TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+        const SizedBox(height: 8),
+        if (o.total == 0) ...[
+          const Text('本盤沒有符合的格局。', style: TextStyle(fontSize: 14)),
+          TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _openCustomPatterns();
+              },
+              child: const Text('查看或自訂格局規則')),
+        ] else ...[
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            kindChip(null, '全部', o.total),
+            for (final k in patternKindOrder)
+              if (o.count(k) > 0) kindChip(k, '$k格', o.count(k)),
+          ]),
+          const SizedBox(height: 8),
+          const Text('宮位分布（點選只看該宮）', style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+          const SizedBox(height: 4),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final e in o.perPalace.entries)
+              FilterChip(
+                key: ValueKey('po-palace-${e.key}'),
+                visualDensity: VisualDensity.compact,
+                label: Text('${zw.pn(chart.palaces[e.key].name)} ${e.value}', style: const TextStyle(fontSize: 12)),
+                selected: palace == e.key,
+                onSelected: (_) => update(() => palace = palace == e.key ? null : e.key),
+              ),
+          ]),
+          if (shown.isEmpty)
+            const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Text('這個篩選條件下沒有格局。')),
+          for (final k in patternKindOrder)
+            if (shown.any((e) => e.hit.kind == k)) ...[
+              const SizedBox(height: 12),
+              Text('$k格（${shown.where((e) => e.hit.kind == k).length}）',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: _kindColor[k])),
+              for (final e in shown.where((e) => e.hit.kind == k))
+                Container(
+                  margin: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.fromLTRB(10, 6, 6, 4),
+                  decoration: BoxDecoration(
+                      border: Border(left: BorderSide(color: _kindColor[k] ?? Colors.grey, width: 3))),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(
+                        child: Text.rich(TextSpan(children: [
+                          TextSpan(text: e.hit.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                          TextSpan(
+                              text: '　${zw.pn(e.hit.palace)}宮'
+                                  '${e.hit.borrowed ? '・借星' : ''}${e.flow ? '・流年' : ''}',
+                              style: const TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+                        ])),
+                      ),
+                      TextButton(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            _openPalace(kb, chart.palaces[e.hit.index]);
+                          },
+                          child: const Text('看這一宮')),
+                    ]),
+                    Text(zw.PalaceNaming.text(e.hit.reading), style: const TextStyle(fontSize: 13, height: 1.6)),
+                    SourceLinks(source: e.hit.source, onPlayVideo: _playCourseVideo),
+                  ]),
+                ),
+            ],
+        ],
+      ]);
+    });
   }
 
   /// 三代判斷式與本宮引動（有流年時）
@@ -222,7 +321,7 @@ extension _PalaceDetailUi on _ChartPageState {
     final gods = ss.twelveGodsOf(_chart!);
     b.writeln('十二神：${[for (final g in ss.twelveGodGroups) DisplayNames.name(g.key, gods[g.key]![p.index])].join('、')}。');
     for (final (h, flow) in _patternsAt(p.index)) {
-      final tag = flow ? (h.borrowed ? '流年借星格局' : '流年格局') : (h.borrowed ? '借星格局' : '格局');
+      final tag = _patternTag(h, flow);
       b.writeln('$tag${h.name}。${h.reading}');
     }
     for (final c in combos) {
@@ -321,7 +420,7 @@ extension _PalaceDetailUi on _ChartPageState {
             ..._yindongAt(p),
             for (final (h, flow) in _patternsAt(p.index)) ...[
               const Divider(),
-              Text('${flow ? (h.borrowed ? '流年借星格局' : '流年格局') : (h.borrowed ? '借星格局' : '格局')} ${h.name}（${h.kind}）',
+              Text('${_patternTag(h, flow)} ${h.name}（${h.kind}）',
                   style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,

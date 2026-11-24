@@ -19,7 +19,8 @@ extension _ResearchFeatures on _ChartPageState {
             openRecord: _openOrganizerTarget),
       ));
 
-  Future<void> _openIntegratedReport() async {
+  /// full：「完整報告匯出」，預選目前命盤並勾選全部主題
+  Future<void> _openIntegratedReport({bool full = false}) async {
     try {
       final topics = _topics ??
           jsonDecode(await rootBundle.loadString('assets/topics.json'))
@@ -37,6 +38,8 @@ extension _ResearchFeatures on _ChartPageState {
                 },
                 initialYear: _year ?? DateTime.now().year,
                 supportsPdf: Platform.isAndroid || Platform.isIOS,
+                initialRecord: _activeRecord.isEmpty ? null : LibraryData.identity(_activeRecord),
+                allTopics: full,
                 chartChapters:
                     (record, year, summary, selected, sources) async {
                   if (!summary && selected.isEmpty) return <String>[];

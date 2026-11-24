@@ -1047,6 +1047,33 @@
     return out;
   }
 
+  // 本盤格局總覽（與 flutter_app/lib/pattern_overview.dart 同規則）：
+  // all 有、natal 沒有的標 flow（疊入運限才成立）；排序 吉→凶→中，同類依宮位順序，同宮依格局定義順序
+  const PATTERN_KIND_ORDER = ['吉', '凶', '中'];
+  function patternOverview(natal, all) {
+    const natalKeys = new Set(natal.map((h) => h.id + '@' + h.index));
+    const src = all || natal;
+    const kindRank = (k) => { const r = PATTERN_KIND_ORDER.indexOf(k); return r < 0 ? PATTERN_KIND_ORDER.length : r; };
+    const palRank = (p) => { const r = PALACE_NAMES.indexOf(p); return r < 0 ? 99 : r; };
+    const items = src.map((hit, i) => ({ hit, i }))
+      .sort((a, b) => (kindRank(a.hit.kind) - kindRank(b.hit.kind)) || (palRank(a.hit.palace) - palRank(b.hit.palace)) || (a.i - b.i))
+      .map(({ hit }) => ({ hit, flow: !natalKeys.has(hit.id + '@' + hit.index) }));
+    const count = (kind) => items.filter((e) => e.hit.kind === kind).length;
+    const perPalace = [];
+    items.forEach((e) => {
+      const row = perPalace.find((r) => r.index === e.hit.index);
+      if (row) row.count++; else perPalace.push({ index: e.hit.index, palace: e.hit.palace, count: 1 });
+    });
+    perPalace.sort((a, b) => palRank(a.palace) - palRank(b.palace));
+    return {
+      items, total: items.length, count,
+      flowCount: items.filter((e) => e.flow).length,
+      borrowedCount: items.filter((e) => e.hit.borrowed).length,
+      perPalace,
+      filter: (kind, palace) => items.filter((e) => (kind == null || e.hit.kind === kind) && (palace == null || e.hit.index === palace)),
+    };
+  }
+
   function mergePatternsData(base, custom, disabled) {
     const dis = new Set(disabled || []);
     const byId = new Map();
@@ -1691,7 +1718,7 @@
     huaOf, LAYER_COLOR: { '本命': '#c0392b', '大限': '#1e8449', '流年': '#1f5fa8' },
     topicReport, verdict, annualReview, DEFAULT_YINGQI_TARGETS, scanYingqi, compareSimilarCharts,
     layerItems, boardTokens, yearOverview, topicCheck, disasterPalaces, yuji,
-    boardOf, withBorrowedMainStars, makeMatcher, findPatterns, normalizeCustomPattern, mergePatternsData,
+    boardOf, withBorrowedMainStars, makeMatcher, findPatterns, normalizeCustomPattern, mergePatternsData, patternOverview, PATTERN_KIND_ORDER,
     GAN, ZHI, PALACE_NAMES, MAIN_STARS, BUREAU, SIHUA,
     GENG_VARIANTS, DEFAULT_GENG, WU_VARIANTS, DEFAULT_WU, REN_VARIANTS, DEFAULT_REN, GUI_VARIANTS, DEFAULT_GUI,
     sihuaQuad, flowStars, FLOW_STARS,

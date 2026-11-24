@@ -168,8 +168,12 @@ extension _LayoutUi on _ChartPageState {
             : ThemeMode.system;
   }
 
+  // 分組、分段與順序和 PWA app.js TOOL_GROUPS 一致，由 app/test_menu_parity.py 檢查
   List<_ToolGroup> _toolGroups(Kb kb) {
     final mode = themeNotifier.value;
+    const fly = '🔀 飛星與宮位', geju = '🏛 格局與星系', pair = '👥 合盤與比對', hour = '⏱ 時辰與定盤', rule = '🔧 反查與規則';
+    const guide = '🧭 導覽與伴侶', study = '📚 教材與學習', ai = '🤖 AI 智能解讀';
+    const data = '📁 命盤與資料管理', backup = '💾 備份與還原', track = '📅 驗證追蹤與日誌', report = '📄 報告與分享', setting = '⚙️ 設定';
     return [
       _ToolGroup('運勢', Icons.trending_up, [
         _ToolItem(Icons.radar, '三代吉煞重疊雷達', '大限／流年／流月三代四化疊沖、煞星重逢、夾忌與歲前引動掃描', _openCollisionRadar),
@@ -182,28 +186,36 @@ extension _LayoutUi on _ChartPageState {
             () => _openSihuaTrace(_chart!.mingIndex)),
       ]),
       _ToolGroup('分析', Icons.insights, [
-        _ToolItem(Icons.alt_route, '飛星', '宮干四化飛入哪一宮', () => _openFlying(_chart!.mingIndex)),
-        _ToolItem(Icons.grid_on, '飛化總表', '12 宮祿權科忌飛入飛出一覽，看哪宮被忌打最多', _openFlyingTable),
-        _ToolItem(Icons.swap_horiz, '六親借宮立極', '以任一宮為太極命宮重排全盤，深入觀照六親造化', () => _openTaijiSheet()),
-        _ToolItem(Icons.auto_stories, '中州派星系與格局深化', '60 星系原型解構、三方四正力量量化、百官朝拱度與主煞互涉格局', () => _openStarSystemAnalysis()),
-        _ToolItem(Icons.star_outline, '神煞雜曜與十二神', '每宮神煞、長生博士歲前將前一覽', _openShenshaTable),
-        _ToolItem(Icons.health_and_safety, '全息健康', '疾厄與身體部位對照', _openHealthMap),
+        _ToolItem(Icons.alt_route, '飛星', '宮干四化飛入哪一宮', () => _openFlying(_chart!.mingIndex), section: fly),
+        _ToolItem(Icons.grid_on, '飛化總表', '12 宮祿權科忌飛入飛出一覽，看哪宮被忌打最多', _openFlyingTable, section: fly),
+        _ToolItem(Icons.swap_horiz, '轉宮查詢', '把基準宮當作命宮，反查相對宮位與星曜', () => _openRelativePalace(), section: fly),
+        _ToolItem(Icons.account_tree_outlined, '六親借宮立極', '以任一宮為太極命宮重排全盤，深入觀照六親造化', () => _openTaijiSheet(), section: fly),
+        _ToolItem(Icons.workspace_premium_outlined, '本盤格局總覽', '全盤成立的吉格、凶格一次看，依宮位篩選並跳到該宮',
+            () => _openPatternOverview(kb), section: geju),
+        _ToolItem(Icons.auto_stories, '中州派星系與格局深化', '60 星系原型解構、三方四正力量量化、百官朝拱度與主煞互涉格局', () => _openStarSystemAnalysis(), section: geju),
         _ToolItem(Icons.person_search_outlined, '本命主題', '個性、婚姻、財富、工作、健康、六親：一生的傾向（三師教材整理）',
-            _openNatalMenu),
-        _ToolItem(Icons.manage_history, '定盤', '時辰不確定時，用十二時辰與人生事件比對', _openRectify),
-        _ToolItem(Icons.help_outline, '時辰不詳', '不知道出生時辰：列出 12 個時辰都一樣的部分與各宮可能的主星',
-            _openUnknownHour),
-        _ToolItem(Icons.people_outline, '合盤', '兩人命盤互看（太歲入卦）', _openSynastry),
+            _openNatalMenu, section: geju),
+        _ToolItem(Icons.star_outline, '神煞雜曜與十二神', '每宮神煞、長生博士歲前將前一覽', _openShenshaTable, section: geju),
+        _ToolItem(Icons.health_and_safety, '全息健康', '疾厄與身體部位對照', _openHealthMap, section: geju),
+        _ToolItem(Icons.people_outline, '合盤', '兩人命盤互看（太歲入卦）', _openSynastry, section: pair),
         _ToolItem(Icons.hub_outlined, '多人關係圖',
             '三人以上兩兩合盤評分矩陣，點擊查看雙向太歲入卦', _openGroupSynastry,
-            needChart: false),
+            needChart: false, section: pair),
         _ToolItem(Icons.compare_arrows, '相似命盤比對',
-            '搜尋命盤庫同命宮主星、同格局或同大限走向並對照經歷', _openSimilarCharts),
+            '搜尋命盤庫同命宮主星、同格局或同大限走向並對照經歷', _openSimilarCharts, section: pair),
+        _ToolItem(Icons.bar_chart, '同類盤統計', '依分類與標籤統計命盤庫裡的同類盤', () => _openRecordStats(),
+            needChart: false, section: pair),
+        _ToolItem(Icons.manage_history, '定盤', '時辰不確定時，用十二時辰與人生事件比對', _openRectify, section: hour),
+        _ToolItem(Icons.help_outline, '時辰不詳', '不知道出生時辰：列出 12 個時辰都一樣的部分與各宮可能的主星',
+            _openUnknownHour, section: hour),
+        _ToolItem(Icons.compare_arrows, '出生時間與節氣交界比較',
+            '比較前後時辰與精確節氣交界的四柱及宮星差異', _openBoundaryCompare, section: hour),
+        _ToolItem(Icons.compare, '門派差異比較', '固定生辰比較單一設定並保存方案', _openSchoolCompare, section: hour),
         _ToolItem(Icons.manage_search, '反查尋盤', '依星曜、四化或格局反查出生時間', _openChartSearch,
-            needChart: false),
+            needChart: false, section: rule),
         _ToolItem(Icons.rule, '自訂格局規則', '管理 68 條內建與自訂判斷式，並匯出入規則集',
             _openCustomPatterns,
-            needChart: false),
+            needChart: false, section: rule),
       ]),
       _ToolGroup('占卜', Icons.auto_awesome, [
         _ToolItem(Icons.auto_awesome, '紫微占卦', '簡少年紫卦速斷，即問即斷', _openDivination,
@@ -211,45 +223,52 @@ extension _LayoutUi on _ChartPageState {
         _ToolItem(Icons.style, '紫微牌卡', '抽牌看星曜與宮位的提示', _openCards, needChart: false),
       ]),
       _ToolGroup('學習', Icons.school, [
-        _ToolItem(Icons.auto_awesome, '🌟 導覽伴侶工坊', '選擇小耕、文曲喵、阿龜等 7 款命理導覽伴侶或開關懸浮掛件',
-            () => showCompanionPickerSheet(context, _chart), needChart: false, section: '導覽與伴侶'),
-        _ToolItem(Icons.school_outlined, '🎓 小耕童子新手村導覽', '重新體驗排盤與看盤 4 步沉浸式引導',
-            () => showCompanionOnboardingTour(context, force: true), needChart: false, section: '導覽與伴侶'),
-        _ToolItem(Icons.video_library, '課程', '大耕老師課程與筆記', _openLectures, needChart: false, section: '教材與學習'),
-        _ToolItem(Icons.search, '教材全文搜尋', '在所有教材裡找關鍵字', _openSearch, needChart: false, section: '教材與學習'),
-        _ToolItem(Icons.quiz_outlined, '教材複習卡與錯題本', '從教材製作問答卡並安排複習', _openStudyCards, needChart: false, section: '教材與學習'),
-        _ToolItem(Icons.smart_toy, 'AI 助教', '用目前命盤問問題', () => _openAiAssistant(kb), section: 'AI 智能解讀'),
+        _ToolItem(Icons.pets_outlined, '導覽伴侶工坊', '選擇小耕、文曲喵、阿龜等 7 款命理導覽伴侶或開關懸浮掛件',
+            () => showCompanionPickerSheet(context, _chart), needChart: false, section: guide),
+        _ToolItem(Icons.school_outlined, '小耕童子新手村導覽', '重新體驗排盤與看盤 4 步沉浸式引導',
+            () => showCompanionOnboardingTour(context, force: true), needChart: false, section: guide),
+        _ToolItem(Icons.video_library, '課程', '大耕老師課程與筆記', _openLectures, needChart: false, section: study),
+        _ToolItem(Icons.search, '教材全文搜尋', '在所有教材裡找關鍵字', _openSearch, needChart: false, section: study),
+        _ToolItem(Icons.quiz_outlined, '教材複習卡與錯題本', '從教材製作問答卡並安排複習', _openStudyCards, needChart: false, section: study),
+        _ToolItem(Icons.smart_toy, 'AI 助教', '用目前命盤問問題', () => _openAiAssistant(kb), section: ai),
         _ToolItem(Icons.content_copy, '複製命盤給 AI', '整張盤與目前運限轉成文字，貼到 ChatGPT、Claude 等提問',
-            _copyChartText, section: 'AI 智能解讀'),
+            _copyChartText, section: ai),
       ]),
       _ToolGroup('我的', Icons.person, [
-        // 命盤與資料管理
-        _ToolItem(Icons.bookmark_add, '儲存命盤', '存進命盤庫並設定分類', _saveCurrentChart, section: '📁 命盤與資料管理'),
+        _ToolItem(Icons.bookmark_add, '儲存命盤', '存進命盤庫並設定分類', _saveCurrentChart, section: data),
         _ToolItem(Icons.folder_shared, '命盤庫（${_history.length}）', '已存的命盤、分類與同步', _openHistory,
-            needChart: false, section: '📁 命盤與資料管理'),
-        _ToolItem(Icons.table_view_outlined, '命盤資料管理', 'CSV／Excel (.xlsx) 批次匯入及比較合併疑似重複命盤', _openChartDataTools, needChart: false, section: '📁 命盤與資料管理'),
-        _ToolItem(Icons.description_outlined, '自選章節整合報告', '選擇年度、主題、事件和快照，再預覽匯出', _openIntegratedReport, needChart: false, section: '📁 命盤與資料管理'),
-        _ToolItem(Icons.restore_from_trash_outlined, '回收桶與操作復原', '找回誤刪資料、復原分類與標籤', _openRecovery, needChart: false, section: '📁 命盤與資料管理'),
-        _ToolItem(Icons.manage_search, '跨資料搜尋', '命盤、筆記、事件、教材與 AI 回答', _openUnifiedSearch, needChart: false, section: '📁 命盤與資料管理'),
-
-        // 驗證追蹤與日誌
-        _ToolItem(Icons.timeline, '跨年度回驗時間軸', '依年份對照流年、事件、快照與回驗', _openResearchTimeline, needChart: false, section: '📅 驗證追蹤與日誌'),
-        _ToolItem(Icons.fact_check_outlined, '待回驗清單與提醒', '安排回驗日期、查看到期與完成狀態', _openFollowups, needChart: false, section: '📅 驗證追蹤與日誌'),
-        _ToolItem(Icons.event_note, '事件日誌與年度回顧', '長期追蹤事件，年底對照 12 流月引動與應驗率',
-            _openEventLog, section: '📅 驗證追蹤與日誌'),
-        _ToolItem(Icons.bookmarks_outlined, 'AI 解讀快照', '保存回答與引用，連結事件日誌回驗', _openSnapshots, section: '📅 驗證追蹤與日誌'),
+            needChart: false, section: data),
+        _ToolItem(Icons.mic_none, '語音生辰輸入', '以國語、台語或英文口語說出生辰，快速排盤', () => _openVoiceBirth(),
+            needChart: false, section: data),
+        _ToolItem(Icons.table_view_outlined, '命盤資料管理', 'CSV／Excel (.xlsx) 批次匯入及比較合併疑似重複命盤', _openChartDataTools, needChart: false, section: data),
+        _ToolItem(Icons.restore_from_trash_outlined, '回收桶與操作復原', '找回誤刪資料、復原分類與標籤', _openRecovery, needChart: false, section: data),
+        _ToolItem(Icons.manage_search, '跨資料搜尋', '命盤、筆記、事件、教材與 AI 回答', _openUnifiedSearch, needChart: false, section: data),
+        _ToolItem(Icons.cloud_done_outlined, '備份狀態', '上次備份時間與待備份變更（列在命盤庫上方）', _openRecords,
+            needChart: false, section: backup),
+        _ToolItem(Icons.backup_outlined, '完整備份', '命盤、占卦、學習紀錄與設定匯出成檔案；PWA 也能還原', () => _backupLibrary(),
+            needChart: false, section: backup),
+        _ToolItem(Icons.enhanced_encryption_outlined, '密碼加密備份', '以 AES-256 密碼加密完整備份，App 與 PWA 互通還原',
+            () => _backupLibrary(encrypted: true), needChart: false, section: backup),
+        _ToolItem(Icons.settings_backup_restore, '還原備份', 'App 或 PWA 的備份檔（含密碼加密備份）都可以，與現有資料合併',
+            () => _restoreLibrary(), needChart: false, section: backup),
+        _ToolItem(Icons.fact_check_outlined, '待回驗清單與提醒', '安排回驗日期、查看到期與完成狀態', _openFollowups, needChart: false, section: track),
         _ToolItem(Icons.notifications_active_outlined, '每日運勢提醒', '每天早上通知今日流日四化與宜忌、桌面小工具、匯出行事曆',
-            _openDailyReminder, needChart: false, section: '📅 驗證追蹤與日誌'),
-
-        // 比較、分享與外觀設定
-        _ToolItem(Icons.compare_arrows, '出生時間與節氣交界比較',
-            '比較前後時辰與精確節氣交界的四柱及宮星差異', _openBoundaryCompare, section: '⚙️ 比較、分享與設定'),
-        _ToolItem(Icons.compare, '門派差異比較', '固定生辰比較單一設定並保存方案', _openSchoolCompare, section: '⚙️ 比較、分享與設定'),
-        _ToolItem(Icons.ios_share, '分享命盤圖', '輸出命盤圖片', _share, section: '⚙️ 比較、分享與設定'),
+            _openDailyReminder, needChart: false, section: track),
+        _ToolItem(Icons.event_note, '事件日誌與年度回顧', '長期追蹤事件，年底對照 12 流月引動與應驗率',
+            _openEventLog, section: track),
+        _ToolItem(Icons.timeline, '跨年度回驗時間軸', '依年份對照流年、事件、快照與回驗', _openResearchTimeline, needChart: false, section: track),
+        _ToolItem(Icons.bookmarks_outlined, 'AI 解讀快照', '保存回答與引用，連結事件日誌回驗', _openSnapshots, section: track),
+        _ToolItem(Icons.description_outlined, '自選章節整合報告', '選擇年度、主題、事件和快照，再預覽匯出', () => _openIntegratedReport(),
+            needChart: false, section: report),
+        _ToolItem(Icons.picture_as_pdf_outlined, '完整報告匯出', '目前命盤勾好全部主題與筆記，預覽後匯出 TXT／PDF',
+            () => _openIntegratedReport(full: true), needChart: false, section: report),
+        _ToolItem(Icons.ios_share, '分享命盤圖', '輸出命盤圖片', _share, section: report),
         _ToolItem(Icons.qr_code_2, '命盤連結／QR code', '把這張盤編成連結或 QR code，對方一開就排好；也可貼上別人的連結',
-            _openShareLink, section: '⚙️ 比較、分享與設定'),
+            _openShareLink, section: report),
+        _ToolItem(Icons.tune, '門派與盤面設定', '晚子時、閏月、四化版本、盤面顯示項目', _openSettings,
+            needChart: false, section: setting),
         _ToolItem(Icons.text_fields, '顯示設定', '字級、字型、飛星箭頭顏色、中宮顯示內容', _openDisplaySettings,
-            needChart: false, section: '⚙️ 比較、分享與設定'),
+            needChart: false, section: setting),
         _ToolItem(
             Icons.lock_outline,
             'App 啟動鎖與隱私',
@@ -257,11 +276,11 @@ extension _LayoutUi on _ChartPageState {
                 ? '已啟用 PIN 啟動鎖，點擊調整或立即鎖定'
                 : '設定啟動 PIN 碼與生物辨識解鎖，避免借用裝置時側看',
             _openAppLockSettings,
-            needChart: false, section: '⚙️ 比較、分享與設定'),
+            needChart: false, section: setting),
         _ToolItem(_privacyMode ? Icons.visibility_off : Icons.visibility,
-            _privacyMode ? '關閉隱私遮罩' : '開啟隱私遮罩', '隱藏出生年月日，方便截圖分享',
+            '隱私遮罩', _privacyMode ? '目前：開啟，點擊恢復顯示出生年月日' : '隱藏出生年月日，方便截圖分享',
             () => _refresh(() => _privacyMode = !_privacyMode),
-            needChart: false, section: '⚙️ 比較、分享與設定'),
+            needChart: false, section: setting),
         _ToolItem(
             mode == ThemeMode.dark
                 ? Icons.dark_mode
@@ -271,79 +290,94 @@ extension _LayoutUi on _ChartPageState {
             '切換深淺色',
             '目前：${mode == ThemeMode.dark ? '深色' : mode == ThemeMode.light ? '淺色' : '跟隨系統'}',
             _cycleTheme,
-            needChart: false, section: '⚙️ 比較、分享與設定'),
-        _ToolItem(Icons.tune, '門派與盤面設定', '晚子時、閏月、四化版本、盤面顯示項目', _openSettings,
-            needChart: false, section: '⚙️ 比較、分享與設定'),
+            needChart: false, section: setting),
       ]),
     ];
   }
 
-  void _openToolGroup(Kb kb, _ToolGroup g) {
+  /// 功能清單：上方「找功能」可跨五組搜尋名稱、說明與口語別名；g 為 null 時直接進入搜尋
+  void _openToolGroup(Kb kb, _ToolGroup? g) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? const Color(0xFFFFD54F) : const Color(0xFFB3862C);
+    var query = '';
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: Row(
-                  children: [
-                    Icon(g.icon, color: isDark ? const Color(0xFFFFD54F) : const Color(0xFFB3862C), size: 22),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, update) {
+        final groups = _toolGroups(kb);
+        Widget tile(_ToolItem t, {String? group}) => ListTile(
+              leading: Icon(t.icon, color: isDark ? const Color(0xFFD4B160) : const Color(0xFF8A6D3B)),
+              title: Text(t.label),
+              subtitle: Text(group == null ? t.desc : '$group・${t.desc}', style: const TextStyle(fontSize: 12)),
+              enabled: !t.needChart || _chart != null,
+              onTap: () {
+                Navigator.pop(ctx);
+                t.onTap();
+              },
+            );
+        Widget header(String text) => Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Text(text,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent, letterSpacing: 0.5)),
+            );
+        final searching = query.trim().isNotEmpty || g == null;
+        final hits = [
+          for (final grp in groups)
+            for (final t in grp.items)
+              if (toolMatches(query, label: t.label, desc: t.desc, group: grp.label, section: t.section)) (grp, t),
+        ];
+        String? lastSection;
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(8, 0, 8, 12 + MediaQuery.viewInsetsOf(ctx).bottom),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Row(children: [
+                    Icon(g?.icon ?? Icons.search, color: accent, size: 22),
                     const SizedBox(width: 8),
-                    Text(g.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                  ],
+                    Text(g?.label ?? '找功能', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  ]),
                 ),
-              ),
-              () {
-                String? lastSection;
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final t in g.items) ...[
-                      if (t.section != null && t.section != lastSection) ...[
-                        () {
-                          lastSection = t.section;
-                          return const SizedBox.shrink();
-                        }(),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                          child: Text(
-                            t.section!,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: isDark ? const Color(0xFFFFD54F) : const Color(0xFFB3862C),
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                      ListTile(
-                        leading: Icon(t.icon, color: isDark ? const Color(0xFFD4B160) : const Color(0xFF8A6D3B)),
-                        title: Text(t.label),
-                        subtitle: Text(t.desc, style: const TextStyle(fontSize: 12)),
-                        enabled: !t.needChart || _chart != null,
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          t.onTap();
-                        },
-                      ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: TextField(
+                    key: const ValueKey('tool-search'),
+                    autofocus: g == null,
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      prefixIcon: Icon(Icons.search, size: 20),
+                      hintText: '找功能：例如 備份、轉宮、格局、時辰',
+                    ),
+                    onChanged: (v) => update(() => query = v),
+                  ),
+                ),
+                if (searching) ...[
+                  header(query.trim().isEmpty ? '輸入關鍵字，跨五組找功能' : '找到 ${hits.length} 項'),
+                  for (final (grp, t) in hits) tile(t, group: '${grp.label}${t.section == null ? '' : '・${t.section}'}'),
+                  if (query.trim().isNotEmpty && hits.isEmpty)
+                    const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+                        child: Text('沒有符合的功能，換個說法試試，例如「報告」「健康」「合盤」。')),
+                ] else
+                  for (final t in g.items) ...[
+                    if (t.section != null && t.section != lastSection) ...[
+                      () {
+                        lastSection = t.section;
+                        return header(t.section!);
+                      }(),
                     ],
+                    tile(t),
                   ],
-                );
-              }(),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      }),
     );
   }
 
@@ -381,6 +415,12 @@ extension _LayoutUi on _ChartPageState {
   Widget _buildToolGroupsInline(Kb kb) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ActionChip(
+            key: const ValueKey('tool-search-open'),
+            avatar: const Icon(Icons.search, size: 16),
+            label: const Text('找功能'),
+            onPressed: () => _openToolGroup(kb, null),
+          ),
           for (final g in _toolGroups(kb)) ...[
             Padding(
               padding: const EdgeInsets.only(top: 8, bottom: 4),

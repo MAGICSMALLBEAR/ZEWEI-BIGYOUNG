@@ -22,6 +22,8 @@ import 'extra.dart' as ex;
 import 'kb.dart';
 import 'lecture_pages.dart';
 import 'patterns.dart' as pt;
+import 'pattern_overview.dart';
+import 'tool_menu.dart';
 import 'topics.dart' as tp;
 import 'yindong.dart' as yd;
 import 'overlay_rules.dart' as orl;
