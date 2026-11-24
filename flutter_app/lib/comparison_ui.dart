@@ -54,8 +54,18 @@ extension _ComparisonFeatures on _ChartPageState {
   }) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Divider(),
-        const Text('雙盤並排（可左右滑動）',
-            style: TextStyle(fontWeight: FontWeight.bold)),
+        Row(children: [
+          const Expanded(
+            child: Text('雙盤並排（可左右滑動）', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          TextButton.icon(
+            key: const ValueKey('syn-open-dual'),
+            icon: const Icon(Icons.view_column_outlined, size: 18),
+            label: const Text('雙人看盤'),
+            onPressed: () => _openDualChart(
+                rightChart: other, rightName: partnerName.isEmpty ? '對方的盤' : partnerName),
+          ),
+        ]),
         SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

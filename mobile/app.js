@@ -605,6 +605,15 @@
       html += chip('不疊', !ov, '', '');
     }
     $('pchips').innerHTML = html;
+    // 大限分頁下方：八字大運十步（同 App _baziLuckRow），點選跳到該步起始年
+    if ($('pbazi')) {
+      if (tab === '大限' && B) {
+        const l = B.baziLuck(chart);
+        const curStep = ov ? l.stepAtAge(ov.age) : null;
+        $('pbazi').innerHTML = '<span class="plabel" title="' + escHtml(l.startText + '（' + (l.forward ? '順' : '逆') + '行，以' + l.term.name + '計）') + '">八字大運</span>' +
+          l.pillars.map((p, i) => chip(B.gz(p) + ' ' + l.ageAt(i), i === curStep, l.yearAt(i), 'd')).join('');
+      } else $('pbazi').innerHTML = '';
+    }
     // 選中的選項捲到這一列中間（只動這一列）
     const box = $('popts');
     const on = $('pchips').querySelector && $('pchips').querySelector('.on');
@@ -1109,6 +1118,18 @@
         row('節氣', B.birthTermText(t) + (t.nearJie ? '<br>⚠ 出生在交節前後 ' + B.NEAR_TERM_HOURS + ' 小時內，八字月柱可能有誤差，請以萬年曆核對。' : '')) +
         '<p class="meta">' + (differs ? '四柱年月依農曆，與排盤一致；八字年以立春、月以節氣交接，所以兩者不同。日柱、時柱相同。'
           : '四柱年月依農曆，與排盤一致；此盤依節氣排的八字四柱也相同。') + '</p>';
+      // 八字整合：十神、藏干、起運、大運、日主強弱（同 App 命盤資料）
+      const names = ['年', '月', '日', '時'], gods = B.stemTenGods(bp), hid = B.hiddenTenGods(bp);
+      const luck = B.baziLuck(chart), st = B.dayStrength(chart);
+      const pts = (t) => (t % 10 === 0 ? String(t / 10) : (t / 10).toFixed(1));
+      html += row('十神', names.map((n, i) => n + ' ' + Z.GAN[bp[i][0]] + gods[i]).join('　')) +
+        row('藏干', bp.map((p, i) => Z.ZHI[p[1]] + ' ' + B.HIDDEN[p[1]].map((g, k) => Z.GAN[g] + hid[i][k]).join('')).join('　')) +
+        row('起運', B.baziLuckText(chart)) +
+        row('大運', luck.pillars.map((p, i) => B.gz(p) + ' ' + luck.ageAt(i)).join('・')) +
+        row('日主', B.dayStrengthText(chart) + '（' + (st.deLing ? '得令' : '失令') + '）<br>計分：' +
+          st.parts.filter((e) => e[3] > 0).map((e) => e[0] + e[1] + e[2] + ' ' + pts(e[3])).join('、')) +
+        '<p class="meta">天干每字 10 分；地支年 10、月令 30、日 15、時 15，依藏干本氣／中氣／餘氣分配；比劫與印星合計，滿 100。' +
+        '60 以上身強、50–59 偏強、40–49 偏弱、未滿 40 身弱（標準計分，各派算法不同，僅供參考）。</p>';
     }
     html += row('命宮', Z.ZHI[chart.mingIndex] + '　<b>身宮</b>' + Z.ZHI[chart.shenIndex]);
     if (window.Shensha) html += row('命主', window.Shensha.mingZhu(chart) + '　<b>身主</b>' + window.Shensha.shenZhu(chart));
@@ -1143,6 +1164,20 @@
     };
   }
 
+  /** 中宮八字表（同 App _baziTable）：時日月年由左而右，天干十神在上、干支依五行上色、藏干十神在下 */
+  const WUXING_CLASS = ['wx-mu', 'wx-huo', 'wx-tu', 'wx-jin', 'wx-shui'];
+  const ZHI_ELEMENT = [4, 2, 0, 0, 2, 1, 1, 2, 3, 3, 2, 4];
+  function baziTableHtml(value) {
+    const parts = String(value).split('／');
+    if (parts.length !== 3) return '';
+    const gods = parts[0].split(' '), ps = parts[1].split(' '), hid = parts[2].split(' ');
+    const el = (ch) => { const g = Z.GAN.indexOf(ch); return g >= 0 ? Math.floor(g / 2) : ZHI_ELEMENT[Z.ZHI.indexOf(ch)]; };
+    const col = (i) => '<div class="bzcol"><small>' + ['年', '月', '日', '時'][i] + '</small><i>' + gods[i] + '</i>' +
+      ps[i].split('').map((ch) => '<b class="' + WUXING_CLASS[el(ch)] + '">' + ch + '</b>').join('') +
+      hid[i].split('').map((h) => '<small>' + h + '</small>').join('') + '</div>';
+    return '<div class="cbazi">' + [3, 2, 1, 0].map(col).join('') + '</div>';
+  }
+
   /** 中宮內容（顯示設定的「中宮顯示」決定項目與順序） */
   function centerHtml(chart, ov) {
     const p = prefs();
@@ -1158,6 +1193,7 @@
         case 'row': return '<div class="crow"><b>' + l.label + '</b>' + escHtml(l.value) + '</div>';
         case 'text': return '<div class="ctext">' + escHtml(l.value).replace(/\n/g, '<br>') + '</div>';
         case 'layers': return '<div class="legend"><i class="hua n">本命</i>' + (ov ? '<i class="hua d">大限</i><i class="hua a">流年</i>' : '') + '</div>';
+        case 'bazi': return baziTableHtml(l.value);
         case 'hint': return '<div class="cmore">' + l.value + '</div>';
         default: return '';
       }
@@ -1430,6 +1466,7 @@
       ['shenshaBtn', '神煞雜曜與十二神', '每宮神煞、十二神一覽與盤面顯示開關', '🏛 格局與星系'],
       ['healthBtn', '全息健康', '簡少年 Ch9 宮位人體對照，生年忌臟腑與養生處方', '🏛 格局與星系'],
       ['synBtn', '合盤', '兩人命盤互看（太歲入卦）', '👥 合盤與比對'],
+      ['dualBtn', '雙人看盤', '兩張完整命盤並排，流運同步、左右對調、各自切流年', '👥 合盤與比對'],
       ['groupSynBtn', '多人關係圖', '三人以上兩兩合盤評分矩陣，點擊查看雙向太歲入卦', '👥 合盤與比對'],
       ['similarBtn', '相似命盤比對', '搜尋同命宮主星、同格局或同大限走向並對照經歷', '👥 合盤與比對'],
       ['statsBtn', '同類盤統計', '依分類與標籤統計命盤紀錄裡的同類盤', '👥 合盤與比對'],
@@ -1494,6 +1531,7 @@
     '本命主題': '個性 婚姻 感情 財富 工作 健康 六親',
     '神煞雜曜與十二神': '長生 博士 歲前 將前 雜曜 小星',
     '全息健康': '身體 疾厄 臟腑 養生',
+    '雙人看盤': '並排 雙盤 對照 兩人 比較 流運同步',
     '合盤': '兩人 配對 夫妻 太歲入卦',
     '多人關係圖': '三人 團隊 家人 合盤',
     '相似命盤比對': '同格局 同主星 相似',
@@ -1534,7 +1572,7 @@
     '分享命盤圖': '分享 圖片 海報 截圖',
     '命盤連結／QR code': '連結 QR 分享',
     '門派與盤面設定': '設定 晚子時 閏月 四化版本',
-    '顯示設定': '字級 字型 宮名 中宮 深色 盤面字級 雜曜 自化 箭頭',
+    '顯示設定': '字級 字型 宮名 中宮 深色 盤面字級 雜曜 自化 箭頭 八字 十神 起運 日主',
     'App 啟動鎖與隱私': '密碼 PIN 指紋 鎖',
     '隱私遮罩': '隱私 遮蔽 生日',
     '切換深淺色': '深色 淺色 夜間',
@@ -1550,6 +1588,7 @@
   }
 
   function runTool(id) {
+    if (id === 'dualBtn') { openDual(); return; }
     if (id === 'researchTimelineBtn') { research().timeline(); return; }
     if (id === 'integratedReportBtn') { research().report(); return; }
     if (id === 'studyCardsBtn') { research().study(); return; }
@@ -2202,6 +2241,143 @@
         '<button type="button" data-z="-" title="縮小"' + (s > 1.001 ? '' : ' disabled') + '>－</button>' +
         '<button type="button" data-z="+" title="放大"' + (s < 2.999 ? '' : ' disabled') + '>＋</button>';
     }
+  }
+
+  // ---------------------------------------------------------- 雙人看盤（同 App dual_chart_ui.dart）
+  // 兩張完整命盤並排（寬螢幕左右、手機上下）；流運同步時兩盤看同一個農曆年；可左右對調、各自換人、切換八字資訊
+  const dualLabel = (r) => (r && String(r.name || '').trim()) || (r ? r.date + ' ' + (r.time || '') : '');
+  function dualOverlay(chart, year) {
+    if (year == null || year < chart.lunar.year) return null;
+    try { return Z.overlay(chart, year); } catch (e) { return null; }
+  }
+  function openDual(right) {
+    if (!state.chart) return;
+    const saved = savedEntry();
+    const y = state.ov ? state.ov.year : thisLunarYear();
+    state.dual = {
+      sides: [{ name: (saved && saved.name) || '目前命盤', chart: state.chart }, right || null],
+      years: [y, y], sync: true, sel: [null, null], bazi: [false, false], today: y,
+    };
+    let el = $('dualView');
+    if (!el || !el.classList || !document.body || el.parentNode !== document.body) {
+      el = el || document.createElement('div');
+      el.id = 'dualView';
+      if (document.body && el.parentNode !== document.body) document.body.appendChild(el);
+    }
+    el.onclick = onDualClick;
+    el.onchange = onDualChange;
+    if (el.style) el.style.display = '';
+    renderDual();
+  }
+  function closeDual() {
+    state.dual = null;
+    const el = $('dualView');
+    if (el) { el.innerHTML = ''; if (el.style) el.style.display = 'none'; }
+  }
+  function dualSetYear(side, y) {
+    const d = state.dual;
+    if (d.sync) d.years = [y, y]; else d.years[side] = y;
+    renderDual();
+  }
+  function onDualClick(e) {
+    const b = e && e.target && e.target.closest ? e.target.closest('[data-dual]') : null;
+    const d = state.dual;
+    if (!b || !d) return;
+    const side = +b.dataset.side || 0;
+    switch (b.dataset.dual) {
+      case 'close': closeDual(); return;
+      case 'swap':
+        d.sides.reverse(); d.years.reverse(); d.sel.reverse(); d.bazi.reverse();
+        break;
+      case 'sync':
+        d.sync = !d.sync;
+        if (d.sync) d.years = [d.years[0], d.years[0]];
+        break;
+      case 'prev': dualSetYear(side, d.years[side] - 1); return;
+      case 'next': dualSetYear(side, d.years[side] + 1); return;
+      case 'today': dualSetYear(side, d.today); return;
+      case 'bazi': d.bazi[side] = !d.bazi[side]; break;
+      case 'cell': { const i = +b.dataset.i; d.sel[side] = d.sel[side] === i ? null : i; break; }
+      default: return;
+    }
+    renderDual();
+  }
+  function onDualChange(e) {
+    const t = e && e.target;
+    const d = state.dual;
+    if (!t || !d || !t.dataset || t.dataset.dual !== 'pick') return;
+    const side = +t.dataset.side || 0;
+    const r = history()[+t.value];
+    if (!r) return;
+    let chart = null;
+    try { chart = chartOfInput(r); } catch (err) { chart = null; }
+    if (!chart) { $('hint').textContent = '這筆命盤資料不完整，無法排盤'; return; }
+    d.sides[side] = { name: dualLabel(r), chart };
+    d.sel[side] = null;
+    renderDual();
+  }
+  function dualStepper(side) {
+    const y = state.dual.years[side];
+    const gz = Z.GAN[((y - 4) % 10 + 10) % 10] + Z.ZHI[((y - 4) % 12 + 12) % 12];
+    return '<span class="dstep"><button type="button" class="mini" data-dual="prev" data-side="' + side + '" title="前一年">‹</button>' +
+      '<b class="dyear" data-side="' + side + '">' + y + ' ' + gz + '</b>' +
+      '<button type="button" class="mini" data-dual="next" data-side="' + side + '" title="後一年">›</button>' +
+      '<button type="button" class="mini" data-dual="today" data-side="' + side + '">今年</button></span>';
+  }
+  function dualBoardHtml(side) {
+    const d = state.dual, s = d.sides[side], c = s.chart, year = d.years[side];
+    const ov = dualOverlay(c, year);
+    const p0 = prefs(), hidden = PR.hiddenStarGroupsOf(p0), compact = densityOf(p0) === 'compact';
+    const roles = {};
+    if (d.sel[side] != null) Z.influence(d.sel[side]).forEach(([j, role]) => { roles[j] = role; });
+    const badge = (st) => Z.huaOf(c, ov, st).map(([layer, mk]) => '<i class="hua ' + LAYER_CLASS[layer] + '">' + mk + '</i>').join('');
+    const cells = c.palaces.map((p, i) => {
+      const [col, row] = GRID[i];
+      const mains = p.stars.filter((x) => MAIN.has(x));
+      const aux = p.stars.filter((x) => !MAIN.has(x) && (!compact || COMPACT_AUX.has(x)) && !PR.starHidden(x, hidden, true));
+      const hl = roles[i] ? ' ' + HL_CLASS[roles[i]] : '';
+      return '<button type="button" class="dcell' + hl + '" data-dual="cell" data-side="' + side + '" data-i="' + i + '" style="grid-column:' + (col + 1) + ';grid-row:' + (row + 1) + '">' +
+        '<span class="dtop"><small>' + (p.decade ? p.decade[0] + '-' + p.decade[1] : '') + '</small><b>' + pn(p.name) + (i === c.shenIndex ? '・身' : '') + '</b></span>' +
+        (aux.length ? '<span class="daux">' + aux.map((x) => x + badge(x)).join(' ') + '</span>' : '') +
+        '<span class="dmain">' + (mains.length ? mains.map((x) => '<span class="star">' + x +
+          (p.brightness && p.brightness[x] ? '<small class="br">' + escHtml(PR.displayName('brightness', p.brightness[x])) + '</small>' : '') + badge(x) + '</span>').join('')
+          : '<span class="empty">空宮</span>') + '</span>' +
+        '<span class="dfoot"><span>' + (ov ? '<i class="annual">流年 ' + pn(ov.annual.names[i]) + '</i><i class="dlimit">' + ov.decade.kind + ' ' + pn(ov.decade.names[i]) + '</i>' : '') +
+        '</span><span class="gz">' + p.gan + p.zhi + '</span></span></button>';
+    }).join('');
+    const rows = [['命局', Z.GAN[c.yearGan] + Z.ZHI[c.yearZhi] + '年 ' + c.gender + '命 ' + c.bureau],
+      ['西曆', c.birthSolar.y + '-' + c.birthSolar.m + '-' + c.birthSolar.d + ' ' + c.birthTime]];
+    if (ov) rows.push(['流年', year + ' ' + ov.annual.gz + '年 虛歲 ' + ov.age], [ov.decade.kind, ov.decade.label + ' ' + ov.decade.gz]);
+    else rows.push(['流年', year + (year < c.lunar.year ? ' 尚未出生' : ' 超出大限範圍')]);
+    let bz = '';
+    if (d.bazi[side] && B) {
+      const bp = B.baziPillars(c), l = B.baziLuck(c), step = ov ? l.stepAtAge(ov.age) : null;
+      bz = '<div class="dbazi"><div>八字 ' + B.pillarsText(bp) + '</div><div>十神 ' + B.stemTenGods(bp).join(' ') + '</div>' +
+        '<div class="meta">' + B.baziLuckText(c) + '</div><div><b>大運：' + (step == null ? '尚未起運' : B.gz(l.pillars[step]) + '（' + l.ageAt(step) + '–' + (l.ageAt(step) + 9) + ' 歲）') +
+        '</b></div><div>' + B.dayStrengthText(c) + '</div></div>';
+    }
+    const center = '<div class="dcenter"><div class="ctitle">' + escHtml(s.name) + '</div>' +
+      rows.map(([k, v]) => '<div class="crow"><b>' + k + '</b>' + escHtml(v) + '</div>').join('') + bz +
+      '<div class="legend"><i class="hua n">本命</i>' + (ov ? '<i class="hua d">大限</i><i class="hua a">流年</i>' : '') + '</div></div>';
+    return '<div class="dgrid">' + cells + center + '</div>';
+  }
+  function renderDual() {
+    const d = state.dual, el = $('dualView');
+    if (!d || !el) return;
+    const hist = history();
+    const side = (k) => {
+      const s = d.sides[k];
+      const pick = '<select data-dual="pick" data-side="' + k + '"><option value="">' + (s ? '換人…' : '選擇命盤…') + '</option>' +
+        hist.map((r, i) => '<option value="' + i + '">' + escHtml(dualLabel(r) + '（' + r.date + '）') + '</option>').join('') + '</select>';
+      return '<section class="dside" data-side="' + k + '"><div class="dhead"><span class="dab">' + (k ? 'B' : 'A') + '</span><b>' + escHtml(s ? s.name : '尚未選擇') + '</b>' +
+        (s ? '<small>' + s.chart.gender + '・' + s.chart.lunar.year + '</small><button type="button" class="pchip' + (d.bazi[k] ? ' on' : '') + '" data-dual="bazi" data-side="' + k + '">八字</button>' : '') +
+        pick + (!d.sync && s ? dualStepper(k) : '') + '</div>' +
+        (s ? dualBoardHtml(k) : '<p class="meta dempty">' + (hist.length ? '從上方選單選擇要對照的命盤。' : '命盤庫沒有命盤；先在主畫面儲存命盤。') + '</p>') + '</section>';
+    };
+    el.innerHTML = '<div class="dbar"><b>雙人看盤</b><button type="button" class="pchip' + (d.sync ? ' on' : '') + '" data-dual="sync">流運同步</button>' +
+      (d.sync ? dualStepper(0) : '') + '<span class="meta">' + (d.sync ? '兩盤看同一年，大限依各自虛歲對上' : '兩盤各自選流年') + '</span>' +
+      '<button type="button" class="mini" data-dual="swap" title="左右對調">⇄ 對調</button><button type="button" class="mini" data-dual="close">✕ 關閉</button></div>' +
+      '<div class="dsides">' + side(0) + side(1) + '</div>';
   }
 
   /** 全螢幕看盤：只留命盤（其餘以 CSS 隱藏），瀏覽器支援時一併進入系統全螢幕 */
@@ -4436,7 +4612,9 @@
       const askBtn = window.ZiweiAiContext
         ? '<div style="margin:10px 0"><button type="button" class="go" id="synAskAi">🤖 問 AI 合盤（附雙方全盤＋太歲入卦＋交叉飛星）</button></div>'
         : '';
-      $('synOut').innerHTML = ptext(synastryHtml(syn, deep)) + askBtn;
+      $('synOut').innerHTML = '<div style="margin:6px 0"><button type="button" class="btn secondary" id="synDual">▥ 雙人看盤（兩張完整命盤並排、流運同步）</button></div>' +
+        ptext(synastryHtml(syn, deep)) + askBtn;
+      if ($('synDual')) $('synDual').onclick = () => { closeSheet(); openDual({ name: '對方（' + p.date + ' ' + p.gender + '）', chart: other }); };
       if ($('synAskAi')) {
         $('synAskAi').onclick = () => {
           const meName = (savedEntry() && savedEntry().name) ? savedEntry().name : '我方';
@@ -4625,7 +4803,10 @@
     if (typeof document.addEventListener === 'function') {
       // 系統全螢幕被按返回或 Esc 結束時，一併離開全螢幕看盤
       document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && state.boardFull) setBoardFullscreen(false); });
-      document.addEventListener('keydown', (e) => { if (e && e.key === 'Escape' && state.boardFull) setBoardFullscreen(false); });
+      document.addEventListener('keydown', (e) => {
+        if (e && e.key === 'Escape' && state.dual) { closeDual(); return; }
+        if (e && e.key === 'Escape' && state.boardFull) setBoardFullscreen(false);
+      });
     }
     $('periodBar').onclick = onPeriodClick;
     $('year').addEventListener('change', () => submit());

@@ -198,6 +198,8 @@ extension _LayoutUi on _ChartPageState {
         _ToolItem(Icons.star_outline, '神煞雜曜與十二神', '每宮神煞、長生博士歲前將前一覽', _openShenshaTable, section: geju),
         _ToolItem(Icons.health_and_safety, '全息健康', '疾厄與身體部位對照', _openHealthMap, section: geju),
         _ToolItem(Icons.people_outline, '合盤', '兩人命盤互看（太歲入卦）', _openSynastry, section: pair),
+        _ToolItem(Icons.view_column_outlined, '雙人看盤', '兩張完整命盤並排，流運同步、左右對調、各自切流年', _openDualChart,
+            section: pair),
         _ToolItem(Icons.hub_outlined, '多人關係圖',
             '三人以上兩兩合盤評分矩陣，點擊查看雙向太歲入卦', _openGroupSynastry,
             needChart: false, section: pair),
@@ -490,6 +492,30 @@ extension _LayoutUi on _ChartPageState {
                   ? '\n⚠ 出生在交節前後 ${bz.nearTermHours} 小時內，建議使用「精確節氣交界比較」核對四柱與立春換年差異。'
                   : '')
         ),
+        ...() {
+          // 八字整合：十神、藏干、起運、大運、日主強弱（依節氣排的八字四柱）
+          const names = ['年', '月', '日', '時'];
+          final gods = bz.stemTenGods(baziPillars), hidden = bz.hiddenTenGods(baziPillars);
+          final luck = bz.baziLuck(chart), strength = bz.dayStrength(chart);
+          return <(String, String)>[
+            ('十神', [for (var i = 0; i < 4; i++) '${names[i]} ${zw.ganChars[baziPillars[i].$1]}${gods[i]}'].join('　')),
+            (
+              '藏干',
+              [
+                for (var i = 0; i < 4; i++)
+                  '${zw.zhiChars[baziPillars[i].$2]} ${[for (var k = 0; k < hidden[i].length; k++) '${zw.ganChars[bz.hiddenStems[baziPillars[i].$2][k]]}${hidden[i][k]}'].join('')}'
+              ].join('　')
+            ),
+            ('起運', bz.baziLuckText(chart)),
+            ('大運', [for (var i = 0; i < luck.pillars.length; i++) '${bz.gz(luck.pillars[i])} ${luck.ageAt(i)}'].join('・')),
+            (
+              '日主',
+              '${bz.dayStrengthText(chart)}（${strength.deLing ? '得令' : '失令'}）\n'
+                  '計分：${[for (final e in strength.parts) if (e.$4 > 0) '${e.$1}${e.$2}${e.$3} ${e.$4 % 10 == 0 ? e.$4 ~/ 10 : (e.$4 / 10).toStringAsFixed(1)}'].join('、')}\n'
+                  '天干每字 10 分；地支年 10、月令 30、日 15、時 15，依藏干本氣／中氣／餘氣分配；比劫與印星合計，滿 100。60 以上身強、50–59 偏強、40–49 偏弱、未滿 40 身弱（標準計分，各派算法不同，僅供參考）。'
+            ),
+          ];
+        }(),
       ],
       ('命宮', '${zw.zhiChars[chart.mingIndex]}　身宮 ${zw.zhiChars[chart.shenIndex]}'),
       ('命主', '${ss.mingZhu(chart)}　身主 ${ss.shenZhu(chart)}'),

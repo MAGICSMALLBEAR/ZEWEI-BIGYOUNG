@@ -24,6 +24,7 @@ import 'kb.dart';
 import 'lecture_pages.dart';
 import 'patterns.dart' as pt;
 import 'pattern_overview.dart';
+import 'dual_chart_ui.dart';
 import 'tool_menu.dart';
 import 'topics.dart' as tp;
 import 'yindong.dart' as yd;

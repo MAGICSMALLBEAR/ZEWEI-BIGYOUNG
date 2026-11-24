@@ -1032,6 +1032,56 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     check(document.documentElement.style.props['--bf-main'] === '1.3' && shL().innerHTML === '' && !gridHtml().includes('紅鸞'), '教學模式：主星放大、不列雜曜');
     pickMode('sanhe');
     check(ageSpans() === 12 && dirSpans() === 12 && globalThis.localStorage.getItem('ziwei.showGods') === 'true', '三合模式＝完整盤');
+
+    // 階段四：八字整合（中宮起運、日主；大限分頁的八字大運；命盤資料；中宮八字表）
+    check(/<b>起運<\/b>\d+年\d+月\d+天起運・虛歲\d+・[順逆]行/.test(store.center.innerHTML) && store.center.innerHTML.includes('<b>日主</b>'), '中宮預設顯示起運與日主強弱');
+    store.periodBar.onclick({ target: { closest: () => ({ dataset: { pt: '大限' } }) } });
+    const bzRow = store.pbazi.innerHTML;
+    check(bzRow.includes('八字大運') && (bzRow.match(/data-k="d"/g) || []).length === 10, '大限分頁列出十步八字大運');
+    store.periodBar.onclick({ target: { closest: () => ({ dataset: { pt: '流年' } }) } });
+    check(store.pbazi.innerHTML === '', '流年分頁不列八字大運');
+    store.center.onclick();
+    const ci = store.sheetContent.innerHTML;
+    check(['<b>十神</b>', '<b>藏干</b>', '<b>起運</b>', '<b>大運</b>', '<b>日主</b>', '計分：', '標準計分'].every((k) => ci.includes(k)), '命盤資料列出十神、藏干、起運、大運、日主計分');
+    const lay = window.ZiweiPrefs.centerLayoutOf(JSON.parse(globalThis.localStorage.getItem('ziwei.prefs')).centerLayout);
+    const k = lay.findIndex((e) => e.id === 'baziTable');
+    check(k >= 0 && !lay[k].on, '中宮八字表預設不顯示');
+    lay[k] = { id: 'baziTable', on: true };
+    const prefsNow2 = JSON.parse(globalThis.localStorage.getItem('ziwei.prefs'));
+    globalThis.localStorage.setItem('ziwei.prefs', JSON.stringify({ ...prefsNow2, centerLayout: lay }));
+    pickMode('sanhe');
+    check(store.center.innerHTML.includes('class="cbazi"') && (store.center.innerHTML.match(/class="bzcol"/g) || []).length === 4 &&
+          store.center.innerHTML.includes('class="wx-'), '開啟後中宮畫出八字表（四柱、五行上色）');
+    globalThis.localStorage.setItem('ziwei.prefs', JSON.stringify({ ...prefsNow2, centerLayout: null }));
+
+    // 階段五：雙人看盤（開啟、從命盤庫選人、流運同步、各自換年、對調、八字、點宮位、關閉）
+    store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: 'dualBtn' } } : null) } });
+    const dv = () => store.dualView.innerHTML;
+    const dclick = (d) => store.dualView.onclick({ target: { closest: () => ({ dataset: d }) } });
+    check(dv().includes('雙人看盤') && (dv().match(/class="dside"/g) || []).length === 2 && (dv().match(/class="dgrid"/g) || []).length === 1, '開啟雙人看盤：左邊目前命盤，右邊待選');
+    const histN = JSON.parse(globalThis.localStorage.getItem('ziwei.history') || '[]');
+    check(histN.length > 0 && (dv().match(/data-dual="pick"/g) || []).length === 2, '兩邊都能從命盤庫換人');
+    store.dualView.onchange({ target: { dataset: { dual: 'pick', side: '1' }, value: '0' } });
+    check((dv().match(/class="dgrid"/g) || []).length === 2 && (dv().match(/data-dual="cell"/g) || []).length === 24, '右邊選人後兩張完整命盤');
+    const yrs = () => [...dv().matchAll(/<b>流年<\/b>(\d+) /g)].map((m) => +m[1]);
+    const y0 = yrs()[0];
+    check(yrs().length === 2 && yrs()[1] === y0, '同步時兩盤同一年');
+    dclick({ dual: 'next', side: '0' });
+    check(yrs().join() === [y0 + 1, y0 + 1].join(), '同步換年兩邊一起動');
+    dclick({ dual: 'sync' });
+    check(!dv().includes('class="pchip on" data-dual="sync"') && (dv().match(/data-dual="prev"/g) || []).length === 2, '關閉同步後各自有流年鈕');
+    dclick({ dual: 'prev', side: '1' });
+    check(yrs().join() === [y0 + 1, y0].join(), '不同步只改一邊');
+    const nameL = () => [...dv().matchAll(/<span class="dab">[AB]<\/span><b>([^<]*)<\/b>/g)].map((m) => m[1]);
+    const before = nameL();
+    dclick({ dual: 'swap' });
+    check(nameL().join() === before.reverse().join() && yrs().join() === [y0, y0 + 1].join(), '左右對調（人與流年一起換）');
+    dclick({ dual: 'bazi', side: '0' });
+    check(dv().includes('class="dbazi"') && dv().includes('大運：'), '八字資訊');
+    dclick({ dual: 'cell', side: '0', i: '5' });
+    check(dv().includes('dcell hl-self'), '點宮位高亮三方四正');
+    dclick({ dual: 'close' });
+    check(dv() === '' && store.dualView.style.display === 'none', '關閉雙人看盤');
     document.getElementById('schDensity').value = 'standard';
     document.getElementById('schDensity').handlers.change();
     document.getElementById('schTheme').value = 'paper';

@@ -21,6 +21,10 @@ for (const c of DATA.cases) {
     next: [t.next.name, B.iso(t.next.at)],
     nearJie: t.nearJie,
     text: B.birthTermText(t),
+    tenGods: B.stemTenGods(B.baziPillars(chart)).join(''),
+    hidden: B.hiddenTenGods(B.baziPillars(chart)).map((e) => e.join('')).join(' '),
+    luck: (() => { const l = B.baziLuck(chart); return [l.forward, l.term.name, l.minutes, l.years, l.months, l.days, l.startAge, B.pillarsText(l.pillars)]; })(),
+    strength: (() => { const s = B.dayStrength(chart); return [s.score, s.label, s.deLing, s.parts.map((e) => e[3]).join(',')]; })(),
   };
   for (const k of Object.keys(got)) {
     n++;

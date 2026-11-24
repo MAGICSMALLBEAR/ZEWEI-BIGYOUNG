@@ -14,6 +14,9 @@ const centerItemLabels = <String, String>{
   'pillars': '四柱',
   'nayin': '納音',
   'jieqi': '出生節氣',
+  'baziTable': '八字四柱與十神（含藏干）',
+  'qiyun': '八字起運',
+  'strength': '日主強弱',
   'ming': '命宮・身宮',
   'mingzhu': '命主・身主',
   'laiyin': '來因宮',
@@ -30,6 +33,7 @@ const centerItemLabels = <String, String>{
 /// 預設：與原本中宮相同
 const defaultCenterOn = {
   'title', 'summary', 'solar', 'lunar', 'pillars', 'ming', 'annual', 'decade', 'custom', 'layers', 'hint', //
+  'qiyun', 'strength',
 };
 
 class CenterItem {
@@ -79,7 +83,8 @@ String expandCenterText(String template, Map<String, String> vars) =>
     template.replaceAllMapped(RegExp(r'\{([^{}]{1,8})\}'), (m) => vars[m.group(1)] ?? m.group(0)!);
 
 /// 中宮一行：kind 決定樣式
-enum CenterLineKind { title, summary, row, text, layers, hint }
+/// bazi：八字表，value 以「／」分成天干十神、四柱、藏干十神三段（藏干十神以空白分柱）
+enum CenterLineKind { title, summary, row, text, layers, hint, bazi }
 
 class CenterLine {
   const CenterLine(this.kind, this.value, [this.label = '']);
@@ -163,6 +168,16 @@ List<CenterLine> centerLines(CenterContext x, List<CenterItem> layout) {
           final t = bz.birthTerm(c);
           out.add(CenterLine(CenterLineKind.row, '${t.previous.name}後${t.sincePrevious.inDays}天', '節氣'));
         }
+      case 'baziTable':
+        if (!x.privacy) {
+          final p = bz.baziPillars(c);
+          out.add(CenterLine(CenterLineKind.bazi,
+              '${bz.stemTenGods(p).join(' ')}／${bz.pillarsText(p)}／${bz.hiddenTenGods(p).map((e) => e.join()).join(' ')}', '八字'));
+        }
+      case 'qiyun':
+        if (!x.privacy) out.add(CenterLine(CenterLineKind.row, bz.baziLuckText(c), '起運'));
+      case 'strength':
+        if (!x.privacy) out.add(CenterLine(CenterLineKind.row, bz.dayStrengthText(c), '日主'));
       case 'ming':
         out.add(CenterLine(
             CenterLineKind.row, '${zw.zhiChars[c.mingIndex]}　身宮 ${zw.zhiChars[c.shenIndex]}', '命宮'));

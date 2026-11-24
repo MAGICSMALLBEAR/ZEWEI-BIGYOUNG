@@ -72,7 +72,7 @@
 
 | 平台 | 使用方式 | 目前交付與限制 |
 |---|---|---|
-| Android | 安裝 APK，開啟「紫微斗數」 | 本機已建置 `flutter_app/release/ziwei-0.45.0.apk`，約 46.5 MiB。與 0.44.0 本機簽章一致，可覆蓋安裝 |
+| Android | 安裝 APK，開啟「紫微斗數」 | 本機已建置 `flutter_app/release/ziwei-0.46.0.apk`，約 46.6 MiB。與 0.45.0 本機簽章一致，可覆蓋安裝 |
 | Web PWA | 本機伺服器，或自己的 HTTPS 靜態站點 | 第一次完整載入後可離線；本機 HTTP 的 `localhost` 可測試，手機透過一般區網 HTTP 時不保證離線安裝功能 |
 | iOS | GitHub Actions 取得未簽名 `.ipa`，自行側載簽署 | 最低 iOS 15；本機既有 `.ipa` 為 0.33.0，新版以 Actions 實際成功產物為準，尚待實機驗收 |
 | Windows | 開發環境執行或自行建置 Flutter 桌面版 | 有寬螢幕三欄與鍵盤操作；本機建置及原生功能仍待驗收 |

@@ -30,11 +30,11 @@
   // ---------------------------------------------------------------- 中宮顯示
   const CENTER_ITEMS = {
     title: '標題「紫微斗數命盤」', summary: '年干支・性別・五行局', solar: '西曆生日', lunar: '農曆生日',
-    pillars: '四柱', nayin: '納音', jieqi: '出生節氣', ming: '命宮・身宮', mingzhu: '命主・身主', laiyin: '來因宮',
+    pillars: '四柱', nayin: '納音', jieqi: '出生節氣', baziTable: '八字四柱與十神（含藏干）', qiyun: '八字起運', strength: '日主強弱', ming: '命宮・身宮', mingzhu: '命主・身主', laiyin: '來因宮',
     annual: '流年（虛歲）', decade: '大限', small: '小限', doujun: '斗君', flow: '流月・流日・流時（有選才顯示）',
     custom: '自訂文字', layers: '運限層標籤', hint: '「點此看…」提示',
   };
-  const CENTER_DEFAULT_ON = ['title', 'summary', 'solar', 'lunar', 'pillars', 'ming', 'annual', 'decade', 'custom', 'layers', 'hint'];
+  const CENTER_DEFAULT_ON = ['title', 'summary', 'solar', 'lunar', 'pillars', 'ming', 'annual', 'decade', 'custom', 'layers', 'hint', 'qiyun', 'strength'];
 
   /** 讀 centerLayout：未知與重複的丟掉，缺的依預設補在最後 */
   function centerLayoutOf(raw) {
@@ -104,6 +104,14 @@
               row('節氣', t.previous.name + '後' + Math.trunc(t.sinceMinutes / 1440) + '天');
             }
             break;
+          case 'baziTable':
+            if (!x.privacy) {
+              const p = B.baziPillars(c);
+              out.push({ kind: 'bazi', label: '八字', value: B.stemTenGods(p).join(' ') + '／' + B.pillarsText(p) + '／' + B.hiddenTenGods(p).map((e) => e.join('')).join(' ') });
+            }
+            break;
+          case 'qiyun': if (!x.privacy) row('起運', B.baziLuckText(c)); break;
+          case 'strength': if (!x.privacy) row('日主', B.dayStrengthText(c)); break;
           case 'ming': row('命宮', Z.ZHI[c.mingIndex] + '　身宮 ' + Z.ZHI[c.shenIndex]); break;
           case 'mingzhu': if (Shensha) row('命主', Shensha.mingZhu(c) + '　身主 ' + Shensha.shenZhu(c)); break;
           case 'laiyin':

@@ -734,6 +734,7 @@ extension _BoardUi on _ChartPageState {
                                   ),
                               ]),
                             ),
+                          CenterLineKind.bazi => _baziTable(line.value),
                           CenterLineKind.hint => Padding(
                               padding: const EdgeInsets.only(top: 2),
                               child: Text(line.value,
@@ -766,6 +767,35 @@ extension _BoardUi on _ChartPageState {
         ),
         centerLayoutOf(_library.settings),
       );
+
+  /// 中宮八字表：時、日、月、年由左而右（傳統排法）；天干十神在上、干支依五行上色、藏干十神在下
+  Widget _baziTable(String value) {
+    final parts = value.split('／');
+    if (parts.length != 3) return const SizedBox.shrink();
+    final gods = parts[0].split(' '), pillars = parts[1].split(' '), hidden = parts[2].split(' ');
+    const colors = [Color(0xFF2E7D32), Color(0xFFC62828), Color(0xFF8D6E63), Color(0xFFB8860B), Color(0xFF1565C0)];
+    Text gz(String ch) => Text(ch,
+        style: TextStyle(
+            fontSize: 15, height: 1.15, fontWeight: FontWeight.w700, color: colors[bz.charElement(ch) ?? 2]));
+    const muted = TextStyle(fontSize: 8.5, color: Color(0xFF8A8378), height: 1.15);
+    return Padding(
+      key: const ValueKey('center-bazi'),
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final i in const [3, 2, 1, 0])
+          SizedBox(
+            width: 30,
+            child: Column(children: [
+              Text(const ['年', '月', '日', '時'][i], style: muted),
+              Text(gods[i], style: const TextStyle(fontSize: 9, color: Color(0xFF5B4A2E), height: 1.2)),
+              gz(pillars[i][0]),
+              gz(pillars[i][1]),
+              for (final h in hidden[i].split('')) Text(h, style: muted),
+            ]),
+          ),
+      ]),
+    );
+  }
 
   Widget _row(String k, String v) {
     return Padding(

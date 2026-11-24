@@ -221,6 +221,48 @@
   body.board-full #gridWrap { position:fixed; inset:0; z-index:40; overflow:auto; background:var(--bg, #faf8f4); display:flex; align-items:center; justify-content:center; }
   body.board-full #grid { width:min(calc(100vw - 40px), calc((100vh - 40px) * 0.82)); }
   body.board-full .cell { min-height:calc((min(100vw, 82vh) - 40px) / 4.1); }
+  /* 大限分頁下的八字大運列 */
+  .pbazi:empty { display:none; }
+  .pbazi .plabel { font-size:calc(11px * var(--fs, 1)); color:var(--muted); font-weight:600; white-space:nowrap; margin-right:4px; }
+  /* 雙人看盤 */
+  #dualView { position:fixed; inset:0; z-index:60; background:var(--bg); overflow:auto; padding:8px 8px calc(16px + env(safe-area-inset-bottom)); }
+  #dualView:empty { display:none; }
+  #dualView .dbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 2px 8px; padding-top:env(safe-area-inset-top); }
+  #dualView .dbar > b { font-size:calc(16px * var(--fs, 1)); margin-right:4px; }
+  #dualView .pchip, #dualView .mini { width:auto; }
+  #dualView .dstep { display:inline-flex; align-items:center; gap:3px; }
+  #dualView .dyear { font-size:calc(13px * var(--fs, 1)); }
+  #dualView .dsides { display:grid; grid-template-columns:1fr; gap:12px; }
+  @media (min-width:720px) { #dualView .dsides { grid-template-columns:1fr 1fr; } }
+  #dualView .dhead { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:4px; }
+  #dualView .dhead select { width:auto; max-width:12em; }
+  #dualView .dab { display:inline-grid; place-items:center; width:1.6em; height:1.6em; border-radius:50%; background:var(--accent); color:#fff; font-size:12px; }
+  .dgrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .dcell { position:relative; background:#fff; border:0; text-align:left; padding:3px 4px; min-height:7.2em; display:flex; flex-direction:column; gap:1px; font:inherit; color:inherit; cursor:pointer; }
+  html.dark .dcell { background:#1c1c22; }
+  .dcell.hl-self { background:#fbe9c4; box-shadow:inset 0 0 0 2px #c8962e; } .dcell.hl-szz { background:#fdf4df; } .dcell.hl-flank { background:#e9f1f8; } .dcell.hl-anhe { box-shadow:inset 0 0 0 2px #9a7cc0; }
+  .dcell .dtop { display:flex; justify-content:space-between; font-size:calc(10px * var(--fs, 1)); }
+  .dcell .dtop small { color:#b0a99f; }
+  .dcell .daux { font-size:calc(8.5px * var(--fs, 1)); color:var(--star-aux, #5d574f); line-height:1.3; text-align:right; }
+  .dcell .dmain { display:flex; flex-direction:column; align-items:center; flex:1; justify-content:center; }
+  .dcell .star { font-size:calc(13px * var(--fs, 1)); font-weight:600; color:var(--star-major, inherit); line-height:1.25; }
+  .dcell .star .br { font-size:calc(8px * var(--fs, 1)); color:#8a8378; font-weight:400; }
+  .dcell .empty { font-size:calc(10px * var(--fs, 1)); color:#b0a99f; }
+  .dcell .dfoot { display:flex; justify-content:space-between; align-items:flex-end; font-size:calc(8.5px * var(--fs, 1)); }
+  .dcell .dfoot i { display:block; font-style:normal; } .dcell .dfoot .annual { color:var(--accent); } .dcell .dfoot .dlimit { color:var(--blue); }
+  .dcell .gz { color:#b0a99f; }
+  .dcenter { grid-column:2 / 4; grid-row:2 / 4; background:#fff; padding:6px; display:flex; flex-direction:column; justify-content:center; gap:2px; font-size:calc(11px * var(--fs, 1)); }
+  html.dark .dcenter { background:#1a1a20; }
+  .dcenter .ctitle { text-align:center; font-weight:700; font-size:calc(14px * var(--fs, 1)); }
+  .dcenter .dbazi { border-top:1px dashed var(--line); margin-top:4px; padding-top:4px; }
+  .dempty { padding:24px 8px; text-align:center; }
+  /* 中宮八字表 */
+  .cbazi { display:flex; justify-content:center; gap:4px; margin:3px 0; }
+  .cbazi .bzcol { display:flex; flex-direction:column; align-items:center; width:2.4em; line-height:1.2; }
+  .cbazi small { font-size:calc(9px * var(--fs, 1)); color:#8a8378; }
+  .cbazi i { font-style:normal; font-size:calc(10px * var(--fs, 1)); color:#5b4a2e; }
+  .cbazi b { font-size:calc(16px * var(--fs, 1)); }
+  .wx-mu { color:#2e7d32; } .wx-huo { color:#c62828; } .wx-tu { color:#8d6e63; } .wx-jin { color:#b8860b; } .wx-shui { color:#1565c0; }
   /* 盤面模式切換、自化箭頭 */
   #modeBar { display:flex; align-items:center; gap:6px; margin:6px 10px 0; flex-wrap:wrap; }
   #modeBar .mlabel { font-size:calc(12px * var(--fs, 1)); color:var(--muted); }
@@ -969,6 +1011,7 @@
 <div id="periodBar">
   <div class="ptabs" id="ptabs"></div>
   <div class="popts" id="popts"><input id="year" type="number" inputmode="numeric" placeholder="流年" aria-label="流年"><span id="pchips"></span></div>
+  <div class="popts pbazi" id="pbazi"></div>
 </div>
 
 <div id="today"></div>

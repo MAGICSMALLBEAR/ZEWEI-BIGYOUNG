@@ -63,9 +63,11 @@ void main() {
   final ov = zw.overlay(c, 2026);
   List<String> labels(List<CenterLine> ls) => [for (final l in ls) l.label.isEmpty ? l.kind.name : l.label];
 
-  test('預設版面與原本中宮相同', () {
+  test('預設版面：原本中宮加上八字起運與日主強弱（0.46.0）', () {
     final ls = centerLines(CenterContext(chart: c, overlay: ov), centerLayoutOf({}));
-    expect(labels(ls), ['title', 'summary', '西曆', '農曆', '四柱', '命宮', '流年', '大限', 'layers', 'hint']);
+    expect(labels(ls), ['title', 'summary', '西曆', '農曆', '四柱', '起運', '日主', '命宮', '流年', '大限', 'layers', 'hint']);
+    expect(centerLines(CenterContext(chart: c, overlay: ov, privacy: true), centerLayoutOf({})).map((l) => l.label),
+        isNot(contains('起運')), reason: '隱私遮罩時不列八字');
     expect(ls[2].value, '1990-07-12  04:56');
   });
 

@@ -23,6 +23,17 @@ Map<String, dynamic> _case(int y, int m, int d, int h, int mi, String g, String 
     'next': [t.next.name, _iso(t.next.at)],
     'nearJie': t.nearJie,
     'text': bz.birthTermText(t),
+    // 八字整合：十神、藏干十神、大運、日主強弱
+    'tenGods': bz.stemTenGods(bz.baziPillars(c)).join(),
+    'hidden': bz.hiddenTenGods(bz.baziPillars(c)).map((e) => e.join()).join(' '),
+    'luck': () {
+      final l = bz.baziLuck(c);
+      return [l.forward, l.term.name, l.minutes, l.years, l.months, l.days, l.startAge, bz.pillarsText(l.pillars)];
+    }(),
+    'strength': () {
+      final s = bz.dayStrength(c);
+      return [s.score, s.label, s.deLing, s.parts.map((e) => e.$4).join(',')];
+    }(),
   };
 }
 

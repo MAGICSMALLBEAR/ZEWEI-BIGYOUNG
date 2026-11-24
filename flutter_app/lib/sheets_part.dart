@@ -160,6 +160,25 @@ extension _SheetsUi on _ChartPageState {
         ]));
   }
 
+  /// 雙人看盤：左邊預設目前命盤，右邊從命盤庫選（[right] 給定時直接帶入）
+  void _openDualChart({Map<String, dynamic>? right, zw.Chart? rightChart, String? rightName}) {
+    final c = _chart;
+    if (c == null) return;
+    final name = (_activeRecord['name'] as String? ?? '').trim();
+    final rc = rightChart ?? (right == null ? null : _recordChart(right));
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => DualChartPage(
+        left: DualSide(name.isEmpty ? '目前命盤' : name, c, record: _activeRecord.isEmpty ? null : _activeRecord),
+        right: rc == null ? null : DualSide(rightName ?? (right == null ? '對方的盤' : recordLabel(right)), rc, record: right),
+        records: _history,
+        chartOf: _recordChart,
+        settings: _library.settings,
+        initialYear: _year ?? _thisLunarYear,
+        recordLabel: recordLabel,
+      ),
+    ));
+  }
+
   void _openSynastry() {
     var date = DateTime(1990, 1, 1);
     var time = const TimeOfDay(hour: 12, minute: 0);

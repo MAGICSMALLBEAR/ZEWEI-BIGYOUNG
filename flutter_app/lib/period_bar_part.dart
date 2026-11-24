@@ -12,6 +12,42 @@ const _labelColor = {
 };
 
 extension _PeriodBarUi on _ChartPageState {
+  /// 大限分頁下方的八字大運列：十步大運與起運虛歲，目前所在的高亮；點選跳到該步起始年
+  Widget _baziLuckRow(zw.Chart c, TextStyle muted) {
+    final l = bz.baziLuck(c);
+    final age = _overlay?.age;
+    final cur = age == null ? null : l.stepAtAge(age);
+    return SingleChildScrollView(
+      key: const ValueKey('bazi-luck-row'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.only(left: 2, top: 4),
+      child: Row(children: [
+        Tooltip(
+          message: '${l.startText}（${l.forward ? '順' : '逆'}行，以${l.term.name}計）',
+          child: Text('八字大運', style: muted.copyWith(fontWeight: FontWeight.w600)),
+        ),
+        const SizedBox(width: 6),
+        for (var i = 0; i < l.pillars.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: ChoiceChip(
+              key: ValueKey('bazi-luck-$i'),
+              label: Text('${bz.gz(l.pillars[i])} ${l.ageAt(i)}', style: const TextStyle(fontSize: 12)),
+              selected: i == cur,
+              showCheckmark: false,
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+              onSelected: (_) {
+                _periodTab = '流年';
+                _setYear(l.yearAt(i));
+              },
+            ),
+          ),
+      ]),
+    );
+  }
+
   // ------------------------------------------------------------ 運限選擇：大限／流年／流月／流日／流時
   /// 盤面顯示的層級（大耕進階班 p7「一次最多疊三張盤」預設取最內三層；全層模式全取）
   List<(String, zw.Period?)> get _layers {
@@ -302,6 +338,7 @@ extension _PeriodBarUi on _ChartPageState {
           padding: const EdgeInsets.only(left: 2, top: 6),
           child: Row(children: options),
         ),
+        if (tab == '大限') _baziLuckRow(c, muted),
         if (_monthP != null) ...[
           Padding(
             padding: const EdgeInsets.only(left: 2, top: 2),

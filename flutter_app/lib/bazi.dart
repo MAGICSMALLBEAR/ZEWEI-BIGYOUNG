@@ -188,3 +188,179 @@ List<String> changedPillarLabels(
       if (before[i] != after[i]) labels[i],
   ];
 }
+
+// ---------------------------------------------------------------- 十神、藏干、大運、日主強弱（八字整合；與 PWA bazi.js 同規則）
+/// 天干五行：甲乙木、丙丁火、戊己土、庚辛金、壬癸水
+const wuxingNames = ['木', '火', '土', '金', '水'];
+int ganElement(int gan) => gan ~/ 2;
+
+/// 地支五行：子水、丑土、寅卯木、辰土、巳午火、未土、申酉金、戌土、亥水
+const zhiElements = [4, 2, 0, 0, 2, 1, 1, 2, 3, 3, 2, 4];
+
+/// 干支字的五行索引（不是干支回傳 null）
+int? charElement(String ch) {
+  final g = zw.ganChars.indexOf(ch);
+  if (g >= 0) return ganElement(g);
+  final z = zw.zhiChars.indexOf(ch);
+  return z >= 0 ? zhiElements[z] : null;
+}
+
+/// 地支藏干（依本氣、中氣、餘氣排列）
+const List<List<int>> hiddenStems = [
+  [9], [5, 9, 7], [0, 2, 4], [1], [4, 1, 9], [2, 4, 6], //
+  [3, 5], [5, 3, 1], [6, 8, 4], [7], [4, 7, 3], [8, 0],
+];
+
+/// 十神全名與簡稱（順序：比肩、劫財、食神、傷官、偏財、正財、七殺、正官、偏印、正印）
+const tenGodNames = ['比肩', '劫財', '食神', '傷官', '偏財', '正財', '七殺', '正官', '偏印', '正印'];
+const tenGodShort = ['比', '劫', '食', '傷', '才', '財', '殺', '官', '梟', '印'];
+
+/// [gan] 對日主 [day] 的十神索引：同我比劫、我生食傷、我剋財、剋我官殺、生我印；陰陽相同取前者
+int tenGodIndex(int day, int gan) {
+  final rel = (ganElement(gan) - ganElement(day) + 5) % 5;
+  return rel * 2 + (day % 2 == gan % 2 ? 0 : 1);
+}
+
+String tenGodOf(int day, int gan) => tenGodShort[tenGodIndex(day, gan)];
+
+/// 四柱天干十神（日柱為「主」）
+List<String> stemTenGods(List<(int, int)> p) =>
+    [for (var i = 0; i < 4; i++) i == 2 ? '主' : tenGodOf(p[2].$1, p[i].$1)];
+
+/// 四柱地支藏干十神
+List<List<String>> hiddenTenGods(List<(int, int)> p) =>
+    [for (final x in p) [for (final g in hiddenStems[x.$2]) tenGodOf(p[2].$1, g)]];
+
+/// 八字大運：陽年男、陰年女順行，反之逆行；起運以出生到下一個（順）或上一個（逆）「節」的時間，三天折一年
+class BaziLuck {
+  BaziLuck({
+    required this.forward,
+    required this.term,
+    required this.minutes,
+    required this.pillars,
+    required this.lunarYear,
+  });
+
+  final bool forward;
+
+  /// 計算起運用的節
+  final SolarTerm term;
+
+  /// 出生與該節相隔的分鐘數
+  final int minutes;
+
+  /// 十步大運干支（自月柱往後或往前推）
+  final List<(int, int)> pillars;
+
+  /// 出生農曆年（換算大運起始西元年用，與紫微流年虛歲同一套）
+  final int lunarYear;
+
+  // 一天＝四個月、一時辰＝十天：分鐘 × 120 ＝ 起運前的時間（以一年 360 天、一月 30 天計）
+  int get years => minutes ~/ 4320;
+  int get months => minutes % 4320 ~/ 360;
+  int get days => minutes % 360 ~/ 12;
+
+  /// 起運虛歲（實足年數＋1）
+  int get startAge => years + 1;
+  int ageAt(int step) => startAge + step * 10;
+  int yearAt(int step) => lunarYear + ageAt(step) - 1;
+
+  /// 虛歲 [age] 所在的大運（起運前或超過十步回傳 null）
+  int? stepAtAge(int age) {
+    if (age < startAge) return null;
+    final i = (age - startAge) ~/ 10;
+    return i < pillars.length ? i : null;
+  }
+
+  String get startText => '出生後 $years 年 $months 月 $days 天起運';
+}
+
+BaziLuck baziLuck(zw.Chart c) {
+  final p = baziPillars(c);
+  final forward = (p[0].$1 % 2 == 0) == (c.gender == '男');
+  final birth = birthMoment(c);
+  final jies = solarTermsAround(c.birthY).where((t) => t.isJie).toList();
+  final term = forward
+      ? jies.firstWhere((t) => t.at.isAfter(birth))
+      : jies.lastWhere((t) => !t.at.isAfter(birth));
+  final minutes = (forward ? term.at.difference(birth) : birth.difference(term.at)).inMinutes;
+  final d = forward ? 1 : -1;
+  return BaziLuck(
+    forward: forward,
+    term: term,
+    minutes: minutes,
+    lunarYear: c.lunar.year,
+    pillars: [
+      for (var k = 1; k <= 10; k++) (((p[1].$1 + d * k) % 10 + 10) % 10, ((p[1].$2 + d * k) % 12 + 12) % 12)
+    ],
+  );
+}
+
+/// 日主強弱（標準計分）：天干每字 10 分；地支年 10、月令 30、日 15、時 15，依藏干本氣／中氣／餘氣分配
+/// （一藏干全歸本氣，兩藏干 7:3，三藏干 6:3:1）；比劫與印星（同我、生我）合計即日主得分，總分 100。
+class DayStrength {
+  DayStrength(this.score, this.parts, this.deLing);
+
+  /// 日主得分（0–100，四捨五入）
+  final int score;
+
+  /// 各字的貢獻：(位置, 字, 十神簡稱, 得分×10)
+  final List<(String, String, String, int)> parts;
+
+  /// 月令本氣是否同我或生我（得令）
+  final bool deLing;
+
+  String get label => score >= 60
+      ? '身強'
+      : score >= 50
+          ? '偏強'
+          : score >= 40
+              ? '偏弱'
+              : '身弱';
+}
+
+const _branchWeights = [10, 30, 15, 15];
+const _pillarNames = ['年', '月', '日', '時'];
+
+List<int> _hiddenRatio(int n) => n == 1 ? const [10] : n == 2 ? const [7, 3] : const [6, 3, 1];
+
+DayStrength dayStrength(zw.Chart c) {
+  final p = baziPillars(c);
+  final day = p[2].$1;
+  bool ally(int g) {
+    final rel = (ganElement(g) - ganElement(day) + 5) % 5;
+    return rel == 0 || rel == 4;
+  }
+
+  final parts = <(String, String, String, int)>[];
+  var tenths = 0;
+  for (var i = 0; i < 4; i++) {
+    if (i != 2) {
+      final g = p[i].$1;
+      final pts = ally(g) ? 100 : 0;
+      tenths += pts;
+      parts.add(('${_pillarNames[i]}干', zw.ganChars[g], tenGodOf(day, g), pts));
+    }
+    final hs = hiddenStems[p[i].$2];
+    final ratio = _hiddenRatio(hs.length);
+    for (var k = 0; k < hs.length; k++) {
+      final pts = ally(hs[k]) ? _branchWeights[i] * ratio[k] : 0;
+      tenths += pts;
+      parts.add(('${_pillarNames[i]}支${zw.zhiChars[p[i].$2]}', zw.ganChars[hs[k]], tenGodOf(day, hs[k]), pts));
+    }
+  }
+  return DayStrength((tenths + 5) ~/ 10, parts, ally(hiddenStems[p[1].$2].first));
+}
+
+/// 「戊土　身弱 36 分」
+String dayStrengthText(zw.Chart c) {
+  final p = baziPillars(c);
+  final s = dayStrength(c);
+  return '${zw.ganChars[p[2].$1]}${wuxingNames[ganElement(p[2].$1)]}　${s.label} ${s.score} 分';
+}
+
+/// 「8年1月4天起運・虛歲9・順行」（中宮放得下的短句）
+String baziLuckText(zw.Chart c) {
+  final l = baziLuck(c);
+  return '${l.years}年${l.months}月${l.days}天起運・虛歲${l.startAge}・${l.forward ? '順' : '逆'}行';
+}

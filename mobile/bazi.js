@@ -131,8 +131,70 @@
       return labels.filter((_, i) => a[i][0] !== b[i][0] || a[i][1] !== b[i][1]);
     }
 
+    // ---------------------------------------------------------------- 十神、藏干、大運、日主強弱（同 bazi.dart）
+    const WUXING = ['木', '火', '土', '金', '水'];
+    const ganElement = (g) => Math.floor(g / 2);
+    const HIDDEN = [[9], [5, 9, 7], [0, 2, 4], [1], [4, 1, 9], [2, 4, 6], [3, 5], [5, 3, 1], [6, 8, 4], [7], [4, 7, 3], [8, 0]];
+    const TEN_GOD_NAMES = ['比肩', '劫財', '食神', '傷官', '偏財', '正財', '七殺', '正官', '偏印', '正印'];
+    const TEN_GOD_SHORT = ['比', '劫', '食', '傷', '才', '財', '殺', '官', '梟', '印'];
+    const tenGodIndex = (day, g) => ((ganElement(g) - ganElement(day) + 5) % 5) * 2 + (day % 2 === g % 2 ? 0 : 1);
+    const tenGodOf = (day, g) => TEN_GOD_SHORT[tenGodIndex(day, g)];
+    const stemTenGods = (p) => p.map((x, i) => (i === 2 ? '主' : tenGodOf(p[2][0], x[0])));
+    const hiddenTenGods = (p) => p.map((x) => HIDDEN[x[1]].map((g) => tenGodOf(p[2][0], g)));
+
+    /** 八字大運：陽年男、陰年女順行；起運＝出生到下一個（順）或上一個（逆）節，分鐘 × 120 折算（年 360 天、月 30 天） */
+    function baziLuck(c) {
+      const p = baziPillars(c);
+      const forward = (p[0][0] % 2 === 0) === (c.gender === '男');
+      const birth = birthOf(c);
+      const jies = around(c.birthSolar.y).filter(isJie);
+      const term = forward ? jies.find((t) => t.at > birth) : jies.filter((t) => t.at <= birth).pop();
+      const minutes = Math.round((forward ? term.at - birth : birth - term.at) / MIN);
+      const d = forward ? 1 : -1;
+      const pillars = Array.from({ length: 10 }, (_, i) => [((p[1][0] + d * (i + 1)) % 10 + 10) % 10, ((p[1][1] + d * (i + 1)) % 12 + 12) % 12]);
+      const years = Math.floor(minutes / 4320), months = Math.floor((minutes % 4320) / 360), days = Math.floor((minutes % 360) / 12);
+      const startAge = years + 1, lunarYear = c.lunar.year;
+      return {
+        forward, term, minutes, pillars, years, months, days, startAge, lunarYear,
+        ageAt: (i) => startAge + i * 10,
+        yearAt: (i) => lunarYear + startAge + i * 10 - 1,
+        stepAtAge: (age) => { if (age < startAge) return null; const i = Math.floor((age - startAge) / 10); return i < pillars.length ? i : null; },
+        startText: '出生後 ' + years + ' 年 ' + months + ' 月 ' + days + ' 天起運',
+      };
+    }
+
+    /** 日主強弱：天干每字 10 分；地支年 10、月令 30、日 15、時 15 依藏干 1／7:3／6:3:1 分配；同我與生我合計（滿分 100） */
+    const BRANCH_W = [10, 30, 15, 15], PILLAR = ['年', '月', '日', '時'];
+    const ratio = (n) => (n === 1 ? [10] : n === 2 ? [7, 3] : [6, 3, 1]);
+    function dayStrength(c) {
+      const p = baziPillars(c), day = p[2][0];
+      const ally = (g) => { const r = (ganElement(g) - ganElement(day) + 5) % 5; return r === 0 || r === 4; };
+      const parts = [];
+      let tenths = 0;
+      for (let i = 0; i < 4; i++) {
+        if (i !== 2) {
+          const g = p[i][0], pts = ally(g) ? 100 : 0;
+          tenths += pts;
+          parts.push([PILLAR[i] + '干', Z.GAN[g], tenGodOf(day, g), pts]);
+        }
+        const hs = HIDDEN[p[i][1]], r = ratio(hs.length);
+        hs.forEach((g, k) => {
+          const pts = ally(g) ? BRANCH_W[i] * r[k] : 0;
+          tenths += pts;
+          parts.push([PILLAR[i] + '支' + Z.ZHI[p[i][1]], Z.GAN[g], tenGodOf(day, g), pts]);
+        });
+      }
+      const score = Math.floor((tenths + 5) / 10);
+      const label = score >= 60 ? '身強' : score >= 50 ? '偏強' : score >= 40 ? '偏弱' : '身弱';
+      return { score, label, parts, deLing: ally(HIDDEN[p[1][1]][0]) };
+    }
+    const dayStrengthText = (c) => { const p = baziPillars(c), s = dayStrength(c); return Z.GAN[p[2][0]] + WUXING[ganElement(p[2][0])] + '　' + s.label + ' ' + s.score + ' 分'; };
+    const baziLuckText = (c) => { const l = baziLuck(c); return l.years + '年' + l.months + '月' + l.days + '天起運・虛歲' + l.startAge + '・' + (l.forward ? '順' : '逆') + '行'; };
+
     return { JIEQI, NAYIN, NEAR_TERM_HOURS, solarTermsAround: around, birthTerm, ziweiPillars, baziPillars,
-      gz, nayinName, pillarsText, nayinText, birthTermText, iso, precisionNote, nearestJie, formatTermOffset, changedPillarLabels };
+      gz, nayinName, pillarsText, nayinText, birthTermText, iso, precisionNote, nearestJie, formatTermOffset, changedPillarLabels,
+      WUXING, ganElement, HIDDEN, TEN_GOD_NAMES, TEN_GOD_SHORT, tenGodIndex, tenGodOf, stemTenGods, hiddenTenGods,
+      baziLuck, dayStrength, dayStrengthText, baziLuckText };
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = make;

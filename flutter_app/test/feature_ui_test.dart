@@ -8,6 +8,8 @@ import 'ui_helpers.dart';
 import 'package:ziwei/main.dart';
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/extra.dart' as ex;
+import 'package:ziwei/bazi.dart' as bz;
+import 'package:ziwei/ziwei.dart' as zw;
 
 const device = MethodChannel('tw.dageng.ziwei/device');
 const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
@@ -514,6 +516,43 @@ void main() {
     expect(memoryData.settings['selfHuaBadgeStyle'], 'badge');
     await tap(tester, find.byKey(const ValueKey('ds-tab-rules')));
     expect(find.byKey(const ValueKey('ds-open-school')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('八字整合：中宮起運與日主、大限分頁的八字大運、命盤資料十神藏干大運', (tester) async {
+    await start(tester);
+    final l = bz.baziLuck(zw.chartFromSolar(1990, 7, 12, 4, 56, '男'));
+    expect(find.text(bz.baziLuckText(zw.chartFromSolar(1990, 7, 12, 4, 56, '男'))), findsOneWidget, reason: '中宮起運');
+    expect(find.text(bz.dayStrengthText(zw.chartFromSolar(1990, 7, 12, 4, 56, '男'))), findsOneWidget, reason: '中宮日主強弱');
+    expect(find.byKey(const ValueKey('bazi-luck-row')), findsNothing);
+    await periodTab(tester, '大限');
+    await settle(tester);
+    expect(find.byKey(const ValueKey('bazi-luck-row')), findsOneWidget);
+    expect(find.byKey(const ValueKey('bazi-luck-9')), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('bazi-luck-2')));
+    expect(find.text('${l.yearAt(2)}'), findsWidgets, reason: '點大運跳到該步起始年');
+
+    await tap(tester, find.text('紫微斗數命盤'));
+    for (final k in ['十神', '藏干', '起運', '大運', '日主']) {
+      expect(find.text(k), findsWidgets, reason: k);
+    }
+    expect(find.textContaining('計分：'), findsOneWidget);
+    expect(find.textContaining('${bz.gz(l.pillars[0])} ${l.ageAt(0)}・'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('雙人看盤：從分析選單開啟，左邊是目前命盤、右邊從命盤庫選', (tester) async {
+    memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2}, records: [
+      {'id': 'r1', 'name': '乙同學', 'date': '1992-03-01', 'time': '10:00', 'gender': '女', 'year': 2026, 'place': ''}
+    ]);
+    await start(tester);
+    await openTool(tester, '雙人看盤');
+    expect(find.byKey(const ValueKey('dual-board-0')), findsOneWidget);
+    expect(find.text('目前命盤'), findsWidgets);
+    await tap(tester, find.byKey(const ValueKey('dual-pick-1')));
+    await tap(tester, find.text('乙同學'));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('dual-board-1')), 300);
+    expect(find.byKey(const ValueKey('dual-board-1')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
