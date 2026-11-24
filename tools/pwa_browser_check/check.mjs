@@ -151,7 +151,7 @@ try {
   check('真瀏覽器 AI 預覽留在本機，關閉附帶資料後只送新脈絡',privacy.preview && privacy.before===1 && privacy.previousVisible && privacy.fresh,JSON.stringify(privacy));
   const snapshots = await ev(`(() => {
     window.fetch=window.__realFetch; document.querySelector('[data-act="aiSaveSnapshot"]').click();
-    document.getElementById('close').click(); document.querySelector('#dock [data-g="3"]').click(); document.querySelector('[data-tool="snapshotsBtn"]').click();
+    document.getElementById('close').click(); document.querySelector('#dock [data-g="4"]').click(); document.querySelector('[data-tool="snapshotsBtn"]').click();
     document.querySelector('[data-act="snapOpen"]').click(); document.getElementById('snapshotOutcome').value='應驗'; document.getElementById('snapshotNote').value='真瀏覽器回驗'; document.querySelector('[data-act="snapSaveReview"]').click();
     const s=JSON.parse(localStorage.getItem('ziwei.appExtra')).snapshots[0];
     document.getElementById('time').value='08:00'; document.getElementById('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));

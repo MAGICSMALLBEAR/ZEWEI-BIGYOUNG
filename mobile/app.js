@@ -25,6 +25,8 @@
     }
   });
   disk.recover();
+  // 真瀏覽器檢查（tools/pwa_browser_check）用的儲存接點；一般操作不受影響
+  window.__ziweiDisk = disk;
   let aiUi = null;
   let organizerUi = null;
   let researchUi = null;
@@ -6215,8 +6217,14 @@
   }
 
   if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-    else boot();
+    // 先從 IndexedDB 還原（純 IDB 模式時 localStorage 是空的），再開始讀取與排盤。
+    // 沒有 IndexedDB 的環境直接同步啟動，Node 測試與舊瀏覽器行為不變。
+    const start = () => {
+      if (typeof globalThis.indexedDB === 'undefined') { boot(); return; }
+      disk.hydrate().catch(() => {}).then(boot);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
   }
 
   if (typeof module !== 'undefined' && module.exports) {
