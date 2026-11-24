@@ -6,12 +6,13 @@ part of 'main.dart';
 /// - 四化追蹤時盤上只標步驟序號，完整說明列在命盤下方
 
 class _ToolItem {
-  const _ToolItem(this.icon, this.label, this.desc, this.onTap, {this.needChart = true});
+  const _ToolItem(this.icon, this.label, this.desc, this.onTap, {this.needChart = true, this.section});
   final IconData icon;
   final String label;
   final String desc;
   final VoidCallback onTap;
   final bool needChart;
+  final String? section;
 }
 
 class _ToolGroup {
@@ -210,37 +211,45 @@ extension _LayoutUi on _ChartPageState {
         _ToolItem(Icons.style, '紫微牌卡', '抽牌看星曜與宮位的提示', _openCards, needChart: false),
       ]),
       _ToolGroup('學習', Icons.school, [
-        _ToolItem(Icons.video_library, '課程', '大耕老師課程與筆記', _openLectures, needChart: false),
-        _ToolItem(Icons.smart_toy, 'AI 助教', '用目前命盤問問題', () => _openAiAssistant(kb)),
+        _ToolItem(Icons.auto_awesome, '🌟 導覽伴侶工坊', '選擇小耕、文曲喵、阿龜等 7 款命理導覽伴侶或開關懸浮掛件',
+            () => showCompanionPickerSheet(context, _chart), needChart: false, section: '導覽與伴侶'),
+        _ToolItem(Icons.school_outlined, '🎓 小耕童子新手村導覽', '重新體驗排盤與看盤 4 步沉浸式引導',
+            () => showCompanionOnboardingTour(context, force: true), needChart: false, section: '導覽與伴侶'),
+        _ToolItem(Icons.video_library, '課程', '大耕老師課程與筆記', _openLectures, needChart: false, section: '教材與學習'),
+        _ToolItem(Icons.search, '教材全文搜尋', '在所有教材裡找關鍵字', _openSearch, needChart: false, section: '教材與學習'),
+        _ToolItem(Icons.quiz_outlined, '教材複習卡與錯題本', '從教材製作問答卡並安排複習', _openStudyCards, needChart: false, section: '教材與學習'),
+        _ToolItem(Icons.smart_toy, 'AI 助教', '用目前命盤問問題', () => _openAiAssistant(kb), section: 'AI 智能解讀'),
         _ToolItem(Icons.content_copy, '複製命盤給 AI', '整張盤與目前運限轉成文字，貼到 ChatGPT、Claude 等提問',
-            _copyChartText),
-        _ToolItem(Icons.search, '教材全文搜尋', '在所有教材裡找關鍵字', _openSearch, needChart: false),
-        _ToolItem(Icons.school_outlined, '教材複習卡與錯題本', '從教材製作問答卡並安排複習', _openStudyCards, needChart: false),
+            _copyChartText, section: 'AI 智能解讀'),
       ]),
       _ToolGroup('我的', Icons.person, [
-        _ToolItem(Icons.bookmark_add, '儲存命盤', '存進命盤庫並設定分類', _saveCurrentChart),
-        _ToolItem(Icons.timeline, '跨年度回驗時間軸', '依年份對照流年、事件、快照與回驗', _openResearchTimeline, needChart: false),
-        _ToolItem(Icons.description_outlined, '自選章節整合報告', '選擇年度、主題、事件和快照，再預覽匯出', _openIntegratedReport, needChart: false),
-        _ToolItem(Icons.table_view_outlined, '命盤資料管理', 'CSV／Excel (.xlsx) 批次匯入及比較合併疑似重複命盤', _openChartDataTools, needChart: false),
+        // 命盤與資料管理
+        _ToolItem(Icons.bookmark_add, '儲存命盤', '存進命盤庫並設定分類', _saveCurrentChart, section: '📁 命盤與資料管理'),
         _ToolItem(Icons.folder_shared, '命盤庫（${_history.length}）', '已存的命盤、分類與同步', _openHistory,
-            needChart: false),
-        _ToolItem(Icons.restore_from_trash_outlined, '回收桶與操作復原', '找回誤刪資料、復原分類與標籤', _openRecovery, needChart: false),
-        _ToolItem(Icons.manage_search, '跨資料搜尋', '命盤、筆記、事件、教材與 AI 回答', _openUnifiedSearch, needChart: false),
-        _ToolItem(Icons.fact_check_outlined, '待回驗清單與提醒', '安排回驗日期、查看到期與完成狀態', _openFollowups, needChart: false),
-        _ToolItem(Icons.notifications_active_outlined, '每日運勢提醒', '每天早上通知今日流日四化與宜忌、桌面小工具、匯出行事曆',
-            _openDailyReminder,
-            needChart: false),
+            needChart: false, section: '📁 命盤與資料管理'),
+        _ToolItem(Icons.table_view_outlined, '命盤資料管理', 'CSV／Excel (.xlsx) 批次匯入及比較合併疑似重複命盤', _openChartDataTools, needChart: false, section: '📁 命盤與資料管理'),
+        _ToolItem(Icons.description_outlined, '自選章節整合報告', '選擇年度、主題、事件和快照，再預覽匯出', _openIntegratedReport, needChart: false, section: '📁 命盤與資料管理'),
+        _ToolItem(Icons.restore_from_trash_outlined, '回收桶與操作復原', '找回誤刪資料、復原分類與標籤', _openRecovery, needChart: false, section: '📁 命盤與資料管理'),
+        _ToolItem(Icons.manage_search, '跨資料搜尋', '命盤、筆記、事件、教材與 AI 回答', _openUnifiedSearch, needChart: false, section: '📁 命盤與資料管理'),
+
+        // 驗證追蹤與日誌
+        _ToolItem(Icons.timeline, '跨年度回驗時間軸', '依年份對照流年、事件、快照與回驗', _openResearchTimeline, needChart: false, section: '📅 驗證追蹤與日誌'),
+        _ToolItem(Icons.fact_check_outlined, '待回驗清單與提醒', '安排回驗日期、查看到期與完成狀態', _openFollowups, needChart: false, section: '📅 驗證追蹤與日誌'),
         _ToolItem(Icons.event_note, '事件日誌與年度回顧', '長期追蹤事件，年底對照 12 流月引動與應驗率',
-            _openEventLog),
-        _ToolItem(Icons.bookmarks_outlined, 'AI 解讀快照', '保存回答與引用，連結事件日誌回驗', _openSnapshots),
+            _openEventLog, section: '📅 驗證追蹤與日誌'),
+        _ToolItem(Icons.bookmarks_outlined, 'AI 解讀快照', '保存回答與引用，連結事件日誌回驗', _openSnapshots, section: '📅 驗證追蹤與日誌'),
+        _ToolItem(Icons.notifications_active_outlined, '每日運勢提醒', '每天早上通知今日流日四化與宜忌、桌面小工具、匯出行事曆',
+            _openDailyReminder, needChart: false, section: '📅 驗證追蹤與日誌'),
+
+        // 比較、分享與外觀設定
         _ToolItem(Icons.compare_arrows, '出生時間與節氣交界比較',
-            '比較前後時辰與精確節氣交界的四柱及宮星差異', _openBoundaryCompare),
-        _ToolItem(Icons.compare, '門派差異比較', '固定生辰比較單一設定並保存方案', _openSchoolCompare),
-        _ToolItem(Icons.ios_share, '分享命盤圖', '輸出命盤圖片', _share),
+            '比較前後時辰與精確節氣交界的四柱及宮星差異', _openBoundaryCompare, section: '⚙️ 比較、分享與設定'),
+        _ToolItem(Icons.compare, '門派差異比較', '固定生辰比較單一設定並保存方案', _openSchoolCompare, section: '⚙️ 比較、分享與設定'),
+        _ToolItem(Icons.ios_share, '分享命盤圖', '輸出命盤圖片', _share, section: '⚙️ 比較、分享與設定'),
         _ToolItem(Icons.qr_code_2, '命盤連結／QR code', '把這張盤編成連結或 QR code，對方一開就排好；也可貼上別人的連結',
-            _openShareLink),
+            _openShareLink, section: '⚙️ 比較、分享與設定'),
         _ToolItem(Icons.text_fields, '顯示設定', '字級、字型、飛星箭頭顏色、中宮顯示內容', _openDisplaySettings,
-            needChart: false),
+            needChart: false, section: '⚙️ 比較、分享與設定'),
         _ToolItem(
             Icons.lock_outline,
             'App 啟動鎖與隱私',
@@ -248,11 +257,11 @@ extension _LayoutUi on _ChartPageState {
                 ? '已啟用 PIN 啟動鎖，點擊調整或立即鎖定'
                 : '設定啟動 PIN 碼與生物辨識解鎖，避免借用裝置時側看',
             _openAppLockSettings,
-            needChart: false),
+            needChart: false, section: '⚙️ 比較、分享與設定'),
         _ToolItem(_privacyMode ? Icons.visibility_off : Icons.visibility,
             _privacyMode ? '關閉隱私遮罩' : '開啟隱私遮罩', '隱藏出生年月日，方便截圖分享',
             () => _refresh(() => _privacyMode = !_privacyMode),
-            needChart: false),
+            needChart: false, section: '⚙️ 比較、分享與設定'),
         _ToolItem(
             mode == ThemeMode.dark
                 ? Icons.dark_mode
@@ -262,14 +271,15 @@ extension _LayoutUi on _ChartPageState {
             '切換深淺色',
             '目前：${mode == ThemeMode.dark ? '深色' : mode == ThemeMode.light ? '淺色' : '跟隨系統'}',
             _cycleTheme,
-            needChart: false),
+            needChart: false, section: '⚙️ 比較、分享與設定'),
         _ToolItem(Icons.tune, '門派與盤面設定', '晚子時、閏月、四化版本、盤面顯示項目', _openSettings,
-            needChart: false),
+            needChart: false, section: '⚙️ 比較、分享與設定'),
       ]),
     ];
   }
 
   void _openToolGroup(Kb kb, _ToolGroup g) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -277,23 +287,61 @@ extension _LayoutUi on _ChartPageState {
       builder: (ctx) => SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-              child: Text(g.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            ),
-            for (final t in g.items)
-              ListTile(
-                leading: Icon(t.icon, color: const Color(0xFF8A6D3B)),
-                title: Text(t.label),
-                subtitle: Text(t.desc, style: const TextStyle(fontSize: 12)),
-                enabled: !t.needChart || _chart != null,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  t.onTap();
-                },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Row(
+                  children: [
+                    Icon(g.icon, color: isDark ? const Color(0xFFFFD54F) : const Color(0xFFB3862C), size: 22),
+                    const SizedBox(width: 8),
+                    Text(g.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  ],
+                ),
               ),
-          ]),
+              () {
+                String? lastSection;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final t in g.items) ...[
+                      if (t.section != null && t.section != lastSection) ...[
+                        () {
+                          lastSection = t.section;
+                          return const SizedBox.shrink();
+                        }(),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                          child: Text(
+                            t.section!,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? const Color(0xFFFFD54F) : const Color(0xFFB3862C),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                      ListTile(
+                        leading: Icon(t.icon, color: isDark ? const Color(0xFFD4B160) : const Color(0xFF8A6D3B)),
+                        title: Text(t.label),
+                        subtitle: Text(t.desc, style: const TextStyle(fontSize: 12)),
+                        enabled: !t.needChart || _chart != null,
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          t.onTap();
+                        },
+                      ),
+                    ],
+                  ],
+                );
+              }(),
+            ],
+          ),
         ),
       ),
     );

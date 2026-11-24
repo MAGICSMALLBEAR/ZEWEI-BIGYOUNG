@@ -286,7 +286,27 @@
     };
   }
 
+  // 自化微徽章風格與自化標記符號
+  const SELF_HUA_BADGE_STYLES = {
+    classic: '經典符號（向／↻）',
+    circle: '微光環（⇥／↺）',
+    arrow: '動態箭頭（➔／⟳）',
+    badge: '精緻徽章（向心／離心）',
+  };
+  function selfHuaBadgeStyleOf(s) {
+    const v = s && s.selfHuaBadgeStyle;
+    return SELF_HUA_BADGE_STYLES[v] ? v : 'classic';
+  }
+  function selfHuaSymbol(centripetal, style) {
+    const st = style || 'classic';
+    if (st === 'circle') return centripetal ? '⇥' : '↺';
+    if (st === 'arrow') return centripetal ? '➔' : '⟳';
+    if (st === 'badge') return centripetal ? '向' : '離';
+    return centripetal ? '向' : '↻';
+  }
+
   const api = {
+    SELF_HUA_BADGE_STYLES, selfHuaBadgeStyleOf, selfHuaSymbol,
     BOARD_BORDER_STYLES, borderStyleOf, STAR_CATEGORIES, STAR_COLOR_PRESETS, DEFAULT_STAR_COLORS, starColorsOf,
     DISPLAY_NAME_GROUPS, DISPLAY_NAME_LABELS, normalizeDisplayNames, applyDisplayNames, displayName, annotatedName,
     FRIEND_OPTIONS, CAREER_OPTIONS, naming, applyNaming, pn, palaceText,

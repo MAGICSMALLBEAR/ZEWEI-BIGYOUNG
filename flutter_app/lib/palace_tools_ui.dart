@@ -620,26 +620,38 @@ extension _PalaceTools on _ChartPageState {
     });
   }
 
+  static String _selfHuaSymbol(bool centripetal, String? style) {
+    if (style == 'circle') return centripetal ? '⇥' : '↺';
+    if (style == 'arrow') return centripetal ? '➔' : '⟳';
+    if (style == 'badge') return centripetal ? '向' : '離';
+    return centripetal ? '向' : '↻';
+  }
+
   List<InlineSpan> _extraStarMarks(zw.Palace p, String star, double size) {
-    final marks = <String>[];
+    final marks = <(String, Color)>[];
     if (_shownSelfHua) {
+      final style = _library.settings['selfHuaBadgeStyle'] as String?;
       for (final h in selfHuaOf(_chart!)
           .where((h) => h.palace == p.index && h.star == star)) {
-        marks.add('${h.centripetal ? '向' : '↻'}${h.hua}');
+        final sym = _selfHuaSymbol(h.centripetal, style);
+        final col = h.hua == '忌'
+            ? const Color(0xFFD83B01)
+            : (h.hua == '祿' ? const Color(0xFF1E8449) : const Color(0xFF8E44AD));
+        marks.add(('$sym${h.hua}', col));
       }
     }
     if (_shownFlying != null) {
       marks.addAll(flyingFrom(_chart!, _shownFlying!)
           .where((m) => m.star == star)
-          .map((m) => '飛${m.hua}'));
+          .map((m) => ('飛${m.hua}', const Color(0xFF8E44AD))));
     }
     return [
       for (final m in marks)
         TextSpan(
-            text: ' $m',
+            text: ' ${m.$1}',
             style: TextStyle(
                 fontSize: size,
-                color: const Color(0xFF8E44AD),
+                color: m.$2,
                 fontWeight: FontWeight.bold))
     ];
   }
@@ -668,7 +680,9 @@ extension _PalaceTools on _ChartPageState {
         reactions.isEmpty &&
         !hasRel &&
         fxList.isEmpty &&
-        sjList.isEmpty) return const [];
+        sjList.isEmpty) {
+      return const [];
+    }
     const style = TextStyle(fontSize: 12.5, height: 1.6);
     String fmtLinks(List<FlyingMark> links) => links
         .map((m) =>

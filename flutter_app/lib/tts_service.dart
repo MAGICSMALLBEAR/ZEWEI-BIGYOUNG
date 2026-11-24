@@ -33,12 +33,16 @@ class TtsService {
       .trim();
 
   /// 回傳 null 表示成功開始朗讀，否則為錯誤訊息
-  Future<String?> speak(String text) async {
+  Future<String?> speak(String text, {double? rate, double? pitch}) async {
     final t = clean(text);
     if (t.isEmpty) return '沒有可朗讀的內容';
     try {
-      final ok = await _channel
-          .invokeMethod<bool>('speak', {'text': t, 'language': 'zh-TW', 'rate': rate});
+      final ok = await _channel.invokeMethod<bool>('speak', {
+        'text': t,
+        'language': 'zh-TW',
+        'rate': rate ?? this.rate,
+        'pitch': pitch ?? 1.0,
+      });
       speaking.value = ok == true;
       return ok == true ? null : '朗讀未啟動';
     } on MissingPluginException {

@@ -21,7 +21,9 @@
       avatarBg: '#c8e6c9',
       intro: '主人你好！我是小耕，有任何看不懂的星曜或宮位，小耕隨時為你翻書找答案！',
       persona: '認真、勤奮、熱心指路，善於解釋基礎術語與三方四正架構。',
-      idleQuote: '勤能補拙，紫微斗數是人生的氣候地圖，讓我們看清風向再出發！'
+      idleQuote: '勤能補拙，紫微斗數是人生的氣候地圖，讓我們看清風向再出發！',
+      voicePitch: 1.25,
+      voiceRate: 1.05
     },
     wenqu_cat: {
       id: 'wenqu_cat',
@@ -33,7 +35,9 @@
       avatarBg: '#c5cae9',
       intro: '喵嗚～我是文曲喵，戴著單邊眼鏡看盤最仔細，專門幫你管理筆記與抽考口訣！',
       persona: '優雅、毒舌心軟、注重邏輯與條理，喜歡隨手做精華筆記。',
-      idleQuote: '光看盤不動腦可不行，好記性不如本喵爪下的爛筆頭，記得隨手寫筆記喵～'
+      idleQuote: '光看盤不動腦可不行，好記性不如本喵爪下的爛筆頭，記得隨手寫筆記喵～',
+      voicePitch: 1.2,
+      voiceRate: 1.0
     },
     xuanjia_turtle: {
       id: 'xuanjia_turtle',
@@ -45,7 +49,9 @@
       avatarBg: '#cfd8dc',
       intro: '走路慢慢走，看盤看因果。只要遇到化忌或煞星疊衝，龜龜替你頂著！',
       persona: '沉著、穩健、居安思危，專門在遇到風險時給出最務實的防守策略。',
-      idleQuote: '大耕老師常說：忌是執念。不要怕踩坑，把步調放慢，龜殼能擋萬重浪。'
+      idleQuote: '大耕老師常說：忌是執念。不要怕踩坑，把步調放慢，龜殼能擋萬重浪。',
+      voicePitch: 0.85,
+      voiceRate: 0.9
     },
     golden_crow: {
       id: 'golden_crow',
@@ -57,7 +63,9 @@
       avatarBg: '#ffe0b2',
       intro: '啾啾！我是金烏！今天也是充滿光明能量的一天，有目標就大步向前衝！',
       persona: '朝氣蓬勃、樂觀熱情、行動派，負責每日運勢提醒與動力激勵。',
-      idleQuote: '烏雲遮不住太陽的光芒，就算運限有波折，只要心態正向，貴人自來！'
+      idleQuote: '烏雲遮不住太陽的光芒，就算運限有波折，只要心態正向，貴人自來！',
+      voicePitch: 1.05,
+      voiceRate: 1.1
     },
     moon_rabbit: {
       id: 'moon_rabbit',
@@ -69,7 +77,9 @@
       avatarBg: '#e1bee7',
       intro: '心裡有困惑或疲累的時候，月兔抱著月光石在這裡聽你說說話。',
       persona: '溫柔、同理、注重情感與人際關係，以心理學角度撫慰心靈。',
-      idleQuote: '命盤的起伏不是給人算命恐慌的，而是在教我們如何溫柔地接納自己。'
+      idleQuote: '命盤的起伏不是給人算命恐慌的，而是在教我們如何溫柔地接納自己。',
+      voicePitch: 1.15,
+      voiceRate: 0.95
     },
     master_gengyun: {
       id: 'master_gengyun',
@@ -81,7 +91,9 @@
       avatarBg: '#e0e0e0',
       intro: '知命者不怨天，知己者不怨人。讓我們以科學實證的態度，拆解這張命盤。',
       persona: '理性嚴謹、幽默睿智、講究邏輯因果鏈與人生破局策略。',
-      idleQuote: '算命不是為了等著好事發生，而是知道明天要下雨，今天就備好傘。'
+      idleQuote: '算命不是為了等著好事發生，而是知道明天要下雨，今天就備好傘。',
+      voicePitch: 0.8,
+      voiceRate: 0.9
     },
     fortune_fox: {
       id: 'fortune_fox',
@@ -93,7 +105,9 @@
       avatarBg: '#ffccbc',
       intro: '嗅到了財氣與機遇的味道！哪裡有人脈與資源，狐狐第一時間拉你出發！',
       persona: '機智淘氣、對商機極度敏銳、擅長交際與出外拓展。',
-      idleQuote: '財富藏在流動的機會裡，多往外走動拓展視野，狐狐看好你的眼光！'
+      idleQuote: '財富藏在流動的機會裡，多往外走動拓展視野，狐狐看好你的眼光！',
+      voicePitch: 1.2,
+      voiceRate: 1.1
     }
   };
 
@@ -127,7 +141,7 @@
       id: 'step_dock',
       target: '#dock',
       title: '第四步：五大功能與伴侶工坊',
-      content: '底部功能列提供「工具箱」、「合盤」、「排盤」、「學習」與「設定」。右下角就是我的伴侶工坊，點擊頭像隨時可以換人或抽錦囊喔！',
+      content: '底部功能列提供「運勢」、「分析」、「占卜」、「學習」與「我的」。右下角就是我的伴侶工坊，點擊頭像隨時可以換人或抽錦囊喔！',
       charState: 'happy',
       buttonText: '完成探索'
     }
@@ -325,11 +339,22 @@
     const c = CHARACTERS[charId] || CHARACTERS.xiaogeng;
     const pName = (palace && palace.name) ? palace.name.replace(/宮$/, '') : '命宮';
     const base = PALACE_BASE_ADVICE[pName] || { summary: '此宮位掌管人生特定面向。', focus: '對照三方四正星曜，綜合判斷。' };
-    
-    // 檢查是否有化忌、化祿
+
+    // 檢查是否有化忌、化祿（優先看本命 sihua 與大限／流年疊盤 sihua，再相容測試直接傳入的「化忌」「化祿」）
     const stars = (palace && palace.stars) || [];
-    const hasJi = stars.some((s) => s.includes('忌') || s.includes('化忌'));
-    const hasLu = stars.some((s) => s.includes('祿') || s.includes('化祿'));
+    const natalSihuaVals = palace && palace.sihua ? Object.values(palace.sihua) : [];
+    const hasLayerHua = (hua) => {
+      if (natalSihuaVals.includes(hua)) return true;
+      if (overlay) {
+        const decStar = overlay.decade && overlay.decade.sihua && overlay.decade.sihua[hua];
+        if (decStar && stars.includes(decStar)) return true;
+        const annStar = overlay.annual && overlay.annual.sihua && overlay.annual.sihua[hua];
+        if (annStar && stars.includes(annStar)) return true;
+      }
+      return stars.some((s) => s === '化' + hua || (typeof s === 'string' && s.endsWith('化' + hua)));
+    };
+    const hasJi = hasLayerHua('忌');
+    const hasLu = hasLayerHua('祿');
     const mainStars = stars.filter((s) => ['紫微','天機','太陽','武曲','天同','廉貞','天府','太陰','貪狼','巨門','天相','天梁','七殺','破軍'].includes(s));
 
     let starSummary = mainStars.length > 0 ? `有「${mainStars.join('、')}」坐守` : '無主星（借對宮看）';
@@ -449,6 +474,7 @@
 
     setCompanion(id) {
       if (CHARACTERS[id]) {
+        this.stopSpeaking();
         this.activeId = id;
         this.status = 'happy';
         this.tip = `已切換為【${this.active.name}】（${this.active.title}）！\n${this.active.intro}`;
@@ -466,8 +492,9 @@
 
     /** 依據使用者命盤主星智能推薦最契合的伴侶 */
     recommendCompanion(chart) {
-      if (!chart || !chart.palaces) return 'xiaogeng';
-      const ming = chart.palaces[0] || {};
+      if (!chart || !chart.palaces || !chart.palaces.length) return 'xiaogeng';
+      const idx = (typeof chart.mingIndex === 'number' && chart.palaces[chart.mingIndex]) ? chart.mingIndex : 0;
+      const ming = chart.palaces[idx] || {};
       const stars = (ming.stars || []).join('');
       if (stars.includes('文曲') || stars.includes('文昌')) return 'wenqu_cat';
       if (stars.includes('紫微') || stars.includes('廉貞')) return 'master_gengyun';
@@ -489,6 +516,7 @@
       if (typeof palaceIndexOrObj === 'number' && this.chart && this.chart.palaces) {
         palace = this.chart.palaces[palaceIndexOrObj];
       }
+      this.lastPalaceName = (palace && palace.name) ? palace.name : null;
 
       const advice = getPalaceTip(this.activeId, palace, this.chart, this.overlay);
       const isAlert = advice.includes('⚠️') || advice.includes('忌') || advice.includes('警');
@@ -527,6 +555,198 @@
       this.mounted = true;
       this.tip = this.tip || this.active.intro;
       this.render();
+      this._bindGhostMode();
+      this._bindDragAndSnap();
+      if (typeof window !== 'undefined' && !this._resizeBound) {
+        this._resizeBound = true;
+        window.addEventListener('resize', () => {
+          const w = document.getElementById('companionWidget');
+          if (w) {
+            this._clampPosition(w);
+            this._updateBubbleDirection(w);
+          }
+        });
+      }
+    }
+
+    /** 限制浮動伴侶座標在視窗安全區域內 */
+    _clampPosition(widget) {
+      if (typeof window === 'undefined' || !widget) return;
+      const vw = window.innerWidth || 390;
+      const vh = window.innerHeight || 700;
+      if (widget.style.bottom) {
+        const b = parseFloat(widget.style.bottom);
+        if (!Number.isNaN(b)) {
+          const clampedB = Math.max(10, Math.min(vh - 72, b));
+          widget.style.bottom = clampedB + 'px';
+        }
+      }
+      if (widget.classList.contains('snap-left')) {
+        widget.style.right = 'auto';
+        widget.style.left = '14px';
+      } else if (widget.style.left && widget.style.left !== 'auto') {
+        const l = parseFloat(widget.style.left);
+        if (!Number.isNaN(l)) {
+          widget.style.left = Math.max(10, Math.min(vw - 66, l)) + 'px';
+        }
+      }
+    }
+
+    /** 依目前頭像上方可用空間決定氣泡向上或向下展開 */
+    _updateBubbleDirection(widget) {
+      if (typeof window === 'undefined' || !widget) return;
+      const bubble = widget.querySelector('#companionBubble');
+      if (!bubble || !bubble.classList.contains('open')) {
+        widget.classList.remove('bubble-below');
+        return;
+      }
+      const btn = widget.querySelector('#companionAvatarBtn') || widget;
+      const rect = btn.getBoundingClientRect();
+      const vh = window.innerHeight || 700;
+      const spaceAbove = rect.top;
+      const spaceBelow = vh - rect.bottom;
+      if (spaceAbove < 240 && spaceBelow > spaceAbove) {
+        widget.classList.add('bubble-below');
+      } else {
+        widget.classList.remove('bubble-below');
+      }
+    }
+
+    /** 支援圓形伴侶拖曳與放手自動靠邊磁吸 (Snap to Edge) */
+    _bindDragAndSnap() {
+      if (typeof document === 'undefined' || this._dragBound) return;
+      this._dragBound = true;
+      const widget = document.getElementById('companionWidget');
+      if (!widget) return;
+
+      let isDragging = false;
+      let startX = 0, startY = 0;
+      let initRight = 14, initBottom = 76;
+      let moved = false;
+
+      const onStart = (e) => {
+        const btn = widget.querySelector('#companionAvatarBtn');
+        if (!btn || !btn.contains(e.target)) return;
+
+        const touch = e.touches ? e.touches[0] : e;
+        startX = touch.clientX;
+        startY = touch.clientY;
+        moved = false;
+        isDragging = true;
+        this._hasDragged = false;
+        widget.style.transition = 'none';
+
+        const rect = widget.getBoundingClientRect();
+        initRight = window.innerWidth - rect.right;
+        initBottom = window.innerHeight - rect.bottom;
+      };
+
+      const onMove = (e) => {
+        if (!isDragging) return;
+        const touch = e.touches ? e.touches[0] : e;
+        const dx = touch.clientX - startX;
+        const dy = touch.clientY - startY;
+        if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+          moved = true;
+          this._hasDragged = true;
+        }
+
+        const curRight = Math.max(10, Math.min(window.innerWidth - 66, initRight - dx));
+        const curBottom = Math.max(10, Math.min(window.innerHeight - 72, initBottom - dy));
+
+        widget.style.left = 'auto';
+        widget.style.right = curRight + 'px';
+        widget.style.bottom = curBottom + 'px';
+      };
+
+      const onEnd = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        if (!moved) return;
+
+        setTimeout(() => { this._hasDragged = false; }, 150);
+
+        const rect = widget.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const isNearLeft = centerX < window.innerWidth / 2;
+
+        widget.style.transition = 'all 0.28s cubic-bezier(0.18, 0.89, 0.32, 1.28)';
+        if (isNearLeft) {
+          widget.classList.add('snap-left');
+          widget.style.right = 'auto';
+          widget.style.left = '14px';
+        } else {
+          widget.classList.remove('snap-left');
+          widget.style.left = 'auto';
+          widget.style.right = '14px';
+        }
+        this._clampPosition(widget);
+        this._updateBubbleDirection(widget);
+      };
+
+      if (typeof window !== 'undefined' && 'PointerEvent' in window) {
+        widget.addEventListener('pointerdown', onStart);
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onEnd);
+        window.addEventListener('pointercancel', onEnd);
+      } else {
+        widget.addEventListener('touchstart', onStart, { passive: true });
+        window.addEventListener('touchmove', onMove, { passive: true });
+        window.addEventListener('touchend', onEnd, { passive: true });
+      }
+    }
+
+    /** 盤面觸控時自動半透明避讓（幽靈模式） */
+    _bindGhostMode() {
+      if (typeof document === 'undefined' || this._ghostBound) return;
+      this._ghostBound = true;
+      const grid = document.getElementById('gridWrap') || document.getElementById('grid');
+      if (grid) {
+        const handleBoardTouch = () => {
+          const widget = document.getElementById('companionWidget');
+          if (!widget || widget.style.display === 'none') return;
+          const bubble = widget.querySelector('#companionBubble');
+          if (bubble && bubble.classList.contains('open')) return;
+          widget.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+          widget.style.opacity = '0.22';
+          widget.style.transform = 'scale(0.88)';
+          if (this._ghostTimer) clearTimeout(this._ghostTimer);
+          this._ghostTimer = setTimeout(() => {
+            widget.style.opacity = '1';
+            widget.style.transform = 'scale(1)';
+          }, 1600);
+        };
+        if (typeof window !== 'undefined' && 'PointerEvent' in window) {
+          grid.addEventListener('pointerdown', handleBoardTouch, { passive: true });
+        } else {
+          grid.addEventListener('touchstart', handleBoardTouch, { passive: true });
+        }
+        grid.addEventListener('scroll', handleBoardTouch, { passive: true });
+      }
+    }
+
+    /** 朗讀錦囊文字（Web Speech API，依角色音調調整 pitch 與 rate） */
+    speakTip(customText) {
+      if (typeof window === 'undefined' || !window.speechSynthesis) return;
+      if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        return;
+      }
+      const rawText = (customText || this.tip || '').replace(/<[^>]*>/g, '').trim();
+      if (!rawText) return;
+      const char = this.active;
+      const u = new SpeechSynthesisUtterance(rawText);
+      u.lang = 'zh-TW';
+      u.rate = char.voiceRate || 1.0;
+      u.pitch = char.voicePitch || 1.0;
+      window.speechSynthesis.speak(u);
+    }
+
+    /** 停止朗讀 */
+    stopSpeaking() {
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
     }
 
     /** 渲染浮動組件 */
@@ -536,10 +756,19 @@
       if (!widget) return;
 
       if (!this.enabled) {
+        this.stopSpeaking();
         widget.style.display = 'none';
         return;
       }
       widget.style.display = 'block';
+      if (forceOpenBubble) {
+        if (this._ghostTimer) {
+          clearTimeout(this._ghostTimer);
+          this._ghostTimer = null;
+        }
+        widget.style.opacity = '1';
+        widget.style.transform = 'scale(1)';
+      }
 
       const char = this.active;
       const avatarHtml = renderAvatarHtml(this.activeId, this.status, 48);
@@ -554,32 +783,80 @@
               <span><strong>${char.name}</strong> · <small>${char.title}</small></span>
             </span>
             <div class="bubble-actions">
+              <button type="button" class="bubble-btn-speak" title="語音朗讀錦囊" data-act="speak">🔊</button>
               <button type="button" class="bubble-btn-switch" title="切換伴侶" data-act="switch">換人</button>
+              <button type="button" class="bubble-btn-hide" title="隱藏伴侶（可隨時從選單重新開啟）" data-act="hide">隱藏</button>
               <button type="button" class="bubble-btn-close" title="關閉氣泡" data-act="close">✕</button>
             </div>
           </div>
           <div class="bubble-body" id="companionBubbleText">${this.tip.replace(/\n/g, '<br>')}</div>
+          <div class="bubble-footer" style="display:flex;justify-content:flex-end;margin-top:8px;padding-top:6px;border-top:1px dashed ${char.themeColor}33;">
+            <button type="button" class="bubble-btn-ai" data-act="askAi" title="將當前宮位與星曜格局帶入 AI 助教深入推演">
+              <span>✨</span><span>深入請教 AI 助教</span>
+            </button>
+          </div>
         </div>
         <button type="button" id="companionAvatarBtn" class="companion-avatar-btn" title="${char.name}（點擊查看錦囊・長按切換）" aria-label="${char.name}">
           ${avatarHtml}
         </button>
       `;
 
+      this._clampPosition(widget);
+      this._updateBubbleDirection(widget);
+
       // 綁定事件
       const btn = widget.querySelector('#companionAvatarBtn');
       const bubble = widget.querySelector('#companionBubble');
+      const speakBtn = widget.querySelector('[data-act="speak"]');
       const closeBtn = widget.querySelector('[data-act="close"]');
       const switchBtn = widget.querySelector('[data-act="switch"]');
+      const hideBtn = widget.querySelector('[data-act="hide"]');
+      const askAiBtn = widget.querySelector('[data-act="askAi"]');
 
       if (btn) {
         btn.onclick = () => {
+          if (this._hasDragged) return;
           if (bubble.classList.contains('open')) {
             bubble.classList.remove('open');
             this.status = 'idle';
+            this.stopSpeaking();
             this.render();
           } else {
             this.randomQuote();
           }
+        };
+      }
+
+      if (askAiBtn) {
+        askAiBtn.onclick = (e) => {
+          e.stopPropagation();
+          bubble.classList.remove('open');
+          this.status = 'idle';
+          this.stopSpeaking();
+          const pName = this.lastPalaceName || '命宮';
+          const prompt = `請${char.name}結合三師講義，為我深入推演【${pName}】的格局因果、星曜吉凶與破局策略。`;
+          if (typeof this.openAi === 'function') {
+            this.openAi('gemini', { initialPrompt: prompt });
+          }
+        };
+      }
+
+      if (speakBtn) {
+        speakBtn.onclick = (e) => {
+          e.stopPropagation();
+          this.speakTip();
+        };
+      }
+
+      if (hideBtn) {
+        hideBtn.onclick = (e) => {
+          e.stopPropagation();
+          this.stopSpeaking();
+          this.enabled = false;
+          this._savePrefs();
+          this.render();
+          const hint = document.getElementById('hint');
+          if (hint) hint.textContent = '已隱藏導覽伴侶，可由底部選單「我的」或「學習」➔「導覽伴侶工坊」隨時重新開啟。';
         };
       }
 
@@ -588,6 +865,7 @@
           e.stopPropagation();
           bubble.classList.remove('open');
           this.status = 'idle';
+          this.stopSpeaking();
           this.render();
         };
       }
@@ -595,6 +873,7 @@
       if (switchBtn) {
         switchBtn.onclick = (e) => {
           e.stopPropagation();
+          this.stopSpeaking();
           this.openSwitchModal();
         };
       }
@@ -636,6 +915,15 @@
             <h3>🌟 選擇你的命理導覽伴侶</h3>
             <button type="button" class="modal-close" data-act="modal-close">✕</button>
           </div>
+          <div class="modal-toggle-bar" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;margin:8px 0 10px;background:var(--card-bg,#fff);border:1px solid var(--line);border-radius:10px;">
+            <div>
+              <div style="font-size:13px;font-weight:600;color:var(--ink);">啟用盤面導覽伴侶懸浮小助手</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px;">關閉後懸浮球將隱藏，可隨時在此重新開啟</div>
+            </div>
+            <label style="cursor:pointer;display:inline-flex;align-items:center;">
+              <input type="checkbox" id="companionToggleSwitch" ${this.enabled ? 'checked' : ''} style="width:20px;height:20px;cursor:pointer;">
+            </label>
+          </div>
           <div class="modal-recommend">
             <button type="button" id="btnRecommend" class="recommend-btn">✨ 依目前命盤主星智能推薦</button>
             <button type="button" id="btnRestartTour" class="recommend-btn" style="margin-top:6px;background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7;">🎓 體驗小耕童子新手村導覽</button>
@@ -645,6 +933,15 @@
       `;
 
       modal.style.display = 'flex';
+
+      const toggleSwitch = modal.querySelector('#companionToggleSwitch');
+      if (toggleSwitch) {
+        toggleSwitch.onchange = () => {
+          this.enabled = toggleSwitch.checked;
+          this._savePrefs();
+          this.render();
+        };
+      }
 
       modal.querySelector('[data-act="modal-close"]').onclick = () => { modal.style.display = 'none'; };
       modal.querySelector('.modal-backdrop').onclick = () => { modal.style.display = 'none'; };

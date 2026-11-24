@@ -127,12 +127,14 @@ class MainActivity: FlutterActivity() {
                         val text = call.argument<String>("text") ?: ""
                         val lang = call.argument<String>("language") ?: "zh-TW"
                         val rate = (call.argument<Double>("rate") ?: 1.0).toFloat()
+                        val pitch = (call.argument<Double>("pitch") ?: 1.0).toFloat()
                         withTts(result) { engine ->
                             val ok = listOf(lang, "zh-TW", "zh-CN", "zh").any { tag ->
                                 engine.setLanguage(Locale.forLanguageTag(tag)) >= TextToSpeech.LANG_AVAILABLE
                             }
                             if (!ok) { result.error("tts_lang", "裝置未安裝中文語音資料，請到系統設定 → 文字轉語音下載", null); return@withTts }
                             engine.setSpeechRate(rate)
+                            engine.setPitch(pitch)
                             val chunks = ttsChunks(text, minOf(TextToSpeech.getMaxSpeechInputLength(), 3000))
                             chunks.forEachIndexed { i, c ->
                                 engine.speak(c, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null,

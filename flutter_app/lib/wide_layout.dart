@@ -70,9 +70,11 @@ extension _WideLayout on _ChartPageState {
     return Focus(
       autofocus: true,
       onKeyEvent: _onWideKey,
-      child: Column(children: [
-        Expanded(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      child: Stack(
+        children: [
+          Column(children: [
+            Expanded(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             // 左欄：輸入表單、運限、工具
             SizedBox(
               width: 400,
@@ -132,6 +134,16 @@ extension _WideLayout on _ChartPageState {
         ),
         _buildTopicBar(kb),
       ]),
-    );
+      CompanionFloatingWidget(
+        chart: _chart,
+        onAskAi: (prompt) => _openAiAssistant(
+          kb,
+          initialTab: 1,
+          initialPrompt: prompt,
+        ),
+      ),
+    ],
+  ),
+);
   }
 }

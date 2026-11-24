@@ -178,6 +178,7 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final isValid = _parseResult != null && _parseResult!.isValid;
 
     return Dialog(
@@ -196,23 +197,23 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Colors.amber.shade100,
+                      color: isDark ? const Color(0xFF4A3810) : Colors.amber.shade100,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(Icons.mic, color: Colors.amber.shade900, size: 24),
+                    child: Icon(Icons.mic, color: isDark ? const Color(0xFFFFD54F) : Colors.amber.shade900, size: 24),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           '語音輸入出生生辰',
                           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                         ),
                         Text(
                           '支援國語、台語（閩南語）、英文自然口語識別',
-                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                          style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.black54),
                         ),
                       ],
                     ),
@@ -292,7 +293,9 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                           : '點擊麥克風開始說話（或直接在下方打字/點範例）',
                       style: TextStyle(
                         fontSize: 12,
-                        color: _isListening ? Colors.red.shade700 : Colors.black54,
+                        color: _isListening
+                            ? (isDark ? Colors.redAccent.shade100 : Colors.red.shade700)
+                            : (isDark ? Colors.white70 : Colors.black54),
                         fontWeight: _isListening ? FontWeight.bold : FontWeight.normal,
                       ),
                     ),
@@ -325,9 +328,9 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
               const SizedBox(height: 8),
 
               // 快速試聽/測試範例
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
-                child: Text('快速測試範例文句：', style: TextStyle(fontSize: 11, color: Colors.black54)),
+                child: Text('快速測試範例文句：', style: TextStyle(fontSize: 11, color: isDark ? Colors.white70 : Colors.black54)),
               ),
               const SizedBox(height: 4),
               SingleChildScrollView(
@@ -357,10 +360,14 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isValid ? Colors.green.shade50 : Colors.grey.shade100,
+                    color: isValid
+                        ? (isDark ? const Color(0xFF1B3824) : Colors.green.shade50)
+                        : (isDark ? const Color(0xFF28282E) : Colors.grey.shade100),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: isValid ? Colors.green.shade300 : Colors.grey.shade300,
+                      color: isValid
+                          ? (isDark ? const Color(0xFF2E7D32) : Colors.green.shade300)
+                          : (isDark ? const Color(0xFF3E3E48) : Colors.grey.shade300),
                     ),
                   ),
                   child: SingleChildScrollView(
@@ -371,7 +378,9 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                           children: [
                             Icon(
                               isValid ? Icons.check_circle : Icons.info_outline,
-                              color: isValid ? Colors.green.shade700 : Colors.grey.shade600,
+                              color: isValid
+                                  ? (isDark ? Colors.greenAccent : Colors.green.shade700)
+                                  : (isDark ? Colors.grey.shade400 : Colors.grey.shade600),
                               size: 18,
                             ),
                             const SizedBox(width: 6),
@@ -380,7 +389,9 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
-                                color: isValid ? Colors.green.shade900 : Colors.black87,
+                                color: isValid
+                                    ? (isDark ? Colors.greenAccent : Colors.green.shade900)
+                                    : (isDark ? Colors.white : Colors.black87),
                               ),
                             ),
                           ],
@@ -388,26 +399,48 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                         const SizedBox(height: 6),
                         if (_parseResult != null) ...[
                           Text(
-                            _parseResult!.summary,
+                            _parseResult!.diagnosticMessage,
                             style: TextStyle(
                               fontSize: 13,
-                              color: isValid ? Colors.black87 : Colors.red.shade800,
+                              color: isValid
+                                  ? (isDark ? Colors.white : Colors.black87)
+                                  : (isDark ? Colors.redAccent.shade100 : Colors.red.shade800),
                             ),
                           ),
                           if (isValid) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              '• 公曆日期：${_parseResult!.year} 年 ${_parseResult!.month} 月 ${_parseResult!.day} 日\n'
-                              '• 出生時間：${_parseResult!.timeString}\n'
-                              '• 性別造命：${_parseResult!.gender}命\n'
-                              '• 偵測語言：${_parseResult!.languageDetected}',
-                              style: const TextStyle(fontSize: 12, color: Colors.black87, height: 1.4),
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF14281A) : const Color(0xFFE8F5E9),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '• 公曆日期：${_parseResult!.year} 年 ${_parseResult!.month} 月 ${_parseResult!.day} 日\n'
+                                '• 出生時間：${_parseResult!.timeString}\n'
+                                '• 性別造命：${_parseResult!.gender}命\n'
+                                '• 偵測語言：${_parseResult!.languageDetected}',
+                                style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.black87, height: 1.4),
+                              ),
+                            ),
+                          ] else if (_parseResult!.rawText.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                _statusChip('年', _parseResult!.year != null ? '${_parseResult!.year}年' : '缺年', _parseResult!.year != null, isDark),
+                                _statusChip('月', _parseResult!.month != null ? '${_parseResult!.month}月' : '缺月', _parseResult!.month != null, isDark),
+                                _statusChip('日', _parseResult!.day != null ? '${_parseResult!.day}日' : '缺日', _parseResult!.day != null, isDark),
+                                _statusChip('時', _parseResult!.hour != null ? _parseResult!.timeString : '預設 12:00', true, isDark),
+                                _statusChip('性別', '${_parseResult!.gender}命', true, isDark),
+                              ],
                             ),
                           ],
                         ] else ...[
-                          const Text(
+                          Text(
                             '請使用語音辨識或在上方輸入生辰語句，系統將即時解析為紫微斗數排盤參數。',
-                            style: TextStyle(fontSize: 12, color: Colors.black54),
+                            style: TextStyle(fontSize: 12, color: isDark ? Colors.white60 : Colors.black54),
                           ),
                         ],
                       ],
@@ -429,7 +462,7 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                   ElevatedButton.icon(
                     onPressed: isValid ? _submit : null,
                     icon: const Icon(Icons.done, size: 18),
-                    label: const Text('套用至命盤'),
+                    label: Text(isValid ? '套用至命盤' : '請先補齊生辰'),
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     ),
@@ -438,6 +471,33 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _statusChip(String label, String val, bool ok, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: ok
+            ? (isDark ? const Color(0xFF1B3824) : const Color(0xFFE8F5E9))
+            : (isDark ? const Color(0xFF381B1B) : const Color(0xFFFFEBEE)),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(
+          color: ok
+              ? (isDark ? const Color(0xFF2E7D32) : const Color(0xFFA5D6A7))
+              : (isDark ? const Color(0xFF8B2020) : const Color(0xFFFFCDD2)),
+        ),
+      ),
+      child: Text(
+        '$label: $val',
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.bold,
+          color: ok
+              ? (isDark ? Colors.greenAccent : const Color(0xFF2E7D32))
+              : (isDark ? Colors.redAccent : const Color(0xFFC62828)),
         ),
       ),
     );

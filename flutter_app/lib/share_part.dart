@@ -8,8 +8,9 @@ extension _ShareUi on _ChartPageState {
     final notes = _palaceNotes;
     var withNotes = notes.isNotEmpty;
     final templateBoundaryKey = GlobalKey();
+    var capturing = false;
 
-    final shouldShare = await showDialog<bool>(
+    final result = await showDialog<Object?>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
@@ -20,31 +21,50 @@ extension _ShareUi on _ChartPageState {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'classic', label: Text('經典全盤')),
-                      ButtonSegment(value: 'modern_card', label: Text('現代卡片')),
-                      ButtonSegment(value: 'four_palaces', label: Text('四宮長圖')),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      for (final t in [
+                        ('classic', '經典全盤'),
+                        ('ink', '古典水墨'),
+                        ('modern_card', '現代高雅'),
+                        ('starry', '科技星空'),
+                        ('royal', '紫微帝闕'),
+                        ('bamboo', '青竹幽蘭'),
+                        ('obsidian', '硃砂曜石'),
+                        ('four_palaces', '四宮長圖'),
+                      ])
+                        ChoiceChip(
+                          label: Text(t.$2, style: const TextStyle(fontSize: 12)),
+                          selected: selectedTemplate == t.$1,
+                          onSelected: capturing
+                              ? null
+                              : (_) => setDialogState(() => selectedTemplate = t.$1),
+                        ),
                     ],
-                    selected: {selectedTemplate},
-                    onSelectionChanged: (set) => setDialogState(() => selectedTemplate = set.first),
                   ),
                   const SizedBox(height: 10),
                   SwitchListTile(
                     title: const Text('隱私遮罩模式'),
                     subtitle: const Text('隱藏姓名生日，安全分享至社群'),
                     value: _privacyMode,
-                    onChanged: (val) {
-                      setDialogState(() => _privacyMode = val);
-                      _refresh(() => _privacyMode = val);
-                    },
+                    onChanged: capturing
+                        ? null
+                        : (val) {
+                            setDialogState(() => _privacyMode = val);
+                            _refresh(() => _privacyMode = val);
+                          },
                   ),
                   if (notes.isNotEmpty && selectedTemplate != 'classic')
                     SwitchListTile(
                       title: const Text('附上宮位筆記'),
-                      subtitle: Text('現代卡片放命宮筆記，四宮長圖逐宮附上（共 ${notes.length} 則）'),
+                      subtitle: Text('海報放命宮筆記，四宮長圖逐宮附上（共 ${notes.length} 則）'),
                       value: withNotes,
-                      onChanged: (val) => setDialogState(() => withNotes = val),
+                      onChanged: capturing
+                          ? null
+                          : (val) => setDialogState(() => withNotes = val),
                     ),
                   if (selectedTemplate != 'classic' && _chart != null) ...[
                     const SizedBox(height: 8),
@@ -74,32 +94,84 @@ extension _ShareUi on _ChartPageState {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
+              onPressed: capturing ? null : () => Navigator.pop(ctx, null),
               child: const Text('取消'),
             ),
             ElevatedButton.icon(
-              icon: const Icon(Icons.share),
-              onPressed: () => Navigator.pop(ctx, true),
-              label: const Text('確定分享'),
+              icon: capturing
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.share),
+              onPressed: capturing
+                  ? null
+                  : () async {
+                      if (selectedTemplate == 'classic') {
+                        Navigator.pop(ctx, 'classic');
+                        return;
+                      }
+                      setDialogState(() => capturing = true);
+                      try {
+                        await WidgetsBinding.instance.endOfFrame;
+                        final boundary = templateBoundaryKey.currentContext
+                            ?.findRenderObject() as RenderRepaintBoundary?;
+                        if (boundary == null) {
+                          throw StateError('無法取得海報畫布');
+                        }
+                        final image = await boundary.toImage(pixelRatio: 3);
+                        try {
+                          final data = await image.toByteData(
+                              format: ui.ImageByteFormat.png);
+                          if (data == null) {
+                            throw StateError('海報轉檔失敗');
+                          }
+                          if (ctx.mounted) {
+                            Navigator.pop(ctx, data.buffer.asUint8List());
+                          }
+                        } finally {
+                          image.dispose();
+                        }
+                      } catch (e) {
+                        if (ctx.mounted) {
+                          setDialogState(() => capturing = false);
+                          ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
+                              SnackBar(content: Text('海報擷取失敗：$e')));
+                        }
+                      }
+                    },
+              label: Text(capturing ? '產生中...' : '確定分享'),
             ),
           ],
         ),
       ),
     );
-    if (shouldShare != true) return;
+    if (result == null) return;
 
-    final boundary = (selectedTemplate != 'classic' && templateBoundaryKey.currentContext != null)
-        ? templateBoundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?
-        : _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    final Uint8List bytes;
+    if (result == 'classic') {
+      final boundary =
+          _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return;
+      final image = await boundary.toImage(pixelRatio: 3);
+      try {
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (data == null) return;
+        bytes = data.buffer.asUint8List();
+      } finally {
+        image.dispose();
+      }
+    } else if (result is Uint8List) {
+      bytes = result;
+    } else {
+      return;
+    }
 
-    if (boundary == null) return;
-    final image = await boundary.toImage(pixelRatio: 3);
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    if (data == null) return;
     final dir = await getTemporaryDirectory();
     final file = File(
         '${dir.path}/ziwei-$selectedTemplate-${_privacyMode ? 'anonymous' : _birthDate.toIso8601String().substring(0, 10)}.png');
-    await file.writeAsBytes(data.buffer.asUint8List());
+    await file.writeAsBytes(bytes);
     await SharePlus.instance.share(ShareParams(files: [XFile(file.path)],
         text: '紫微斗數命盤${_privacyMode ? '（隱私遮罩）' : ''}'));
   }

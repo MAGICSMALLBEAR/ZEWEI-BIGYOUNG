@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
 import 'tts_service.dart';
@@ -47,6 +49,9 @@ class AiAssistantPage extends StatefulWidget {
   /// 「附上三師教材」開關的預設值；時辰不詳模式為 false（暫填時辰的盤不能拿來挑教材）
   final bool withRefsDefault;
 
+  /// 初始預填問題（例如由伴侶錦囊直通請教）
+  final String? initialPrompt;
+
   const AiAssistantPage({
     super.key,
     required this.chart,
@@ -70,6 +75,7 @@ class AiAssistantPage extends StatefulWidget {
     this.contextNote,
     this.customQuickPrompts,
     this.withRefsDefault = true,
+    this.initialPrompt,
   });
 
   @override
@@ -101,9 +107,18 @@ class _AiAssistantPageState extends State<AiAssistantPage>
   final TextEditingController _promptController = TextEditingController();
 
   bool _isLoading = false;
+  int _loadingPhase = 0;
+  Timer? _loadingTimer;
   RequestCancellation? _request;
   final List<_ChatTurnData> _turns = [];
   final _savedSnapshots = <String>{};
+
+  static const List<String> _loadingPhrases = [
+    '正在整理命盤十二宮星曜與四化脈絡...',
+    '正在比對大耕進階疊宮、簡少年實戰與三師教材...',
+    'AI 正在深入推演命盤因果與吉凶落點...',
+    '即將完成，正在為您編排結構化解讀報告...',
+  ];
 
   /// 附上教材條目（預設開）；關掉就用 0.25.0 以前的提問
   late bool _withRefs = widget.withRefsDefault;
@@ -133,10 +148,14 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     final savedKey = widget.libraryData.settings['gemini_api_key'] ?? '';
     _apiKeyController.text = savedKey;
     _modelController.text = widget.libraryData.settings['gemini_model'] ?? '';
+    if (widget.initialPrompt != null && widget.initialPrompt!.isNotEmpty) {
+      _promptController.text = widget.initialPrompt!;
+    }
   }
 
   @override
   void dispose() {
+    _loadingTimer?.cancel();
     _request?.cancel();
     _tabController.dispose();
     _apiKeyController.dispose();
@@ -237,7 +256,9 @@ class _AiAssistantPageState extends State<AiAssistantPage>
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('關閉')),
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('關閉')),
           ],
         ),
       );
@@ -272,6 +293,17 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     };
 
     _promptController.clear();
+    _loadingPhase = 0;
+    _loadingTimer?.cancel();
+    _loadingTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
+      if (mounted && _isLoading) {
+        setState(() {
+          _loadingPhase = (_loadingPhase + 1) % _loadingPhrases.length;
+        });
+      } else {
+        timer.cancel();
+      }
+    });
     setState(() => _isLoading = true);
     final request = RequestCancellation();
     _request = request;
@@ -287,6 +319,9 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       history: history,
       cancellation: request,
     );
+
+    _loadingTimer?.cancel();
+    _loadingTimer = null;
 
     if (!mounted || _request != request) return;
     _request = null;
@@ -334,24 +369,31 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     ];
   }
 
-  Widget _refTile(AiRef r) => Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('[${r.id}] ${r.teacher}・${zw.PalaceNaming.text(r.title)}',
-              style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF6B3FA0))),
-          Text(zw.PalaceNaming.text(r.text),
-              style: const TextStyle(
-                  fontSize: 12.5, height: 1.5, color: Colors.black87)),
-          if (r.source.isNotEmpty)
-            SourceLinks(
-                source: r.source,
-                teacher: r.teacher,
-                onPlayVideo: widget.onPlayVideo),
-        ]),
-      );
+  Widget _refTile(AiRef r) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('[${r.id}] ${r.teacher}・${zw.PalaceNaming.text(r.title)}',
+            style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: isDark
+                    ? const Color(0xFFB39DDB)
+                    : const Color(0xFF6B3FA0))),
+        Text(zw.PalaceNaming.text(r.text),
+            style: TextStyle(
+                fontSize: 12.5,
+                height: 1.5,
+                color: isDark ? Colors.white70 : Colors.black87)),
+        if (r.source.isNotEmpty)
+          SourceLinks(
+              source: r.source,
+              teacher: r.teacher,
+              onPlayVideo: widget.onPlayVideo),
+      ]),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -386,6 +428,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
   /// 本地三師論盤頁籤
   Widget _buildLocalReadingsTab() {
     final readings = AiAssistantEngine.generateLocalReadings(widget.chart);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -393,18 +436,28 @@ class _AiAssistantPageState extends State<AiAssistantPage>
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF1F8E9),
+            color: isDark ? const Color(0xFF1E2E1A) : const Color(0xFFF1F8E9),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFAED581)),
+            border: Border.all(
+                color:
+                    isDark ? const Color(0xFF4C753B) : const Color(0xFFAED581)),
           ),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(Icons.verified, color: Color(0xFF33691E), size: 20),
-              SizedBox(width: 8),
+              Icon(Icons.verified,
+                  color: isDark
+                      ? const Color(0xFF81C784)
+                      : const Color(0xFF33691E),
+                  size: 20),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   '本地免聯網智能推論：結合大耕老師格局架構、簡少年行動指引與吳明光三方四正判斷式。',
-                  style: TextStyle(color: Color(0xFF1B5E20), fontSize: 12),
+                  style: TextStyle(
+                      color: isDark
+                          ? const Color(0xFFC8E6C9)
+                          : const Color(0xFF1B5E20),
+                      fontSize: 12),
                 ),
               ),
             ],
@@ -449,8 +502,10 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                   const Divider(height: 16),
                   Text(
                     entry.value,
-                    style: const TextStyle(
-                        fontSize: 13, height: 1.5, color: Colors.black87),
+                    style: TextStyle(
+                        fontSize: 13,
+                        height: 1.5,
+                        color: isDark ? Colors.white70 : Colors.black87),
                   ),
                 ],
               ),
@@ -477,9 +532,9 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: char.themeColor.withOpacity(0.3)),
+        side: BorderSide(color: char.themeColor.withValues(alpha: 0.3)),
       ),
-      color: char.badgeBg.withOpacity(0.55),
+      color: char.badgeBg.withValues(alpha: 0.55),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(
@@ -498,7 +553,8 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                   width: 48,
                   height: 48,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => Icon(Icons.psychology, color: char.themeColor),
+                  errorBuilder: (_, __, ___) =>
+                      Icon(Icons.psychology, color: char.themeColor),
                 ),
               ),
             ),
@@ -519,11 +575,13 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                       ),
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(
                           color: char.badgeBg,
                           borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: char.themeColor.withOpacity(0.3)),
+                          border: Border.all(
+                              color: char.themeColor.withValues(alpha: 0.3)),
                         ),
                         child: Text(
                           char.title,
@@ -539,7 +597,10 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                   const SizedBox(height: 3),
                   Text(
                     statusText,
-                    style: TextStyle(fontSize: 12, height: 1.35, color: Theme.of(context).textTheme.bodyMedium?.color),
+                    style: TextStyle(
+                        fontSize: 12,
+                        height: 1.35,
+                        color: Theme.of(context).textTheme.bodyMedium?.color),
                   ),
                 ],
               ),
@@ -550,8 +611,127 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     );
   }
 
+  void _showApiKeyTutorialDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.vpn_key, color: Color(0xFF673AB7)),
+              SizedBox(width: 8),
+              Text('如何免費取得 Gemini 金鑰', style: TextStyle(fontSize: 16)),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Google 提供一般使用者免費的 Gemini API 額度（每分鐘多達 15 次請求），算盤學習完全零成本！',
+                  style: TextStyle(fontSize: 13, height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                _tutorialStep(
+                  '1',
+                  '前往 Google AI Studio 網站',
+                  action: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact),
+                    icon: const Icon(Icons.copy, size: 14),
+                    label: const Text('複製網址 aistudio.google.com',
+                        style: TextStyle(fontSize: 12)),
+                    onPressed: () {
+                      Clipboard.setData(const ClipboardData(
+                          text: 'https://aistudio.google.com/'));
+                      ScaffoldMessenger.of(ctx).showSnackBar(
+                        const SnackBar(
+                            content:
+                                Text('已複製網址：https://aistudio.google.com/')),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _tutorialStep('2', '登入你的 Google 帳號，點擊左側「Get API key」按鈕。'),
+                const SizedBox(height: 8),
+                _tutorialStep(
+                    '3', '點擊「Create API key」建立金鑰，並將產生的字串（AIzaSy 開頭）複製下來。'),
+                const SizedBox(height: 8),
+                _tutorialStep('4', '回到本頁上方輸入框，貼上後點擊「保存」，即可無限暢享智能助教！'),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF352D1D)
+                        : const Color(0xFFFFF8E1),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: Colors.amber.shade300),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.security,
+                          size: 16, color: Colors.amber.shade800),
+                      const SizedBox(width: 6),
+                      const Expanded(
+                        child: Text(
+                          '安全保證：金鑰僅保存在本機裝置，直連 Google 伺服器，不經任何第三方中轉。',
+                          style: TextStyle(fontSize: 11, height: 1.3),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('我知道了'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _tutorialStep(String number, String text, {Widget? action}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CircleAvatar(
+          radius: 10,
+          backgroundColor: const Color(0xFF673AB7),
+          child: Text(
+            number,
+            style: const TextStyle(
+                fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(text, style: const TextStyle(fontSize: 12.5, height: 1.35)),
+              if (action != null) ...[
+                const SizedBox(height: 4),
+                action,
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   /// Gemini 智能問答頁籤
   Widget _buildGeminiAiTab() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -559,22 +739,35 @@ class _AiAssistantPageState extends State<AiAssistantPage>
         // API Key 設定卡片
         Card(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          color: const Color(0xFFF9F7FB),
+          color: isDark ? const Color(0xFF26202E) : const Color(0xFFF9F7FB),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.vpn_key, size: 16, color: Color(0xFF673AB7)),
-                    SizedBox(width: 6),
-                    Flexible(
+                    const Icon(Icons.vpn_key,
+                        size: 16, color: Color(0xFF673AB7)),
+                    const SizedBox(width: 6),
+                    const Expanded(
                       child: Text(
                         'Gemini API Key 設定 (自備金鑰 BYOK)',
                         style: TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 13),
                       ),
+                    ),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: () => _showApiKeyTutorialDialog(context),
+                      icon: const Icon(Icons.help_outline, size: 14),
+                      label:
+                          const Text('如何免費取得？', style: TextStyle(fontSize: 11)),
                     ),
                   ],
                 ),
@@ -709,7 +902,9 @@ class _AiAssistantPageState extends State<AiAssistantPage>
           dense: true,
           contentPadding: EdgeInsets.zero,
           value: _withRefs,
-          onChanged: _isLoading ? null : (v) => _changeRequestOptions(() => _withRefs = v),
+          onChanged: _isLoading
+              ? null
+              : (v) => _changeRequestOptions(() => _withRefs = v),
           title: const Text('附上三師教材與本盤格局', style: TextStyle(fontSize: 13)),
           subtitle: const Text('依提問挑相關宮位（感情→夫妻、工作→官祿…），回答會標註引用了哪條教材',
               style: TextStyle(fontSize: 11)),
@@ -720,7 +915,9 @@ class _AiAssistantPageState extends State<AiAssistantPage>
             dense: true,
             contentPadding: EdgeInsets.zero,
             value: _withInsights,
-            onChanged: _isLoading ? null : (v) => _changeRequestOptions(() => _withInsights = v),
+            onChanged: _isLoading
+                ? null
+                : (v) => _changeRequestOptions(() => _withInsights = v),
             title: const Text('附上進階分析與筆記／事件', style: TextStyle(fontSize: 13)),
             subtitle: const Text('首輪附來因體用、自化交感、忌沖統計、疊宮命中、宮位筆記與事件日誌',
                 style: TextStyle(fontSize: 11)),
@@ -741,10 +938,12 @@ class _AiAssistantPageState extends State<AiAssistantPage>
             if (_turns.isNotEmpty)
               TextButton.icon(
                 key: const ValueKey('ai-new-chat'),
-                onPressed: _isLoading ? null : () => setState(() {
-                  _turns.clear();
-                  _contextStart = 0;
-                }),
+                onPressed: _isLoading
+                    ? null
+                    : () => setState(() {
+                          _turns.clear();
+                          _contextStart = 0;
+                        }),
                 icon: const Icon(Icons.refresh, size: 16),
                 label: const Text('新對話', style: TextStyle(fontSize: 12)),
               ),
@@ -758,28 +957,76 @@ class _AiAssistantPageState extends State<AiAssistantPage>
 
         if (_isLoading)
           Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            color: const Color(0xFFF9F7FB),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: BorderSide(
+                  color: isDark
+                      ? const Color(0xFF9575CD).withValues(alpha: 0.4)
+                      : const Color(0xFF673AB7).withValues(alpha: 0.3)),
+            ),
+            color: isDark ? const Color(0xFF2A2233) : const Color(0xFFF9F7FB),
             elevation: 1,
             margin: const EdgeInsets.only(bottom: 10),
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: Image.asset(
-                      'assets/companions/${CompanionController.instance.active.id}_thinking.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const CircularProgressIndicator(strokeWidth: 2),
-                    ),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: Image.asset(
+                          'assets/companions/${CompanionController.instance.active.id}_thinking.png',
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) =>
+                              const CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${CompanionController.instance.active.name} · 推演中...',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: isDark
+                                    ? const Color(0xFFFFD54F)
+                                    : const Color(0xFF673AB7),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _loadingPhrases[
+                                  _loadingPhase % _loadingPhrases.length],
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: isDark
+                                    ? Colors.white70
+                                    : Colors.purple.shade900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      '${CompanionController.instance.active.name}正在推演盤面因果與三師講義中...',
-                      style: const TextStyle(fontSize: 12.5, color: Colors.purple, fontWeight: FontWeight.w600),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      minHeight: 4,
+                      backgroundColor:
+                          isDark ? Colors.white12 : Colors.purple.shade50,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        isDark
+                            ? const Color(0xFFFFD54F)
+                            : const Color(0xFF673AB7),
+                      ),
                     ),
                   ),
                 ],
@@ -801,10 +1048,12 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                 children: [
                   Text(
                     '問（第 ${idx + 1} 輪）：${_turns[idx].question}',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
-                        color: Color(0xFF4A3728)),
+                        color: isDark
+                            ? const Color(0xFFFFD54F)
+                            : const Color(0xFF4A3728)),
                   ),
                   const Divider(height: 14),
                   Row(
@@ -814,7 +1063,9 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                         height: 22,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: CompanionController.instance.active.themeColor),
+                          border: Border.all(
+                              color: CompanionController
+                                  .instance.active.themeColor),
                           color: CompanionController.instance.active.badgeBg,
                         ),
                         child: ClipOval(
@@ -823,7 +1074,10 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                             width: 22,
                             height: 22,
                             fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => Icon(Icons.psychology, size: 14, color: CompanionController.instance.active.themeColor),
+                            errorBuilder: (_, __, ___) => Icon(Icons.psychology,
+                                size: 14,
+                                color: CompanionController
+                                    .instance.active.themeColor),
                           ),
                         ),
                       ),
@@ -833,15 +1087,18 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                         style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14.5,
-                            color: CompanionController.instance.active.themeColor),
+                            color:
+                                CompanionController.instance.active.themeColor),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   SelectableText(
                     _turns[idx].answer,
-                    style: const TextStyle(
-                        fontSize: 13.5, height: 1.55, color: Colors.black87),
+                    style: TextStyle(
+                        fontSize: 13.5,
+                        height: 1.55,
+                        color: isDark ? Colors.white70 : Colors.black87),
                   ),
                   ..._citations(_turns[idx]),
                   if (!_turns[idx].isError && widget.onSaveSnapshot != null)

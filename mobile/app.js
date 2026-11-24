@@ -284,7 +284,7 @@
     3: [0, 2], 10: [3, 2],
     2: [0, 3], 1: [1, 3], 0: [2, 3], 11: [3, 3],
   };
-  const LAYER_CLASS = { '本命': 'n', '大限': 'd', '流年': 'a', '流月': 'fm', '流日': 'fd', '流時': 'fh' };
+  const LAYER_CLASS = { '本命': 'n', '大限': 'd', '流年': 'a', '小限': 'xx', '流月': 'fm', '流日': 'fd', '流時': 'fh' };
   const HL_CLASS = { '本宮': 'hl-self', '對宮': 'hl-szz', '三方': 'hl-szz', '夾宮': 'hl-flank', '暗合': 'hl-anhe' };
   const cellsByIdx = [];
 
@@ -389,8 +389,20 @@
         }).join('');
       };
       // 四化以小標籤顯示，顏色依層：本命紅、大限綠、流年藍（吳明光盤面的配色）
-      const badges = (s) => Z.huaOf(chart, ov, s).map(([layer, mk]) =>
-        '<i class="hua ' + LAYER_CLASS[layer] + '">' + mk + '</i>').join('') + flowBadges(s);
+      // 強化三代飛星重疊碰撞標記（雙忌、三忌、疊祿等）
+      const badges = (s) => {
+        const huaList = Z.huaOf(chart, ov, s);
+        const jiCount = huaList.filter(([, mk]) => mk === '忌').length;
+        const luCount = huaList.filter(([, mk]) => mk === '祿').length;
+        let collisionHtml = '';
+        if (jiCount >= 3) collisionHtml = '<i class="hua-collision ji-triple" title="三代忌星重逢">💥3忌</i>';
+        else if (jiCount === 2) collisionHtml = '<i class="hua-collision ji-double" title="雙忌重逢">✦雙忌</i>';
+        else if (luCount >= 3) collisionHtml = '<i class="hua-collision lu-triple" title="三代祿星交疊">✨3祿</i>';
+        else if (luCount === 2) collisionHtml = '<i class="hua-collision lu-double" title="疊祿交馳">★疊祿</i>';
+
+        return huaList.map(([layer, mk]) =>
+          '<i class="hua ' + LAYER_CLASS[layer] + '">' + mk + '</i>').join('') + flowBadges(s) + collisionHtml;
+      };
       const AUSPICIOUS_STARS = new Set(['左輔', '右弼', '文昌', '文曲', '天魁', '天鉞', '祿存', '天馬']);
       const INAUSPICIOUS_STARS = new Set(['擎羊', '陀羅', '火星', '鈴星', '地空', '地劫']);
       const auxClass = (s) => (AUSPICIOUS_STARS.has(s) ? 'star-auspicious' : (INAUSPICIOUS_STARS.has(s) ? 'star-inauspicious' : 'star-aux'));
@@ -401,7 +413,14 @@
       }).join('') + (aux.length ? '<span class="aux">' + aux.map((s) => '<span class="aux-star ' + auxClass(s) + '">' + s + badges(s) + '</span>').join('　') + '</span>' : '');
       const borrowed = mains.length ? [] :
         chart.palaces[(i + 6) % 12].stars.filter((s) => MAIN.has(s));
-      const flowHere = activeFlow ? Object.keys(activeFlow.stars || {}).filter((k) => activeFlow.stars[k] === i) : [];
+      const flowHere = [];
+      if (flowPers.length) {
+        flowPers.forEach((per) => {
+          Object.keys(per.stars || {}).forEach((k) => {
+            if (per.stars[k] === i) flowHere.push(k);
+          });
+        });
+      }
 
       // 神煞雜曜小標籤（依吉凶上色）
       let ssHtml = '';
@@ -415,16 +434,32 @@
 
       const modeTag = (p.name === '命宮' && chart.school && chart.school.chartMode && chart.school.chartMode !== '天盤')
         ? '(' + chart.school.chartMode.charAt(0) + ')' : '';
+
+      // 運限宮名標籤堆疊（流年、大限、小限、流月、流日、流時）
+      const activeLabels = [];
+      if (ov && labelLayers() >= 1) activeLabels.push('<span class="annual">流年 ' + pn(ov.annual.names[i]) + '</span>');
+      if (ov && labelLayers() >= 2) activeLabels.push('<span class="dlimit">大限 ' + pn(ov.decade.names[i]) + '</span>');
+      if (ov && state.showXiaoxian && ov.small) activeLabels.push('<span class="xiaoxian">小限 ' + pn(ov.small.names[i]) + '</span>');
+      flowPers.forEach((per) => {
+        const cls = per.kind === '流月' ? 'flow-month' : (per.kind === '流日' ? 'flow-day' : 'flow-hour');
+        activeLabels.push('<span class="' + cls + '">' + per.kind + ' ' + pn(per.names[i]) + '</span>');
+      });
+      const maxL = state.fullLayers ? 99 : (labelLayers() === 0 ? 0 : Math.max(labelLayers(), flowPers.length ? 3 : 2));
+      const shownLabelsHtml = (maxL === 0) ? '' : activeLabels.slice(0, maxL).join('');
+
       cell.innerHTML =
         '<span class="decade">' + (p.decade ? p.decade[0] + '-' + p.decade[1] : '') + '</span>' +
         '<span class="name">' + pn(p.name) + modeTag + (i === laiyin ? '<i class="laiyin">因</i>' : '') + (notesNow[p.name] ? '<i class="pnmark" title="有筆記">✎</i>' : '') + '</span>' +
-        (ov && labelLayers() >= 1 ? '<span class="annual">流年 ' + pn(ov.annual.names[i]) + '</span>' : '') +
-        (ov && labelLayers() >= 2 ? '<span class="dlimit">大限 ' + pn(ov.decade.names[i]) + '</span>' : '') +
+        shownLabelsHtml +
         '<span class="stars">' + (mains.length ? '' : '<span class="empty">空宮' +
           (borrowed.length ? '（借 ' + borrowed.join('、') + '）' : '') + '</span>') + starHtml +
           (flowHere.length ? '<span class="flowstars">' + flowHere.join(' ') + '</span>' : '') +
           (selfHua.some((h) => h.palace === i) ? '<span class="selfhua">' + selfHua.filter((h) => h.palace === i)
-            .map((h) => '<i class="' + (h.hua === '忌' ? 'ji' : '') + '">' + h.star + (h.centripetal ? '向' : '↻') + h.hua + '</i>').join('') + '</span>' : '') +
+            .map((h) => {
+              const sym = PR.selfHuaSymbol(h.centripetal, prefs().selfHuaBadgeStyle);
+              const cls = h.hua === '忌' ? 'ji' : (h.hua === '祿' ? 'lu' : (h.hua === '權' ? 'quan' : 'ke'));
+              return '<i class="' + cls + ' sh-' + (prefs().selfHuaBadgeStyle || 'classic') + '">' + h.star + sym + h.hua + '</i>';
+            }).join('') + '</span>' : '') +
           ssHtml + '</span>' +
         (godsByP ? '<span class="gods">' + window.Shensha.TWELVE_GOD_GROUPS.map((g) => escHtml(PR.displayName(g.key, godsByP[g.key][i]))).join(' ') + '</span>' : '') +
         '<span class="gz">' + p.gan + p.zhi + '</span>';
@@ -481,6 +516,7 @@
     if (window.ZiweiCompanion) {
       window.ZiweiCompanion.chart = chart;
       window.ZiweiCompanion.overlay = ov;
+      window.ZiweiCompanion.openAi = openAi;
       window.ZiweiCompanion.mount();
     }
   }
@@ -531,6 +567,7 @@
       // 快捷鍵：今年依農曆年（春節前仍是前一年），可跳出目前大限
       const ty = thisLunarYear();
       html = [['去年', ty - 1], ['今年', ty], ['明年', ty + 1]].map(([l, y]) => chip(l + ' ' + gz(y), !!ov && ov.year === y, y, 'q')).join('');
+      html += chip('📍 此時此刻', false, '', 'now');
       if (inTong) {
         html += '<span class="psep"></span>';
         for (let a = 1; a < start; a++) html += chip((ly + a - 1) + ' ' + gz(ly + a - 1), ly + a - 1 === ov.year, ly + a - 1);
@@ -548,9 +585,20 @@
     if (on && box && typeof box.scrollTo === 'function') box.scrollTo({ left: on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2 });
   }
 
+  function syncToNow() {
+    const now = new Date();
+    const lDate = Z.toLunar({ y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() });
+    const hz = Z.hourZhi(now.getHours(), now.getMinutes());
+    $('year').value = lDate.year;
+    state.flow = { month: lDate.month, leap: !!lDate.isLeap, day: lDate.day, hour: hz };
+    state.ptab = '流年';
+    submit();
+  }
+
   function onPeriodClick(e) {
     const b = e && e.target && e.target.closest ? e.target.closest('[data-pt],[data-y]') : null;
     if (!b || b.disabled) return;
+    if (b.dataset.k === 'now') { syncToNow(); return; }
     if (b.dataset.pt === 'flow') { openFlow(); return; }
     if (b.dataset.pt) { state.ptab = b.dataset.pt; renderPeriodBar(); return; }
     if (b.dataset.k === 'd') state.ptab = '流年';
@@ -1091,6 +1139,15 @@
       '<p class="meta">可快速套用主題預設或點選色盤自由調整 14 主星、六吉、六煞與神煞雜曜色彩。</p>';
   }
 
+  function selfHuaSettingsHtml() {
+    const p = prefs();
+    const cur = PR.selfHuaBadgeStyleOf(p);
+    const chip = (v, label) => '<button type="button" class="pchip' + (v === cur ? ' on' : '') + '" data-act="dsSelfHua" data-v="' + v + '">' + label + '</button>';
+    return '<h3>自化微徽章風格</h3><div class="dsrow">' +
+      Object.entries(PR.SELF_HUA_BADGE_STYLES).map(([k, label]) => chip(k, label)).join('') +
+      '</div><p class="meta">向心與離心自化微徽章標記（經典符號、微光環、動態箭頭、精緻徽章）。</p>';
+  }
+
   function openDisplay() {
     const p = prefs();
     const layout = PR.centerLayoutOf(p.centerLayout);
@@ -1112,7 +1169,7 @@
       '<h3>宮名</h3><div class="dsrow">' + PR.FRIEND_OPTIONS.map((o) => chip('dsFriend', o, o + '宮', PR.naming.friend === o)).join('') +
       '　' + PR.CAREER_OPTIONS.map((o) => chip('dsCareer', o, o + '宮', PR.naming.career === o)).join('') + '</div>' +
       '<p class="meta">只換顯示名稱，排盤與教材查詢不受影響；教材逐字稿保留原文。</p>' +
-      displayNamesHtml() + borderSettingsHtml() + starColorsSettingsHtml() + arrowSettingsHtml() +
+      displayNamesHtml() + borderSettingsHtml() + starColorsSettingsHtml() + selfHuaSettingsHtml() + arrowSettingsHtml() +
       '<h3>中宮顯示 <button type="button" class="mini" data-act="dsCenterReset">恢復預設</button></h3>' +
       '<p class="meta">勾選要顯示的項目，▲▼ 調整順序。項目多時中宮字會變小。</p>' +
       layout.map(item).join('') +
@@ -1142,6 +1199,7 @@
       const k = +d.k;
       switch (d.act) {
         case 'dsNamesReset': setPrefs({ displayNames: {} }); break;
+        case 'dsSelfHua': setPrefs({ selfHuaBadgeStyle: d.v }); break;
         case 'dsBorder': setPrefs({ boardBorderStyle: d.v }); break;
         case 'dsStarPreset': setPrefs({ starPreset: d.v, starColors: { ...PR.STAR_COLOR_PRESETS[d.v] } }); break;
         case 'dsStarReset': setPrefs({ starPreset: 'classic', starColors: { ...PR.DEFAULT_STAR_COLORS } }); break;
@@ -1216,26 +1274,31 @@
       ['snapshotsBtn', 'AI 解讀快照', '回答、設定與引用，連結事件日誌回驗'],
       ['aiBtn', 'AI 助教', '三師本地論斷與 Gemini 問答'],
       ['copyChartTextBtn', '複製命盤給 AI', '整張盤與目前運限轉成文字，貼到 ChatGPT、Claude 等提問']]],
-    ['我的', '👤', [['histBtn', '命盤紀錄', '存過的命盤，點一筆重新排盤'],
-      ['researchTimelineBtn', '跨年度回驗時間軸', '依年份對照流年、事件、快照與回驗'],
-      ['integratedReportBtn', '自選章節整合報告', '選擇年度、主題、事件與快照並預覽匯出'],
-      ['chartDataToolsBtn', '命盤資料管理', 'CSV／Excel (.xlsx) 批次匯入與疑似重複命盤整理'],
-      ['backupStatusBtn', '備份狀態', '上次備份時間與待備份變更'],
-      ['batchLibraryBtn', '命盤庫批次管理', '批次分類、標籤與指定命盤匯出'],
-      ['recoveryBtn','回收桶與操作復原','找回誤刪資料、復原分類與標籤'],
-      ['unifiedSearchBtn','跨資料搜尋','命盤、筆記、事件、教材與 AI 回答'],
-      ['followupsBtn','待回驗清單與提醒','安排回驗日期、查看到期與完成狀態'],
-      ['dailyBtn', '每日運勢提醒', '今日流日四化與宜忌卡片、匯出行事曆每天提醒'],
-      ['eventLogBtn', '事件日誌與年度回顧', '長期追蹤事件，年底對照 12 流月引動與應驗率'],
-      ['share', '分享命盤圖', '輸出命盤圖片'],
-      ['linkBtn', '命盤連結／QR code', '把這張盤編成連結或 QR code，對方一開就排好'],
-      ['reportExportBtn', '完整報告匯出', '產出 TXT/PDF 命盤診斷詳批報告'],
-      ['exportBtn', '完整備份', '命盤、占卦、學習紀錄與設定匯出成檔案；App 也能還原'],
-      ['exportEncryptedBtn', '密碼加密備份', '以 AES-256 密碼加密完整備份，App 與 PWA 互通還原'],
-      ['importBtn', '還原備份', 'PWA 或 App 的備份檔（含密碼加密備份）都可以，與現有資料合併'],
-      ['companionBtn', '導覽伴侶工坊', '選擇小耕、文曲喵、阿龜等 6 款導覽人物或守護寵物'],
-      ['schoolBtn', '門派與盤面設定', '庚干、晚子時、閏月、宮格顯示'],
-      ['displayBtn', '顯示設定', '字級、字型、深色模式、宮名、中宮顯示內容']]],
+    ['我的', '👤', [
+      ['histBtn', '命盤紀錄', '存過的命盤，點一筆重新排盤', '📁 命盤與資料管理'],
+      ['chartDataToolsBtn', '命盤資料管理', 'CSV／Excel (.xlsx) 批次匯入與疑似重複命盤整理', '📁 命盤與資料管理'],
+      ['batchLibraryBtn', '命盤庫批次管理', '批次分類、標籤與指定命盤匯出', '📁 命盤與資料管理'],
+      ['recoveryBtn', '回收桶與操作復原', '找回誤刪資料、復原分類與標籤', '📁 命盤與資料管理'],
+      ['unifiedSearchBtn', '跨資料搜尋', '命盤、筆記、事件、教材與 AI 回答', '📁 命盤與資料管理'],
+      ['backupStatusBtn', '備份狀態', '上次備份時間與待備份變更', '📁 命盤與資料管理'],
+      ['exportBtn', '完整備份', '命盤、占卦、學習紀錄與設定匯出成檔案；App 也能還原', '📁 命盤與資料管理'],
+      ['exportEncryptedBtn', '密碼加密備份', '以 AES-256 密碼加密完整備份，App 與 PWA 互通還原', '📁 命盤與資料管理'],
+      ['importBtn', '還原備份', 'PWA 或 App 的備份檔（含密碼加密備份）都可以，與現有資料合併', '📁 命盤與資料管理'],
+
+      ['followupsBtn', '待回驗清單與提醒', '安排回驗日期、查看到期與完成狀態', '📅 驗證追蹤與日誌'],
+      ['dailyBtn', '每日運勢提醒', '今日流日四化與宜忌卡片、匯出行事曆每天提醒', '📅 驗證追蹤與日誌'],
+      ['eventLogBtn', '事件日誌與年度回顧', '長期追蹤事件，年底對照 12 流月引動與應驗率', '📅 驗證追蹤與日誌'],
+      ['researchTimelineBtn', '跨年度回驗時間軸', '依年份對照流年、事件、快照與回驗', '📅 驗證追蹤與日誌'],
+      ['integratedReportBtn', '自選章節整合報告', '選擇年度、主題、事件與快照並預覽匯出', '📅 驗證追蹤與日誌'],
+
+      ['share', '分享命盤圖', '輸出命盤圖片', '⚙️ 比較、分享與設定'],
+      ['linkBtn', '命盤連結／QR code', '把這張盤編成連結或 QR code，對方一開就排好', '⚙️ 比較、分享與設定'],
+      ['reportExportBtn', '完整報告匯出', '產出 TXT/PDF 命盤診斷詳批報告', '⚙️ 比較、分享與設定'],
+      ['companionBtn', '導覽伴侶工坊', '選擇小耕、文曲喵、阿龜等 6 款導覽人物或守護寵物', '⚙️ 比較、分享與設定'],
+      ['voiceBirthBtn', '語音生辰輸入', '以國語、台語或口語字句快速排盤', '⚙️ 比較、分享與設定'],
+      ['schoolBtn', '門派與盤面設定', '庚干、晚子時、閏月、宮格顯示', '⚙️ 比較、分享與設定'],
+      ['displayBtn', '顯示設定', '字級、字型、深色模式、宮名、中宮顯示內容', '⚙️ 比較、分享與設定']
+    ]],
   ];
 
   function runTool(id) {
@@ -1272,6 +1335,7 @@
     if (id === 'groupSynBtn') { openGroupSynastryModal(); return; }
     if (id === 'eventLogBtn') { state.eventOwnerOverride = null; state.eventSnapshotOverride = null; state.eventChartOverride = null; openEventLogModal(); return; }
     if (id === 'reportExportBtn') { openExportReportModal(); return; }
+    if (id === 'voiceBirthBtn') { if (window.VoiceBirth) window.VoiceBirth.openVoiceBirthModal(); return; }
     if (id === 'dailyBtn') { openDaily(); return; }
     if (id === 'linkBtn') { openLink(); return; }
     const b = $(id);
@@ -1343,8 +1407,17 @@
   function openGroup(k) {
     const [name, , items] = TOOL_GROUPS[k];
     if (items.length === 1) { runTool(items[0][0]); return; }
-    showSheet('<h2>' + name + '</h2>' + items.map(([id, label, desc]) =>
-      '<button type="button" class="tool" data-tool="' + id + '"><b>' + label + '</b><small>' + desc + '</small></button>').join(''));
+    let curSection = null;
+    let html = '<h2>' + name + '</h2>';
+    for (const item of items) {
+      const [id, label, desc, section] = item;
+      if (section && section !== curSection) {
+        curSection = section;
+        html += '<div class="tool-section-header" style="font-size:12px;font-weight:700;color:var(--accent,#c5a059);padding:10px 4px 4px;margin-top:6px;border-bottom:1px dashed var(--line);">' + curSection + '</div>';
+      }
+      html += '<button type="button" class="tool" data-tool="' + id + '"><b>' + label + '</b><small>' + desc + '</small></button>';
+    }
+    showSheet(html);
   }
 
   function schoolNote(chart) {
@@ -1399,7 +1472,9 @@
       '<label>星曜亮度流派' + sel('schBrightnessSchool', Z.BRIGHTNESS_SCHOOL_OPTIONS, s.brightnessSchool) + '</label>' +
       '<label>中州天地人三盤立極' + sel('schChartMode', Z.CHART_MODE_OPTIONS, s.chartMode) + '</label>' +
       '<label>多胞胎胎次（第三胎起請選原盤立極宮位）' + sel('schTwin', Object.fromEntries(Array.from({length:12}, (_,i) => [i+1, i===0 ? '長胎或一般盤' : i===1 ? '次胎：遷移立極' : '第 ' + (i+1) + ' 胎（手動指定）'])), String(s.twinOrder)) + '</label>' +
-      '<label>宮格下方的運限宮名' + sel('schLabels', { 1: '一層（流年宮名）', 2: '兩層（流年＋大限）', 0: '不顯示' }, String(labelLayers())) + '</label>' +
+      '<label>宮格下方的運限宮名' + sel('schLabels', { 1: '一層（流年宮名）', 2: '兩層（流年＋大限）', 3: '三層（流年＋大限＋流月/流日）', 0: '不顯示' }, String(labelLayers())) + '</label>' +
+      '<label><input type="checkbox" id="schXiaoxianLayer"' + (state.showXiaoxian ? ' checked' : '') + '> 顯示小限宮名標籤（虛歲個人心境與主觀狀態）</label>' +
+      '<label><input type="checkbox" id="schFullLayers"' + (state.fullLayers ? ' checked' : '') + '> 疊盤全層展開模式（不限制最多三層，大限/流年/流月/流日/流時全顯）</label>' +
       '<label>盤面精簡度' + sel('schDensity', BOARD_DENSITY_DESC, densityOf(prefs())).replace(/>(compact|standard|full)：/g, (m, k) => '>' + BOARD_DENSITIES[k] + '：') + '</label>' +
       '<label>盤面配色（深色模式下一律深色）' + sel('schTheme', BOARD_THEMES, boardThemeOf(prefs())).replace(/>(default|traditional|paper|purple|celadon|indigo|darkGold)：/g, '>') + '</label>' +
       '<label><input type="checkbox" id="schExtendedStars"' + (prefs().showExtendedStars ? ' checked' : '') + '> 顯示延伸古法小星（月馬、副截空、副旬空、月破、天赦、劫煞）</label>' +
@@ -1423,8 +1498,18 @@
       });
       state.twin = Number($('schTwin').value);
       const lv = $('schLabels').value;
-      if (lv === '0' || lv === '1' || lv === '2') { state.labelLayers = +lv; store('ziwei.labelLayers', lv); }
+      if (lv === '0' || lv === '1' || lv === '2' || lv === '3') { state.labelLayers = +lv; store('ziwei.labelLayers', lv); }
       submit();
+    };
+    if ($('schXiaoxianLayer')) $('schXiaoxianLayer').onchange = () => {
+      state.showXiaoxian = $('schXiaoxianLayer').checked;
+      store('ziwei.showXiaoxian', String(state.showXiaoxian));
+      if (state.chart) draw();
+    };
+    if ($('schFullLayers')) $('schFullLayers').onchange = () => {
+      state.fullLayers = $('schFullLayers').checked;
+      store('ziwei.fullLayers', String(state.fullLayers));
+      if (state.chart) draw();
     };
     ['schGeng', 'schWu', 'schRen', 'schGui', 'schYearSwitch', 'schLateZi', 'schLeap', 'schHuoLing',
      'schTianma', 'schXiaoxian', 'schShenshaRule', 'schFlowStarLevel', 'schBrightnessSchool', 'schChartMode',
@@ -4219,7 +4304,9 @@
     state.showShensha = store('ziwei.showShensha') !== 'false';
     state.showGods = store('ziwei.showGods') === 'true';
     state.showSelfHua = store('ziwei.showSelfHua') === 'true';
-    { const lv = store('ziwei.labelLayers'); state.labelLayers = lv === '0' || lv === '2' ? +lv : 1; }
+    state.showXiaoxian = store('ziwei.showXiaoxian') === 'true';
+    state.fullLayers = store('ziwei.fullLayers') === 'true';
+    { const lv = store('ziwei.labelLayers'); state.labelLayers = (lv === '0' || lv === '2' || lv === '3') ? +lv : 1; }
     // 0.23.0：閏月預設由「本月」改「月中」，舊版留下的「本月」轉換一次
     try {
       if (store('ziwei.leapRuleVersion') !== '2') {
@@ -4241,6 +4328,7 @@
     };
     if (typeof window.addEventListener === 'function') window.addEventListener('resize', () => drawFlying());
     $('saveBtn').onclick = openSave;
+    if ($('voiceBirthBtn')) $('voiceBirthBtn').onclick = () => { if (window.VoiceBirth) window.VoiceBirth.openVoiceBirthModal(); };
     if ($('zoomBar')) {
       $('zoomBar').onclick = (e) => {
         const b = e && e.target && e.target.closest ? e.target.closest('[data-z]') : null;
@@ -4404,11 +4492,16 @@
 
     function renderModal() {
       const html = '<h2>📸 分享命盤圖片</h2>' +
-        '<p class="meta">支援經典全盤、社群卡片（小紅書／IG 4:5 風格）、四大核心宮位長圖，並可開啟隱私遮罩。</p>' +
-        '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
-        '  <button type="button" class="cand' + (template === 'classic' ? ' cur' : '') + '" id="tplClassic" style="flex:1;padding:6px;font-size:calc(11.5px * var(--fs, 1));">經典全盤</button>' +
-        '  <button type="button" class="cand' + (template === 'modern' ? ' cur' : '') + '" id="tplModern" style="flex:1;padding:6px;font-size:calc(11.5px * var(--fs, 1));">社群卡片</button>' +
-        '  <button type="button" class="cand' + (template === 'four' ? ' cur' : '') + '" id="tplFour" style="flex:1;padding:6px;font-size:calc(11.5px * var(--fs, 1));">四宮長圖</button>' +
+        '<p class="meta">支援 6 款專屬海報版型（古典水墨、現代高雅、科技星空、紫微帝闕、青竹幽蘭、硃砂曜石）、經典全盤與四宮長圖，支援隱私遮罩。</p>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' +
+        '  <button type="button" class="cand' + (template === 'classic' ? ' cur' : '') + '" id="tplClassic" style="flex:1 1 22%;padding:6px;font-size:calc(11px * var(--fs, 1));">經典全盤</button>' +
+        '  <button type="button" class="cand' + (template === 'ink' ? ' cur' : '') + '" id="tplInk" style="flex:1 1 22%;padding:6px;font-size:calc(11px * var(--fs, 1));">古典水墨</button>' +
+        '  <button type="button" class="cand' + (template === 'modern' ? ' cur' : '') + '" id="tplModern" title="社群卡片" style="flex:1 1 22%;padding:6px;font-size:calc(11px * var(--fs, 1));">現代高雅</button>' +
+        '  <button type="button" class="cand' + (template === 'starry' ? ' cur' : '') + '" id="tplStarry" style="flex:1 1 22%;padding:6px;font-size:calc(11px * var(--fs, 1));">科技星空</button>' +
+        '  <button type="button" class="cand' + (template === 'royal' ? ' cur' : '') + '" id="tplRoyal" style="flex:1 1 22%;padding:6px;font-size:calc(11px * var(--fs, 1));">紫微帝闕</button>' +
+        '  <button type="button" class="cand' + (template === 'bamboo' ? ' cur' : '') + '" id="tplBamboo" style="flex:1 1 22%;padding:6px;font-size:calc(11px * var(--fs, 1));">青竹幽蘭</button>' +
+        '  <button type="button" class="cand' + (template === 'obsidian' ? ' cur' : '') + '" id="tplObsidian" style="flex:1 1 22%;padding:6px;font-size:calc(11px * var(--fs, 1));">硃砂曜石</button>' +
+        '  <button type="button" class="cand' + (template === 'four' ? ' cur' : '') + '" id="tplFour" style="flex:1 1 22%;padding:6px;font-size:calc(11px * var(--fs, 1));">四宮長圖</button>' +
         '</div>' +
         '<label style="display:flex;align-items:center;gap:6px;font-size:calc(12px * var(--fs, 1));cursor:pointer;margin-bottom:10px;">' +
         '  <input type="checkbox" id="sharePrivacyCheck"' + (privacy ? ' checked' : '') + '> <b>隱私遮罩</b>（姓名遮蔽為某君、生日去日月）' +
@@ -4434,7 +4527,12 @@
       }
 
       $('tplClassic').onclick = () => { template = 'classic'; renderModal(); };
+      $('tplInk').onclick = () => { template = 'ink'; renderModal(); };
       $('tplModern').onclick = () => { template = 'modern'; renderModal(); };
+      $('tplStarry').onclick = () => { template = 'starry'; renderModal(); };
+      $('tplRoyal').onclick = () => { template = 'royal'; renderModal(); };
+      $('tplBamboo').onclick = () => { template = 'bamboo'; renderModal(); };
+      $('tplObsidian').onclick = () => { template = 'obsidian'; renderModal(); };
       $('tplFour').onclick = () => { template = 'four'; renderModal(); };
 
       const pc = $('sharePrivacyCheck');
@@ -5289,6 +5387,11 @@
 
   function snapshot() {
     const extra = readAppExtra();
+    extra.settings = {
+      ...(extra.settings || {}),
+      showXiaoxian: !!state.showXiaoxian,
+      fullLayers: !!state.fullLayers,
+    };
     return {
       history: history(),
       categories: jsonList('ziwei.categories'),
@@ -5315,6 +5418,15 @@
     values['ziwei.labelLayers'] = String(s.labelLayers);
     values['ziwei.showShensha'] = String(s.showShensha);
     values['ziwei.showGods'] = String(s.showGods);
+    const extraSt = (s.extra && s.extra.settings) || {};
+    if (typeof extraSt.showXiaoxian === 'boolean') {
+      state.showXiaoxian = extraSt.showXiaoxian;
+      values['ziwei.showXiaoxian'] = String(state.showXiaoxian);
+    }
+    if (typeof extraSt.fullLayers === 'boolean') {
+      state.fullLayers = extraSt.fullLayers;
+      values['ziwei.fullLayers'] = String(state.fullLayers);
+    }
     disk.batch(values);
     $('geng').value = nextSchool.geng;
     state.labelLayers = s.labelLayers;

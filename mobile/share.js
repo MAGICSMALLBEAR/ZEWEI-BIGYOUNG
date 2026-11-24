@@ -23,7 +23,12 @@
 
   function buildOps(chart, ov, W, zhiArg, options) {
     const opts = options || {};
-    if (opts.template === 'modern') return buildModernOps(chart, ov, W, opts);
+    if (opts.template === 'modern' || opts.template === 'elegance') return buildModernOps(chart, ov, W, opts);
+    if (opts.template === 'ink') return buildInkOps(chart, ov, W, opts);
+    if (opts.template === 'starry') return buildStarryOps(chart, ov, W, opts);
+    if (opts.template === 'royal') return buildRoyalOps(chart, ov, W, opts);
+    if (opts.template === 'bamboo') return buildBambooOps(chart, ov, W, opts);
+    if (opts.template === 'obsidian') return buildObsidianOps(chart, ov, W, opts);
     if (opts.template === 'four') return buildFourOps(chart, ov, W, opts);
 
     const isPrivacy = !!opts.privacy;
@@ -276,6 +281,471 @@
     return { ops, size: { width: W, height: H } };
   }
 
+  /** 古典水墨風海報（太極墨韻、宣紙水墨、朱砂印記） */
+  function buildInkOps(chart, ov, W, options) {
+    const opts = options || {};
+    const privacy = !!opts.privacy;
+    const ZHI = (root.Ziwei && root.Ziwei.ZHI) || '子丑寅卯辰巳午未申酉戌亥'.split('');
+    const GAN = (root.Ziwei && root.Ziwei.GAN) || '甲乙丙丁戊己庚辛壬癸'.split('');
+    const gz = chart.yearGz || (GAN[chart.yearGan] + ZHI[chart.yearZhi]);
+    const H = Math.round(W * 1.30);
+    const ops = [];
+    const text = (x, y, s, size, color, weight, align, baseline) =>
+      ops.push({ t: 'text', x, y, text: s, size, color, weight: weight || 'normal', align: align || 'left', baseline: baseline || 'alphabetic' });
+    const rect = (x, y, w, h, color) => ops.push({ t: 'rect', x, y, w, h, color });
+    const line = (x1, y1, x2, y2, color, width) => ops.push({ t: 'line', x1, y1, x2, y2, color, width });
+
+    ops.push({ t: 'fill', color: '#f5f1e8' });
+    const pad = W * 0.05;
+
+    // 雙層古風水墨邊框
+    rect(pad, pad, W - pad * 2, H - pad * 2, '#faf7f0');
+    line(pad, pad, W - pad, pad, '#2c2724', 2.5);
+    line(W - pad, pad, W - pad, H - pad, '#2c2724', 2.5);
+    line(W - pad, H - pad, pad, H - pad, '#2c2724', 2.5);
+    line(pad, H - pad, pad, pad, '#2c2724', 2.5);
+
+    const innerPad = pad + W * 0.015;
+    line(innerPad, innerPad, W - innerPad, innerPad, '#8c8275', 1);
+    line(W - innerPad, innerPad, W - innerPad, H - innerPad, '#8c8275', 1);
+    line(W - innerPad, H - innerPad, innerPad, H - innerPad, '#8c8275', 1);
+    line(innerPad, H - innerPad, innerPad, innerPad, '#8c8275', 1);
+
+    // 右上角朱砂小方印
+    rect(W - innerPad - W * 0.14, innerPad + W * 0.02, W * 0.12, W * 0.05, '#a8322d');
+    text(W - innerPad - W * 0.08, innerPad + W * 0.045, '大耕審定', W * 0.020, '#ffffff', 'bold', 'center', 'middle');
+
+    let cy = pad + W * 0.08;
+    text(W / 2, cy, '紫微斗數・命格玄覽', W * 0.052, '#1b1917', 'bold', 'center', 'middle');
+    cy += W * 0.045;
+    text(W / 2, cy, '古籍今用・太極墨韻', W * 0.026, '#6b635b', 'normal', 'center', 'middle');
+
+    cy += W * 0.05;
+    const cardH = W * 0.16;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, cardH, '#eae3d2');
+    line(pad + W * 0.03, cy, pad + W * 0.03, cy + cardH, '#a8322d', 3);
+    const midY = cy + cardH / 2;
+    text(pad + W * 0.06, midY - W * 0.025, privacy ? '命主：某君（隱私模式）' : ('命主：' + (chart.gender || '男') + '命　' + chart.bureau), W * 0.030, '#1b1917', 'bold', 'left', 'middle');
+    text(pad + W * 0.06, midY + W * 0.025, privacy ? '生辰：****-**-**　' + gz + '年' : ('西曆：' + chart.birthSolar.y + '-' + String(chart.birthSolar.m).padStart(2, '0') + '-' + String(chart.birthSolar.d).padStart(2, '0') + ' ' + chart.birthTime), W * 0.024, '#4a423a', 'normal', 'left', 'middle');
+    text(W - pad - W * 0.06, midY, gz + '年・' + chart.bureau, W * 0.026, '#a8322d', 'bold', 'right', 'middle');
+
+    cy += cardH + W * 0.04;
+    const mingPalace = chart.palaces[chart.mingIndex];
+    const mains = mingPalace.stars.filter((s) => MAIN.has(s));
+    const mingH = W * 0.28;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, mingH, '#e4dcd0');
+    line(pad + W * 0.03, cy, W - pad - W * 0.03, cy, '#4a423a', 1);
+    line(pad + W * 0.03, cy + mingH, W - pad - W * 0.03, cy + mingH, '#4a423a', 1);
+    text(W / 2, cy + W * 0.05, '【 命宮主星格局 】', W * 0.026, '#a8322d', 'bold', 'center', 'middle');
+    text(W / 2, cy + W * 0.14, mains.length ? mains.join('  ') : '空宮借對宮星曜', W * 0.068, '#1b1917', 'bold', 'center', 'middle');
+    text(W / 2, cy + W * 0.22, '身宮坐【' + (chart.palaces[chart.shenIndex].name) + '】：後半生修持重心與立足點', W * 0.024, '#59524c', 'normal', 'center', 'middle');
+
+    cy += mingH + W * 0.04;
+    text(W / 2, cy, '【 生年四化分布 】', W * 0.026, '#1b1917', 'bold', 'center', 'middle');
+    cy += W * 0.04;
+    const sihua = chart.sihuaMap || {};
+    const huas = [
+      ['祿', sihua['祿'] || '', '#2e5a36'],
+      ['權', sihua['權'] || '', '#4a385f'],
+      ['科', sihua['科'] || '', '#28486b'],
+      ['忌', sihua['忌'] || '', '#a8322d'],
+    ];
+    const bw = W * 0.19, bh = W * 0.065;
+    const startX = (W - (bw * 4 + W * 0.02 * 3)) / 2;
+    huas.forEach(([h, s, c], idx) => {
+      const bx = startX + idx * (bw + W * 0.02);
+      rect(bx, cy, bw, bh, c);
+      text(bx + bw / 2, cy + bh / 2, h + '：' + (s || '無'), W * 0.025, '#ffffff', 'bold', 'center', 'middle');
+    });
+
+    cy += bh + W * 0.05;
+    const quoteH = W * 0.18;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, quoteH, '#eae3d2');
+    const mingNote = opts.notes && opts.notes['命宮'];
+    if (mingNote) {
+      const per = 22;
+      text(W / 2, cy + W * 0.05, '✦ 我的命宮筆記 ✦', W * 0.026, '#a8322d', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.10, clip(mingNote, 0, per), W * 0.026, '#1b1917', 'normal', 'center', 'middle');
+      if (Array.from(mingNote).length > per) text(W / 2, cy + W * 0.14, clip(mingNote, per, per), W * 0.026, '#1b1917', 'normal', 'center', 'middle');
+    } else {
+      text(W / 2, cy + W * 0.05, '✦ 大師解厄心法 ✦', W * 0.026, '#a8322d', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.10, '「命非定數，知命而後掌運。」', W * 0.028, '#1b1917', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.14, '以星為體、以化為用；順天應時、趨吉避凶。', W * 0.024, '#4a423a', 'normal', 'center', 'middle');
+    }
+
+    text(W / 2, H - pad - W * 0.03, '大耕紫微・古籍研習專用', W * 0.020, '#8c8275', 'normal', 'center', 'middle');
+    return { ops, size: { width: W, height: H } };
+  }
+
+  /** 深色科技星空風海報（深邃星河、天青霓虹、宇宙全息座標） */
+  function buildStarryOps(chart, ov, W, options) {
+    const opts = options || {};
+    const privacy = !!opts.privacy;
+    const ZHI = (root.Ziwei && root.Ziwei.ZHI) || '子丑寅卯辰巳午未申酉戌亥'.split('');
+    const GAN = (root.Ziwei && root.Ziwei.GAN) || '甲乙丙丁戊己庚辛壬癸'.split('');
+    const gz = chart.yearGz || (GAN[chart.yearGan] + ZHI[chart.yearZhi]);
+    const H = Math.round(W * 1.30);
+    const ops = [];
+    const text = (x, y, s, size, color, weight, align, baseline) =>
+      ops.push({ t: 'text', x, y, text: s, size, color, weight: weight || 'normal', align: align || 'left', baseline: baseline || 'alphabetic' });
+    const rect = (x, y, w, h, color) => ops.push({ t: 'rect', x, y, w, h, color });
+    const line = (x1, y1, x2, y2, color, width) => ops.push({ t: 'line', x1, y1, x2, y2, color, width });
+
+    ops.push({ t: 'fill', color: '#090d18' });
+    const pad = W * 0.05;
+
+    // 科技外框與瞄準角線
+    rect(pad, pad, W - pad * 2, H - pad * 2, '#0c1322');
+    line(pad, pad, W - pad, pad, '#00e5ff', 2);
+    line(W - pad, pad, W - pad, H - pad, '#00e5ff', 2);
+    line(W - pad, H - pad, pad, H - pad, '#00e5ff', 2);
+    line(pad, H - pad, pad, pad, '#00e5ff', 2);
+
+    // 四角坐標裝飾微線
+    line(pad, pad + W * 0.03, pad + W * 0.03, pad, '#7c4dff', 2);
+    line(W - pad, pad + W * 0.03, W - pad - W * 0.03, pad, '#7c4dff', 2);
+    line(pad, H - pad - W * 0.03, pad + W * 0.03, H - pad, '#7c4dff', 2);
+    line(W - pad, H - pad - W * 0.03, W - pad - W * 0.03, H - pad, '#7c4dff', 2);
+
+    let cy = pad + W * 0.08;
+    text(W / 2, cy, '紫微星河・宇宙全息命圖', W * 0.052, '#00e5ff', 'bold', 'center', 'middle');
+    cy += W * 0.045;
+    text(W / 2, cy, 'COSMIC ZIWEI MATRIX SYSTEM', W * 0.024, '#7c4dff', 'normal', 'center', 'middle');
+
+    cy += W * 0.05;
+    const cardH = W * 0.16;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, cardH, '#121b2d');
+    line(pad + W * 0.03, cy, pad + W * 0.03, cy + cardH, '#00e5ff', 3);
+    const midY = cy + cardH / 2;
+    text(pad + W * 0.06, midY - W * 0.025, privacy ? '天體座標：某君（隱私遮罩）' : ('命主特質：' + (chart.gender || '男') + '命　' + chart.bureau), W * 0.030, '#ffffff', 'bold', 'left', 'middle');
+    text(pad + W * 0.06, midY + W * 0.025, privacy ? '時空定位：****-**-**　' + gz + '年' : ('時空坐標：' + chart.birthSolar.y + '-' + String(chart.birthSolar.m).padStart(2, '0') + '-' + String(chart.birthSolar.d).padStart(2, '0') + ' ' + chart.birthTime), W * 0.024, '#80d8ff', 'normal', 'left', 'middle');
+    text(W - pad - W * 0.06, midY, gz + '年・' + chart.bureau, W * 0.026, '#00e5ff', 'bold', 'right', 'middle');
+
+    cy += cardH + W * 0.04;
+    const mingPalace = chart.palaces[chart.mingIndex];
+    const mains = mingPalace.stars.filter((s) => MAIN.has(s));
+    const mingH = W * 0.28;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, mingH, '#131f3d');
+    line(pad + W * 0.03, cy, W - pad - W * 0.03, cy, '#3d5afe', 1);
+    line(pad + W * 0.03, cy + mingH, W - pad - W * 0.03, cy + mingH, '#3d5afe', 1);
+    text(W / 2, cy + W * 0.05, '【 核心能量星譜 】', W * 0.026, '#00e5ff', 'bold', 'center', 'middle');
+    text(W / 2, cy + W * 0.14, mains.length ? mains.join('  ') : '空宮借對宮星曜', W * 0.068, '#ffffff', 'bold', 'center', 'middle');
+    text(W / 2, cy + W * 0.22, '身宮落點【' + (chart.palaces[chart.shenIndex].name) + '】：後天能量聚合與軌道調校', W * 0.024, '#b0bec5', 'normal', 'center', 'middle');
+
+    cy += mingH + W * 0.04;
+    text(W / 2, cy, '【 四化能量躍遷 】', W * 0.026, '#00e5ff', 'bold', 'center', 'middle');
+    cy += W * 0.04;
+    const sihua = chart.sihuaMap || {};
+    const huas = [
+      ['祿', sihua['祿'] || '', '#00e676'],
+      ['權', sihua['權'] || '', '#b388ff'],
+      ['科', sihua['科'] || '', '#40c4ff'],
+      ['忌', sihua['忌'] || '', '#ff5252'],
+    ];
+    const bw = W * 0.19, bh = W * 0.065;
+    const startX = (W - (bw * 4 + W * 0.02 * 3)) / 2;
+    huas.forEach(([h, s, c], idx) => {
+      const bx = startX + idx * (bw + W * 0.02);
+      rect(bx, cy, bw, bh, c);
+      text(bx + bw / 2, cy + bh / 2, h + '：' + (s || '無'), W * 0.025, '#090d18', 'bold', 'center', 'middle');
+    });
+
+    cy += bh + W * 0.05;
+    const quoteH = W * 0.18;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, quoteH, '#0f182e');
+    const mingNote = opts.notes && opts.notes['命宮'];
+    if (mingNote) {
+      const per = 22;
+      text(W / 2, cy + W * 0.05, '✦ 我的命宮筆記 ✦', W * 0.026, '#00e5ff', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.10, clip(mingNote, 0, per), W * 0.026, '#ffffff', 'normal', 'center', 'middle');
+      if (Array.from(mingNote).length > per) text(W / 2, cy + W * 0.14, clip(mingNote, per, per), W * 0.026, '#ffffff', 'normal', 'center', 'middle');
+    } else {
+      text(W / 2, cy + W * 0.05, '✦ 立體引動與能量破局 ✦', W * 0.026, '#00e5ff', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.10, '「全息天體映射，化忌為凝聚奇點。」', W * 0.028, '#ffffff', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.14, '聚散皆有期，調和四正，順應星軌躍遷。', W * 0.024, '#80d8ff', 'normal', 'center', 'middle');
+    }
+
+    text(W / 2, H - pad - W * 0.03, '大耕紫微・全息天體矩陣分析', W * 0.020, '#7c4dff', 'normal', 'center', 'middle');
+    return { ops, size: { width: W, height: H } };
+  }
+
+  /** 紫微帝闕金版海報（皇家紫金、尊榮金闕、天子帝座） */
+  function buildRoyalOps(chart, ov, W, options) {
+    const opts = options || {};
+    const privacy = !!opts.privacy;
+    const ZHI = (root.Ziwei && root.Ziwei.ZHI) || '子丑寅卯辰巳午未申酉戌亥'.split('');
+    const GAN = (root.Ziwei && root.Ziwei.GAN) || '甲乙丙丁戊己庚辛壬癸'.split('');
+    const gz = chart.yearGz || (GAN[chart.yearGan] + ZHI[chart.yearZhi]);
+    const H = Math.round(W * 1.30);
+    const ops = [];
+    const text = (x, y, s, size, color, weight, align, baseline) =>
+      ops.push({ t: 'text', x, y, text: s, size, color, weight: weight || 'normal', align: align || 'left', baseline: baseline || 'alphabetic' });
+    const rect = (x, y, w, h, color) => ops.push({ t: 'rect', x, y, w, h, color });
+    const line = (x1, y1, x2, y2, color, width) => ops.push({ t: 'line', x1, y1, x2, y2, color, width });
+
+    ops.push({ t: 'fill', color: '#180b26' });
+    const pad = W * 0.05;
+
+    // 皇家鎏金雙線邊框
+    rect(pad, pad, W - pad * 2, H - pad * 2, '#231037');
+    line(pad, pad, W - pad, pad, '#ffd700', 2.5);
+    line(W - pad, pad, W - pad, H - pad, '#ffd700', 2.5);
+    line(W - pad, H - pad, pad, H - pad, '#ffd700', 2.5);
+    line(pad, H - pad, pad, pad, '#ffd700', 2.5);
+
+    const innerPad = pad + W * 0.015;
+    line(innerPad, innerPad, W - innerPad, innerPad, '#b8860b', 1);
+    line(W - innerPad, innerPad, W - innerPad, H - innerPad, '#b8860b', 1);
+    line(W - innerPad, H - innerPad, innerPad, H - innerPad, '#b8860b', 1);
+    line(innerPad, H - innerPad, innerPad, innerPad, '#b8860b', 1);
+
+    let cy = pad + W * 0.08;
+    text(W / 2, cy, '紫微帝闕・至尊命圖', W * 0.052, '#ffd700', 'bold', 'center', 'middle');
+    cy += W * 0.045;
+    text(W / 2, cy, 'IMPERIAL PALACE ZIWEI DOUSHU', W * 0.024, '#e1bee7', 'normal', 'center', 'middle');
+
+    cy += W * 0.05;
+    const cardH = W * 0.16;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, cardH, '#2f1548');
+    line(pad + W * 0.03, cy, pad + W * 0.03, cy + cardH, '#ffd700', 3);
+    const midY = cy + cardH / 2;
+    text(pad + W * 0.06, midY - W * 0.025, privacy ? '天命御碟：某君（隱私模式）' : ('天命帝造：' + (chart.gender || '男') + '命　' + chart.bureau), W * 0.030, '#ffffff', 'bold', 'left', 'middle');
+    text(pad + W * 0.06, midY + W * 0.025, privacy ? '御制生辰：****-**-**　' + gz + '年' : ('御制生辰：' + chart.birthSolar.y + '-' + String(chart.birthSolar.m).padStart(2, '0') + '-' + String(chart.birthSolar.d).padStart(2, '0') + ' ' + chart.birthTime), W * 0.024, '#ffd54f', 'normal', 'left', 'middle');
+    text(W - pad - W * 0.06, midY, gz + '年・' + chart.bureau, W * 0.026, '#ffd700', 'bold', 'right', 'middle');
+
+    cy += cardH + W * 0.04;
+    const mingPalace = chart.palaces[chart.mingIndex];
+    const mains = mingPalace.stars.filter((s) => MAIN.has(s));
+    const mingH = W * 0.28;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, mingH, '#381855');
+    line(pad + W * 0.03, cy, W - pad - W * 0.03, cy, '#ffd700', 1);
+    line(pad + W * 0.03, cy + mingH, W - pad - W * 0.03, cy + mingH, '#ffd700', 1);
+    text(W / 2, cy + W * 0.05, '【 命宮紫微帝闕格局 】', W * 0.026, '#ffd700', 'bold', 'center', 'middle');
+    text(W / 2, cy + W * 0.14, mains.length ? mains.join('  ') : '空宮借對宮星曜', W * 0.068, '#ffd700', 'bold', 'center', 'middle');
+    text(W / 2, cy + W * 0.22, '身宮輔座【' + (chart.palaces[chart.shenIndex].name) + '】：立業展布之基石', W * 0.024, '#e1bee7', 'normal', 'center', 'middle');
+
+    cy += mingH + W * 0.04;
+    text(W / 2, cy, '【 皇家金榜生年四化 】', W * 0.026, '#ffd700', 'bold', 'center', 'middle');
+    cy += W * 0.04;
+    const sihua = chart.sihuaMap || {};
+    const huas = [
+      ['祿', sihua['祿'] || '', '#ffd700'],
+      ['權', sihua['權'] || '', '#e040fb'],
+      ['科', sihua['科'] || '', '#40c4ff'],
+      ['忌', sihua['忌'] || '', '#ff5252'],
+    ];
+    const bw = W * 0.19, bh = W * 0.065;
+    const startX = (W - (bw * 4 + W * 0.02 * 3)) / 2;
+    huas.forEach(([h, s, c], idx) => {
+      const bx = startX + idx * (bw + W * 0.02);
+      rect(bx, cy, bw, bh, '#2f1548');
+      line(bx, cy, bx + bw, cy, c, 1.5);
+      line(bx, cy + bh, bx + bw, cy + bh, c, 1.5);
+      text(bx + bw / 2, cy + bh / 2, h + '：' + (s || '無'), W * 0.025, c, 'bold', 'center', 'middle');
+    });
+
+    cy += bh + W * 0.05;
+    const quoteH = W * 0.18;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, quoteH, '#28113c');
+    const mingNote = opts.notes && opts.notes['命宮'];
+    if (mingNote) {
+      const per = 22;
+      text(W / 2, cy + W * 0.05, '✦ 我的命宮筆記 ✦', W * 0.026, '#ffd700', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.10, clip(mingNote, 0, per), W * 0.026, '#ffffff', 'normal', 'center', 'middle');
+      if (Array.from(mingNote).length > per) text(W / 2, cy + W * 0.14, clip(mingNote, per, per), W * 0.026, '#ffffff', 'normal', 'center', 'middle');
+    } else {
+      text(W / 2, cy + W * 0.05, '✦ 帝王之學立業箴言 ✦', W * 0.026, '#ffd700', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.10, '「順天應時，執紫微以御萬星。」', W * 0.028, '#ffffff', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.14, '見吉昇華，化煞為權，成就非凡氣象。', W * 0.024, '#ffd54f', 'normal', 'center', 'middle');
+    }
+
+    text(W / 2, H - pad - W * 0.03, '大耕紫微・帝王命理研習典藏', W * 0.020, '#ffd700', 'normal', 'center', 'middle');
+    return { ops, size: { width: W, height: H } };
+  }
+
+  /** 青竹幽蘭淡雅風海報（淡雅水玉綠、竹墨風骨、文人身心和合） */
+  function buildBambooOps(chart, ov, W, options) {
+    const opts = options || {};
+    const privacy = !!opts.privacy;
+    const ZHI = (root.Ziwei && root.Ziwei.ZHI) || '子丑寅卯辰巳午未申酉戌亥'.split('');
+    const GAN = (root.Ziwei && root.Ziwei.GAN) || '甲乙丙丁戊己庚辛壬癸'.split('');
+    const gz = chart.yearGz || (GAN[chart.yearGan] + ZHI[chart.yearZhi]);
+    const H = Math.round(W * 1.30);
+    const ops = [];
+    const text = (x, y, s, size, color, weight, align, baseline) =>
+      ops.push({ t: 'text', x, y, text: s, size, color, weight: weight || 'normal', align: align || 'left', baseline: baseline || 'alphabetic' });
+    const rect = (x, y, w, h, color) => ops.push({ t: 'rect', x, y, w, h, color });
+    const line = (x1, y1, x2, y2, color, width) => ops.push({ t: 'line', x1, y1, x2, y2, color, width });
+
+    ops.push({ t: 'fill', color: '#f1f6f2' });
+    const pad = W * 0.05;
+
+    // 清新竹綠框線
+    rect(pad, pad, W - pad * 2, H - pad * 2, '#f6faf7');
+    line(pad, pad, W - pad, pad, '#2d5a3f', 2.5);
+    line(W - pad, pad, W - pad, H - pad, '#2d5a3f', 2.5);
+    line(W - pad, H - pad, pad, H - pad, '#2d5a3f', 2.5);
+    line(pad, H - pad, pad, pad, '#2d5a3f', 2.5);
+
+    const innerPad = pad + W * 0.015;
+    line(innerPad, innerPad, W - innerPad, innerPad, '#81c784', 1);
+    line(W - innerPad, innerPad, W - innerPad, H - innerPad, '#81c784', 1);
+    line(W - innerPad, H - innerPad, innerPad, H - innerPad, '#81c784', 1);
+    line(innerPad, H - innerPad, innerPad, innerPad, '#81c784', 1);
+
+    let cy = pad + W * 0.08;
+    text(W / 2, cy, '青竹幽蘭・身心安和圖', W * 0.052, '#1e3f20', 'bold', 'center', 'middle');
+    cy += W * 0.045;
+    text(W / 2, cy, 'BAMBOO & ORCHID HARMONY', W * 0.024, '#4caf50', 'normal', 'center', 'middle');
+
+    cy += W * 0.05;
+    const cardH = W * 0.16;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, cardH, '#e4ede6');
+    line(pad + W * 0.03, cy, pad + W * 0.03, cy + cardH, '#2d5a3f', 3);
+    const midY = cy + cardH / 2;
+    text(pad + W * 0.06, midY - W * 0.025, privacy ? '命主：某君（隱私模式）' : ('命主心性：' + (chart.gender || '男') + '命　' + chart.bureau), W * 0.030, '#1e3f20', 'bold', 'left', 'middle');
+    text(pad + W * 0.06, midY + W * 0.025, privacy ? '生辰：****-**-**　' + gz + '年' : ('生辰：' + chart.birthSolar.y + '-' + String(chart.birthSolar.m).padStart(2, '0') + '-' + String(chart.birthSolar.d).padStart(2, '0') + ' ' + chart.birthTime), W * 0.024, '#388e3c', 'normal', 'left', 'middle');
+    text(W - pad - W * 0.06, midY, gz + '年・' + chart.bureau, W * 0.026, '#2d5a3f', 'bold', 'right', 'middle');
+
+    cy += cardH + W * 0.04;
+    const mingPalace = chart.palaces[chart.mingIndex];
+    const mains = mingPalace.stars.filter((s) => MAIN.has(s));
+    const mingH = W * 0.28;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, mingH, '#dce7df');
+    line(pad + W * 0.03, cy, W - pad - W * 0.03, cy, '#2d5a3f', 1);
+    line(pad + W * 0.03, cy + mingH, W - pad - W * 0.03, cy + mingH, '#2d5a3f', 1);
+    text(W / 2, cy + W * 0.05, '【 命身心性本質 】', W * 0.026, '#1e3f20', 'bold', 'center', 'middle');
+    text(W / 2, cy + W * 0.14, mains.length ? mains.join('  ') : '空宮借對宮星曜', W * 0.068, '#1e3f20', 'bold', 'center', 'middle');
+    text(W / 2, cy + W * 0.22, '身宮歸處【' + (chart.palaces[chart.shenIndex].name) + '】：修己安人與精神寧和之境', W * 0.024, '#4a5d4e', 'normal', 'center', 'middle');
+
+    cy += mingH + W * 0.04;
+    text(W / 2, cy, '【 和合格局四化 】', W * 0.026, '#1e3f20', 'bold', 'center', 'middle');
+    cy += W * 0.04;
+    const sihua = chart.sihuaMap || {};
+    const huas = [
+      ['祿', sihua['祿'] || '', '#2e7d32'],
+      ['權', sihua['權'] || '', '#388e3c'],
+      ['科', sihua['科'] || '', '#1976d2'],
+      ['忌', sihua['忌'] || '', '#c62828'],
+    ];
+    const bw = W * 0.19, bh = W * 0.065;
+    const startX = (W - (bw * 4 + W * 0.02 * 3)) / 2;
+    huas.forEach(([h, s, c], idx) => {
+      const bx = startX + idx * (bw + W * 0.02);
+      rect(bx, cy, bw, bh, c);
+      text(bx + bw / 2, cy + bh / 2, h + '：' + (s || '無'), W * 0.025, '#ffffff', 'bold', 'center', 'middle');
+    });
+
+    cy += bh + W * 0.05;
+    const quoteH = W * 0.18;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, quoteH, '#e4ede6');
+    const mingNote = opts.notes && opts.notes['命宮'];
+    if (mingNote) {
+      const per = 22;
+      text(W / 2, cy + W * 0.05, '✦ 我的命宮筆記 ✦', W * 0.026, '#1e3f20', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.10, clip(mingNote, 0, per), W * 0.026, '#1e3f20', 'normal', 'center', 'middle');
+      if (Array.from(mingNote).length > per) text(W / 2, cy + W * 0.14, clip(mingNote, per, per), W * 0.026, '#1e3f20', 'normal', 'center', 'middle');
+    } else {
+      text(W / 2, cy + W * 0.05, '✦ 恬淡安身養生手記 ✦', W * 0.026, '#1e3f20', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.10, '「非淡泊無以明志，非寧靜無以致遠。」', W * 0.028, '#1e3f20', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.14, '順性調和，心神安泰，自得天地福祿。', W * 0.024, '#388e3c', 'normal', 'center', 'middle');
+    }
+
+    text(W / 2, H - pad - W * 0.03, '大耕紫微・文人身心和合研習', W * 0.020, '#2d5a3f', 'normal', 'center', 'middle');
+    return { ops, size: { width: W, height: H } };
+  }
+
+  /** 硃砂曜石暗黑風海報（曜石黑底、烈焰硃砂、逆風破局） */
+  function buildObsidianOps(chart, ov, W, options) {
+    const opts = options || {};
+    const privacy = !!opts.privacy;
+    const ZHI = (root.Ziwei && root.Ziwei.ZHI) || '子丑寅卯辰巳午未申酉戌亥'.split('');
+    const GAN = (root.Ziwei && root.Ziwei.GAN) || '甲乙丙丁戊己庚辛壬癸'.split('');
+    const gz = chart.yearGz || (GAN[chart.yearGan] + ZHI[chart.yearZhi]);
+    const H = Math.round(W * 1.30);
+    const ops = [];
+    const text = (x, y, s, size, color, weight, align, baseline) =>
+      ops.push({ t: 'text', x, y, text: s, size, color, weight: weight || 'normal', align: align || 'left', baseline: baseline || 'alphabetic' });
+    const rect = (x, y, w, h, color) => ops.push({ t: 'rect', x, y, w, h, color });
+    const line = (x1, y1, x2, y2, color, width) => ops.push({ t: 'line', x1, y1, x2, y2, color, width });
+
+    ops.push({ t: 'fill', color: '#111113' });
+    const pad = W * 0.05;
+
+    // 曜石硃砂幾何切角框
+    rect(pad, pad, W - pad * 2, H - pad * 2, '#18181c');
+    line(pad, pad, W - pad, pad, '#d32f2f', 2.5);
+    line(W - pad, pad, W - pad, H - pad, '#d32f2f', 2.5);
+    line(W - pad, H - pad, pad, H - pad, '#d32f2f', 2.5);
+    line(pad, H - pad, pad, pad, '#d32f2f', 2.5);
+
+    line(pad, pad + W * 0.02, pad + W * 0.02, pad, '#ff1744', 2);
+    line(W - pad, pad + W * 0.02, W - pad - W * 0.02, pad, '#ff1744', 2);
+    line(pad, H - pad - W * 0.02, pad + W * 0.02, H - pad, '#ff1744', 2);
+    line(W - pad, H - pad - W * 0.02, W - pad - W * 0.02, H - pad, '#ff1744', 2);
+
+    let cy = pad + W * 0.08;
+    text(W / 2, cy, '曜石硃砂・破局轉運策', W * 0.052, '#ff1744', 'bold', 'center', 'middle');
+    cy += W * 0.045;
+    text(W / 2, cy, 'CINNABAR OBSIDIAN BREAKTHROUGH', W * 0.024, '#ff8a80', 'normal', 'center', 'middle');
+
+    cy += W * 0.05;
+    const cardH = W * 0.16;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, cardH, '#202026');
+    line(pad + W * 0.03, cy, pad + W * 0.03, cy + cardH, '#ff1744', 3);
+    const midY = cy + cardH / 2;
+    text(pad + W * 0.06, midY - W * 0.025, privacy ? '破局命格：某君（隱私模式）' : ('戰略命造：' + (chart.gender || '男') + '命　' + chart.bureau), W * 0.030, '#ffffff', 'bold', 'left', 'middle');
+    text(pad + W * 0.06, midY + W * 0.025, privacy ? '出生時刻：****-**-**　' + gz + '年' : ('生辰出處：' + chart.birthSolar.y + '-' + String(chart.birthSolar.m).padStart(2, '0') + '-' + String(chart.birthSolar.d).padStart(2, '0') + ' ' + chart.birthTime), W * 0.024, '#e0e0e0', 'normal', 'left', 'middle');
+    text(W - pad - W * 0.06, midY, gz + '年・' + chart.bureau, W * 0.026, '#ff5252', 'bold', 'right', 'middle');
+
+    cy += cardH + W * 0.04;
+    const mingPalace = chart.palaces[chart.mingIndex];
+    const mains = mingPalace.stars.filter((s) => MAIN.has(s));
+    const mingH = W * 0.28;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, mingH, '#25252d');
+    line(pad + W * 0.03, cy, W - pad - W * 0.03, cy, '#ff1744', 1);
+    line(pad + W * 0.03, cy + mingH, W - pad - W * 0.03, cy + mingH, '#ff1744', 1);
+    text(W / 2, cy + W * 0.05, '【 破局開創星曜 】', W * 0.026, '#ff1744', 'bold', 'center', 'middle');
+    text(W / 2, cy + W * 0.14, mains.length ? mains.join('  ') : '空宮借對宮星曜', W * 0.068, '#ffffff', 'bold', 'center', 'middle');
+    text(W / 2, cy + W * 0.22, '身宮淬煉【' + (chart.palaces[chart.shenIndex].name) + '】：突破瓶頸與逆風展翼', W * 0.024, '#cfd8dc', 'normal', 'center', 'middle');
+
+    cy += mingH + W * 0.04;
+    text(W / 2, cy, '【 硃砂生年四化 】', W * 0.026, '#ff1744', 'bold', 'center', 'middle');
+    cy += W * 0.04;
+    const sihua = chart.sihuaMap || {};
+    const huas = [
+      ['祿', sihua['祿'] || '', '#00e676'],
+      ['權', sihua['權'] || '', '#7c4dff'],
+      ['科', sihua['科'] || '', '#00b0ff'],
+      ['忌', sihua['忌'] || '', '#d50000'],
+    ];
+    const bw = W * 0.19, bh = W * 0.065;
+    const startX = (W - (bw * 4 + W * 0.02 * 3)) / 2;
+    huas.forEach(([h, s, c], idx) => {
+      const bx = startX + idx * (bw + W * 0.02);
+      rect(bx, cy, bw, bh, c);
+      text(bx + bw / 2, cy + bh / 2, h + '：' + (s || '無'), W * 0.025, '#ffffff', 'bold', 'center', 'middle');
+    });
+
+    cy += bh + W * 0.05;
+    const quoteH = W * 0.18;
+    rect(pad + W * 0.03, cy, W - (pad + W * 0.03) * 2, quoteH, '#202026');
+    const mingNote = opts.notes && opts.notes['命宮'];
+    if (mingNote) {
+      const per = 22;
+      text(W / 2, cy + W * 0.05, '✦ 我的命宮筆記 ✦', W * 0.026, '#ff1744', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.10, clip(mingNote, 0, per), W * 0.026, '#ffffff', 'normal', 'center', 'middle');
+      if (Array.from(mingNote).length > per) text(W / 2, cy + W * 0.14, clip(mingNote, per, per), W * 0.026, '#ffffff', 'normal', 'center', 'middle');
+    } else {
+      text(W / 2, cy + W * 0.05, '✦ 逆境逆轉勝破局策 ✦', W * 0.026, '#ff1744', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.10, '「忌非終點乃功力蓄積之所！」', W * 0.028, '#ffffff', 'bold', 'center', 'middle');
+      text(W / 2, cy + W * 0.14, '化煞為刃，逆風展翼，破繭方能重生成蝶。', W * 0.024, '#ff8a80', 'normal', 'center', 'middle');
+    }
+
+    text(W / 2, H - pad - W * 0.03, '大耕紫微・逆勢開拓實戰戰略', W * 0.020, '#ff5252', 'normal', 'center', 'middle');
+    return { ops, size: { width: W, height: H } };
+  }
+
   /** 四大核心宮位長圖（命宮、事業、財帛、夫妻） */
   function buildFourOps(chart, ov, W, options) {
     const opts = options || {};
@@ -367,7 +837,19 @@
     });
   }
 
-  const api = { buildOps, buildModernOps, buildFourOps, drawTo, GRID };
+  const api = {
+    buildOps,
+    buildClassicOps: buildOps,
+    buildModernOps,
+    buildInkOps,
+    buildStarryOps,
+    buildRoyalOps,
+    buildBambooOps,
+    buildObsidianOps,
+    buildFourOps,
+    drawTo,
+    GRID,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ShareImage = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

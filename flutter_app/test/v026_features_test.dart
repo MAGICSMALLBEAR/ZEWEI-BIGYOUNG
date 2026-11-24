@@ -282,7 +282,7 @@ void main() {
       expect(find.text('紅鸞'), findsWidgets);
       await tap(tester, find.byTooltip('門派設定'));
       await tap(tester, find.descendant(of: find.byKey(const ValueKey('board-density')), matching: find.text('精簡')));
-      await tap(tester, find.descendant(of: find.byKey(const ValueKey('board-theme')), matching: find.text('紙色')));
+      await tap(tester, find.byKey(const ValueKey('board-theme-paper')));
       expect(memoryData.settings['boardDensity'], 'compact');
       expect(memoryData.settings['showShensha'], false);
       expect(memoryData.settings['boardTheme'], 'paper');

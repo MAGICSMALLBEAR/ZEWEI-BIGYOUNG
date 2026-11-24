@@ -75,6 +75,51 @@ check(fTexts.includes('紫微斗數・四大核心宮位詳解'), '四宮長圖�
 check(fTexts.some((t) => t.includes('【 命宮 】')), '四宮長圖缺命宮');
 check(fTexts.some((t) => t.includes('【 官祿宮 】')), '四宮長圖缺官祿宮');
 
+// 1. 古典水墨風海報 (ink)
+const ink = Share.buildOps(chart, null, 600, Z.ZHI, { template: 'ink', privacy: true });
+check(ink.size.width === 600 && ink.size.height === 780, '水墨海報尺寸應為 600x780');
+const inkTexts = ink.ops.filter((o) => o.t === 'text').map((o) => o.text);
+check(inkTexts.includes('紫微斗數・命格玄覽'), '水墨風缺主標題');
+check(inkTexts.includes('大耕審定'), '水墨風缺印章');
+check(ink.ops[0].color === '#f5f1e8', '水墨風背景應為溫潤宣紙色');
+
+// 2. 現代高雅風海報 (elegance / modern)
+const elegance = Share.buildOps(chart, null, 600, Z.ZHI, { template: 'elegance' });
+check(elegance.size.width === 600 && elegance.size.height === 750, '現代高雅風尺寸');
+const elegTexts = elegance.ops.filter((o) => o.t === 'text').map((o) => o.text);
+check(elegTexts.includes('紫微斗數・命格詳批'), '高雅風缺標題');
+
+// 3. 深色科技星空風海報 (starry)
+const starry = Share.buildOps(chart, null, 600, Z.ZHI, { template: 'starry', privacy: true });
+check(starry.size.width === 600 && starry.size.height === 780, '科技星空海報尺寸');
+const starryTexts = starry.ops.filter((o) => o.t === 'text').map((o) => o.text);
+check(starryTexts.includes('紫微星河・宇宙全息命圖'), '星空風缺主標題');
+check(starryTexts.includes('COSMIC ZIWEI MATRIX SYSTEM'), '星空風缺副標題');
+check(starry.ops[0].color === '#090d18', '星空風背景應為深空藍黑');
+
+// 4. 紫微帝闕金版海報 (royal)
+const royal = Share.buildOps(chart, null, 600, Z.ZHI, { template: 'royal' });
+check(royal.size.width === 600 && royal.size.height === 780, '紫微帝闕海報尺寸');
+const royalTexts = royal.ops.filter((o) => o.t === 'text').map((o) => o.text);
+check(royalTexts.includes('紫微帝闕・至尊命圖'), '帝闕風缺主標題');
+check(royalTexts.includes('IMPERIAL PALACE ZIWEI DOUSHU'), '帝闕風缺副標題');
+check(royal.ops[0].color === '#180b26', '帝闕風背景應為皇家深紫');
+
+// 5. 青竹幽蘭淡雅風海報 (bamboo)
+const bamboo = Share.buildOps(chart, null, 600, Z.ZHI, { template: 'bamboo', privacy: true });
+check(bamboo.size.width === 600 && bamboo.size.height === 780, '青竹幽蘭海報尺寸');
+const bambooTexts = bamboo.ops.filter((o) => o.t === 'text').map((o) => o.text);
+check(bambooTexts.includes('青竹幽蘭・身心安和圖'), '青竹幽蘭風缺主標題');
+check(bamboo.ops[0].color === '#f1f6f2', '青竹幽蘭風背景應為淡雅竹青紙色');
+
+// 6. 硃砂曜石暗黑風海報 (obsidian)
+const obsidian = Share.buildOps(chart, null, 600, Z.ZHI, { template: 'obsidian' });
+check(obsidian.size.width === 600 && obsidian.size.height === 780, '硃砂曜石海報尺寸');
+const obsidianTexts = obsidian.ops.filter((o) => o.t === 'text').map((o) => o.text);
+check(obsidianTexts.includes('曜石硃砂・破局轉運策'), '硃砂曜石風缺主標題');
+check(obsidianTexts.includes('CINNABAR OBSIDIAN BREAKTHROUGH'), '硃砂曜石風缺副標題');
+check(obsidian.ops[0].color === '#111113', '硃砂曜石風背景應為極致曜石黑');
+
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +
             `${texts.length} text ops`);
 fails.slice(0, 10).forEach((f) => console.log(' -', f));

@@ -146,6 +146,21 @@ for (const c of DATA.table) {
   eq(P.HUA_PALETTE[0], P.DEFAULT_HUA_COLORS['祿'], 'arrow 色票第一個為祿預設');
 }
 
+// 自化微徽章風格與符號測試
+{
+  eq(P.selfHuaBadgeStyleOf(null), 'classic', '自化風格預設 classic');
+  eq(P.selfHuaBadgeStyleOf({ selfHuaBadgeStyle: 'circle' }), 'circle', '自化風格 circle');
+  eq(P.selfHuaBadgeStyleOf({ selfHuaBadgeStyle: 'unknown' }), 'classic', '自化風格未知值退回 classic');
+  eq(P.selfHuaSymbol(true, 'classic'), '向', '向心 classic');
+  eq(P.selfHuaSymbol(false, 'classic'), '↻', '離心 classic');
+  eq(P.selfHuaSymbol(true, 'circle'), '⇥', '向心 circle');
+  eq(P.selfHuaSymbol(false, 'circle'), '↺', '離心 circle');
+  eq(P.selfHuaSymbol(true, 'arrow'), '➔', '向心 arrow');
+  eq(P.selfHuaSymbol(false, 'arrow'), '⟳', '離心 arrow');
+  eq(P.selfHuaSymbol(true, 'badge'), '向', '向心 badge');
+  eq(P.selfHuaSymbol(false, 'badge'), '離', '離心 badge');
+}
+
 if (fails.length) {
   console.log('FAIL 顯示設定 ' + fails.length + ' 項不一致');
   fails.slice(0, 12).forEach((f) => console.log('  ', f));

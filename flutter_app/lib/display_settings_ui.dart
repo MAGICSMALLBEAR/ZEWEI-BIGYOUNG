@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'display_prefs.dart';
 import 'board_style.dart';
+import 'companion.dart';
 
 /// 顯示設定面板：字級、字型（之後的飛星箭頭、中宮顯示也放這裡）
 class DisplaySettingsView extends StatefulWidget {
@@ -109,6 +110,20 @@ class _DisplaySettingsViewState extends State<DisplaySettingsView> {
         ]),
         for (final f in fontOptions) _fontTile(f, prefs),
         const Text('字型皆為 SIL Open Font License 開源授權。', style: _muted),
+        const Divider(height: 24),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('顯示盤面導覽伴侶懸浮小助手',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          subtitle: const Text('提供點擊宮位錦囊與語音解盤；關閉後仍可從選單重新開啟',
+              style: _muted),
+          value: CompanionController.instance.enabled,
+          onChanged: (val) {
+            setState(() {
+              CompanionController.instance.toggleEnabled();
+            });
+          },
+        ),
         ...widget.extraSections,
       ]),
     );

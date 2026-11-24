@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'ui_helpers.dart';
+import 'package:ziwei/companion.dart';
 import 'package:ziwei/main.dart';
 
 final _screenKey = GlobalKey();
@@ -44,7 +45,11 @@ Future<void> loadApp(WidgetTester tester) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(rootBundle.clear);
+  setUp(() {
+    rootBundle.clear();
+    CompanionController.instance.onPersist = null;
+    CompanionController.instance.completeOnboarding();
+  });
   setUpAll(() async {
     // 測試預設字型為 Ahem；載入本機中文字型以便用真實字寬檢查手機排版。
     final fontFile = File('C:/Windows/Fonts/msjh.ttc');

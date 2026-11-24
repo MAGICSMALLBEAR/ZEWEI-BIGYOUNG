@@ -240,7 +240,10 @@ void main() {
     expect(find.textContaining('化祿：太陽'), findsOneWidget);
     expect(find.textContaining('→ 兄弟'), findsWidgets);
     await tap(tester, find.text('清除飛星與自化高亮'));
-    await openTool(tester, '轉宮');
+    // 0.42.0 起選單的「轉宮」改為「六親借宮立極」；轉宮查詢改由宮位詳情的「以此宮轉宮」進入
+    await tester.longPress(find.text('父母').first); // 長按宮位開詳情
+    await settle(tester);
+    await tap(tester, find.text('以此宮轉宮'));
     expect(find.textContaining('父母之疾厄'), findsOneWidget);
     await tap(tester, find.text('在盤面標示位置'));
     expect(find.textContaining('標示：'), findsOneWidget);

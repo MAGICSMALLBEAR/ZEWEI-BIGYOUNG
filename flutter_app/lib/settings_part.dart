@@ -201,6 +201,35 @@ extension _SettingsUi on _ChartPageState {
           subtitle: const Text('月馬（生月天馬）、副截空、副旬空、月破、天赦、年支劫煞等 6 顆古法小星',
               style: TextStyle(fontSize: 11)),
         ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _showXiaoxian,
+          onChanged: (v) {
+            _setShowXiaoxian(v);
+            setSheet(() {});
+          },
+          title: const Text('顯示小限宮名標籤'),
+          subtitle: const Text('標示虛歲小限宮位（男順女逆），觀察個人主觀心態與私密狀態',
+              style: TextStyle(fontSize: 11)),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(children: [
+            const Expanded(
+                child: Text('疊盤顯示模式', style: TextStyle(fontSize: 13))),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('三層滑動（標準）')),
+                ButtonSegment(value: true, label: Text('全層展開')),
+              ],
+              selected: {_fullLayers},
+              onSelectionChanged: (v) {
+                _setFullLayers(v.first);
+                setSheet(() {});
+              },
+            ),
+          ]),
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(children: [
@@ -208,6 +237,7 @@ extension _SettingsUi on _ChartPageState {
                 child: Text('宮格下方的運限宮名', style: TextStyle(fontSize: 13))),
             SegmentedButton<int>(
               segments: const [
+                ButtonSegment(value: 3, label: Text('三層')),
                 ButtonSegment(value: 2, label: Text('兩層')),
                 ButtonSegment(value: 1, label: Text('一層')),
                 ButtonSegment(value: 0, label: Text('不顯示')),

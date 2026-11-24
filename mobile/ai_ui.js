@@ -10,7 +10,7 @@
       get ov() { return deps.view().ov; },
       set sheetAct(fn) { deps.setAction(fn); },
     };
-    let aiRequest = null, geminiSessionKey = null;
+    let aiRequest = null, geminiSessionKey = null, loadingTimer = null;
     let contextStart = 0, contextPolicy = null;
   const AI_QUICK = ['請綜合三位老師的角度，分析我適合創業還是當上班族？', '我的正緣何時會出現？另一半大概是什麼樣的性格？',
     '我命盤中的化忌在哪裡？該如何轉化為成功的動力？', '今年運勢中，我最需要防範的三個盲點是什麼？'];
@@ -20,6 +20,73 @@
       if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
       return { ...v, key: geminiSessionKey === null ? v.key : geminiSessionKey, rememberKey: v.rememberKey === true || (v.rememberKey == null && !!v.key) };
     } catch (e) { return { key: geminiSessionKey || '' }; }
+  }
+
+  function showApiKeyTutorial() {
+    let modal = document.getElementById('aiTutorialModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'aiTutorialModal';
+      modal.className = 'companion-modal';
+      document.body.appendChild(modal);
+    }
+    modal.innerHTML = `
+      <div class="modal-backdrop"></div>
+      <div class="modal-content" style="max-width:440px;padding:16px;">
+        <div class="modal-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;font-size:16px;color:#673ab7;display:flex;align-items:center;gap:6px;">
+            <span>🔑</span><span>如何免費取得 Gemini 金鑰</span>
+          </h3>
+          <button type="button" class="modal-close" data-act="close" style="border:0;background:none;font-size:16px;cursor:pointer;">✕</button>
+        </div>
+        <div style="font-size:13px;line-height:1.4;margin-bottom:12px;">
+          Google 提供個人學習者與開發者免費的 Gemini API 額度（每分鐘多達 15 次請求），算盤學習完全零成本！
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.4;margin-bottom:14px;">
+          <div style="display:flex;gap:8px;align-items:flex-start;">
+            <span style="background:#673ab7;color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;flex:0 0 auto;">1</span>
+            <div>
+              前往 Google AI Studio 網站
+              <div style="margin-top:4px;">
+                <button type="button" id="copyAiStudioUrl" class="mini" style="font-size:11px;cursor:pointer;padding:3px 8px;">📋 複製網址 aistudio.google.com</button>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:flex-start;">
+            <span style="background:#673ab7;color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;flex:0 0 auto;">2</span>
+            <div>登入你的 Google 帳號，點擊左側「Get API key」按鈕。</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:flex-start;">
+            <span style="background:#673ab7;color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;flex:0 0 auto;">3</span>
+            <div>點擊「Create API key」建立金鑰，並將產生的字串（AIzaSy 開頭）複製下來。</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:flex-start;">
+            <span style="background:#673ab7;color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;flex:0 0 auto;">4</span>
+            <div>回到本頁上方輸入框，貼上後點擊「保存」，即可無限暢享智能助教！</div>
+          </div>
+        </div>
+        <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:6px;padding:8px 10px;font-size:11.5px;color:#f57f17;margin-bottom:12px;line-height:1.35;">
+          🔒 安全保證：金鑰僅保存在本機瀏覽器，直連 Google 伺服器，不經任何第三方中轉。
+        </div>
+        <div style="text-align:right;">
+          <button type="button" data-act="close" class="go" style="padding:6px 16px;cursor:pointer;">我知道了</button>
+        </div>
+      </div>
+    `;
+    modal.style.display = 'flex';
+    modal.querySelectorAll('[data-act="close"]').forEach(b => b.onclick = () => modal.style.display = 'none');
+    modal.querySelector('.modal-backdrop').onclick = () => modal.style.display = 'none';
+    const copyBtn = modal.querySelector('#copyAiStudioUrl');
+    if (copyBtn) {
+      copyBtn.onclick = () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText('https://aistudio.google.com/').then(() => {
+            copyBtn.textContent = '✓ 已複製網址！';
+            setTimeout(() => { copyBtn.textContent = '📋 複製網址 aistudio.google.com'; }, 2000);
+          });
+        }
+      };
+    }
   }
 
   function renderAiChatHtml() {
@@ -98,7 +165,11 @@
       html += '<p class="meta">本地免聯網推論：結合大耕老師格局架構、簡少年行動指引與吳明光三方四正判斷式。</p>' +
         Object.keys(r).map((k) => '<div class="tch"><span class="k">' + k + '</span><span class="v" style="white-space:pre-wrap">' + escHtml(r[k]) + '</span></div>').join('');
     } else {
-      html += '<h3>Gemini API Key（自備金鑰）</h3><div class="synform"><input id="aiKey" type="password" autocomplete="off" placeholder="填入 Google AI Studio API Key" value="' + escHtml(g.key || '') + '"></div>' +
+      html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;">' +
+        '<h3 style="margin:0;">Gemini API Key（自備金鑰）</h3>' +
+        '<button type="button" class="mini" data-act="aiKeyHelp" style="font-size:11px;color:#673ab7;cursor:pointer;">如何免費取得？</button>' +
+        '</div>' +
+        '<div class="synform"><input id="aiKey" type="password" autocomplete="off" placeholder="填入 Google AI Studio API Key" value="' + escHtml(g.key || '') + '"></div>' +
         '<div class="synform"><input id="aiModel" placeholder="模型（留空用預設 ' + window.ZiweiLearn.DEFAULT_MODEL + '）" value="' + escHtml(g.model || '') + '"></div>' +
         '<label class="row"><input type="checkbox" id="aiRememberKey"' + (g.rememberKey ? ' checked' : '') + '> 在這台瀏覽器記住金鑰（未勾選則關閉頁面後清除）</label>' +
         '<button type="button" class="mini" data-act="aiSaveKey">保存</button>' +
@@ -134,6 +205,9 @@
           contextNotice();
         };
       }
+      if (curCustom && curCustom.initialPrompt && $('aiQ') && !$('aiQ').value) {
+        $('aiQ').value = curCustom.initialPrompt;
+      }
       $('aiQ').oninput = () => { $('aiPreviewOut').innerHTML = ''; };
       contextNotice();
     }
@@ -162,7 +236,10 @@
         $('aiQ').value = q;
         contextStart = state.aiChat.length;
         aiAsk(q);
+      } else if (d.act === 'aiKeyHelp') {
+        showApiKeyTutorial();
       } else if (d.act === 'aiCancel') {
+        if (loadingTimer) { clearInterval(loadingTimer); loadingTimer = null; }
         if (aiRequest) aiRequest.abort();
       } else if (d.act === 'aiAsk' || d.act === 'aiPreview') {
         const q = String($('aiQ').value || '').trim();
@@ -193,14 +270,49 @@
     const chat = Array.isArray(state.aiChat) ? state.aiChat : [];
     const prevHtml = renderAiChatHtml();
     $('aiPreviewOut').innerHTML = '';
-    $('aiOut').innerHTML = ptext(prevHtml + (preview ? '' : '<p class="meta">AI 思考中…</p>'));
     const comp = window.ZiweiCompanion ? window.ZiweiCompanion.active : null;
     const compId = comp ? comp.id : 'master_gengyun';
+    const compName = comp ? comp.name : '耕雲先生';
+    const loadingPhrases = [
+      '正在翻閱紫微斗數三師講義與星曜因果鏈...',
+      '正在排盤校驗三方四正與生年四化...',
+      '正在比對來因宮與自化轉折...',
+      '正在融合星曜特質組織白話解答...'
+    ];
+    let loadingPhase = 0;
+    if (loadingTimer) { clearInterval(loadingTimer); loadingTimer = null; }
+
     if (!preview) {
+      const renderLoadingBox = (phrase) =>
+        '<div class="ai-loading-box" style="padding:12px;border:1px solid rgba(103,58,183,0.3);border-radius:10px;background:var(--card-bg,#f9f7fb);margin-bottom:10px;">' +
+          '<div style="display:flex;align-items:center;gap:10px;">' +
+            '<div style="flex:0 0 32px;">' + (window.ZiweiCompanion ? window.ZiweiCompanion.renderAvatarHtml(compId, 'thinking', 32) : '') + '</div>' +
+            '<div style="flex:1;">' +
+              '<div style="font-weight:bold;font-size:13px;color:#673ab7;">' + escHtml(compName) + ' · 推演中...</div>' +
+              '<div id="aiLoadingPhrase" style="font-size:11.5px;color:var(--muted);margin-top:2px;">' + escHtml(phrase) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="margin-top:8px;height:4px;border-radius:2px;background:rgba(103,58,183,0.15);overflow:hidden;position:relative;">' +
+            '<div style="height:100%;width:60%;background:#673ab7;border-radius:2px;animation:aiProgressPulse 1.8s infinite ease-in-out;"></div>' +
+          '</div>' +
+        '</div>';
+
+      $('aiOut').innerHTML = ptext(prevHtml + renderLoadingBox(loadingPhrases[0]));
+
       const mentorStatus = $('aiMentorStatus');
-      if (mentorStatus) mentorStatus.textContent = '正在翻閱三師講義與星曜因果鏈，為您深入推演中...';
+      if (mentorStatus) mentorStatus.textContent = loadingPhrases[0];
       const mentorAvatar = $('aiMentorAvatar');
       if (mentorAvatar && window.ZiweiCompanion) mentorAvatar.innerHTML = window.ZiweiCompanion.renderAvatarHtml(compId, 'thinking', 46);
+
+      loadingTimer = setInterval(() => {
+        loadingPhase++;
+        const p = loadingPhrases[loadingPhase % loadingPhrases.length];
+        const phraseEl = $('aiLoadingPhrase');
+        if (phraseEl) phraseEl.textContent = p;
+        if (mentorStatus) mentorStatus.textContent = p;
+      }, 3500);
+    } else {
+      $('aiOut').innerHTML = ptext(prevHtml);
     }
     const withRefs = !$('aiRefs') || $('aiRefs').checked !== false;
     if (!(state.aiCustom && state.aiCustom.noRefs)) state.aiNoRefs = !withRefs;
@@ -260,6 +372,7 @@
       history: histPayload,
       signal: request.signal,
     });
+    if (loadingTimer) { clearInterval(loadingTimer); loadingTimer = null; }
     if (aiRequest !== request) return;
     aiRequest = null;
     if (/^(API 呼叫失敗|請求發生例外)/.test(String(res))) {

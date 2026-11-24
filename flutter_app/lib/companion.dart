@@ -42,6 +42,8 @@ class CompanionCharacter {
   final String intro;
   final String persona;
   final String idleQuote;
+  final double voicePitch;
+  final double voiceRate;
 
   const CompanionCharacter({
     required this.id,
@@ -53,6 +55,8 @@ class CompanionCharacter {
     required this.intro,
     required this.persona,
     required this.idleQuote,
+    this.voicePitch = 1.0,
+    this.voiceRate = 1.0,
   });
 }
 
@@ -73,6 +77,8 @@ class CompanionController extends ChangeNotifier {
       intro: '主人你好！我是小耕，有任何看不懂的星曜或宮位，小耕隨時為你翻書找答案！',
       persona: '認真、勤奮、熱心指路，善於解釋基礎術語與三方四正架構。',
       idleQuote: '勤能補拙，紫微斗數是人生的氣候地圖，讓我們看清風向再出發！',
+      voicePitch: 1.25,
+      voiceRate: 1.05,
     ),
     'wenqu_cat': CompanionCharacter(
       id: 'wenqu_cat',
@@ -84,6 +90,8 @@ class CompanionController extends ChangeNotifier {
       intro: '喵嗚～我是文曲喵，戴著單邊眼鏡看盤最仔細，專門幫你管理筆記與抽考口訣！',
       persona: '優雅、毒舌心軟、注重邏輯與條理，喜歡隨手做精華筆記。',
       idleQuote: '光看盤不動腦可不行，好記性不如本喵爪下的爛筆頭，記得隨手寫筆記喵～',
+      voicePitch: 1.2,
+      voiceRate: 1.0,
     ),
     'xuanjia_turtle': CompanionCharacter(
       id: 'xuanjia_turtle',
@@ -95,6 +103,8 @@ class CompanionController extends ChangeNotifier {
       intro: '走路慢慢走，看盤看因果。只要遇到化忌或煞星疊衝，龜龜替你頂著！',
       persona: '沉著、穩健、居安思危，專門在遇到風險時給出最務實的防守策略。',
       idleQuote: '大耕老師常說：忌是執念。不要怕踩坑，把步調放慢，龜殼能擋萬重浪。',
+      voicePitch: 0.85,
+      voiceRate: 0.9,
     ),
     'golden_crow': CompanionCharacter(
       id: 'golden_crow',
@@ -106,6 +116,8 @@ class CompanionController extends ChangeNotifier {
       intro: '啾啾！我是金烏！今天也是充滿光明能量的一天，有目標就大步向前衝！',
       persona: '朝氣蓬勃、樂觀熱情、行動派，負責每日運勢提醒與動力激勵。',
       idleQuote: '烏雲遮不住太陽的光芒，就算運限有波折，只要心態正向，貴人自來！',
+      voicePitch: 1.05,
+      voiceRate: 1.1,
     ),
     'moon_rabbit': CompanionCharacter(
       id: 'moon_rabbit',
@@ -117,6 +129,8 @@ class CompanionController extends ChangeNotifier {
       intro: '心裡有困惑或疲累的時候，月兔抱著月光石在這裡聽你說說話。',
       persona: '溫柔、同理、注重情感與人際關係，以心理學角度撫慰心靈。',
       idleQuote: '命盤的起伏不是給人算命恐慌的，而是在教我們如何溫柔地接納自己。',
+      voicePitch: 1.15,
+      voiceRate: 0.95,
     ),
     'master_gengyun': CompanionCharacter(
       id: 'master_gengyun',
@@ -128,6 +142,8 @@ class CompanionController extends ChangeNotifier {
       intro: '知命者不怨天，知己者不怨人。讓我們以科學實證的態度，拆解這張命盤。',
       persona: '理性嚴謹、幽默睿智、講究邏輯因果鏈與人生破局策略。',
       idleQuote: '算命不是為了等著好事發生，而是知道明天要下雨，今天就備好傘。',
+      voicePitch: 0.8,
+      voiceRate: 0.9,
     ),
     'fortune_fox': CompanionCharacter(
       id: 'fortune_fox',
@@ -139,6 +155,8 @@ class CompanionController extends ChangeNotifier {
       intro: '嗅到了財氣與機遇的味道！哪裡有人脈與資源，狐狐第一時間拉你出發！',
       persona: '機智淘氣、對商機極度敏銳、擅長交際與出外拓展。',
       idleQuote: '財富藏在流動的機會裡，多往外走動拓展視野，狐狐看好你的眼光！',
+      voicePitch: 1.2,
+      voiceRate: 1.1,
     ),
   };
 
@@ -148,6 +166,10 @@ class CompanionController extends ChangeNotifier {
   String _currentTip = '';
   bool _bubbleOpen = false;
   bool _hasOnboarded = false;
+  String? _lastPalaceName;
+
+  /// 設定變更持久化回呼（由主畫面掛載，寫入 LibraryData.settings）
+  void Function(Map<String, dynamic> patch)? onPersist;
 
   static const List<OnboardingTourStep> onboardingSteps = [
     OnboardingTourStep(
@@ -174,7 +196,7 @@ class CompanionController extends ChangeNotifier {
     OnboardingTourStep(
       id: 'step_dock',
       title: '第四步：五大功能與伴侶工坊',
-      content: '底部功能列提供「工具箱」、「合盤」、「排盤」、「學習」與「設定」。右下角就是我的伴侶工坊，點擊頭像隨時可以換人或抽錦囊喔！',
+      content: '底部功能列提供「運勢」、「分析」、「占卜」、「學習」與「我的」。右下角就是我的伴侶工坊，點擊頭像隨時可以換人或抽錦囊喔！',
       state: CompanionState.happy,
       buttonText: '完成探索',
     ),
@@ -187,15 +209,37 @@ class CompanionController extends ChangeNotifier {
   String get currentTip => _currentTip.isEmpty ? active.intro : _currentTip;
   bool get bubbleOpen => _bubbleOpen;
   bool get hasOnboarded => _hasOnboarded;
+  String? get lastPalaceName => _lastPalaceName;
+
+  Map<String, dynamic> toSettings() => {
+        'companionId': _activeId,
+        'companionEnabled': _enabled,
+        'companionOnboarded': _hasOnboarded,
+      };
+
+  /// 從已載入的設定套用伴侶狀態（不觸發回寫）
+  void applySettings(Map<String, dynamic> settings) {
+    final id = settings['companionId'];
+    _activeId = id is String && characters.containsKey(id) ? id : 'xiaogeng';
+    final en = settings['companionEnabled'];
+    _enabled = en is bool ? en : true;
+    _hasOnboarded = settings['companionOnboarded'] == true;
+    if (!_enabled) _bubbleOpen = false;
+    notifyListeners();
+  }
+
+  void _emitPersist() => onPersist?.call(toSettings());
 
   void completeOnboarding() {
     _hasOnboarded = true;
     notifyListeners();
+    _emitPersist();
   }
 
   void resetOnboarding() {
     _hasOnboarded = false;
     notifyListeners();
+    _emitPersist();
   }
 
   void setCompanion(String id) {
@@ -205,12 +249,15 @@ class CompanionController extends ChangeNotifier {
       _currentTip = '已切換為【${active.name}】（${active.title}）！\n${active.intro}';
       _bubbleOpen = true;
       notifyListeners();
+      _emitPersist();
     }
   }
 
   void toggleEnabled() {
     _enabled = !_enabled;
+    if (!_enabled) _bubbleOpen = false;
     notifyListeners();
+    _emitPersist();
   }
 
   void toggleBubble() {
@@ -231,7 +278,10 @@ class CompanionController extends ChangeNotifier {
   /// 依據命宮主星契合推薦
   String recommendCompanion(zw.Chart? chart) {
     if (chart == null || chart.palaces.isEmpty) return 'xiaogeng';
-    final ming = chart.palaces.first;
+    final idx = (chart.mingIndex >= 0 && chart.mingIndex < chart.palaces.length)
+        ? chart.mingIndex
+        : 0;
+    final ming = chart.palaces[idx];
     final stars = ming.stars.join('');
     if (stars.contains('文曲') || stars.contains('文昌')) return 'wenqu_cat';
     if (stars.contains('紫微') || stars.contains('廉貞')) return 'master_gengyun';
@@ -246,10 +296,22 @@ class CompanionController extends ChangeNotifier {
   /// 點選宮位時產生專屬錦囊
   void onPalaceTap(zw.Palace palace, zw.Chart? chart, [zw.Overlay? overlay]) {
     if (!_enabled) return;
+    _lastPalaceName = palace.name;
     final pName = palace.name.replaceAll('宮', '');
     final stars = palace.stars;
-    final hasJi = stars.any((s) => s.contains('忌') || s.contains('化忌'));
-    final hasLu = stars.any((s) => s.contains('祿') || s.contains('化祿'));
+    final natalVals = palace.sihuaMarks.values;
+    bool hasLayerHua(String hua) {
+      if (natalVals.contains(hua)) return true;
+      if (overlay != null) {
+        final decStar = overlay.decade.sihuaMap[hua];
+        if (decStar != null && stars.contains(decStar)) return true;
+        final annStar = overlay.annual.sihuaMap[hua];
+        if (annStar != null && stars.contains(annStar)) return true;
+      }
+      return stars.any((s) => s == '化$hua' || s.endsWith('化$hua'));
+    }
+    final hasJi = hasLayerHua('忌');
+    final hasLu = hasLayerHua('祿');
 
     if (hasJi) {
       _state = CompanionState.alert;

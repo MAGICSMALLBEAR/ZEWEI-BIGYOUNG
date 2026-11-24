@@ -1,7 +1,7 @@
 name: ziwei
 description: 紫微斗數排盤與解讀（離線）
 publish_to: 'none'
-version: 0.42.0+45
+version: 0.43.0+46
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

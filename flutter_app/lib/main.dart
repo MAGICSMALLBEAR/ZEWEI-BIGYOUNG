@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
@@ -212,7 +213,14 @@ class ChartPage extends StatefulWidget {
 class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   final _shareKey = GlobalKey();
   bool _appLocked = false;
+  bool _onboardingPrompted = false;
   DateTime? _backgroundedAt;
+  void _persistCompanion(Map<String, dynamic> patch) {
+    if (!_userDataReady) return;
+    _library.settings = {..._library.settings, ...patch};
+    _persistLibrary().catchError((_) => false);
+  }
+  late final void Function(Map<String, dynamic>) _companionPersistCb = _persistCompanion;
   AppLockConfig get _appLockConfig =>
       AppLockConfig.fromSettings(_library.settings);
   late final Future<LibraryRepository> _repository = _docDir().then(LibraryRepository.new);
@@ -351,9 +359,24 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
       }
     });
     _rebuild();
+    CompanionController.instance.onPersist = _companionPersistCb;
     _loadHistory();
+  }
+
+  void _maybeShowOnboarding() {
+    if (!mounted ||
+        _onboardingPrompted ||
+        !_userDataReady ||
+        _appLocked ||
+        widget.loadLibrary != null ||
+        CompanionController.instance.hasOnboarded) {
+      return;
+    }
+    _onboardingPrompted = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !CompanionController.instance.hasOnboarded) {
+      if (mounted &&
+          !_appLocked &&
+          !CompanionController.instance.hasOnboarded) {
         showCompanionOnboardingTour(context);
       }
     });
@@ -381,10 +404,10 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   /// 盤面是否顯示十二神（長生、博士、歲前、將前）
   bool get _showTwelveGods => _library.settings['showTwelveGods'] == true;
 
-  /// 宮格下方顯示幾層運限宮名（0～2，預設 1：只顯示最內層）
+  /// 宮格下方顯示幾層運限宮名（0～3，預設 1：只顯示最內層）
   int get _palaceLabelCount {
     final v = _library.settings['palaceLabelLayers'];
-    return v is int && v >= 0 && v <= 2 ? v : 1;
+    return v is int && v >= 0 && v <= 3 ? v : 1;
   }
 
   Future<void> _setPalaceLabelCount(int v) async {
@@ -393,6 +416,28 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
     try {
       await _persistLibrary();
     } catch (_) {/* 寫不進去不影響排盤 */}
+  }
+
+  /// 盤面是否顯示小限宮名標籤（男順女逆虛歲）
+  bool get _showXiaoxian => _library.settings['showXiaoxian'] == true;
+
+  Future<void> _setShowXiaoxian(bool v) async {
+    setState(() =>
+        _library.settings = {..._library.settings, 'showXiaoxian': v});
+    try {
+      await _persistLibrary();
+    } catch (_) {}
+  }
+
+  /// 疊盤顯示模式：false=三層滑動窗口（標準），true=全層展開
+  bool get _fullLayers => _library.settings['fullLayers'] == true;
+
+  Future<void> _setFullLayers(bool v) async {
+    setState(() =>
+        _library.settings = {..._library.settings, 'fullLayers': v});
+    try {
+      await _persistLibrary();
+    } catch (_) {}
   }
 
   Future<void> _setShowTwelveGods(bool v) async {
@@ -512,6 +557,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
         arrowNotifier.value = ArrowStyle.fromJson(data.settings['arrowStyle']);
         final rate = data.settings['ttsRate'];
         if (rate is num) TtsService.instance.rate = rate.toDouble();
+        CompanionController.instance.applySettings(data.settings);
         final lockCfg = AppLockConfig.fromSettings(data.settings);
         if (lockCfg.isConfigured) {
           _appLocked = true;
@@ -536,7 +582,10 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
     } finally {
       if (mounted) _refresh(() => _userDataReady = true);
     }
-    if (mounted) _afterLibraryLoaded();
+    if (mounted) {
+      _afterLibraryLoaded();
+      _maybeShowOnboarding();
+    }
   }
 
   Map<String, dynamic> _currentInput() => {
@@ -643,6 +692,9 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (identical(CompanionController.instance.onPersist, _companionPersistCb)) {
+      CompanionController.instance.onPersist = null;
+    }
     _yearCtrl.dispose();
     _zoomCtrl.dispose();
     _libraryRevision.dispose();
@@ -765,10 +817,13 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
     if (_userDataReady && _appLocked && _appLockConfig.isConfigured) {
       return AppLockScreen(
         config: _appLockConfig,
-        onUnlocked: () => setState(() {
-          _appLocked = false;
-          _backgroundedAt = null;
-        }),
+        onUnlocked: () {
+          setState(() {
+            _appLocked = false;
+            _backgroundedAt = null;
+          });
+          _maybeShowOnboarding();
+        },
       );
     }
     return Scaffold(
@@ -852,7 +907,14 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
                   ),
                 ],
               ),
-              CompanionFloatingWidget(chart: _chart),
+              CompanionFloatingWidget(
+                chart: _chart,
+                onAskAi: (prompt) => _openAiAssistant(
+                  kb,
+                  initialTab: 1,
+                  initialPrompt: prompt,
+                ),
+              ),
             ],
           );
         },

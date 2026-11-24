@@ -82,6 +82,7 @@ extension _LaunchersUi on _ChartPageState {
     String? contextNote,
     List<String>? customQuickPrompts,
     bool withRefsDefault = true,
+    String? initialPrompt,
   }) {
     if (_chart == null) return;
     final notes = _activeRecord['palaceNotes'];
@@ -118,6 +119,7 @@ extension _LaunchersUi on _ChartPageState {
           contextNote: contextNote,
           customQuickPrompts: customQuickPrompts,
           withRefsDefault: withRefsDefault,
+          initialPrompt: initialPrompt,
           onSaveLibrary: (lib) async {
             if (!await _persistLibrary(lib)) throw StateError('設定未保存，請重試');
           },

@@ -66,6 +66,8 @@
   #summary .sm-edit { font-size:calc(13px * var(--fs, 1)); color:var(--accent); white-space:nowrap; }
   #sumRow { display:flex; gap:6px; align-items:stretch; }
   #sumRow #summary { flex:1; min-width:0; }
+  #voiceBirthBtn { width:auto; flex:0 0 auto; padding:6px 10px; font-size:calc(13px * var(--fs, 1)); color:#673ab7; background:#f4eefa; border:0; border-radius:10px; white-space:nowrap; cursor:pointer; }
+  html.dark #voiceBirthBtn { color:#d1c4e9; background:#2c223a; }
   #saveBtn { width:auto; flex:0 0 auto; padding:6px 10px; font-size:calc(13px * var(--fs, 1)); color:var(--accent); background:#f6f1e9; border:0; border-radius:10px; white-space:nowrap; }
   .chipwrap { display:inline-flex; align-items:center; gap:0; }
   .synform button.chipx { flex:0 0 auto; width:auto; padding:2px 6px; font-size:calc(11px * var(--fs, 1)); border:0; background:transparent; color:var(--muted); }
@@ -170,6 +172,10 @@
   .cell .decade { font-size:calc(10px * var(--fs, 1)); color:#b0a99f; }
   .cell .annual { font-size:calc(10px * var(--fs, 1)); color:var(--accent); }
   .cell .dlimit { font-size:calc(10px * var(--fs, 1)); color:var(--blue); }
+  .cell .xiaoxian { font-size:calc(10px * var(--fs, 1)); color:#c2185b; }
+  .cell .flow-month { font-size:calc(10px * var(--fs, 1)); color:#7d3c98; }
+  .cell .flow-day { font-size:calc(10px * var(--fs, 1)); color:#b9670e; }
+  .cell .flow-hour { font-size:calc(10px * var(--fs, 1)); color:#117a65; }
   .cell .stars { margin-top:2px; display:flex; flex-direction:column; gap:1px; }
   .cell .star { font-size:calc(14px * var(--fs, 1)); font-weight:600; line-height:1.25; color:var(--star-major, inherit); }
   .cell .star.major-star { color:var(--star-major, inherit); }
@@ -181,7 +187,7 @@
   /* 四化標籤：本命紅、大限綠、流年藍 */
   .hua { font-style:normal; font-size:calc(9px * var(--fs, 1)); font-weight:600; color:#fff; border-radius:2px;
          padding:0 2px; margin-left:1px; vertical-align:1px; }
-  .hua.n { background:#c0392b; } .hua.d { background:#1e8449; } .hua.a { background:#1f5fa8; }
+  .hua.n { background:#c0392b; } .hua.d { background:#1e8449; } .hua.a { background:#1f5fa8; } .hua.xx { background:#c2185b; }
   .hua.fm { background:#7d3c98; } .hua.fd { background:#b9670e; } .hua.fh { background:#117a65; }
   .cell .flowstars { font-size:calc(9px * var(--fs, 1)); color:#7d3c98; font-weight:600; line-height:1.25; }
   .legend { margin-top:6px; font-size:calc(10px * var(--fs, 1)); } .legend .hua { font-size:calc(10px * var(--fs, 1)); margin-right:4px; padding:0 4px; }
@@ -212,6 +218,17 @@
   .cell .selfhua { display:flex; flex-wrap:wrap; gap:2px; font-size:calc(9px * var(--fs, 1)); margin-top:1px; }
   .cell .selfhua i { font-style:normal; color:#8e44ad; }
   .cell .selfhua i.ji { color:#d83b01; font-weight:600; }
+  .cell .selfhua i.lu { color:#1e8449; font-weight:600; }
+  .cell .selfhua i.sh-circle { background:rgba(142,68,173,0.12); border-radius:8px; padding:0 3px; }
+  .cell .selfhua i.sh-arrow { font-weight:600; letter-spacing:0.5px; }
+  .cell .selfhua i.sh-badge { background:#8e44ad; color:#fff; border-radius:3px; padding:0 3px; font-size:calc(8px * var(--fs, 1)); }
+  .cell .selfhua i.sh-badge.ji { background:#d83b01; color:#fff; }
+  .cell .selfhua i.sh-badge.lu { background:#1e8449; color:#fff; }
+  .hua-collision { font-style:normal; font-size:calc(8.5px * var(--fs, 1)); font-weight:700; border-radius:3px; padding:0 2px; margin-left:2px; vertical-align:1px; box-shadow:0 1px 2px rgba(0,0,0,0.25); }
+  .hua-collision.ji-double { background:#b71c1c; color:#fff; border:1px solid #ff5252; }
+  .hua-collision.ji-triple { background:#d50000; color:#fff700; border:1.2px solid #ffea00; }
+  .hua-collision.lu-double { background:#1b5e20; color:#ffd54f; border:1px solid #81c784; }
+  .hua-collision.lu-triple { background:#e65100; color:#fff; border:1.2px solid #ffb74d; }
   #center { grid-column:2 / span 2; grid-row:2 / span 2; background:#fff;
     padding:10px 12px; display:flex; flex-direction:column; justify-content:center; gap:4px; }
   .ctitle { font-size:calc(15px * var(--fs, 1)); font-weight:700; text-align:center; }
@@ -511,7 +528,8 @@
     right: 0;
     bottom: 60px;
     width: 290px;
-    max-width: calc(100vw - 32px);
+    max-width: calc(100vw - 28px);
+    max-height: calc(100vh - 140px);
     background: #ffffff;
     border: 1px solid var(--line);
     border-radius: 14px;
@@ -522,6 +540,14 @@
     gap: 6px;
     animation: companionPop 0.25s cubic-bezier(0.18, 0.89, 0.32, 1.28);
     transform-origin: bottom right;
+  }
+  #companionWidget.bubble-below .companion-bubble {
+    bottom: auto;
+    top: 60px;
+    transform-origin: top right;
+  }
+  #companionWidget.snap-left.bubble-below .companion-bubble {
+    transform-origin: top left;
   }
   .companion-bubble.open { display: flex; }
   @keyframes companionPop {
@@ -547,6 +573,26 @@
     color: var(--ink);
     width: auto;
   }
+  .companion-bubble .bubble-btn-speak {
+    background: transparent;
+    border: 0;
+    font-size: calc(13px * var(--fs, 1));
+    padding: 0 4px;
+    cursor: pointer;
+    color: var(--muted);
+    width: auto;
+  }
+  .companion-bubble .bubble-btn-speak:hover { transform: scale(1.15); color: var(--accent); }
+  .companion-bubble .bubble-btn-hide {
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: calc(11px * var(--fs, 1));
+    padding: 2px 6px;
+    cursor: pointer;
+    color: var(--muted);
+    width: auto;
+  }
   .companion-bubble .bubble-btn-close {
     background: transparent;
     border: 0;
@@ -556,12 +602,55 @@
     color: var(--muted);
     width: auto;
   }
+  @keyframes aiProgressPulse {
+    0% { transform: translateX(-100%); }
+    50% { transform: translateX(0%); }
+    100% { transform: translateX(100%); }
+  }
   .companion-bubble .bubble-body {
     font-size: calc(12.5px * var(--fs, 1));
     line-height: 1.5;
     color: var(--ink);
     max-height: 200px;
     overflow-y: auto;
+  }
+  #companionWidget.snap-left .companion-bubble {
+    right: auto;
+    left: 0;
+    transform-origin: bottom left;
+  }
+  #companionWidget.snap-left .companion-avatar-btn {
+    margin-left: 0;
+    margin-right: auto;
+  }
+  .companion-bubble .bubble-btn-ai {
+    background: #f3e5f5;
+    color: #4a148c;
+    border: 1px solid #ce93d8;
+    border-radius: 6px;
+    font-size: calc(11.5px * var(--fs, 1));
+    padding: 3px 9px;
+    cursor: pointer;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.15s, transform 0.15s;
+    width: auto;
+  }
+  .companion-bubble .bubble-btn-ai:hover {
+    background: #e1bee7;
+    transform: translateY(-1px);
+  }
+  @media (prefers-color-scheme: dark) {
+    .companion-bubble .bubble-btn-ai {
+      background: #382e47;
+      color: #e1bee7;
+      border-color: #9c27b0;
+    }
+    .companion-bubble .bubble-btn-ai:hover {
+      background: #4a385f;
+    }
   }
   /* 伴侶選擇彈窗 */
   .companion-modal {
@@ -832,7 +921,7 @@
 <body>
 <header>
   <h1>紫微斗數</h1>
-  <div id="sumRow"><button id="summary" type="button" aria-label="修改生辰"></button><button id="saveBtn" type="button" title="儲存命盤（取名、分類、標籤）">☆ 儲存</button></div>
+  <div id="sumRow"><button id="summary" type="button" aria-label="修改生辰"></button><button id="voiceBirthBtn" type="button" title="語音／口語輸入生辰">🎙️ 語音</button><button id="saveBtn" type="button" title="儲存命盤（取名、分類、標籤）">☆ 儲存</button></div>
   <form id="form">
     <input id="date" type="date" value="1990-07-12" min="1600-01-01" max="2600-12-31" required>
     <input id="time" type="time" value="04:56" required>
@@ -963,6 +1052,7 @@
 <script src="chart_import.js"></script>
 <script src="research_ui.js"></script>
 <script src="companion.js"></script>
+<script src="voice_birth.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,9 +1,17 @@
 /* 離線快取：第一次載入後即可飛航模式使用 */
 const CACHE_PREFIX = 'ziwei-' + encodeURIComponent(new URL(self.registration.scope).pathname) + '-';
-const VERSION = 'v44';
+const VERSION = 'v46';
 const CACHE = CACHE_PREFIX + VERSION;
 const ASSETS = ['./', './index.html', './ziwei.js', './kb.js', './patterns.js', './topics.js', './overlay_rules.js', './teachers.js', './app.js', './share.js', './extra.js', './lectures.js', './shensha.js', './fortune_curve.js', './divination.js', './tools.js', './zeri.js', './almanac.js', './almanac.json', './bazi.js', './prefs.js', './chart_text.js', './unknown_hour.js', './flying.js', './learn.js', './backup_crypto.js', './backup.js', './cards.js', './health.js', './calendar.js', './daily.js', './link.js', './qrcode.js', './cities.js', './cities.json', './career.js', './natal_topics.js', './natal.js', './ai_context.js', './lecture_pages.json',
-                './storage.js', './library_store.js', './ai_ui.js', './organizer.js', './organizer_ui.js', './personal_data.js', './personal_ui.js', './chart_comparison_tools.js', './research.js', './xlsx_reader.js', './chart_import.js', './research_ui.js', './star_system.js', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
+                './storage.js', './library_store.js', './ai_ui.js', './organizer.js', './organizer_ui.js', './personal_data.js', './personal_ui.js', './chart_comparison_tools.js', './research.js', './xlsx_reader.js', './chart_import.js', './research_ui.js', './star_system.js', './companion.js', './voice_birth.js',
+                './images/companions/fortune_fox_alert.webp', './images/companions/fortune_fox_happy.webp', './images/companions/fortune_fox_idle.webp', './images/companions/fortune_fox_speaking.webp', './images/companions/fortune_fox_thinking.webp',
+                './images/companions/golden_crow_alert.webp', './images/companions/golden_crow_happy.webp', './images/companions/golden_crow_idle.webp', './images/companions/golden_crow_speaking.webp', './images/companions/golden_crow_thinking.webp',
+                './images/companions/master_gengyun_alert.webp', './images/companions/master_gengyun_happy.webp', './images/companions/master_gengyun_idle.webp', './images/companions/master_gengyun_speaking.webp', './images/companions/master_gengyun_thinking.webp',
+                './images/companions/moon_rabbit_alert.webp', './images/companions/moon_rabbit_happy.webp', './images/companions/moon_rabbit_idle.webp', './images/companions/moon_rabbit_speaking.webp', './images/companions/moon_rabbit_thinking.webp',
+                './images/companions/wenqu_cat_alert.webp', './images/companions/wenqu_cat_happy.webp', './images/companions/wenqu_cat_idle.webp', './images/companions/wenqu_cat_speaking.webp', './images/companions/wenqu_cat_thinking.webp',
+                './images/companions/xiaogeng_alert.webp', './images/companions/xiaogeng_happy.webp', './images/companions/xiaogeng_idle.webp', './images/companions/xiaogeng_speaking.webp', './images/companions/xiaogeng_thinking.webp',
+                './images/companions/xuanjia_turtle_alert.webp', './images/companions/xuanjia_turtle_happy.webp', './images/companions/xuanjia_turtle_idle.webp', './images/companions/xuanjia_turtle_speaking.webp', './images/companions/xuanjia_turtle_thinking.webp',
+                './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

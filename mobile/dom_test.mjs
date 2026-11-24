@@ -881,9 +881,10 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   store.share.onclick();
   check(store.sheetContent.innerHTML.includes('分享命盤圖片') &&
         store.sheetContent.innerHTML.includes('經典全盤') &&
-        store.sheetContent.innerHTML.includes('社群卡片') &&
+        (store.sheetContent.innerHTML.includes('現代高雅') || store.sheetContent.innerHTML.includes('社群卡片')) &&
         store.sheetContent.innerHTML.includes('四宮長圖') &&
-        store.sheetContent.innerHTML.includes('隱私遮罩'), '分享彈窗應支援三版型與隱私遮罩');
+        store.sheetContent.innerHTML.includes('古典水墨') &&
+        store.sheetContent.innerHTML.includes('隱私遮罩'), '分享彈窗應支援專屬海報版型與隱私遮罩');
 
   // ---------------------------------------------------------- 進階定盤助手測試
   store.rectifyBtn.onclick();
