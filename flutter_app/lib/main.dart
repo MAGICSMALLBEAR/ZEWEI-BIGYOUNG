@@ -25,6 +25,7 @@ import 'lecture_pages.dart';
 import 'patterns.dart' as pt;
 import 'pattern_overview.dart';
 import 'dual_chart_ui.dart';
+import 'annotation.dart';
 import 'tool_menu.dart';
 import 'topics.dart' as tp;
 import 'yindong.dart' as yd;
@@ -292,6 +293,10 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   final _zoomCtrl = TransformationController();
   bool _zoomed = false;
   bool _boardFullscreen = false; // 全螢幕看盤
+  /// 畫筆標註（筆跡存在命盤紀錄 annotations）
+  final _annot = AnnotationController();
+  String? _annotKey;
+  bool _annotEditingSeen = false;
   static bool get _touchZoom =>
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
   String get _density => densityOf(_library.settings);
@@ -325,6 +330,14 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _yearCtrl = TextEditingController(text: _year?.toString() ?? '');
+    _annot.onChanged = _saveAnnotations;
+    // 進出畫筆模式時重建盤面（停用縮放手勢、宮格點選）
+    _annot.addListener(() {
+      if (_annotEditingSeen != _annot.editing) {
+        _annotEditingSeen = _annot.editing;
+        if (mounted) setState(() {});
+      }
+    });
     _almanacReady.then((_) {
       if (mounted) setState(() {});
     });
@@ -802,6 +815,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
       CompanionController.instance.onPersist = null;
     }
     _yearCtrl.dispose();
+    _annot.dispose();
     _zoomCtrl.dispose();
     _libraryRevision.dispose();
     _settingsController.dispose();
@@ -946,7 +960,10 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
               future: _kbFuture,
               builder: (context, snapshot) => !snapshot.hasData
                   ? const SizedBox.shrink()
-                  : Center(child: _buildChart(snapshot.data!)),
+                  : Column(children: [
+                      _annotationBar(),
+                      Expanded(child: Center(child: _buildChart(snapshot.data!))),
+                    ]),
             ),
           ),
         ),
@@ -1026,6 +1043,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
                           _toolsStatus(),
                           _quickBar(kb),
                           _boardModeBar(),
+                          _annotationBar(),
                           _buildChart(kb),
                           _traceStepsPanel(),
                         ],

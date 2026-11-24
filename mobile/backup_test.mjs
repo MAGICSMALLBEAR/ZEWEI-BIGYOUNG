@@ -95,6 +95,26 @@ let fixture = '';
 try { fixture = readFileSync(PWA_FIXTURE, 'utf8'); } catch (e) { /* 尚未產生 */ }
 check(fixture === sampleText, 'app/fixtures/pwa_backup.json 與目前匯出結果不同（備份規則改過就加 --write 重產）');
 
+// 7) 畫筆標註備份往返與上限檢查（不更動既有 fixture 樣本）
+const annoStrokes = [
+  { k: 'pen', c: '#d32f2f', w: 0.007, p: [[0.1, 0.2], [0.3, 0.4]] },
+  { k: 'text', c: '#212121', w: 0.007, p: [[0.5, 0.5]], t: '流年提醒' },
+];
+const annoSnap = {
+  ...local,
+  history: [{
+    date: '1995-05-05', time: '08:00', gender: '男', year: '2026', geng: '陽武同相', place: '', lateZi: '隔日', leap: '月中', twin: 1,
+    name: '畫筆備份', category: '朋友', tags: [], notes: '', saved: true, annotations: { v: 1, strokes: annoStrokes },
+  }],
+};
+const annoBack = B.parseBackup(JSON.stringify(B.toBackup(annoSnap, new Date('2026-11-24T00:00:00Z'))));
+const annoMerged = B.merge({ ...local, history: [] }, annoBack, {});
+check(annoMerged.history[0].annotations && annoMerged.history[0].annotations.strokes.length === 2 &&
+  annoMerged.history[0].annotations.strokes[1].t === '流年提醒', '畫筆標註隨完整備份無損往返');
+const tooMany = Array.from({ length: 401 }, () => ({ k: 'pen', c: '#d32f2f', w: 0.007, p: [[0.1, 0.1]] }));
+bad(JSON.stringify({ format: B.FORMAT, schema: 1, data: { records: [{ date: '1990-01-01', time: '04:56', gender: '男', annotations: { v: 1, strokes: tooMany } }] } }), '筆跡格式');
+bad(JSON.stringify({ format: B.FORMAT, schema: 1, data: { records: [{ date: '1990-01-01', time: '04:56', gender: '男', annotations: { v: 1, strokes: 'x' } }] } }), '筆跡格式');
+
 if (fails.length) {
   console.log('FAIL 完整備份 ' + fails.length + ' 項');
   fails.slice(0, 12).forEach((f) => console.log('  ', f));

@@ -122,6 +122,13 @@ class LibraryData {
       }
       r['palaceNotes'] = Map<String, dynamic>.from(n);
     }
+    if (r['annotations'] != null) {
+      // 畫筆標註：{v, strokes:[…]}，最多 400 筆（逐筆格式由 annotation.dart 讀取時檢查並略過壞筆）
+      final a = r['annotations'];
+      if (a is! Map || a['strokes'] is! List || (a['strokes'] as List).length > 400) {
+        throw const FormatException('筆跡格式不正確（最多 400 筆）');
+      }
+    }
     if (r['twinOrder'] != null &&
         (r['twinOrder'] is! int || r['twinOrder'] < 1 || r['twinOrder'] > 12)) {
       throw const FormatException('胎次需為 1–12');

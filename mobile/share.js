@@ -192,6 +192,56 @@
     });
 
     text(W - M, H - W * 0.024, '紫微斗數　排盤／解讀', W * 0.015, '#c9c3b8', 'normal', 'right', 'middle');
+
+    if (Array.isArray(opts.annotations) && opts.annotations.length) {
+      const gx = M, gy = M, gw = 4 * cell, gh = 4 * cell;
+      const ax = (o) => gx + o[0] * gw, ay = (o) => gy + o[1] * gh;
+      opts.annotations.forEach((s) => {
+        if (!s || !Array.isArray(s.p) || !s.p.length) return;
+        const sw = Math.max(1, s.w * gw), hl = s.k === 'hl';
+        const w = hl ? sw * 3 : sw, alpha = hl ? 0.35 : 1;
+        const a = s.p[0], b = s.p[s.p.length - 1];
+        if (s.k === 'text') {
+          if (!s.t) return;
+          text(ax(a), ay(a), s.t, Math.max(9, 0.035 * gw * (s.w / 0.007)), s.c, 'bold', 'left', 'top');
+        } else if (s.k === 'rect') {
+          ops.push({
+            t: 'strokeRect',
+            x: Math.min(ax(a), ax(b)), y: Math.min(ay(a), ay(b)),
+            w: Math.abs(ax(b) - ax(a)), h: Math.abs(ay(b) - ay(a)),
+            color: s.c, width: w, alpha,
+          });
+        } else if (s.k === 'oval') {
+          ops.push({
+            t: 'strokeOval',
+            cx: (ax(a) + ax(b)) / 2, cy: (ay(a) + ay(b)) / 2,
+            rx: Math.abs(ax(b) - ax(a)) / 2, ry: Math.abs(ay(b) - ay(a)) / 2,
+            color: s.c, width: w, alpha,
+          });
+        } else if (s.k === 'line' || s.k === 'arrow') {
+          const x1 = ax(a), y1 = ay(a), x2 = ax(b), y2 = ay(b);
+          ops.push({ t: 'polyline', points: [[x1, y1], [x2, y2]], color: s.c, width: w, alpha });
+          const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy);
+          if (s.k === 'arrow' && d > 1) {
+            const ux = dx / d, uy = dy / d, nx = -uy, ny = ux, hs = Math.max(8, sw * 4);
+            ops.push({
+              t: 'poly',
+              points: [
+                [x2, y2],
+                [x2 - ux * hs + nx * hs * 0.5, y2 - uy * hs + ny * hs * 0.5],
+                [x2 - ux * hs - nx * hs * 0.5, y2 - uy * hs - ny * hs * 0.5],
+              ],
+              color: s.c, alpha: 1,
+            });
+          }
+        } else if (s.p.length === 1) {
+          ops.push({ t: 'circle', x: ax(a), y: ay(a), r: w / 2, color: s.c, alpha });
+        } else {
+          ops.push({ t: 'polyline', points: s.p.map((o) => [ax(o), ay(o)]), color: s.c, width: w, alpha });
+        }
+      });
+    }
+
     return { ops, size: { width: W, height: H } };
   }
 
@@ -833,6 +883,51 @@
         ctx.font = (o.weight === 'bold' ? '700 ' : '400 ') + o.size + 'px "PingFang TC","Microsoft JhengHei",sans-serif';
         ctx.textAlign = o.align; ctx.textBaseline = o.baseline;
         ctx.fillText(o.text, o.x, o.y);
+      } else if (o.t === 'polyline') {
+        if (!o.points || !o.points.length) return;
+        ctx.save();
+        if (o.alpha != null) ctx.globalAlpha = o.alpha;
+        ctx.strokeStyle = o.color; ctx.lineWidth = o.width;
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(o.points[0][0], o.points[0][1]);
+        for (let i = 1; i < o.points.length; i++) ctx.lineTo(o.points[i][0], o.points[i][1]);
+        ctx.stroke();
+        ctx.restore();
+      } else if (o.t === 'strokeRect') {
+        ctx.save();
+        if (o.alpha != null) ctx.globalAlpha = o.alpha;
+        ctx.strokeStyle = o.color; ctx.lineWidth = o.width;
+        ctx.lineJoin = 'round';
+        ctx.strokeRect(o.x, o.y, o.w, o.h);
+        ctx.restore();
+      } else if (o.t === 'strokeOval') {
+        ctx.save();
+        if (o.alpha != null) ctx.globalAlpha = o.alpha;
+        ctx.strokeStyle = o.color; ctx.lineWidth = o.width;
+        ctx.beginPath();
+        ctx.ellipse(o.cx, o.cy, Math.max(0.5, o.rx), Math.max(0.5, o.ry), 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (o.t === 'poly') {
+        if (!o.points || !o.points.length) return;
+        ctx.save();
+        if (o.alpha != null) ctx.globalAlpha = o.alpha;
+        ctx.fillStyle = o.color;
+        ctx.beginPath();
+        ctx.moveTo(o.points[0][0], o.points[0][1]);
+        for (let i = 1; i < o.points.length; i++) ctx.lineTo(o.points[i][0], o.points[i][1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      } else if (o.t === 'circle') {
+        ctx.save();
+        if (o.alpha != null) ctx.globalAlpha = o.alpha;
+        ctx.fillStyle = o.color;
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
     });
   }

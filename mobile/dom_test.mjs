@@ -73,6 +73,7 @@ global.Divination = require('./divination.js');
 global.ZiweiExtra = require('./extra.js')(Z);
 global.ZiweiTools = require('./tools.js');
 global.ZiweiFlying = require('./flying.js');
+global.ZiweiAnnotate = require('./annotate.js');
 global.ZiweiBackupCrypto = require('./backup_crypto.js');
 global.ZiweiCards = require('./cards.js');
 global.HealthMap = require('./health.js');
@@ -120,7 +121,7 @@ globalThis.localStorage = { _d: { 'ziwei.leap': '本月', 'ziwei.leapRuleVersion
 require('./app.js');
 
 const grid = store.grid;
-check(grid.children.length === 15, `應有 12 宮 + 中央 + 飛星層 + 自化箭頭層，實得 ${grid.children.length}`);
+check(grid.children.length === 16, `應有 12 宮 + 中央 + 飛星層 + 筆跡層 + 自化箭頭層，實得 ${grid.children.length}`);
 const cells = grid.children.filter((c) => c.className === 'cell' || c._class.has('cell'));
 check(cells.length === 12, `宮格數 ${cells.length}`);
 const all = cells.map((c) => c.innerHTML).join('');
@@ -170,7 +171,7 @@ cells.forEach((c) => press(c));
 store.gender.value = '女';
 store.year.value = '';
 store.form.handlers.submit({ preventDefault() {} });
-check(store.grid.children.length === 15, '第二次排盤宮格數異常');
+check(store.grid.children.length === 16, '第二次排盤宮格數異常');
 
 // 主題報告：沒有流年時不顯示按鈕；設回男命 2026 後應有 14 個主題按鈕（生活、關係兩組）；點「財運」開出報告
 check(store.topics.children.filter((c) => c.tagName === 'button').length === 0, '無流年時不應有主題按鈕');
@@ -1082,6 +1083,70 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     check(dv().includes('dcell hl-self'), '點宮位高亮三方四正');
     dclick({ dual: 'close' });
     check(dv() === '' && store.dualView.style.display === 'none', '關閉雙人看盤');
+
+    // 階段六：畫筆標註（畫線、存盤後帶入、方框、復原重做、橡皮擦、隱藏、雙人看盤顯示）
+    const zb = (z) => store.zoomBar.onclick({ target: { closest: () => ({ dataset: { z } }) } });
+    const draw = (d) => store.drawBar.onclick({ target: { closest: () => ({ dataset: d }) } });
+    const annoL = () => store.grid.children.find((c) => c.id === 'annoLayer');
+    const drag = (x0, y0, x1, y1) => {
+      const L = annoL();
+      L.onpointerdown({ clientX: x0, clientY: y0, preventDefault() {} });
+      L.onpointermove({ clientX: (x0 + x1) / 2, clientY: (y0 + y1) / 2 });
+      L.onpointermove({ clientX: x1, clientY: y1 });
+      L.onpointerup({ clientX: x1, clientY: y1 });
+    };
+    const histAnno = () => (JSON.parse(globalThis.localStorage.getItem('ziwei.history')).find((r) => r.name === '畫筆測試') || {}).annotations;
+    zb('draw');
+    check(store.drawBar.innerHTML.includes('data-draw="tool" data-v="pen"') && store.drawBar.innerHTML.includes('data-draw="done"'), '畫筆工具列');
+    drag(100, 50, 160, 70);
+    check(annoL().innerHTML.includes('<polyline'), '畫出一筆');
+    store.saveBtn.onclick();
+    document.getElementById('svName').value = '畫筆測試';
+    act({ act: 'svSave' });
+    check(histAnno() && histAnno().strokes.length === 1 && histAnno().strokes[0].k === 'pen', '存盤後帶入先畫的筆跡：' + JSON.stringify(histAnno()));
+    if (!store.drawBar.innerHTML.includes('data-draw')) zb('draw');
+    draw({ draw: 'tool', v: 'rect' });
+    drag(40, 40, 120, 120);
+    check(histAnno().strokes.map((s) => s.k).join() === 'pen,rect' && annoL().innerHTML.includes('<rect'), '方框並自動存檔');
+    draw({ draw: 'undo' });
+    check(histAnno().strokes.length === 1, '復原');
+    draw({ draw: 'redo' });
+    check(histAnno().strokes.length === 2, '重做');
+    draw({ draw: 'tool', v: 'erase' });
+    drag(40, 40, 41, 41);
+    check(histAnno().strokes.map((s) => s.k).join() === 'pen', '橡皮擦擦掉方框');
+    draw({ draw: 'done' });
+    check(store.drawBar.innerHTML === '' && store.zoomBar.innerHTML.includes('data-z="annoVis"'), '完成後可隱藏筆跡');
+    zb('annoVis');
+    check(annoL().innerHTML === '' && store.zoomBar.innerHTML.includes('顯示筆跡'), '隱藏筆跡');
+    zb('annoVis');
+    store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: 'dualBtn' } } : null) } });
+    check(dv().includes('class="flylayer dannolayer" data-side="0"'), '雙人看盤顯示已存筆跡');
+    dclick({ dual: 'close' });
+    // 經典全盤分享彈窗可選附上畫筆標註
+    store.share.onclick();
+    check(!!document.getElementById('shareAnnoCheck') && document.getElementById('shareAnnoCheck').checked === true, '分享視窗應有附上畫筆標註開關');
+    document.getElementById('shareAnnoCheck').checked = false;
+    document.getElementById('shareAnnoCheck').onchange();
+    check(document.getElementById('shareAnnoCheck').checked === false, '分享視窗可取消附上畫筆標註');
+    document.getElementById('shareDismissBtn').onclick();
+    // 未存檔畫筆切到不同已存命盤時，不可外洩到別人的紀錄
+    const origDate = store.date.value, origTime = store.time.value, origGender = store.gender.value;
+    const savedHist = JSON.parse(globalThis.localStorage.getItem('ziwei.history') || '[]');
+    savedHist.push({ date: '1988-08-08', time: '08:00', gender: '女', place: '', year: '2026', saved: true, name: '無筆跡盤', tags: [] });
+    globalThis.localStorage.setItem('ziwei.history', JSON.stringify(savedHist));
+    store.date.value = '2005-05-05';
+    store.form.handlers.submit({ preventDefault() {} });
+    zb('draw');
+    drag(60, 60, 120, 120);
+    check(annoL().innerHTML.includes('<polyline'), '未存檔盤可暫時畫出筆跡');
+    store.date.value = '1988-08-08'; store.time.value = '08:00'; store.gender.value = '女';
+    store.form.handlers.submit({ preventDefault() {} });
+    const cleanRec = JSON.parse(globalThis.localStorage.getItem('ziwei.history') || '[]').find((r) => r.name === '無筆跡盤');
+    check(!cleanRec.annotations && annoL().innerHTML === '', '未存檔筆跡不可外洩到其他已存命盤');
+    globalThis.localStorage.setItem('ziwei.history', JSON.stringify(JSON.parse(globalThis.localStorage.getItem('ziwei.history') || '[]').filter((r) => r.name !== '無筆跡盤')));
+    store.date.value = origDate; store.time.value = origTime; store.gender.value = origGender;
+    store.form.handlers.submit({ preventDefault() {} });
     document.getElementById('schDensity').value = 'standard';
     document.getElementById('schDensity').handlers.change();
     document.getElementById('schTheme').value = 'paper';
@@ -1103,7 +1168,7 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     const hk = (i) => [i.date, i.time, i.gender, i.place || ''].join('|');
     const list = JSON.parse(globalThis.localStorage.getItem('ziwei.history') || '[]').filter((i) => hk(i) !== hk(cur));
     globalThis.localStorage.setItem('ziwei.history', JSON.stringify([{ ...cur, year: store.year.value, saved: true, name: '筆記測試', tags: [] }, ...list]));
-    const mingCell2 = store.grid.children.find((c) => (c.className === 'cell' || c._class.has('cell')) && c.innerHTML.includes('命宮'));
+    const mingCell2 = store.grid.children.find((c) => (c.className === 'cell' || c._class.has('cell')) && c.innerHTML.includes('class="name">命宮<'));
     mingCell2.oncontextmenu({ preventDefault() {} });
     check(store.sheetContent.innerHTML.includes('我的筆記（點右邊新增）'), '已存命盤的宮位詳情應有筆記區');
     document.getElementById('pnEdit').onclick();

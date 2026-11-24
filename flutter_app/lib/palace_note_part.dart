@@ -8,6 +8,83 @@ extension _PalaceNoteUi on _ChartPageState {
 
   String _palaceNote(String palace) => _palaceNotes[palace] ?? '';
 
+  // ------------------------------------------------------------ 畫筆標註（與宮位筆記一樣存在命盤紀錄）
+  String get _annotationKey {
+    final c = _chart;
+    if (_activeRecord.isNotEmpty) return LibraryData.identity(_activeRecord);
+    return c == null ? '' : 'unsaved:${c.birthY}-${c.birthM}-${c.birthD} ${c.birthTime} ${c.gender}';
+  }
+
+  /// 換盤時載入該盤筆跡；未存檔時畫的筆跡在儲存命盤後一併寫入
+  void _syncAnnotations() {
+    final k = _annotationKey;
+    if (k == _annotKey) return;
+    final c = _chart;
+    final unsavedSig = c == null ? '' : 'unsaved:${c.birthY}-${c.birthM}-${c.birthD} ${c.birthTime} ${c.gender}';
+    final sameUnsaved = unsavedSig.isNotEmpty && _annotKey == unsavedSig;
+    final carry = sameUnsaved && _activeRecord.isNotEmpty && strokesOf(_activeRecord).isEmpty && _annot.strokes.isNotEmpty
+        ? _annot.strokes
+        : null;
+    _annotKey = k;
+    if (carry != null) {
+      Future.microtask(() => _saveAnnotations(carry));
+      return;
+    }
+    _annot.loadSilently(_activeRecord.isEmpty ? const [] : strokesOf(_activeRecord));
+    _annot.editing = false;
+    _annot.tool = 'pen'; // 換盤時回到筆，和 PWA 一致
+    _annotEditingSeen = false;
+  }
+
+  Future<void> _saveAnnotations(List<Stroke> strokes) async {
+    if (_activeRecord.isEmpty) return;
+    final r = {..._activeRecord};
+    if (strokes.isEmpty) {
+      r.remove('annotations');
+    } else {
+      r['annotations'] = annotationsJson(strokes);
+    }
+    final id = LibraryData.identity(r);
+    await _saveHistory([for (final x in _history) LibraryData.identity(x) == id ? r : x]);
+    _annotKey = _annotationKey;
+  }
+
+  Future<String?> _askAnnotationText() {
+    final ctrl = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('加入文字'),
+        content: TextField(
+          key: const ValueKey('anno-text-field'),
+          controller: ctrl,
+          autofocus: true,
+          maxLength: maxTextLength,
+          decoration: const InputDecoration(hintText: '例如：這一年換工作'),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+          FilledButton(
+              key: const ValueKey('anno-text-ok'), onPressed: () => Navigator.pop(ctx, ctrl.text), child: const Text('加入')),
+        ],
+      ),
+    );
+  }
+
+  /// 畫筆模式時盤面上方的工具列
+  Widget _annotationBar() => AnimatedBuilder(
+        animation: _annot,
+        builder: (context, _) => !_annot.editing
+            ? const SizedBox.shrink()
+            : AnnotationToolbar(
+                controller: _annot,
+                hint: _activeRecord.isEmpty
+                    ? '這張盤還沒儲存：筆跡先留在畫面上，儲存命盤後才會保存'
+                    : '筆跡自動存在這張命盤，隨備份帶走；畫筆模式時暫停縮放與點宮位',
+              ),
+      );
+
   Future<void> _setPalaceNote(String palace, String text) async {
     if (_activeRecord.isEmpty) return;
     final notes = {...?(_activeRecord['palaceNotes'] as Map?)?.cast<String, dynamic>()};

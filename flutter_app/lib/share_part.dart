@@ -7,6 +7,7 @@ extension _ShareUi on _ChartPageState {
     var selectedTemplate = 'classic';
     final notes = _palaceNotes;
     var withNotes = notes.isNotEmpty;
+    var withAnnotations = _annot.visible;
     final templateBoundaryKey = GlobalKey();
     var capturing = false;
 
@@ -57,6 +58,16 @@ extension _ShareUi on _ChartPageState {
                             _refresh(() => _privacyMode = val);
                           },
                   ),
+                  if (_annot.strokes.isNotEmpty && selectedTemplate == 'classic')
+                    SwitchListTile(
+                      key: const ValueKey('share-with-annotations'),
+                      title: const Text('附上畫筆標註'),
+                      subtitle: Text('在經典全盤分享圖顯示目前的 ${_annot.strokes.length} 筆標註'),
+                      value: withAnnotations,
+                      onChanged: capturing
+                          ? null
+                          : (val) => setDialogState(() => withAnnotations = val),
+                    ),
                   if (notes.isNotEmpty && selectedTemplate != 'classic')
                     SwitchListTile(
                       title: const Text('附上宮位筆記'),
@@ -151,16 +162,27 @@ extension _ShareUi on _ChartPageState {
 
     final Uint8List bytes;
     if (result == 'classic') {
-      final boundary =
-          _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary == null) return;
-      final image = await boundary.toImage(pixelRatio: 3);
+      final prevVisible = _annot.visible;
+      if (withAnnotations != prevVisible) {
+        _annot.set(visible: withAnnotations);
+        await WidgetsBinding.instance.endOfFrame;
+      }
       try {
-        final data = await image.toByteData(format: ui.ImageByteFormat.png);
-        if (data == null) return;
-        bytes = data.buffer.asUint8List();
+        final boundary =
+            _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+        if (boundary == null) return;
+        final image = await boundary.toImage(pixelRatio: 3);
+        try {
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          if (data == null) return;
+          bytes = data.buffer.asUint8List();
+        } finally {
+          image.dispose();
+        }
       } finally {
-        image.dispose();
+        if (_annot.visible != prevVisible) {
+          _annot.set(visible: prevVisible);
+        }
       }
     } else if (result is Uint8List) {
       bytes = result;

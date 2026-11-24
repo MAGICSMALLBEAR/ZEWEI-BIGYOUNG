@@ -6,6 +6,7 @@ extension _BoardUi on _ChartPageState {
   Widget _buildChart(Kb kb) {
     final chart = _chart;
     if (chart == null) return const SizedBox.shrink();
+    _syncAnnotations();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -36,8 +37,9 @@ extension _BoardUi on _ChartPageState {
             transformationController: _zoomCtrl,
             minScale: 1,
             maxScale: 3,
-            panEnabled: _zoomed,
-            scaleEnabled: _ChartPageState._touchZoom,
+            // 畫筆模式時停用縮放與拖曳，觸控交給筆跡層
+            panEnabled: _zoomed && !_annot.editing,
+            scaleEnabled: _ChartPageState._touchZoom && !_annot.editing,
             clipBehavior: Clip.hardEdge,
             onInteractionEnd: (_) {
               final z = _zoomCtrl.value.getMaxScaleOnAxis() > 1.01;
@@ -66,6 +68,10 @@ extension _BoardUi on _ChartPageState {
                         for (final p in chart.palaces)
                           _palaceTile(kb, p, cw, ch),
                         _centerTile(chart, cw, ch),
+                        Positioned.fill(
+                          key: const ValueKey('annotation-layer'),
+                          child: AnnotationLayer(controller: _annot, askText: _askAnnotationText),
+                        ),
                         if (_selfHuaArrows && !_shownTrace)
                           Positioned.fill(
                             key: const ValueKey('self-hua-arrows'),
@@ -129,6 +135,21 @@ extension _BoardUi on _ChartPageState {
             child: Opacity(
               opacity: 0.85,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (_annot.strokes.isNotEmpty && !_annot.editing)
+                  IconButton(
+                    key: const ValueKey('board-anno-visible'),
+                    visualDensity: VisualDensity.compact,
+                    tooltip: _annot.visible ? '隱藏筆跡（分享圖也不帶）' : '顯示筆跡',
+                    icon: Icon(_annot.visible ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18),
+                    onPressed: () => _refresh(() => _annot.set(visible: !_annot.visible)),
+                  ),
+                IconButton(
+                  key: const ValueKey('board-draw-btn'),
+                  visualDensity: VisualDensity.compact,
+                  tooltip: _annot.editing ? '結束畫筆' : '畫筆標註',
+                  icon: Icon(_annot.editing ? Icons.edit_off_outlined : Icons.draw_outlined, size: 18),
+                  onPressed: () => _refresh(() => _annot.set(editing: !_annot.editing)),
+                ),
                 IconButton(
                   key: const ValueKey('board-fullscreen-btn'),
                   visualDensity: VisualDensity.compact,

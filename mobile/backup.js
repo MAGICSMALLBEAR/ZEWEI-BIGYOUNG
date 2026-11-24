@@ -52,6 +52,9 @@
     ['id', 'name', 'relationship', 'category', 'notes', 'place', 'placeName', 'savedAt', 'centerNote'].forEach((k) => {
       if (r[k] != null && typeof r[k] !== 'string') throw new Error(k + ' 必須是文字');
     });
+    if (r.annotations != null && (typeof r.annotations !== 'object' || !Array.isArray(r.annotations.strokes) || r.annotations.strokes.length > 400)) {
+      throw new Error('筆跡格式不正確（最多 400 筆）');
+    }
     if (r.twinOrder != null && (!Number.isInteger(r.twinOrder) || r.twinOrder < 1 || r.twinOrder > 12)) throw new Error('胎次需為 1–12');
     if (r.hourUnknown != null && typeof r.hourUnknown !== 'boolean') throw new Error('時辰不詳必須是 true／false');
     if (r.palaceNotes != null) {

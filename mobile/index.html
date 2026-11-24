@@ -217,7 +217,8 @@
   .cell .dir-left { left:-15px; top:0; bottom:0; writing-mode:vertical-rl; text-align:center; }
   .cell .dir-right { right:-15px; top:0; bottom:0; writing-mode:vertical-rl; text-align:center; }
   /* 全螢幕看盤：只留命盤 */
-  body.board-full > *:not(#gridWrap):not(#boardFullExit):not(#sheet):not(#modal) { display:none !important; }
+  body.board-full > *:not(#gridWrap):not(#boardFullExit):not(#drawBar):not(#sheet):not(#modal) { display:none !important; }
+  body.board-full #drawBar { position:fixed; top:8px; left:8px; right:100px; z-index:42; margin:0; max-width:calc(100vw - 120px); }
   body.board-full #gridWrap { position:fixed; inset:0; z-index:40; overflow:auto; background:var(--bg, #faf8f4); display:flex; align-items:center; justify-content:center; }
   body.board-full #grid { width:min(calc(100vw - 40px), calc((100vh - 40px) * 0.82)); }
   body.board-full .cell { min-height:calc((min(100vw, 82vh) - 40px) / 4.1); }
@@ -256,6 +257,18 @@
   .dcenter .ctitle { text-align:center; font-weight:700; font-size:calc(14px * var(--fs, 1)); }
   .dcenter .dbazi { border-top:1px dashed var(--line); margin-top:4px; padding-top:4px; }
   .dempty { padding:24px 8px; text-align:center; }
+  /* 畫筆標註 */
+  .annolayer { z-index:5; }
+  .annolayer.editing { pointer-events:auto; touch-action:none; cursor:crosshair; }
+  .annolayer svg, .dannolayer svg { display:block; }
+  .dgrid { position:relative; }
+  .dannolayer { z-index:3; }
+  #drawBar:empty { display:none; }
+  #drawBar { margin:6px 10px 0; padding:6px 8px; border:1px solid var(--line); border-radius:10px; background:var(--card-bg, #fff); }
+  #drawBar .pchip, #drawBar .mini, #drawBar .go { width:auto; }
+  #drawBar .swatch { width:22px; height:22px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px var(--line); }
+  #drawBar .swatch.on { box-shadow:0 0 0 3px #f5b400; }
+  html.dark #drawBar { background:#1c1c22; }
   /* 中宮八字表 */
   .cbazi { display:flex; justify-content:center; gap:4px; margin:3px 0; }
   .cbazi .bzcol { display:flex; flex-direction:column; align-items:center; width:2.4em; line-height:1.2; }
@@ -1018,6 +1031,7 @@
 <div id="quick"></div>
 <div id="flyBar"></div>
 <div id="modeBar"></div>
+<div id="drawBar"></div>
 <div id="gridWrap">
 <div id="grid">
   <!-- 12 宮 + 中央由 JS 產生 -->
@@ -1097,6 +1111,7 @@
 <script src="chart_text.js"></script>
 <script src="unknown_hour.js"></script>
 <script src="flying.js"></script>
+<script src="annotate.js"></script>
 <script src="learn.js"></script>
 <script src="personal_data.js"></script>
 <script src="organizer.js"></script>

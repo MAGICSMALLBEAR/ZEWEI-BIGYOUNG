@@ -120,6 +120,26 @@ check(obsidianTexts.includes('曜石硃砂・破局轉運策'), '硃砂曜石風
 check(obsidianTexts.includes('CINNABAR OBSIDIAN BREAKTHROUGH'), '硃砂曜石風缺副標題');
 check(obsidian.ops[0].color === '#111113', '硃砂曜石風背景應為極致曜石黑');
 
+// 7. 經典全盤附上畫筆標註
+const annotated = Share.buildOps(chart, null, 1080, Z.ZHI, {
+  annotations: [
+    { k: 'pen', c: '#d32f2f', w: 0.007, p: [[0.1, 0.1], [0.2, 0.2]] },
+    { k: 'hl', c: '#ef6c00', w: 0.007, p: [[0.3, 0.3], [0.4, 0.3]] },
+    { k: 'arrow', c: '#1565c0', w: 0.007, p: [[0.5, 0.5], [0.7, 0.6]] },
+    { k: 'rect', c: '#2e7d32', w: 0.004, p: [[0.1, 0.6], [0.25, 0.75]] },
+    { k: 'oval', c: '#6a1b9a', w: 0.004, p: [[0.6, 0.1], [0.8, 0.25]] },
+    { k: 'text', c: '#212121', w: 0.007, p: [[0.4, 0.8]], t: '標註重點' },
+  ],
+});
+check(annotated.ops.some((o) => o.t === 'polyline' && o.alpha === 0.35), '螢光筆應產生半透明 polyline');
+check(annotated.ops.some((o) => o.t === 'poly'), '箭頭應產生箭頭三角形 poly');
+check(annotated.ops.some((o) => o.t === 'strokeRect'), '方框應產生 strokeRect');
+check(annotated.ops.some((o) => o.t === 'strokeOval'), '圓圈應產生 strokeOval');
+check(annotated.ops.some((o) => o.t === 'text' && o.text === '標註重點'), '文字標註應輸出到經典全盤');
+annotated.ops.filter((o) => o.t === 'polyline' || o.t === 'poly').forEach((o) => {
+  o.points.forEach(([x, y]) => check(x >= 0 && x <= 1080 && y >= 0 && y <= 1080, '筆跡點超出畫布'));
+});
+
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +
             `${texts.length} text ops`);
 fails.slice(0, 10).forEach((f) => console.log(' -', f));

@@ -101,6 +101,7 @@ extension _WideLayout on _ChartPageState {
             Expanded(
               child: Column(children: [
                 _boardModeBar(),
+                _annotationBar(),
                 Expanded(child: Center(child: _buildChart(kb))),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),

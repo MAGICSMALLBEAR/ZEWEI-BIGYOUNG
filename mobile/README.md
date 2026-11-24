@@ -1,6 +1,6 @@
 # Web PWA
 
-紫微斗數的 JavaScript／瀏覽器版本，原始碼功能對應 **v0.39.0**，離線快取為依部署路徑隔離的 **`v42`**。[0.39.0 隱私與儲存升級](../docs/隱私與資料安全強化_v0.39.0.md) · [0.38.0 操作](../docs/加密備份節氣與進階管理_v0.38.0.md) · [0.37.0 操作](../docs/時間軸報告與命盤資料管理_v0.37.0.md)。
+紫微斗數的 JavaScript／瀏覽器版本，原始碼功能對應 **v0.47.0**，離線快取為依部署路徑隔離的 **`v51`**。[0.47.0 改版紀錄](../CHANGELOG.md) · [0.39.0 隱私與儲存升級](../docs/隱私與資料安全強化_v0.39.0.md) · [0.38.0 操作](../docs/加密備份節氣與進階管理_v0.38.0.md)。
 
 回收桶／復原、統一搜尋、待回驗清單與提醒，見[三項功能操作](../docs/三項整理功能交付與操作_2026-11-18.md)。
 
@@ -24,6 +24,8 @@ python -m http.server 8765 --directory mobile
 
 使用流程統一維護在[圖文使用手冊](../docs/使用手冊.md)。頁面上方核對生辰、選運限；底部按運勢、分析、占卜、學習、我的分組。App 與 PWA 可透過完整 JSON 備份互通命盤、設定、學習及事件紀錄。
 
+盤面「✎ 畫筆」可畫線、螢光筆、箭頭、直線、方框、圓圈、文字與橡皮擦；筆跡存在該張命盤的 `annotations`，未存檔的盤會先留在畫面，儲存後才寫入，換盤不會帶到其他紀錄。
+
 排盤與 AI 送出內容預覽在瀏覽器本機執行。Gemini 發問會傳送命盤及選定脈絡。PWA 透過 JSON 備份與 Flutter App 互通資料，WebDAV 同步入口位於 Flutter App。
 
 ## 模組導覽
@@ -34,6 +36,7 @@ python -m http.server 8765 --directory mobile
 | `ziwei.js` | 曆法、安星、門派與運限 |
 | `extra.js`／`tools.js`／`flying.js` | 延伸分析、四化追蹤、飛星與工具 |
 | `learn.js`／`ai_context.js`／`chart_text.js`／`unknown_hour.js` | 學習、Gemini 問答、整盤文字與十二時辰比較 |
+| `annotate.js`／`app.js`／`share.js` | 盤面畫筆標註：比例座標筆跡、SVG 筆跡層、橡皮擦判定與經典全盤附筆跡；筆跡存命盤紀錄 `annotations` |
 | `storage.js`／`library_store.js` | 部署路徑隔離的 IndexedDB 大容量持久化、自動遷移溢出與 `localStorage` 交易復原 |
 | `backup_crypto.js`／`backup.js`／`prefs.js` | AES-256-GCM 密碼加密備份、完整備份、設定、顯示與別名 |
 | `xlsx_reader.js`／`chart_import.js`／`research.js`／`research_ui.js` | `.xlsx`／CSV 匯入、整合報告範本、複習卡進階管理與時間軸 |

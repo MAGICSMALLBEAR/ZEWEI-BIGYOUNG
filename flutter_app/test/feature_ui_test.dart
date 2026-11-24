@@ -555,4 +555,93 @@ void main() {
     expect(find.byKey(const ValueKey('dual-board-1')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('畫筆標註：未存檔先畫、存檔後帶入，畫線框文字、擦除、復原，筆跡隨命盤存並在雙人看盤顯示', (tester) async {
+    await start(tester);
+    List annos() =>
+        ((memoryData.records.firstOrNull?['annotations'] as Map?)?['strokes'] as List?) ?? const [];
+    final layer = find.byKey(const ValueKey('annotation-input'));
+    expect(layer, findsNothing);
+    await tap(tester, find.byKey(const ValueKey('board-draw-btn')));
+    expect(find.byKey(const ValueKey('annotation-toolbar')), findsOneWidget);
+    expect(find.textContaining('這張盤還沒儲存'), findsOneWidget);
+    await tester.ensureVisible(layer);
+    await tester.timedDrag(layer, const Offset(80, 30), const Duration(milliseconds: 300));
+    await settle(tester);
+
+    // 儲存命盤後，未存檔時畫的那一筆寫進紀錄
+    await openTool(tester, '儲存命盤');
+    await tester.enterText(field('姓名／稱呼 *'), '畫筆測試');
+    await tap(tester, find.text('確定儲存'));
+    await settle(tester);
+    expect(annos().length, 1);
+    expect((annos().single as Map)['k'], 'pen');
+
+    if (find.byKey(const ValueKey('annotation-toolbar')).evaluate().isEmpty) {
+      await tap(tester, find.byKey(const ValueKey('board-draw-btn')));
+    }
+    await tap(tester, find.byKey(const ValueKey('anno-tool-rect')));
+    await tester.ensureVisible(layer);
+    await tester.timedDrag(layer, const Offset(60, 60), const Duration(milliseconds: 300));
+    await settle(tester);
+    expect(annos().map((e) => (e as Map)['k']), ['pen', 'rect']);
+
+    await tap(tester, find.byKey(const ValueKey('anno-tool-text')));
+    await tester.ensureVisible(layer);
+    await tester.tap(layer);
+    await settle(tester);
+    await tester.enterText(find.byKey(const ValueKey('anno-text-field')), '換工作');
+    await tap(tester, find.byKey(const ValueKey('anno-text-ok')));
+    expect((annos().last as Map)['t'], '換工作');
+
+    await tap(tester, find.byKey(const ValueKey('anno-undo')));
+    expect(annos().length, 2, reason: '復原拿掉文字');
+    await tap(tester, find.byKey(const ValueKey('anno-redo')));
+    expect(annos().length, 3);
+
+    // 橡皮擦：點在盤面中央，擦掉最上層的那一筆（文字也從中央起寫）
+    await tap(tester, find.byKey(const ValueKey('anno-tool-erase')));
+    await tester.ensureVisible(layer);
+    await tester.tap(layer);
+    await settle(tester);
+    expect(annos().map((e) => (e as Map)['k']), ['pen', 'rect']);
+
+    await tap(tester, find.byKey(const ValueKey('anno-done')));
+    expect(find.byKey(const ValueKey('annotation-toolbar')), findsNothing);
+    expect(find.byKey(const ValueKey('annotation-input')), findsNothing, reason: '結束畫筆後回到點宮位');
+    await tap(tester, find.byKey(const ValueKey('board-anno-visible')));
+    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget, reason: '筆跡可隱藏（分享圖也不帶）');
+    await tap(tester, find.byKey(const ValueKey('board-anno-visible')));
+
+    await openTool(tester, '雙人看盤');
+    expect(find.byKey(const ValueKey('dual-annotations')), findsOneWidget, reason: '雙人看盤顯示已存筆跡');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('畫筆標註：分享視窗可選帶筆跡，未存檔切換到不同已存盤不外洩', (tester) async {
+    memoryData = LibraryData(
+      settings: {'leap': '本月', 'leapRuleVersion': 2},
+      records: [
+        {'id': 'empty-rec', 'name': '空盤測試', 'date': '1992-03-01', 'time': '10:00', 'gender': '女', 'year': 2026, 'place': ''},
+      ],
+    );
+    await start(tester);
+    await tap(tester, find.byKey(const ValueKey('board-draw-btn')));
+    final layer = find.byKey(const ValueKey('annotation-input'));
+    await tester.ensureVisible(layer);
+    await tester.timedDrag(layer, const Offset(80, 30), const Duration(milliseconds: 300));
+    await settle(tester);
+    await tap(tester, find.byKey(const ValueKey('anno-done')));
+
+    await openTool(tester, '分享命盤圖');
+    expect(find.byKey(const ValueKey('share-with-annotations')), findsOneWidget);
+    await tap(tester, find.text('取消'));
+
+    await openTool(tester, '命盤庫（');
+    await tap(tester, find.text('空盤測試'));
+    final emptyRec = (await stored()).records.firstWhere((r) => r['id'] == 'empty-rec');
+    expect(emptyRec['annotations'], isNull);
+    expect(find.byKey(const ValueKey('board-anno-visible')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

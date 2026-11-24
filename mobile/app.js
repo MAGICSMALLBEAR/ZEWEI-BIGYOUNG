@@ -493,6 +493,12 @@
     layer.className = 'flylayer';
     grid.appendChild(layer);
     state.flyLayer = layer;
+    const annoLayer = document.createElement('div');
+    annoLayer.id = 'annoLayer';
+    annoLayer.className = 'flylayer annolayer';
+    grid.appendChild(annoLayer);
+    state.annoLayer = annoLayer;
+    bindAnnoLayer(annoLayer);
     const shLayer = document.createElement('div');
     shLayer.id = 'shLayer';
     shLayer.className = 'flylayer shlayer';
@@ -500,6 +506,9 @@
     state.shLayer = shLayer;
     drawFlying();
     drawSelfHuaArrows();
+    syncAnno();
+    drawAnno();
+    renderDrawBar();
     renderModeBar();
 
     // 主題報告按鈕：要有流年才能做三代判斷
@@ -2237,7 +2246,11 @@
     const margin = prefs().showDirections ? 36 : 20;
     if (w && w.style && g) w.style.height = s > 1.001 && g.offsetHeight ? Math.round((g.offsetHeight + margin) * s) + 'px' : '';
     if ($('zoomBar')) {
-      $('zoomBar').innerHTML = '<button type="button" data-z="full" title="全螢幕看盤">⛶ 全螢幕</button>' + (s > 1.001 ? '<button type="button" data-z="0" title="還原大小">⟲ ' + Math.round(s * 100) + '%</button>' : '') +
+      const an = state.anno;
+      $('zoomBar').innerHTML = (an && an.strokes.length && !an.editing ? '<button type="button" data-z="annoVis" title="' + (an.visible ? '隱藏筆跡（分享圖也不帶）' : '顯示筆跡') + '">' +
+          (an.visible ? '🙈 隱藏筆跡' : '👁 顯示筆跡') + '</button>' : '') +
+        '<button type="button" data-z="draw" title="畫筆標註">' + (an && an.editing ? '✎ 結束畫筆' : '✎ 畫筆') + '</button>' +
+        '<button type="button" data-z="full" title="全螢幕看盤">⛶ 全螢幕</button>' + (s > 1.001 ? '<button type="button" data-z="0" title="還原大小">⟲ ' + Math.round(s * 100) + '%</button>' : '') +
         '<button type="button" data-z="-" title="縮小"' + (s > 1.001 ? '' : ' disabled') + '>－</button>' +
         '<button type="button" data-z="+" title="放大"' + (s < 2.999 ? '' : ' disabled') + '>＋</button>';
     }
@@ -2255,7 +2268,7 @@
     const saved = savedEntry();
     const y = state.ov ? state.ov.year : thisLunarYear();
     state.dual = {
-      sides: [{ name: (saved && saved.name) || '目前命盤', chart: state.chart }, right || null],
+      sides: [{ name: (saved && saved.name) || '目前命盤', chart: state.chart, record: saved || null }, right || null],
       years: [y, y], sync: true, sel: [null, null], bazi: [false, false], today: y,
     };
     let el = $('dualView');
@@ -2312,7 +2325,7 @@
     let chart = null;
     try { chart = chartOfInput(r); } catch (err) { chart = null; }
     if (!chart) { $('hint').textContent = '這筆命盤資料不完整，無法排盤'; return; }
-    d.sides[side] = { name: dualLabel(r), chart };
+    d.sides[side] = { name: dualLabel(r), chart, record: r };
     d.sel[side] = null;
     renderDual();
   }
@@ -2359,7 +2372,9 @@
     const center = '<div class="dcenter"><div class="ctitle">' + escHtml(s.name) + '</div>' +
       rows.map(([k, v]) => '<div class="crow"><b>' + k + '</b>' + escHtml(v) + '</div>').join('') + bz +
       '<div class="legend"><i class="hua n">本命</i>' + (ov ? '<i class="hua d">大限</i><i class="hua a">流年</i>' : '') + '</div></div>';
-    return '<div class="dgrid">' + cells + center + '</div>';
+    const strokes = AN && s.record ? AN.strokesOf(s.record) : [];
+    return '<div class="dgrid" data-side="' + side + '">' + cells + center +
+      (strokes.length ? '<div class="flylayer dannolayer" data-side="' + side + '"></div>' : '') + '</div>';
   }
   function renderDual() {
     const d = state.dual, el = $('dualView');
@@ -2378,6 +2393,149 @@
       (d.sync ? dualStepper(0) : '') + '<span class="meta">' + (d.sync ? '兩盤看同一年，大限依各自虛歲對上' : '兩盤各自選流年') + '</span>' +
       '<button type="button" class="mini" data-dual="swap" title="左右對調">⇄ 對調</button><button type="button" class="mini" data-dual="close">✕ 關閉</button></div>' +
       '<div class="dsides">' + side(0) + side(1) + '</div>';
+    // 筆跡依實際盤面大小畫（唯讀；在主盤用畫筆編輯）
+    if (AN && el.querySelectorAll) {
+      el.querySelectorAll('.dannolayer').forEach((ly) => {
+        const s = d.sides[+ly.dataset.side], g = ly.parentNode;
+        if (s && s.record && g) ly.innerHTML = AN.toSvg(AN.strokesOf(s.record), g.clientWidth || 400, g.clientHeight || 500);
+      });
+    }
+  }
+
+  // ---------------------------------------------------------- 畫筆標註（同 App annotation.dart；筆跡存在命盤紀錄 annotations）
+  const AN = window.ZiweiAnnotate;
+  state.anno = { strokes: [], undo: [], redo: [], tool: 'pen', color: AN ? AN.COLORS[0] : '#d32f2f', width: 0.007, editing: false, visible: true, key: null, preview: null };
+  function annoKey() {
+    const s = savedEntry();
+    if (s) return histKey(currentInput());
+    const c = state.chart;
+    return c ? 'unsaved:' + c.birthSolar.y + '-' + c.birthSolar.m + '-' + c.birthSolar.d + ' ' + c.birthTime + ' ' + c.gender : '';
+  }
+  /** 換盤時載入該盤筆跡；未存檔時畫的筆跡在儲存命盤後一併寫入 */
+  function syncAnno() {
+    if (!AN) return;
+    const a = state.anno, k = annoKey();
+    if (k === a.key) return;
+    const saved = savedEntry();
+    const c = state.chart;
+    const unsavedSig = c ? 'unsaved:' + c.birthSolar.y + '-' + c.birthSolar.m + '-' + c.birthSolar.d + ' ' + c.birthTime + ' ' + c.gender : '';
+    const carry = unsavedSig && a.key === unsavedSig && saved && !AN.strokesOf(saved).length && a.strokes.length ? a.strokes : null;
+    a.key = k;
+    if (carry) { saveAnno(); return; }
+    a.strokes = saved ? AN.strokesOf(saved) : [];
+    a.undo = []; a.redo = []; a.preview = null; a.editing = false; a.tool = 'pen';
+  }
+  function saveAnno() {
+    const k = histKey(currentInput());
+    if (!savedEntry()) return;
+    const strokes = state.anno.strokes;
+    saveList('ziwei.history', history().map((i) => {
+      if (histKey(i) !== k) return i;
+      const n = { ...i };
+      if (strokes.length) n.annotations = AN.toJson(strokes); else delete n.annotations;
+      return n;
+    }));
+  }
+  function annoCommit(next) {
+    const a = state.anno;
+    a.undo.push(a.strokes); a.redo = []; a.strokes = next; a.preview = null;
+    saveAnno(); drawAnno(); renderDrawBar();
+  }
+  function gridSize() {
+    const g = $('grid');
+    return { w: (g && g.clientWidth) || 400, h: (g && g.clientHeight) || 500 };
+  }
+  function drawAnno() {
+    const layer = state.annoLayer, a = state.anno;
+    if (!layer || !AN) return;
+    if (layer.classList && typeof layer.classList.toggle === 'function') layer.classList.toggle('editing', a.editing);
+    if ((!a.visible && !a.editing) || (!a.strokes.length && !a.preview)) { layer.innerHTML = ''; return; }
+    const { w, h } = gridSize();
+    layer.innerHTML = AN.toSvg(a.strokes, w, h, a.preview);
+  }
+  function annoPoint(e) {
+    const g = $('grid');
+    const r = g && g.getBoundingClientRect ? g.getBoundingClientRect() : { left: 0, top: 0, width: 400, height: 500 };
+    return [(e.clientX - r.left) / (r.width || 1), (e.clientY - r.top) / (r.height || 1)];
+  }
+  function bindAnnoLayer(layer) {
+    let start = null, pts = [], moved = false;
+    const a = state.anno;
+    const make = (s0, p) => ({ k: a.tool, c: a.color, w: a.width, p: a.tool === 'pen' || a.tool === 'hl' ? pts.slice() : [s0, p], t: '' });
+    layer.onpointerdown = (e) => {
+      if (!a.editing) return;
+      if (e.preventDefault) e.preventDefault();
+      if (layer.setPointerCapture && e.pointerId != null) { try { layer.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ } }
+      start = annoPoint(e); pts = [start]; moved = false;
+    };
+    layer.onpointermove = (e) => {
+      if (!a.editing || !start) return;
+      const p = annoPoint(e);
+      if (Math.hypot(p[0] - start[0], p[1] - start[1]) > 0.005) moved = true;
+      const { w, h } = gridSize();
+      if (a.tool === 'erase') { const i = AN.hitStroke(a.strokes, p, h / w); if (i != null) annoCommit(a.strokes.filter((_, k) => k !== i)); return; }
+      if (a.tool === 'text') return;
+      if (pts.length < AN.MAX_POINTS) pts.push(p);
+      a.preview = make(start, p); drawAnno();
+    };
+    layer.onpointerup = (e) => {
+      if (!a.editing || !start) return;
+      const p = annoPoint(e), s0 = start;
+      start = null;
+      const { w, h } = gridSize();
+      if (a.tool === 'erase') { const i = AN.hitStroke(a.strokes, p, h / w); if (i != null) annoCommit(a.strokes.filter((_, k) => k !== i)); return; }
+      if (a.tool === 'text') {
+        const t = typeof window.prompt === 'function' ? String(window.prompt('加入文字（例如：這一年換工作）') || '').trim() : '';
+        if (t) annoCommit(a.strokes.concat([{ k: 'text', c: a.color, w: a.width, p: [s0], t: t.slice(0, AN.MAX_TEXT) }]));
+        return;
+      }
+      if (!moved && a.tool !== 'pen' && a.tool !== 'hl') { a.preview = null; drawAnno(); return; }
+      if (a.strokes.length >= AN.MAX_STROKES) return;
+      if ((a.tool === 'pen' || a.tool === 'hl') && pts.length < AN.MAX_POINTS) pts.push(p);
+      annoCommit(a.strokes.concat([make(s0, p)]));
+    };
+    layer.onpointercancel = () => { start = null; a.preview = null; drawAnno(); };
+  }
+  function setAnnoEditing(on) {
+    state.anno.editing = !!on;
+    if (on) state.anno.visible = true;
+    state.anno.preview = null;
+    drawAnno(); renderDrawBar(); setBoardZoom(state.zoom || 1);
+  }
+  /** 畫筆工具列（畫筆模式時顯示在盤面上方） */
+  function renderDrawBar() {
+    const bar = $('drawBar'), a = state.anno;
+    if (!bar || !AN) return;
+    if (!a.editing) { bar.innerHTML = ''; return; }
+    const chip = (act, v, label, on) => '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-draw="' + act + '" data-v="' + v + '">' + label + '</button>';
+    bar.innerHTML = '<div class="dsrow">' + Object.keys(AN.TOOLS).map((k) => chip('tool', k, AN.TOOLS[k], a.tool === k)).join('') + '</div>' +
+      '<div class="dsrow">' + AN.COLORS.map((c) => '<button type="button" class="swatch' + (a.color === c ? ' on' : '') + '" data-draw="color" data-v="' + c +
+        '" style="background:' + c + '" aria-label="顏色"></button>').join('') +
+      AN.WIDTHS.map(([l, w]) => chip('width', w, l, a.width === w)).join('') +
+      '<button type="button" class="mini" data-draw="undo"' + (a.undo.length ? '' : ' disabled') + '>↶ 復原</button>' +
+      '<button type="button" class="mini" data-draw="redo"' + (a.redo.length ? '' : ' disabled') + '>↷ 重做</button>' +
+      '<button type="button" class="mini" data-draw="clear"' + (a.strokes.length ? '' : ' disabled') + '>清除</button>' +
+      '<button type="button" class="go" data-draw="done">完成</button></div>' +
+      '<p class="meta">' + (savedEntry() ? '筆跡自動存在這張命盤，隨備份帶走；畫筆模式時暫停點宮位' : '這張盤還沒儲存：筆跡先留在畫面上，儲存命盤後才會保存') + '</p>';
+  }
+  function onDrawBarClick(e) {
+    const b = e && e.target && e.target.closest ? e.target.closest('[data-draw]') : null;
+    const a = state.anno;
+    if (!b || b.disabled) return;
+    const v = b.dataset.v;
+    switch (b.dataset.draw) {
+      case 'tool': a.tool = v; break;
+      case 'color': a.color = v; break;
+      case 'width': a.width = +v; break;
+      case 'undo': if (a.undo.length) { a.redo.push(a.strokes); a.strokes = a.undo.pop(); saveAnno(); drawAnno(); } break;
+      case 'redo': if (a.redo.length) { a.undo.push(a.strokes); a.strokes = a.redo.pop(); saveAnno(); drawAnno(); } break;
+      case 'clear':
+        if (a.strokes.length && (typeof window.confirm !== 'function' || window.confirm('清除這張盤的全部筆跡？（清除後仍可按「復原」找回）'))) annoCommit([]);
+        return;
+      case 'done': setAnnoEditing(false); return;
+      default: return;
+    }
+    renderDrawBar();
   }
 
   /** 全螢幕看盤：只留命盤（其餘以 CSS 隱藏），瀏覽器支援時一併進入系統全螢幕 */
@@ -2757,6 +2915,8 @@
         state.sheetAct = null;
         closeSheet();
         renderSummary();
+        // 未存檔時畫的筆跡在這裡寫進剛存好的命盤
+        syncAnno(); drawAnno(); renderDrawBar();
         $('hint').textContent = '已儲存' + (f.name ? '「' + f.name + '」' : '') + '至分類「' + (f.category || '未分類') + '」';
       }
     };
@@ -4788,7 +4948,8 @@
       const b = e && e.target && e.target.closest ? e.target.closest('[data-fly]') : null;
       if (b) clearFlying();
     };
-    if (typeof window.addEventListener === 'function') window.addEventListener('resize', () => { drawFlying(); drawSelfHuaArrows(); });
+    if (typeof window.addEventListener === 'function') window.addEventListener('resize', () => { drawFlying(); drawSelfHuaArrows(); drawAnno(); });
+    if ($('drawBar')) $('drawBar').onclick = onDrawBarClick;
     $('saveBtn').onclick = openSave;
     if ($('voiceBirthBtn')) $('voiceBirthBtn').onclick = () => { if (window.VoiceBirth) window.VoiceBirth.openVoiceBirthModal(); };
     if ($('zoomBar')) {
@@ -4797,6 +4958,8 @@
         if (!b) return;
         const z = b.dataset.z;
         if (z === 'full') { setBoardFullscreen(true); return; }
+        if (z === 'draw') { setAnnoEditing(!state.anno.editing); return; }
+        if (z === 'annoVis') { state.anno.visible = !state.anno.visible; drawAnno(); setBoardZoom(state.zoom || 1); return; }
         setBoardZoom(z === '0' ? 1 : (state.zoom || 1) * (z === '+' ? 1.25 : 0.8));
       };
     }
@@ -4960,8 +5123,10 @@
     if (!state.chart) return;
     let template = 'classic';
     let privacy = false;
+    let withAnno = !!(state.anno && state.anno.visible && state.anno.strokes.length);
 
     function renderModal() {
+      const annoCount = state.anno && state.anno.strokes ? state.anno.strokes.length : 0;
       const html = '<h2>📸 分享命盤圖片</h2>' +
         '<p class="meta">支援 6 款專屬海報版型（古典水墨、現代高雅、科技星空、紫微帝闕、青竹幽蘭、硃砂曜石）、經典全盤與四宮長圖，支援隱私遮罩。</p>' +
         '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' +
@@ -4977,6 +5142,9 @@
         '<label style="display:flex;align-items:center;gap:6px;font-size:calc(12px * var(--fs, 1));cursor:pointer;margin-bottom:10px;">' +
         '  <input type="checkbox" id="sharePrivacyCheck"' + (privacy ? ' checked' : '') + '> <b>隱私遮罩</b>（姓名遮蔽為某君、生日去日月）' +
         '</label>' +
+        (template === 'classic' && annoCount ? '<label style="display:flex;align-items:center;gap:6px;font-size:calc(12px * var(--fs, 1));cursor:pointer;margin-bottom:10px;">' +
+          '  <input type="checkbox" id="shareAnnoCheck"' + (withAnno ? ' checked' : '') + '> <b>附上畫筆標註</b>（共 ' + annoCount + ' 筆）' +
+          '</label>' : '') +
         '<div style="max-height:48vh;overflow:auto;display:flex;justify-content:center;background:#1e1e24;padding:8px;border-radius:8px;margin-bottom:12px;">' +
         '  <canvas id="shareCanvas" style="max-width:100%;height:auto;box-shadow:0 4px 12px rgba(0,0,0,0.4);border-radius:4px;"></canvas>' +
         '</div>' +
@@ -4990,7 +5158,12 @@
       const cv = $('shareCanvas');
       if (cv && window.ShareImage) {
         const W = template === 'classic' ? 1080 : 600;
-        const built = window.ShareImage.buildOps(state.chart, state.ov, W, Z.ZHI, { template, privacy, notes: palaceNotes() });
+        const built = window.ShareImage.buildOps(state.chart, state.ov, W, Z.ZHI, {
+          template,
+          privacy,
+          notes: palaceNotes(),
+          annotations: (template === 'classic' && withAnno) ? state.anno.strokes : [],
+        });
         cv.width = built.size.width;
         cv.height = built.size.height;
         const ctx = cv.getContext('2d');
@@ -5010,6 +5183,14 @@
       if (pc) {
         pc.onchange = () => {
           privacy = pc.checked;
+          renderModal();
+        };
+      }
+      const ac = $('shareAnnoCheck');
+      if (ac) {
+        ac.checked = withAnno;
+        ac.onchange = () => {
+          withAnno = ac.checked;
           renderModal();
         };
       }

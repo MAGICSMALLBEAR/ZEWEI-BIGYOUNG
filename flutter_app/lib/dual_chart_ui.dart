@@ -3,6 +3,7 @@
 // 與 PWA mobile/app.js openDual 同一套規則（盤面配色、精簡度與雜曜分組沿用顯示設定）。
 import 'package:material_ui/material_ui.dart';
 
+import 'annotation.dart';
 import 'bazi.dart' as bz;
 import 'board_style.dart';
 import 'display_names.dart';
@@ -501,6 +502,12 @@ class DualBoard extends StatelessWidget {
           child: Stack(children: [
             for (final p in c.palaces) tile(p, cw, ch),
             center(cw, ch),
+            // 這張盤已存的畫筆標註（唯讀；在主盤用畫筆編輯）
+            if (strokesOf(side.record).isNotEmpty)
+              Positioned.fill(
+                key: const ValueKey('dual-annotations'),
+                child: IgnorePointer(child: CustomPaint(painter: AnnotationPainter(strokesOf(side.record)))),
+              ),
           ]),
         ),
       ));
