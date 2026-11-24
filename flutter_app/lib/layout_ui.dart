@@ -267,7 +267,7 @@ extension _LayoutUi on _ChartPageState {
             _openShareLink, section: report),
         _ToolItem(Icons.tune, '門派與盤面設定', '晚子時、閏月、四化版本、盤面顯示項目', _openSettings,
             needChart: false, section: setting),
-        _ToolItem(Icons.text_fields, '顯示設定', '字級、字型、飛星箭頭顏色、中宮顯示內容', _openDisplaySettings,
+        _ToolItem(Icons.text_fields, '顯示設定', '字級與字型、盤面字級、顯示項目與雜曜、自化與箭頭、中宮', _openDisplaySettings,
             needChart: false, section: setting),
         _ToolItem(
             Icons.lock_outline,

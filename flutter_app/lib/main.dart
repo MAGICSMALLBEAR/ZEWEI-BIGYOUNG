@@ -11,7 +11,8 @@ import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart'
-    show rootBundle, MissingPluginException, Clipboard, ClipboardData, KeyDownEvent, KeyRepeatEvent, KeyEvent, LogicalKeyboardKey;
+    show rootBundle, MissingPluginException, Clipboard, ClipboardData, KeyDownEvent, KeyRepeatEvent, KeyEvent, LogicalKeyboardKey,
+        SystemChrome, SystemUiMode;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -289,6 +290,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   /// 盤面縮放（手機雙指縮放；桌面用＋－鈕）
   final _zoomCtrl = TransformationController();
   bool _zoomed = false;
+  bool _boardFullscreen = false; // 全螢幕看盤
   static bool get _touchZoom =>
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
   String get _density => densityOf(_library.settings);
@@ -464,6 +466,50 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
     } catch (_) {}
   }
 
+  /// 每宮列出流年、小限虛歲（預設關閉；完整盤開啟）
+  bool get _showPalaceAges => _library.settings['showPalaceAges'] == true;
+
+  /// 盤外圍標示方位（預設關閉；完整盤開啟）
+  bool get _showDirections => _library.settings['showDirections'] == true;
+
+  /// 盤面字級分項倍率（主星、輔星、宮名、運限、十二神）
+  Map<String, double> get _boardFont => boardFontOf(_library.settings);
+
+  /// 已隱藏的星曜組
+  Set<String> get _hiddenStars => hiddenStarGroupsOf(_library.settings);
+
+  /// 自化以宮格邊緣箭頭常駐顯示
+  bool get _selfHuaArrows => selfHuaDisplayOf(_library.settings) == 'arrow';
+
+  /// 套用一組盤面設定（字級、分組開關、模式）並存檔
+  Future<void> _applyBoardSettings(Map<String, dynamic> patch) async {
+    setState(() => _library.settings = {..._library.settings, ...patch});
+    try {
+      await _persistLibrary();
+    } catch (_) {}
+  }
+
+  Future<void> _setBoardFlag(String key, bool v) async {
+    setState(() => _library.settings = {..._library.settings, key: v});
+    try {
+      await _persistLibrary();
+    } catch (_) {}
+  }
+
+  /// 全螢幕看盤：只留命盤，隱藏工具列、運限列與系統列
+  void _setBoardFullscreen(bool on) {
+    if (on == _boardFullscreen) return;
+    if (_zoomed) {
+      _zoomCtrl.value = Matrix4.identity();
+      _zoomed = false;
+    }
+    setState(() => _boardFullscreen = on);
+    if (!kIsWeb) {
+      SystemChrome.setEnabledSystemUIMode(
+          on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+    }
+  }
+
   /// 今天的農曆年，每天只算一次（toLunar 要跑天文計算）
   int get _thisLunarYear {
     final now = DateTime.now();
@@ -510,16 +556,73 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
       _refresh(() {}); // 盤面箭頭、中宮跟著重畫
     }
 
-    await _sheet<void>((ctx, setSheet) => DisplaySettingsView(
-          fontDir: dir,
-          onSave: save,
-          extraSections: [
-            DisplayNamesSection(settings: () => _library.settings, onSave: save),
+    // 分頁：文字與字型／盤面字級／顯示項目／自化與箭頭／中宮／安星規則
+    var tab = 'text';
+    await _sheet<void>((ctx, setSheet) {
+      Widget body;
+      switch (tab) {
+        case 'font':
+          body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: _boardFontItems(setSheet));
+        case 'items':
+          body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ..._boardDisplayItems(setSheet),
             BorderAndStarSection(settings: () => _library.settings, onSave: save),
+          ]);
+        case 'hua':
+          body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ..._selfHuaDisplayItems(setSheet),
             ArrowSettingsSection(onSave: save),
-            CenterSettingsSection(settings: () => _library.settings, onSave: save),
-          ],
-        ));
+          ]);
+        case 'center':
+          body = CenterSettingsSection(settings: () => _library.settings, onSave: save);
+        case 'rules':
+          body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('安星規則', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            const Text('四化版本、換年分界、晚子時、閏月、火鈴、天馬、小限順逆、雜曜安星、亮度流派與天地人盤，'
+                '都在「門派設定」調整；改了會立即重排。',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              key: const ValueKey('ds-open-school'),
+              icon: const Icon(Icons.tune),
+              label: const Text('開啟門派設定'),
+              onPressed: () {
+                Navigator.pop(ctx);
+                _openSettings();
+              },
+            ),
+          ]);
+        default:
+          body = DisplaySettingsView(
+            fontDir: dir,
+            onSave: save,
+            showTitle: false,
+            extraSections: [DisplayNamesSection(settings: () => _library.settings, onSave: save)],
+          );
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('顯示設定', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final (k, label) in const [
+            ('text', '文字與字型'),
+            ('font', '盤面字級'),
+            ('items', '顯示項目'),
+            ('hua', '自化與箭頭'),
+            ('center', '中宮'),
+            ('rules', '安星規則'),
+          ])
+            ChoiceChip(
+              key: ValueKey('ds-tab-$k'),
+              label: Text(label, style: const TextStyle(fontSize: 12)),
+              selected: tab == k,
+              onSelected: (_) => setSheet(() => tab = k),
+            ),
+        ]),
+        const Divider(height: 20),
+        body,
+      ]);
+    });
   }
 
   /// 宮名顯示切換（交友／僕役、官祿／事業）：只換顯示，內部查表仍用原名
@@ -828,6 +931,26 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
         },
       );
     }
+    if (_boardFullscreen && _chart != null && _userDataReady) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _setBoardFullscreen(false);
+        },
+        child: Scaffold(
+          key: const ValueKey('board-fullscreen'),
+          backgroundColor: _palette.board,
+          body: SafeArea(
+            child: FutureBuilder<Kb>(
+              future: _kbFuture,
+              builder: (context, snapshot) => !snapshot.hasData
+                  ? const SizedBox.shrink()
+                  : Center(child: _buildChart(snapshot.data!)),
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('紫微斗數'),
@@ -901,6 +1024,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
                           _buildPeriodBar(),
                           _toolsStatus(),
                           _quickBar(kb),
+                          _boardModeBar(),
                           _buildChart(kb),
                           _traceStepsPanel(),
                         ],

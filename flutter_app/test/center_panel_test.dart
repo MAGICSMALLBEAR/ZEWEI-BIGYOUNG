@@ -126,6 +126,8 @@ void main() {
     await start(tester);
     expect(find.text('1990-07-12  04:56'), findsOneWidget);
     await openTool(tester, '顯示設定');
+    await tester.tap(find.byKey(const ValueKey('ds-tab-center')));
+    await settle(tester);
     final solar = find.descendant(
         of: find.byKey(const ValueKey('center-solar')), matching: find.byType(Checkbox));
     await tester.ensureVisible(solar);

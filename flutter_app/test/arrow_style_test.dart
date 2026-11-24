@@ -107,6 +107,8 @@ void main() {
     expect(flyingPaint(), findsOneWidget);
 
     await openTool(tester, '顯示設定');
+    await tester.tap(find.byKey(const ValueKey('ds-tab-hua')));
+    await settle(tester);
     final preset = find.widgetWithText(ChoiceChip, '簡約');
     await tester.ensureVisible(preset);
     await tester.tap(preset);
@@ -128,6 +130,8 @@ void main() {
 
     // 恢復預設
     await openTool(tester, '顯示設定');
+    await tester.tap(find.byKey(const ValueKey('ds-tab-hua')));
+    await settle(tester);
     final reset = find.descendant(
         of: find.byType(ArrowSettingsSection), matching: find.text('恢復預設'));
     await tester.ensureVisible(reset);

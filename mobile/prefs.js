@@ -305,7 +305,65 @@
     return centripetal ? '向' : '↻';
   }
 
+  // ---------------------------------------------------------------- 盤面字級分項、雜曜分組、盤面模式、自化顯示（同 board_style.dart）
+  const BOARD_FONT_PARTS = { main: '主星', aux: '輔星與雜曜', name: '宮名與干支', period: '大限、運限與歲數', gods: '十二神與神煞' };
+  const BOARD_FONT_STEPS = [['小', 0.85], ['標準', 1.0], ['大', 1.15], ['特大', 1.3]];
+  function boardFontOf(s) {
+    const raw = (s && s.boardFont && typeof s.boardFont === 'object') ? s.boardFont : {};
+    const out = {};
+    Object.keys(BOARD_FONT_PARTS).forEach((k) => {
+      const v = raw[k];
+      out[k] = typeof v === 'number' && BOARD_FONT_STEPS.some(([, x]) => Math.abs(x - v) < 0.001) ? v : 1;
+    });
+    return out;
+  }
+  const STAR_GROUP_LABELS = {
+    jiangqian: '華蓋、劫煞、咸池', tiande: '天德、月德、龍德',
+    misc: '其他乙級雜曜（紅鸞、天喜、天姚、天刑等）', periodHua: '運限四化與流曜',
+  };
+  const STAR_GROUP_NOTES = {
+    jiangqian: '與將前十二神同名同宮，開十二神時可隱藏避免重複',
+    tiande: '與歲前十二神的天德、龍德同類，開十二神時可隱藏',
+    misc: '六吉六煞、祿存天馬以外的宮格輔星',
+    periodHua: '關閉後只標本命四化，不標大限、流年等運限四化與流月以下的流曜',
+  };
+  const STAR_GROUP_NAMES = { jiangqian: ['華蓋', '劫煞', '咸池'], tiande: ['天德', '月德', '龍德'] };
+  const COMPACT_AUX_STARS = ['左輔', '右弼', '文昌', '文曲', '天魁', '天鉞', '擎羊', '陀羅', '火星', '鈴星', '地空', '地劫', '祿存', '天馬'];
+  function hiddenStarGroupsOf(s) {
+    const raw = s && Array.isArray(s.hiddenStarGroups) ? s.hiddenStarGroups : [];
+    return new Set(raw.filter((v) => STAR_GROUP_LABELS[v]));
+  }
+  /** 星名是否因分組開關而隱藏；auxStar 為宮格輔星（「其他乙級雜曜」只管這一類） */
+  function starHidden(name, hidden, auxStar) {
+    for (const k of Object.keys(STAR_GROUP_NAMES)) {
+      if (STAR_GROUP_NAMES[k].includes(name)) return hidden.has(k);
+    }
+    return !!auxStar && hidden.has('misc') && !COMPACT_AUX_STARS.includes(name);
+  }
+  const BOARD_MODES = { sanhe: '三合', zihua: '自化', teach: '教學' };
+  const BOARD_MODE_DESC = {
+    sanhe: '三方四正與雜曜：完整盤（神煞雜曜、十二神、兩層運限宮名、每宮歲數與方位）',
+    zihua: '看宮干自化：宮格邊緣畫自化箭頭（往外離心、往內向心），淡化雜曜與十二神',
+    teach: '上課講解：主星與宮名放大，只留六吉六煞與四化，不列雜曜、歲數與方位',
+  };
+  const boardModeOf = (s) => (s && BOARD_MODES[s.boardMode] ? s.boardMode : null);
+  /** 精簡度一起寫入的設定（鍵名同 App；PWA 的神煞、十二神、宮名層數另存，由 app.js 對應） */
+  function densityPreset(k) {
+    return { boardDensity: k, showShensha: k === 'full', showTwelveGods: k === 'full', palaceLabelLayers: k === 'full' ? 2 : 1,
+      showPalaceAges: k === 'full', showDirections: k === 'full' };
+  }
+  function boardModePreset(mode) {
+    if (mode === 'zihua') return { ...densityPreset('standard'), boardMode: 'zihua', selfHuaDisplay: 'arrow', hiddenStarGroups: ['misc'], boardFont: {} };
+    if (mode === 'teach') return { ...densityPreset('compact'), boardMode: 'teach', selfHuaDisplay: 'badge', hiddenStarGroups: ['misc'], boardFont: { main: 1.3, name: 1.15 } };
+    return { ...densityPreset('full'), boardMode: 'sanhe', selfHuaDisplay: 'badge', hiddenStarGroups: [], boardFont: {} };
+  }
+  const SELF_HUA_DISPLAYS = { badge: '宮名旁徽章', arrow: '宮格邊緣箭頭' };
+  const selfHuaDisplayOf = (s) => (s && s.selfHuaDisplay === 'arrow' ? 'arrow' : 'badge');
+
   const api = {
+    BOARD_FONT_PARTS, BOARD_FONT_STEPS, boardFontOf, STAR_GROUP_LABELS, STAR_GROUP_NOTES, STAR_GROUP_NAMES, COMPACT_AUX_STARS,
+    hiddenStarGroupsOf, starHidden, BOARD_MODES, BOARD_MODE_DESC, boardModeOf, densityPreset, boardModePreset,
+    SELF_HUA_DISPLAYS, selfHuaDisplayOf,
     SELF_HUA_BADGE_STYLES, selfHuaBadgeStyleOf, selfHuaSymbol,
     BOARD_BORDER_STYLES, borderStyleOf, STAR_CATEGORIES, STAR_COLOR_PRESETS, DEFAULT_STAR_COLORS, starColorsOf,
     DISPLAY_NAME_GROUPS, DISPLAY_NAME_LABELS, normalizeDisplayNames, applyDisplayNames, displayName, annotatedName,

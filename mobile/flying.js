@@ -224,7 +224,50 @@
     return toSvg(shapes, { w, h }).replace('</svg>', labels + '</svg>');
   }
 
-  const api = { layout, toSvg, previewSvg, place, arrowHead };
+  /**
+   * 自化箭頭（同 flying_painter.dart selfHuaArrows）：方向一律「由盤心往外」——
+   * 離心畫在宮格外緣往盤外指；向心畫在宮格內緣由盤心指進宮內；角落宮走斜向，同邊多支沿邊錯開 9px。
+   * @param list selfHuaOf(chart) 的結果 [{ palace, hua, star, centripetal }]
+   * @param rects 宮位 → { x, y, w, h }；gridPos 宮位 → [col, row]
+   */
+  function selfHuaArrows(list, rects, gridPos) {
+    const out = [];
+    for (let i = 0; i < 12; i++) {
+      const [col, row] = gridPos[i];
+      const r = rects[i];
+      const dx = col === 0 ? -1 : (col === 3 ? 1 : 0), dy = row === 0 ? -1 : (row === 3 ? 1 : 0);
+      const len = Math.hypot(dx, dy);
+      const u = [dx / len, dy / len], perp = [-u[1], u[0]];
+      const cx = r.x + r.w / 2, cy = r.y + r.h / 2, hx = dx * r.w / 2, hy = dy * r.h / 2;
+      [false, true].forEach((cp) => {
+        const items = list.filter((h) => h.palace === i && !!h.centripetal === cp);
+        const ex = cp ? cx - hx : cx + hx, ey = cp ? cy - hy : cy + hy;
+        items.forEach((h, k) => {
+          const sh = (k - (items.length - 1) / 2) * 9;
+          const bx = ex + perp[0] * sh, by = ey + perp[1] * sh;
+          const a = cp ? -10 : -2, b = cp ? 2 : 10;
+          out.push({ palace: i, hua: h.hua, star: h.star, centripetal: cp,
+            from: [bx + u[0] * a, by + u[1] * a], to: [bx + u[0] * b, by + u[1] * b] });
+        });
+      });
+    }
+    return out;
+  }
+
+  function selfHuaSvg(arrows, size, colorOf) {
+    const f = (n) => n.toFixed(1);
+    const body = arrows.map((a) => {
+      const [x1, y1] = a.from, [x2, y2] = a.to;
+      const d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d, nx = -uy, ny = ux;
+      const c = colorOf(a.hua);
+      return '<line x1="' + f(x1) + '" y1="' + f(y1) + '" x2="' + f(x2) + '" y2="' + f(y2) + '" stroke="' + c + '" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<path d="M' + f(x2 + ux * 2) + ' ' + f(y2 + uy * 2) + 'L' + f(x2 - ux * 4 + nx * 3.2) + ' ' + f(y2 - uy * 4 + ny * 3.2) +
+        'L' + f(x2 - ux * 4 - nx * 3.2) + ' ' + f(y2 - uy * 4 - ny * 3.2) + 'Z" fill="' + c + '"><title>' + esc(a.star + (a.centripetal ? ' 向心自化' : ' 離心自化') + a.hua) + '</title></path>';
+    }).join('');
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size.w + '" height="' + size.h + '" style="overflow:visible">' + body + '</svg>';
+  }
+
+  const api = { layout, toSvg, previewSvg, place, arrowHead, selfHuaArrows, selfHuaSvg };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ZiweiFlying = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

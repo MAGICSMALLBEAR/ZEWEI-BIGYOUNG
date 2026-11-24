@@ -200,6 +200,12 @@
     darkGold: '曜石金闕',
   };
   const densityOf = (p) => (BOARD_DENSITIES[p.boardDensity] ? p.boardDensity : 'standard');
+  // 十二宮方位（同 board_style.dart palaceDirections）：上南下北、左東右西，依主方向標在盤外哪一側
+  const PALACE_DIRECTIONS = ['正北方', '北偏東', '東偏北', '正東方', '東偏南', '南偏東', '正南方', '南偏西', '西偏南', '正西方', '西偏北', '北偏西'];
+  const directionSide = (z) => {
+    const d = PALACE_DIRECTIONS[z];
+    return { '南': 'top', '北': 'bottom', '東': 'left', '西': 'right' }[d[0] === '正' ? d[1] : d[0]];
+  };
   const boardThemeOf = (p) => (BOARD_THEMES[p.boardTheme] ? p.boardTheme : 'default');
 
   // 各老師條目（knowledge/jian.json、wu.json）：依「類型｜星（排序）｜宮」索引
@@ -369,6 +375,15 @@
     const laiyin = window.ZiweiTools ? window.ZiweiTools.laiyinIndex(chart) : -1;
     const notesNow = palaceNotes();
     const compact = densityOf(prefs()) === 'compact';
+    // 每宮流年／小限虛歲、外圍方位（預設關閉；完整盤開啟）
+    const ages = prefs().showPalaceAges ? [Z.annualAgesByPalace(chart), Z.xiaoxianAgesByPalace(chart)] : null;
+    // 雜曜分組、自化顯示方式（同 board_style.dart）
+    const hidden = PR.hiddenStarGroupsOf(prefs());
+    const shArrows = PR.selfHuaDisplayOf(prefs()) === 'arrow';
+    if (grid.classList && typeof grid.classList.toggle === 'function') grid.classList.toggle('sh-arrows', shArrows);
+    const dirs = !!prefs().showDirections;
+    const gw = $('gridWrap');
+    if (gw && gw.classList && typeof gw.classList.toggle === 'function') gw.classList.toggle('dirs', dirs);
 
     chart.palaces.forEach((p, i) => {
       const [c, r] = GRID[i];
@@ -378,8 +393,8 @@
       cell.style.gridColumn = c + 1;
       cell.style.gridRow = r + 1;
       const mains = p.stars.filter((s) => MAIN.has(s));
-      const aux = p.stars.filter((s) => !MAIN.has(s) && (!compact || COMPACT_AUX.has(s)));
-      const flowPers = activeFlowPeriods(chart, ov);
+      const aux = p.stars.filter((s) => !MAIN.has(s) && (!compact || COMPACT_AUX.has(s)) && !PR.starHidden(s, hidden, true));
+      const flowPers = hidden.has('periodHua') ? [] : activeFlowPeriods(chart, ov);
       const activeFlow = flowPers.length ? flowPers[flowPers.length - 1] : null;
       const flowBadges = (s) => {
         if (!flowPers.length) return '';
@@ -391,7 +406,7 @@
       // 四化以小標籤顯示，顏色依層：本命紅、大限綠、流年藍（吳明光盤面的配色）
       // 強化三代飛星重疊碰撞標記（雙忌、三忌、疊祿等）
       const badges = (s) => {
-        const huaList = Z.huaOf(chart, ov, s);
+        const huaList = Z.huaOf(chart, ov, s).filter(([layer]) => !hidden.has('periodHua') || layer === '本命');
         const jiCount = huaList.filter(([, mk]) => mk === '忌').length;
         const luCount = huaList.filter(([, mk]) => mk === '祿').length;
         let collisionHtml = '';
@@ -424,12 +439,13 @@
 
       // 神煞雜曜小標籤（依吉凶上色）
       let ssHtml = '';
-      if (shenshaByP && shenshaByP[i] && shenshaByP[i].length) {
-        ssHtml = '<span class="shensha">' + shenshaByP[i].slice(0, 5).map(s => {
+      const ssHere = shenshaByP && shenshaByP[i] ? shenshaByP[i].filter((s) => !PR.starHidden(s, hidden)) : [];
+      if (ssHere.length) {
+        ssHtml = '<span class="shensha">' + ssHere.slice(0, 5).map(s => {
           const info = window.Shensha.byName[s] || {};
           const cls = info.kind === '吉' ? 'ss-good' : (info.kind === '凶' ? 'ss-bad' : 'ss-mid');
           return '<span class="' + cls + '">' + s + '</span>';
-        }).join('') + (shenshaByP[i].length > 5 ? '<span class="ss-mid">+' + (shenshaByP[i].length - 5) + '</span>' : '') + '</span>';
+        }).join('') + (ssHere.length > 5 ? '<span class="ss-mid">+' + (ssHere.length - 5) + '</span>' : '') + '</span>';
       }
 
       const modeTag = (p.name === '命宮' && chart.school && chart.school.chartMode && chart.school.chartMode !== '天盤')
@@ -454,14 +470,17 @@
         '<span class="stars">' + (mains.length ? '' : '<span class="empty">空宮' +
           (borrowed.length ? '（借 ' + borrowed.join('、') + '）' : '') + '</span>') + starHtml +
           (flowHere.length ? '<span class="flowstars">' + flowHere.join(' ') + '</span>' : '') +
-          (selfHua.some((h) => h.palace === i) ? '<span class="selfhua">' + selfHua.filter((h) => h.palace === i)
+          (!shArrows && selfHua.some((h) => h.palace === i) ? '<span class="selfhua">' + selfHua.filter((h) => h.palace === i)
             .map((h) => {
               const sym = PR.selfHuaSymbol(h.centripetal, prefs().selfHuaBadgeStyle);
               const cls = h.hua === '忌' ? 'ji' : (h.hua === '祿' ? 'lu' : (h.hua === '權' ? 'quan' : 'ke'));
               return '<i class="' + cls + ' sh-' + (prefs().selfHuaBadgeStyle || 'classic') + '">' + h.star + sym + h.hua + '</i>';
             }).join('') + '</span>' : '') +
           ssHtml + '</span>' +
-        (godsByP ? '<span class="gods">' + window.Shensha.TWELVE_GOD_GROUPS.map((g) => escHtml(PR.displayName(g.key, godsByP[g.key][i]))).join(' ') + '</span>' : '') +
+        (ages ? '<span class="ages"><span class="ag-a">流年 ' + ages[0][i].join(',') + '</span><span class="ag-x">小限 ' + ages[1][i].join(',') + '</span></span>' : '') +
+        (dirs ? '<span class="dir dir-' + directionSide(i) + '">' + PALACE_DIRECTIONS[i] + '</span>' : '') +
+        (godsByP ? '<span class="gods">' + window.Shensha.TWELVE_GOD_GROUPS.filter((g) => !PR.starHidden(godsByP[g.key][i], hidden))
+          .map((g) => escHtml(PR.displayName(g.key, godsByP[g.key][i]))).join(' ') + '</span>' : '') +
         '<span class="gz">' + p.gan + p.zhi + '</span>';
       cell.onclick = () => onCellTap(i);
       cell.oncontextmenu = (e) => { if (e && e.preventDefault) e.preventDefault(); openSheet(i); };
@@ -474,7 +493,14 @@
     layer.className = 'flylayer';
     grid.appendChild(layer);
     state.flyLayer = layer;
+    const shLayer = document.createElement('div');
+    shLayer.id = 'shLayer';
+    shLayer.className = 'flylayer shlayer';
+    grid.appendChild(shLayer);
+    state.shLayer = shLayer;
     drawFlying();
+    drawSelfHuaArrows();
+    renderModeBar();
 
     // 主題報告按鈕：要有流年才能做三代判斷
     const bar = $('topics');
@@ -670,6 +696,50 @@
   }
 
   /** 依實際宮格位置畫 SVG；測試環境量不到大小時用 100×125 的等大宮格 */
+  /** 宮格邊緣的自化箭頭（顯示設定「自化與箭頭」選箭頭時常駐） */
+  function drawSelfHuaArrows() {
+    const layer = state.shLayer;
+    const { chart } = state;
+    if (!layer) return;
+    if (!chart || PR.selfHuaDisplayOf(prefs()) !== 'arrow' || !window.ZiweiFlying || !window.ZiweiTools) { layer.innerHTML = ''; return; }
+    const rects = {};
+    let size;
+    if (cellsByIdx[0] && cellsByIdx[0].offsetWidth) {
+      cellsByIdx.forEach((c, i) => { rects[i] = { x: c.offsetLeft, y: c.offsetTop, w: c.offsetWidth, h: c.offsetHeight }; });
+      size = { w: $('grid').clientWidth, h: $('grid').clientHeight };
+    } else {
+      Object.keys(GRID).forEach((i) => { const [c, r] = GRID[i]; rects[i] = { x: c * 100, y: r * 125, w: 100, h: 125 }; });
+      size = { w: 400, h: 500 };
+    }
+    const st = arrowStyle();
+    const arrows = window.ZiweiFlying.selfHuaArrows(window.ZiweiTools.selfHuaOf(chart), rects, GRID);
+    layer.innerHTML = window.ZiweiFlying.selfHuaSvg(arrows, size, (h) => PR.cssColor(st.colors[h]));
+  }
+
+  /** 盤面模式一鍵切換（三合／自化／教學）：套用一組設定，之後仍可個別調整 */
+  function renderModeBar() {
+    const bar = $('modeBar');
+    if (!bar) return;
+    const cur = PR.boardModeOf(prefs());
+    bar.innerHTML = '<span class="mlabel">盤面</span>' + Object.keys(PR.BOARD_MODES).map((k) =>
+      '<button type="button" class="pchip' + (k === cur ? ' on' : '') + '" data-mode="' + k + '" title="' + escHtml(PR.BOARD_MODE_DESC[k]) + '">' +
+      PR.BOARD_MODES[k] + '</button>').join('');
+    bar.onclick = (e) => {
+      const b = e && e.target && e.target.closest ? e.target.closest('[data-mode]') : null;
+      if (b) applyBoardPatch(PR.boardModePreset(b.dataset.mode));
+    };
+  }
+
+  /** 套用盤面設定（鍵名同 App）：神煞、十二神、宮名層數在 PWA 另存，其餘寫進顯示設定 */
+  function applyBoardPatch(patch) {
+    const rest = { ...patch };
+    if ('showShensha' in rest) { state.showShensha = !!rest.showShensha; store('ziwei.showShensha', String(state.showShensha)); delete rest.showShensha; }
+    if ('showTwelveGods' in rest) { state.showGods = !!rest.showTwelveGods; store('ziwei.showGods', String(state.showGods)); delete rest.showTwelveGods; }
+    if ('palaceLabelLayers' in rest) { state.labelLayers = rest.palaceLabelLayers; store('ziwei.labelLayers', String(state.labelLayers)); delete rest.palaceLabelLayers; }
+    setPrefs(rest);
+    setBoardZoom(state.zoom || 1);
+  }
+
   function drawFlying() {
     renderFlyBar();
     const layer = state.flyLayer;
@@ -1078,7 +1148,10 @@
     const p = prefs();
     const lines = PR.center.centerLines({ chart, ov, record: savedEntry() || {}, sharedText: p.centerText || '' },
       PR.centerLayoutOf(p.centerLayout));
-    return ptext(lines.map((l) => {
+    const st = arrowStyle();
+    const legend = PR.selfHuaDisplayOf(p) === 'arrow' ? '<div class="shlegend">' + PR.HUA_ORDER.map((h) =>
+      '<span style="color:' + PR.cssColor(st.colors[h]) + '">● ' + h + '</span>').join('') + '<small>自化：往外離心、往內向心</small></div>' : '';
+    return legend + ptext(lines.map((l) => {
       switch (l.kind) {
         case 'title': return '<div class="ctitle">' + escHtml(l.value) + '</div>';
         case 'summary': return '<div class="csub">' + escHtml(l.value) + '</div>';
@@ -1131,6 +1204,9 @@
       root.style.setProperty('--star-auspicious', scColors.auspicious);
       root.style.setProperty('--star-inauspicious', scColors.inauspicious);
       root.style.setProperty('--star-aux', scColors.auxiliary);
+      // 盤面字級分項（主星、輔星、宮名、運限、十二神）
+      const bf = PR.boardFontOf(p);
+      Object.keys(bf).forEach((k) => root.style.setProperty('--bf-' + k, String(bf[k])));
     }
     const dark = prefersDark(p);
     if (root && root.classList && root.classList.toggle) {
@@ -1209,7 +1285,45 @@
     const item = (it, k) => '<div class="dsitem"><label><input type="checkbox" data-act="dsToggle" data-k="' + k + '"' + (it.on ? ' checked' : '') +
       '> ' + PR.CENTER_ITEMS[it.id] + '</label><span><button type="button" class="mini" data-act="dsUp" data-k="' + k + '"' + (k === 0 ? ' disabled' : '') +
       '>▲</button><button type="button" class="mini" data-act="dsDown" data-k="' + k + '"' + (k === layout.length - 1 ? ' disabled' : '') + '>▼</button></span></div>';
-    const html = '<h2>顯示設定</h2>' +
+    // 分頁：文字與字型／盤面字級／顯示項目／自化與箭頭／中宮／安星規則（同 App 顯示設定）
+    const DS_TABS = [['text', '文字與字型'], ['font', '盤面字級'], ['items', '顯示項目'], ['hua', '自化與箭頭'], ['center', '中宮'], ['rules', '安星規則']];
+    const tab = DS_TABS.some(([k]) => k === state.dsTab) ? state.dsTab : 'text';
+    const toggle = (act, k, on, label, note) => '<label class="dstoggle"><input type="checkbox" data-act="' + act + '" data-k="' + k + '"' + (on ? ' checked' : '') + '> ' +
+      label + (note ? '<br><small class="meta">' + note + '</small>' : '') + '</label>';
+    const bf = PR.boardFontOf(p), hidden = PR.hiddenStarGroupsOf(p), dens = densityOf(p);
+    const sections = {
+      font: () => '<h3>盤面字級 <button type="button" class="mini" data-act="bfReset">全部恢復標準</button></h3>' +
+        '<p class="meta">命盤各部分分開調整大小，會再乘上全站字級。</p>' +
+        Object.keys(PR.BOARD_FONT_PARTS).map((k) => '<div class="dsrow"><span class="dslabel">' + PR.BOARD_FONT_PARTS[k] + '</span>' +
+          PR.BOARD_FONT_STEPS.map(([l, v]) => '<button type="button" class="pchip' + (Math.abs(bf[k] - v) < 0.001 ? ' on' : '') +
+            '" data-act="bfSet" data-k="' + k + '" data-v="' + v + '">' + l + '</button>').join('') + '</div>').join(''),
+      items: () => '<h3>盤面精簡度</h3><div class="dsrow">' + Object.keys(BOARD_DENSITIES).map((k) => chip('dsDensity', k, BOARD_DENSITIES[k], dens === k)).join('') + '</div>' +
+        '<p class="meta">' + BOARD_DENSITY_DESC[dens] + '</p>' +
+        toggle('dsFlag', 'showPalaceAges', !!p.showPalaceAges, '每宮列出流年、小限歲數', '1–72 虛歲；完整盤預設開啟') +
+        toggle('dsFlag', 'showDirections', !!p.showDirections, '盤外圍標示方位', '上南下北、左東右西；完整盤預設開啟') +
+        toggle('dsFlag', 'showShensha', state.showShensha !== false, '顯示神煞雜曜') +
+        toggle('dsFlag', 'showTwelveGods', !!state.showGods, '顯示十二神（長生、博士、歲前、將前）') +
+        toggle('dsFlag', 'showExtendedStars', !!p.showExtendedStars, '顯示延伸古法小星') +
+        '<h3>雜曜分組</h3>' + Object.keys(PR.STAR_GROUP_LABELS).map((k) =>
+          toggle('sgToggle', k, !hidden.has(k), '顯示' + PR.STAR_GROUP_LABELS[k], PR.STAR_GROUP_NOTES[k])).join('') +
+        borderSettingsHtml() + starColorsSettingsHtml(),
+      hua: () => '<h3>自化顯示</h3><div class="dsrow">' + Object.keys(PR.SELF_HUA_DISPLAYS).map((k) =>
+        chip('shDisplay', k, PR.SELF_HUA_DISPLAYS[k], PR.selfHuaDisplayOf(p) === k)).join('') + '</div>' +
+        '<p class="meta">徽章：點宮位後在星曜旁標向心／離心；箭頭：宮格邊緣常駐彩色小箭頭，往外為離心（本宮干化本宮星）、往內為向心（對宮干化入）。</p>' +
+        selfHuaSettingsHtml() + arrowSettingsHtml(),
+      center: () => '<h3>中宮顯示 <button type="button" class="mini" data-act="dsCenterReset">恢復預設</button></h3>' +
+        '<p class="meta">勾選要顯示的項目，▲▼ 調整順序。項目多時中宮字會變小。</p>' +
+        layout.map(item).join('') +
+        '<h3>自訂文字（全部命盤共用）</h3><div class="synform"><textarea id="dsText" rows="2" maxlength="200" style="flex:1;padding:6px;" placeholder="例如：大耕紫微工作室　{今天}">' +
+        escHtml(p.centerText || '') + '</textarea></div>' +
+        '<div class="dsrow">' + Object.keys(PR.PLACEHOLDERS).map((k) => '<button type="button" class="pchip" data-act="dsCode" data-v="' + k + '" title="' +
+          PR.PLACEHOLDERS[k] + '">{' + k + '}</button>').join('') + '</div>' +
+        '<p class="meta">每張盤各自的文字：點中宮 →「命盤資料」裡編輯（命盤要先儲存）。「自訂文字」項目要勾選才會顯示。</p>',
+      rules: () => '<h3>安星規則</h3><p class="meta">四化版本、換年分界、晚子時、閏月、火鈴、天馬、小限順逆、雜曜安星、亮度流派與天地人盤，都在「門派設定」調整；改了會立即重排。</p>' +
+        '<button type="button" class="btn secondary" data-act="dsOpenSchool">開啟門派設定</button>',
+    };
+    const html = '<h2>顯示設定</h2><div class="dsrow dstabs">' + DS_TABS.map(([k, l]) => chip('dsTab', k, l, tab === k)).join('') + '</div>' +
+      (sections[tab] ? sections[tab]() :
       '<h3>字級</h3><div class="dsrow">' + PR.TEXT_SCALES.map(([l, v]) => chip('dsScale', v, l, v === sc)).join('') + '</div>' +
       '<p class="meta">全站文字一起放大縮小；命盤宮格最多放大到 1.15 倍，免得塞不下。</p>' +
       '<h3>深色模式</h3><div class="dsrow">' + [['system', '跟隨系統'], ['light', '淺色'], ['dark', '深色']]
@@ -1219,15 +1333,7 @@
       '<h3>宮名</h3><div class="dsrow">' + PR.FRIEND_OPTIONS.map((o) => chip('dsFriend', o, o + '宮', PR.naming.friend === o)).join('') +
       '　' + PR.CAREER_OPTIONS.map((o) => chip('dsCareer', o, o + '宮', PR.naming.career === o)).join('') + '</div>' +
       '<p class="meta">只換顯示名稱，排盤與教材查詢不受影響；教材逐字稿保留原文。</p>' +
-      displayNamesHtml() + borderSettingsHtml() + starColorsSettingsHtml() + selfHuaSettingsHtml() + arrowSettingsHtml() +
-      '<h3>中宮顯示 <button type="button" class="mini" data-act="dsCenterReset">恢復預設</button></h3>' +
-      '<p class="meta">勾選要顯示的項目，▲▼ 調整順序。項目多時中宮字會變小。</p>' +
-      layout.map(item).join('') +
-      '<h3>自訂文字（全部命盤共用）</h3><div class="synform"><textarea id="dsText" rows="2" maxlength="200" style="flex:1;padding:6px;" placeholder="例如：大耕紫微工作室　{今天}">' +
-      escHtml(p.centerText || '') + '</textarea></div>' +
-      '<div class="dsrow">' + Object.keys(PR.PLACEHOLDERS).map((k) => '<button type="button" class="pchip" data-act="dsCode" data-v="' + k + '" title="' +
-        PR.PLACEHOLDERS[k] + '">{' + k + '}</button>').join('') + '</div>' +
-      '<p class="meta">每張盤各自的文字：點中宮 →「命盤資料」裡編輯（命盤要先儲存）。「自訂文字」項目要勾選才會顯示。</p>';
+      displayNamesHtml());
     const top = $('sheetBody').scrollTop;
     showSheet(html);
     $('sheetBody').scrollTop = top;
@@ -1243,11 +1349,28 @@
       setPrefs({ starColors: curSc, starPreset: null });
       openDisplay();
     }));
-    $('dsText').addEventListener('input', () => setPrefs({ centerText: $('dsText').value }));
+    if (tab === 'center' && $('dsText')) $('dsText').addEventListener('input', () => setPrefs({ centerText: $('dsText').value }));
     state.sheetAct = (d) => {
       const lay = PR.centerLayoutOf(prefs().centerLayout);
       const k = +d.k;
       switch (d.act) {
+        case 'dsTab': state.dsTab = d.v; break;
+        case 'dsOpenSchool': closeSheet(); openSchool(); return;
+        case 'bfSet': setPrefs({ boardFont: { ...PR.boardFontOf(prefs()), [d.k]: +d.v } }); break;
+        case 'bfReset': setPrefs({ boardFont: {} }); break;
+        case 'dsDensity': applyBoardPatch(PR.densityPreset(d.v)); break;
+        case 'dsFlag': {
+          const on = d.k === 'showShensha' ? state.showShensha === false : d.k === 'showTwelveGods' ? !state.showGods : !prefs()[d.k];
+          applyBoardPatch({ [d.k]: on });
+          break;
+        }
+        case 'sgToggle': {
+          const h = PR.hiddenStarGroupsOf(prefs());
+          if (h.has(d.k)) h.delete(d.k); else h.add(d.k);
+          setPrefs({ hiddenStarGroups: [...h].sort() });
+          break;
+        }
+        case 'shDisplay': setPrefs({ selfHuaDisplay: d.v }); break;
         case 'dsNamesReset': setPrefs({ displayNames: {} }); break;
         case 'dsSelfHua': setPrefs({ selfHuaBadgeStyle: d.v }); break;
         case 'dsBorder': setPrefs({ boardBorderStyle: d.v }); break;
@@ -1349,7 +1472,7 @@
       ['share', '分享命盤圖', '輸出命盤圖片', '📄 報告與分享'],
       ['linkBtn', '命盤連結／QR code', '把這張盤編成連結或 QR code，對方一開就排好', '📄 報告與分享'],
       ['schoolBtn', '門派與盤面設定', '庚干、晚子時、閏月、宮格顯示', '⚙️ 設定'],
-      ['displayBtn', '顯示設定', '字級、字型、深色模式、宮名、中宮顯示內容', '⚙️ 設定']
+      ['displayBtn', '顯示設定', '字級與字型、盤面字級、顯示項目與雜曜、自化與箭頭、中宮', '⚙️ 設定']
     ]],
   ];
 
@@ -1411,7 +1534,7 @@
     '分享命盤圖': '分享 圖片 海報 截圖',
     '命盤連結／QR code': '連結 QR 分享',
     '門派與盤面設定': '設定 晚子時 閏月 四化版本',
-    '顯示設定': '字級 字型 宮名 中宮 深色',
+    '顯示設定': '字級 字型 宮名 中宮 深色 盤面字級 雜曜 自化 箭頭',
     'App 啟動鎖與隱私': '密碼 PIN 指紋 鎖',
     '隱私遮罩': '隱私 遮蔽 生日',
     '切換深淺色': '深色 淺色 夜間',
@@ -1621,6 +1744,8 @@
       '<label><input type="checkbox" id="schFullLayers"' + (state.fullLayers ? ' checked' : '') + '> 疊盤全層展開模式（不限制最多三層，大限/流年/流月/流日/流時全顯）</label>' +
       '<label>盤面精簡度' + sel('schDensity', BOARD_DENSITY_DESC, densityOf(prefs())).replace(/>(compact|standard|full)：/g, (m, k) => '>' + BOARD_DENSITIES[k] + '：') + '</label>' +
       '<label>盤面配色（深色模式下一律深色）' + sel('schTheme', BOARD_THEMES, boardThemeOf(prefs())).replace(/>(default|traditional|paper|purple|celadon|indigo|darkGold)：/g, '>') + '</label>' +
+      '<label><input type="checkbox" id="schPalaceAges"' + (prefs().showPalaceAges ? ' checked' : '') + '> 每宮列出流年、小限歲數（1–72 虛歲；完整盤預設開啟）</label>' +
+      '<label><input type="checkbox" id="schDirections"' + (prefs().showDirections ? ' checked' : '') + '> 盤外圍標示方位（上南下北、左東右西；完整盤預設開啟）</label>' +
       '<label><input type="checkbox" id="schExtendedStars"' + (prefs().showExtendedStars ? ' checked' : '') + '> 顯示延伸古法小星（月馬、副截空、副旬空、月破、天赦、劫煞）</label>' +
       '<label>首頁四個問題（今年感情、今年財運、適合什麼工作、今天宜忌）' + sel('schQuick', { on: '顯示', off: '不顯示' }, prefs().quickBar === false ? 'off' : 'on').replace(/>(on|off)：/g, '>') + '</label>' +
       quickKeys().map((k, i) => '<label>首頁按鈕 ' + (i + 1) + '<select id="schQ' + i + '">' + quickChoices().map((c) =>
@@ -1660,17 +1785,12 @@
      'schTwin', 'schChildhood', 'schMultiPalace', 'schLabels'].forEach((id) => $(id).addEventListener('change', apply));
     // 精簡度：順便設好神煞雜曜、十二神、運限宮名層數（之後仍可個別調整）
     $('schDensity').addEventListener('change', () => {
-      const k = $('schDensity').value;
-      state.showShensha = k === 'full';
-      state.showGods = k === 'full';
-      state.labelLayers = k === 'full' ? 2 : 1;
-      store('ziwei.showShensha', String(state.showShensha));
-      store('ziwei.showGods', String(state.showGods));
-      store('ziwei.labelLayers', String(state.labelLayers));
-      setPrefs({ boardDensity: k });
+      applyBoardPatch(PR.densityPreset($('schDensity').value));
       openSchool();
     });
     $('schTheme').addEventListener('change', () => setPrefs({ boardTheme: $('schTheme').value }));
+    $('schPalaceAges').addEventListener('change', () => setPrefs({ showPalaceAges: $('schPalaceAges').checked }));
+    $('schDirections').addEventListener('change', () => { setPrefs({ showDirections: $('schDirections').checked }); setBoardZoom(state.zoom || 1); });
     $('schExtendedStars').addEventListener('change', () => { setPrefs({ showExtendedStars: $('schExtendedStars').checked }); if (state.chart) draw(); });
     $('schQuick').addEventListener('change', () => setPrefs({ quickBar: $('schQuick').value !== 'off' }));
     [0, 1, 2, 3].forEach((i) => $('schQ' + i).addEventListener('change', () => {
@@ -2075,12 +2195,36 @@
       g.style.transformOrigin = '0 0';
       g.style.transform = s > 1.001 ? 'scale(' + s + ')' : '';
     }
-    if (w && w.style && g) w.style.height = s > 1.001 && g.offsetHeight ? Math.round((g.offsetHeight + 20) * s) + 'px' : '';
+    const margin = prefs().showDirections ? 36 : 20;
+    if (w && w.style && g) w.style.height = s > 1.001 && g.offsetHeight ? Math.round((g.offsetHeight + margin) * s) + 'px' : '';
     if ($('zoomBar')) {
-      $('zoomBar').innerHTML = (s > 1.001 ? '<button type="button" data-z="0" title="還原大小">⟲ ' + Math.round(s * 100) + '%</button>' : '') +
+      $('zoomBar').innerHTML = '<button type="button" data-z="full" title="全螢幕看盤">⛶ 全螢幕</button>' + (s > 1.001 ? '<button type="button" data-z="0" title="還原大小">⟲ ' + Math.round(s * 100) + '%</button>' : '') +
         '<button type="button" data-z="-" title="縮小"' + (s > 1.001 ? '' : ' disabled') + '>－</button>' +
         '<button type="button" data-z="+" title="放大"' + (s < 2.999 ? '' : ' disabled') + '>＋</button>';
     }
+  }
+
+  /** 全螢幕看盤：只留命盤（其餘以 CSS 隱藏），瀏覽器支援時一併進入系統全螢幕 */
+  function setBoardFullscreen(on) {
+    state.boardFull = !!on;
+    if (document.body && document.body.classList) document.body.classList.toggle('board-full', state.boardFull);
+    let x = $('boardFullExit');
+    if (on && !x && document.createElement && document.body) {
+      x = document.createElement('button');
+      x.id = 'boardFullExit';
+      x.type = 'button';
+      x.textContent = '✕ 離開全螢幕';
+      document.body.appendChild(x);
+    }
+    if (x) x.onclick = () => setBoardFullscreen(false);
+    if (x && x.style) x.style.display = on ? '' : 'none';
+    const de = document.documentElement;
+    try {
+      if (on && de && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {});
+      if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    } catch (e) { /* 不支援系統全螢幕時只用版面全螢幕 */ }
+    setBoardZoom(1);
+    drawFlying();
   }
 
   // ---------------------------------------------------------- 宮位筆記（存在已儲存命盤的 palaceNotes，隨備份與 App 互通）
@@ -4466,7 +4610,7 @@
       const b = e && e.target && e.target.closest ? e.target.closest('[data-fly]') : null;
       if (b) clearFlying();
     };
-    if (typeof window.addEventListener === 'function') window.addEventListener('resize', () => drawFlying());
+    if (typeof window.addEventListener === 'function') window.addEventListener('resize', () => { drawFlying(); drawSelfHuaArrows(); });
     $('saveBtn').onclick = openSave;
     if ($('voiceBirthBtn')) $('voiceBirthBtn').onclick = () => { if (window.VoiceBirth) window.VoiceBirth.openVoiceBirthModal(); };
     if ($('zoomBar')) {
@@ -4474,8 +4618,14 @@
         const b = e && e.target && e.target.closest ? e.target.closest('[data-z]') : null;
         if (!b) return;
         const z = b.dataset.z;
+        if (z === 'full') { setBoardFullscreen(true); return; }
         setBoardZoom(z === '0' ? 1 : (state.zoom || 1) * (z === '+' ? 1.25 : 0.8));
       };
+    }
+    if (typeof document.addEventListener === 'function') {
+      // 系統全螢幕被按返回或 Esc 結束時，一併離開全螢幕看盤
+      document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && state.boardFull) setBoardFullscreen(false); });
+      document.addEventListener('keydown', (e) => { if (e && e.key === 'Escape' && state.boardFull) setBoardFullscreen(false); });
     }
     $('periodBar').onclick = onPeriodClick;
     $('year').addEventListener('change', () => submit());

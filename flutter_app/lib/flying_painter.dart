@@ -291,3 +291,81 @@ class FlyingLinesPainter extends CustomPainter {
         oldDelegate.style != style;
   }
 }
+
+// ------------------------------------------------------------ 自化箭頭（盤面「自化」顯示方式）
+/// 一支自化箭頭：從 [from] 指向 [to]
+class SelfHuaArrow {
+  const SelfHuaArrow(this.palace, this.hua, this.star, this.centripetal, this.from, this.to);
+  final int palace;
+  final String hua, star;
+  final bool centripetal;
+  final Offset from, to;
+}
+
+/// 自化箭頭位置：方向一律「由盤心往外」——
+/// 離心（本宮干化本宮星）畫在宮格外緣、往盤外指；向心（對宮干化入）畫在宮格內緣、由盤心指進宮內。
+/// 角落宮走斜向；同一邊有多支時沿邊錯開。
+List<SelfHuaArrow> selfHuaArrows(zw.Chart chart, Map<int, List<int>> grid, double cw, double ch) {
+  final all = selfHuaOf(chart);
+  final out = <SelfHuaArrow>[];
+  for (var i = 0; i < 12; i++) {
+    final pos = grid[i]!;
+    final dx = pos[0] == 0 ? -1.0 : (pos[0] == 3 ? 1.0 : 0.0);
+    final dy = pos[1] == 0 ? -1.0 : (pos[1] == 3 ? 1.0 : 0.0);
+    final len = math.sqrt(dx * dx + dy * dy);
+    final u = Offset(dx / len, dy / len);
+    final perp = Offset(-u.dy, u.dx);
+    final center = Offset((pos[0] + 0.5) * cw, (pos[1] + 0.5) * ch);
+    final half = Offset(dx * cw / 2, dy * ch / 2);
+    for (final centripetal in [false, true]) {
+      final list = all.where((h) => h.palace == i && h.centripetal == centripetal).toList();
+      final edge = centripetal ? center - half : center + half;
+      for (var k = 0; k < list.length; k++) {
+        final shift = perp * ((k - (list.length - 1) / 2) * 9);
+        final base = edge + shift;
+        out.add(SelfHuaArrow(i, list[k].hua, list[k].star, centripetal,
+            centripetal ? base - u * 10 : base - u * 2, centripetal ? base + u * 2 : base + u * 10));
+      }
+    }
+  }
+  return out;
+}
+
+class SelfHuaArrowPainter extends CustomPainter {
+  SelfHuaArrowPainter({
+    required this.chart,
+    required this.grid,
+    required this.cellWidth,
+    required this.cellHeight,
+    this.style = const ArrowStyle(),
+  });
+  final zw.Chart chart;
+  final Map<int, List<int>> grid;
+  final double cellWidth, cellHeight;
+  final ArrowStyle style;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final a in selfHuaArrows(chart, grid, cellWidth, cellHeight)) {
+      final color = style.color(a.hua);
+      final paint = Paint()
+        ..color = color
+        ..strokeWidth = 1.8
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(a.from, a.to, paint);
+      final d = a.to - a.from;
+      final u = d / d.distance;
+      final n = Offset(-u.dy, u.dx);
+      final head = Path()
+        ..moveTo(a.to.dx + u.dx * 2, a.to.dy + u.dy * 2)
+        ..lineTo(a.to.dx - u.dx * 4 + n.dx * 3.2, a.to.dy - u.dy * 4 + n.dy * 3.2)
+        ..lineTo(a.to.dx - u.dx * 4 - n.dx * 3.2, a.to.dy - u.dy * 4 - n.dy * 3.2)
+        ..close();
+      canvas.drawPath(head, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(SelfHuaArrowPainter old) =>
+      old.chart != chart || old.cellWidth != cellWidth || old.cellHeight != cellHeight || old.style != style;
+}

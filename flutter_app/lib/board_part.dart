@@ -11,13 +11,15 @@ extension _BoardUi on _ChartPageState {
       builder: (context, constraints) {
         // 宮格寬由螢幕寬決定，高度多 25%，雙主星＋輔星＋流年／大限才放得下；
         // 寬螢幕中欄高度有限時，改以高度為準讓整盤放得進視窗
-        var cw = (constraints.maxWidth - 24) / 4;
+        // 外圍標方位時留寬一點的邊，方位字放在邊上
+        final pad = _showDirections ? 18.0 : 12.0;
+        var cw = (constraints.maxWidth - pad * 2) / 4;
         if (constraints.hasBoundedHeight) {
-          cw = math.min(cw, (constraints.maxHeight - 24) / 5);
+          cw = math.min(cw, (constraints.maxHeight - pad * 2) / 5);
         }
         final ch = cw * 1.25;
         final pal = _palette;
-        final boardW = cw * 4 + 24, boardH = ch * 4 + 24;
+        final boardW = cw * 4 + pad * 2, boardH = ch * 4 + pad * 2;
         void zoomTo(double s) {
           s = s.clamp(1.0, 3.0);
           _zoomCtrl.value = Matrix4.identity()
@@ -47,15 +49,38 @@ extension _BoardUi on _ChartPageState {
                 key: _shareKey,
                 child: Container(
                   color: pal.board,
-                  padding: const EdgeInsets.all(12),
                   child: SizedBox(
+                    width: boardW,
+                    height: boardH,
+                    child: Stack(children: [
+                  if (_showDirections) ..._directionLabels(pad, cw, ch, pal),
+                  Positioned(
+                    left: pad,
+                    top: pad,
                     width: cw * 4,
                     height: ch * 4,
                     child: Stack(
+                      // 自化箭頭會伸出宮格外緣到盤邊
+                      clipBehavior: Clip.none,
                       children: [
                         for (final p in chart.palaces)
                           _palaceTile(kb, p, cw, ch),
                         _centerTile(chart, cw, ch),
+                        if (_selfHuaArrows && !_shownTrace)
+                          Positioned.fill(
+                            key: const ValueKey('self-hua-arrows'),
+                            child: IgnorePointer(
+                              child: CustomPaint(
+                                painter: SelfHuaArrowPainter(
+                                  chart: chart,
+                                  grid: _grid,
+                                  cellWidth: cw,
+                                  cellHeight: ch,
+                                  style: arrowNotifier.value,
+                                ),
+                              ),
+                            ),
+                          ),
                         if (_shownTrace)
                           Positioned.fill(
                             child: IgnorePointer(
@@ -91,6 +116,8 @@ extension _BoardUi on _ChartPageState {
                       ],
                     ),
                   ),
+                    ]),
+                  ),
                 ),
               ),
             ),
@@ -102,6 +129,15 @@ extension _BoardUi on _ChartPageState {
             child: Opacity(
               opacity: 0.85,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                  key: const ValueKey('board-fullscreen-btn'),
+                  visualDensity: VisualDensity.compact,
+                  tooltip: _boardFullscreen ? '離開全螢幕' : '全螢幕看盤',
+                  icon: Icon(
+                      _boardFullscreen ? Icons.fullscreen_exit : Icons.fullscreen,
+                      size: 18),
+                  onPressed: () => _setBoardFullscreen(!_boardFullscreen),
+                ),
                 if (_zoomed)
                   IconButton(
                     key: const ValueKey('zoom-reset'),
@@ -137,14 +173,19 @@ extension _BoardUi on _ChartPageState {
     final pos = _grid[p.index]!;
     final sv = _overlay;
     final stars = p.stars.where(kb.isMain).toList();
-    final aux =
-        visibleAux(p.stars.where((s) => !kb.isMain(s)).toList(), _density);
+    final hidden = _hiddenStars;
+    final f = _boardFont;
+    final aux = visibleAux(p.stars.where((s) => !kb.isMain(s)).toList(), _density)
+        .where((s) => !starHidden(s, hidden, auxStar: true))
+        .toList();
     final pal = _palette;
     final shensha = _showShensha
-        ? ss.shenshaByPalace(_chart!,
-            includeExtended: _showExtendedStars)[p.index]
+        ? ss.shenshaByPalace(_chart!, includeExtended: _showExtendedStars)[p.index]
+            .where((s) => !starHidden(s, hidden))
+            .toList()
         : const <String>[];
     final gods = _showTwelveGods ? ss.twelveGodsOf(_chart!) : null;
+    final arrows = _selfHuaArrows;
     final borrowed = stars.isNotEmpty
         ? const <String>[]
         : _chart!.palaces[zw.opposite(p.index)].stars.where(kb.isMain).toList();
@@ -153,7 +194,7 @@ extension _BoardUi on _ChartPageState {
     // 自化計算（自化忌、自化祿、自化權、自化科）
     final pGanIdx = zw.ganChars.indexOf(p.gan);
     final pSihua = zw.sihuaQuad(pGanIdx, _chart!.geng, _chart!.school);
-    final selfJi = p.stars.contains(pSihua[3]);
+    final selfJi = !arrows && p.stars.contains(pSihua[3]);
     final selfLu = p.stars.contains(pSihua[0]);
     final selfQuan = p.stars.contains(pSihua[1]);
     final selfKe = p.stars.contains(pSihua[2]);
@@ -199,8 +240,8 @@ extension _BoardUi on _ChartPageState {
                               p.decade == null
                                   ? ''
                                   : '${p.decade![0]}-${p.decade![1]}',
-                              style: const TextStyle(
-                                  fontSize: 8, color: Color(0xFFAAAAAA)),
+                              style: TextStyle(
+                                  fontSize: 8 * f['period']!, color: const Color(0xFFAAAAAA)),
                             ),
                           ),
                         ),
@@ -233,7 +274,7 @@ extension _BoardUi on _ChartPageState {
                                 fontWeight: FontWeight.bold),
                           ),
                         )
-                      else if (_shownSelfHua) ...[
+                      else if (_shownSelfHua && !arrows) ...[
                         if (selfLu)
                           Container(
                             margin: const EdgeInsets.only(right: 2),
@@ -289,7 +330,7 @@ extension _BoardUi on _ChartPageState {
                       Text(
                         '${zw.pn(p.name)}${p.index == _chart!.shenIndex ? '・身' : ''}${p.name == '命宮' && _chart!.school.chartMode != '天盤' ? '(${_chart!.school.chartMode.substring(0, 1)})' : ''}',
                         style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 11 * f['name']!,
                             fontWeight: FontWeight.w600,
                             color: pal.palaceName),
                       ),
@@ -322,11 +363,11 @@ extension _BoardUi on _ChartPageState {
                                         : FontWeight.normal,
                                   ),
                                 ),
-                                ..._badges(a, 7),
-                                ..._extraStarMarks(p, a, 7)
+                                ..._badges(a, 7 * f['aux']!),
+                                ..._extraStarMarks(p, a, 7 * f['aux']!)
                               ]),
                               softWrap: false,
-                              style: const TextStyle(fontSize: 8),
+                              style: TextStyle(fontSize: 8 * f['aux']!),
                             ),
                         ],
                       ),
@@ -339,7 +380,7 @@ extension _BoardUi on _ChartPageState {
                       maxLines: stars.isNotEmpty ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 6.5,
+                          fontSize: 6.5 * f['gods']!,
                           height: 1.15,
                           color: isDark
                               ? const Color(0xFF8C8C9A)
@@ -356,7 +397,7 @@ extension _BoardUi on _ChartPageState {
                               TextSpan(
                                 text: s,
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: 14 * f['main']!,
                                   fontWeight: FontWeight.w600,
                                   color: _starPalette.major,
                                 ),
@@ -365,13 +406,13 @@ extension _BoardUi on _ChartPageState {
                                     TextSpan(
                                       text: DisplayNames.name(
                                           'brightness', p.brightness[s]!),
-                                      style: const TextStyle(
-                                          fontSize: 9,
+                                      style: TextStyle(
+                                          fontSize: 9 * f['main']!,
                                           fontWeight: FontWeight.w400,
-                                          color: Color(0xFF8A8378)),
+                                          color: const Color(0xFF8A8378)),
                                     ),
-                                  ..._badges(s, 9),
-                                  ..._extraStarMarks(p, s, 8),
+                                  ..._badges(s, 9 * f['main']!),
+                                  ..._extraStarMarks(p, s, 8 * f['main']!),
                                 ],
                               ),
                             ),
@@ -379,8 +420,8 @@ extension _BoardUi on _ChartPageState {
                             Text(
                                 '空宮${borrowed.isEmpty ? '' : '\n（借 ${borrowed.join('、')}）'}',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                    fontSize: 9, color: Color(0xFFA39C92))),
+                                style: TextStyle(
+                                    fontSize: 9 * f['main']!, color: const Color(0xFFA39C92))),
                         ],
                       ),
                     ),
@@ -392,16 +433,17 @@ extension _BoardUi on _ChartPageState {
                       child: Text(
                         [
                           for (final g in ss.twelveGodGroups)
-                            DisplayNames.name(g.key, gods[g.key]![p.index])
+                            if (!starHidden(gods[g.key]![p.index], hidden))
+                              DisplayNames.name(g.key, gods[g.key]![p.index])
                         ].join(' '),
                         maxLines: 1,
-                        style: const TextStyle(
-                            fontSize: 6.5,
+                        style: TextStyle(
+                            fontSize: 6.5 * f['gods']!,
                             height: 1.15,
-                            color: Color(0xFF8A6D3B)),
+                            color: const Color(0xFF8A6D3B)),
                       ),
                     ),
-                  if (_monthP != null && _activeTrace == null) ...[
+                  if (_monthP != null && _activeTrace == null && !hidden.contains('periodHua')) ...[
                     () {
                       final activeFlow = _hourP ?? _dayP ?? _monthP!;
                       final flowHere = [
@@ -416,7 +458,7 @@ extension _BoardUi on _ChartPageState {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              fontSize: 7,
+                              fontSize: 7 * f['period']!,
                               fontWeight: FontWeight.w600,
                               color: _labelColor[activeFlow.kind] ??
                                   const Color(0xFF7D3C98)),
@@ -424,6 +466,22 @@ extension _BoardUi on _ChartPageState {
                       );
                     }(),
                   ],
+                  if (_showPalaceAges)
+                    for (final (layer, ages) in [
+                      ('流年', zw.annualAgesByPalace(_chart!)[p.index]),
+                      ('小限', zw.xiaoxianAgesByPalace(_chart!)[p.index]),
+                    ])
+                      FittedBox(
+                        key: ValueKey('ages-$layer-${p.index}'),
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text('$layer ${ages.join(',')}',
+                            maxLines: 1,
+                            style: TextStyle(
+                                fontSize: 7 * f['period']!,
+                                height: 1.2,
+                                color: _labelColor[layer]!.withValues(alpha: 0.85))),
+                      ),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -434,12 +492,12 @@ extension _BoardUi on _ChartPageState {
                             for (final (layer, per) in _labelLayers)
                               Text('$layer ${zw.pn(per.nameAt(p.index))}',
                                   style: TextStyle(
-                                      fontSize: 8, color: _labelColor[layer])),
+                                      fontSize: 8 * f['period']!, color: _labelColor[layer])),
                           ],
                         ),
                       const Spacer(),
                       Text('${p.gan}${p.zhi}',
-                          style: TextStyle(fontSize: 8, color: pal.ganZhi)),
+                          style: TextStyle(fontSize: 8 * f['name']!, color: pal.ganZhi)),
                     ],
                   ),
                 ],
@@ -449,9 +507,66 @@ extension _BoardUi on _ChartPageState {
     );
   }
 
+  /// 盤面模式一鍵切換（三合／自化／教學）；個別設定改過後仍保留上次選的模式
+  Widget _boardModeBar() {
+    final mode = boardModeOf(_library.settings);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+      child: Row(children: [
+        const Text('盤面', style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+        const SizedBox(width: 8),
+        SegmentedButton<String>(
+          key: const ValueKey('board-mode'),
+          emptySelectionAllowed: true,
+          showSelectedIcon: false,
+          style: const ButtonStyle(
+            visualDensity: VisualDensity.compact,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          segments: [
+            for (final e in boardModes.entries)
+              ButtonSegment(
+                value: e.key,
+                label: Text(e.value, style: const TextStyle(fontSize: 12)),
+                tooltip: boardModeDesc[e.key],
+              ),
+          ],
+          selected: {if (mode != null) mode},
+          onSelectionChanged: (v) {
+            if (v.isEmpty) return;
+            _applyBoardSettings(boardModePreset(v.first));
+          },
+        ),
+      ]),
+    );
+  }
+
+  /// 盤外圍的方位字（南上北下、東左西右；角落宮依主方向標在上下或左右）
+  List<Widget> _directionLabels(double pad, double cw, double ch, BoardPalette pal) {
+    final style = TextStyle(fontSize: 8, height: 1.05, color: pal.ganZhi);
+    return [
+      for (var z = 0; z < 12; z++)
+        () {
+          final pos = _grid[z]!;
+          final side = directionSide(z);
+          final label = palaceDirections[z];
+          final vertical = side == 'left' || side == 'right';
+          final text = Text(vertical ? label.split('').join('\n') : label,
+              key: ValueKey('dir-$z'), textAlign: TextAlign.center, style: style);
+          return switch (side) {
+            'top' => Positioned(left: pad + pos[0] * cw, top: 0, width: cw, height: pad, child: Center(child: text)),
+            'bottom' => Positioned(left: pad + pos[0] * cw, top: pad + ch * 4, width: cw, height: pad, child: Center(child: text)),
+            'left' => Positioned(left: 0, top: pad + pos[1] * ch, width: pad, height: ch, child: Center(child: text)),
+            _ => Positioned(left: pad + cw * 4, top: pad + pos[1] * ch, width: pad, height: ch, child: Center(child: text)),
+          };
+        }(),
+    ];
+  }
+
   /// 四化小標籤（依層上色）
   List<InlineSpan> _badges(String star, double size) => [
-        for (final (layer, mk) in zw.huaInLayers(_chart!, _layers, star))
+        for (final (layer, mk) in zw.huaInLayers(
+            _chart!, _hiddenStars.contains('periodHua') ? const [('本命', null)] : _layers, star))
           WidgetSpan(
             alignment: PlaceholderAlignment.middle,
             child: Container(
@@ -562,6 +677,18 @@ extension _BoardUi on _ChartPageState {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (_selfHuaArrows)
+                        Padding(
+                          key: const ValueKey('self-hua-legend'),
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Wrap(spacing: 6, children: [
+                            for (final h in const ['祿', '權', '科', '忌'])
+                              Text('● $h',
+                                  style: TextStyle(fontSize: 9, color: arrowNotifier.value.color(h))),
+                            const Text('自化：往外離心、往內向心',
+                                style: TextStyle(fontSize: 8, color: Color(0xFF999999))),
+                          ]),
+                        ),
                       for (final line in _centerLines(chart))
                         switch (line.kind) {
                           CenterLineKind.title => Padding(

@@ -1481,6 +1481,27 @@ Period xiaoxian(Chart chart, int age) {
   );
 }
 
+/// 宮格列出的歲數上限（每宮 6 個：1–72 虛歲）
+const int palaceAgeLimit = 72;
+
+/// 每宮的流年虛歲：虛歲 a 的流年地支為生年支＋(a−1)，落在同地支的宮
+List<List<int>> annualAgesByPalace(Chart chart, {int maxAge = palaceAgeLimit}) {
+  final out = List.generate(12, (_) => <int>[]);
+  for (var a = 1; a <= maxAge; a++) {
+    out[(chart.yearZhi + a - 1) % 12].add(a);
+  }
+  return out;
+}
+
+/// 每宮的小限虛歲（依門派設定的小限順逆）
+List<List<int>> xiaoxianAgesByPalace(Chart chart, {int maxAge = palaceAgeLimit}) {
+  final out = List.generate(12, (_) => <int>[]);
+  for (var a = 1; a <= maxAge; a++) {
+    out[xiaoxian(chart, a).mingIndex].add(a);
+  }
+  return out;
+}
+
 int doujun(Chart chart, int year) {
   // 講義法（本命寅宮宮名 → 流年盤同名宮）與古法（流年命宮逆數至生月、再順數至生時）代數上相同：
   // 本命寅宮的宮名序 = 生月−1−生時，故不另設門派選項。

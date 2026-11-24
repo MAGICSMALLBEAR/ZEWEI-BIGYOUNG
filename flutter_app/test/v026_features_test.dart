@@ -268,7 +268,8 @@ void main() {
   group('盤面精簡度、配色與縮放', () {
     test('精簡度預設組與輔星過濾', () {
       expect(densityPreset('full'), {
-        'boardDensity': 'full', 'showShensha': true, 'showTwelveGods': true, 'palaceLabelLayers': 2
+        'boardDensity': 'full', 'showShensha': true, 'showTwelveGods': true, 'palaceLabelLayers': 2,
+        'showPalaceAges': true, 'showDirections': true,
       });
       expect(visibleAux(['擎羊', '紅鸞', '文昌', '天姚'], 'compact'), ['擎羊', '文昌']);
       expect(visibleAux(['擎羊', '紅鸞'], 'standard'), ['擎羊', '紅鸞']);

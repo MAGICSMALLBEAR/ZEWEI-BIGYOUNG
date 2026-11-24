@@ -742,6 +742,23 @@
              mingIndex: idx, names: rotate(idx), sihua: {}, gz: '' };
   }
 
+  /** 宮格列出的歲數上限（每宮 6 個：1–72 虛歲；同 ziwei.dart palaceAgeLimit） */
+  const PALACE_AGE_LIMIT = 72;
+
+  /** 每宮的流年虛歲：虛歲 a 的流年地支為生年支＋(a−1) */
+  function annualAgesByPalace(chart, maxAge) {
+    const out = Array.from({ length: 12 }, () => []);
+    for (let a = 1; a <= (maxAge || PALACE_AGE_LIMIT); a++) out[(chart.yearZhi + a - 1) % 12].push(a);
+    return out;
+  }
+
+  /** 每宮的小限虛歲（依門派設定的小限順逆） */
+  function xiaoxianAgesByPalace(chart, maxAge) {
+    const out = Array.from({ length: 12 }, () => []);
+    for (let a = 1; a <= (maxAge || PALACE_AGE_LIMIT); a++) out[xiaoxian(chart, a).mingIndex].push(a);
+    return out;
+  }
+
   function doujun(chart, year) {
     const yinName = chart.palaces[YIN].name;
     const target = PALACE_NAMES.indexOf(yinName);
@@ -1734,6 +1751,7 @@
     toLunar, chartFromSolar, chartFromLunar, labeledMonths, jdFromYmd, dateFromJd, solarTermLocal, starPositions, ziweiPosition, hourZhi,
     CHILDHOOD_OPTIONS, MULTIPLE_BIRTH_PALACE_OPTIONS,
     TONGXIAN_PALACES, tongxianOf, decadeOf, yearPeriod, xiaoxian, doujun, overlay,
+    PALACE_AGE_LIMIT, annualAgesByPalace, xiaoxianAgesByPalace,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

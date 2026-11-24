@@ -456,4 +456,64 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await settle(tester);
   });
+
+  testWidgets('盤面：每宮歲數與方位開關、完整盤預設開啟、全螢幕看盤', (tester) async {
+    await start(tester);
+    expect(find.byKey(const ValueKey('ages-流年-0')), findsNothing);
+    expect(find.byKey(const ValueKey('dir-6')), findsNothing);
+    await tap(tester, find.byTooltip('門派設定'));
+    await tap(tester, find.byKey(const ValueKey('palace-ages-switch')));
+    expect(memoryData.settings['showPalaceAges'], isTrue);
+    expect(memoryData.settings['showDirections'], isNot(isTrue));
+    await tap(tester, find.descendant(of: find.byKey(const ValueKey('board-density')), matching: find.text('完整')));
+    expect(memoryData.settings['showDirections'], isTrue);
+    Navigator.of(tester.element(find.text('門派設定'))).pop();
+    await settle(tester);
+    expect(find.byKey(const ValueKey('ages-流年-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ages-小限-11')), findsOneWidget);
+    expect(find.text('正南方'), findsOneWidget);
+    expect(find.text('東\n偏\n北'), findsOneWidget);
+
+    await tap(tester, find.byKey(const ValueKey('board-fullscreen-btn')));
+    expect(find.byKey(const ValueKey('board-fullscreen')), findsOneWidget);
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.text('正南方'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('board-fullscreen-btn')));
+    expect(find.byKey(const ValueKey('board-fullscreen')), findsNothing);
+    expect(find.byType(AppBar), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('盤面模式一鍵切換、自化箭頭、顯示設定分頁（盤面字級、雜曜分組、自化顯示）', (tester) async {
+    await start(tester);
+    final mode = find.byKey(const ValueKey('board-mode'));
+    await tap(tester, find.descendant(of: mode, matching: find.text('自化')));
+    expect(memoryData.settings['boardMode'], 'zihua');
+    expect(memoryData.settings['selfHuaDisplay'], 'arrow');
+    expect(find.byKey(const ValueKey('self-hua-arrows')), findsOneWidget);
+    expect(find.byKey(const ValueKey('self-hua-legend')), findsOneWidget);
+    expect(find.textContaining('自化忌'), findsNothing, reason: '箭頭模式不再標宮名旁徽章');
+    await tap(tester, find.descendant(of: mode, matching: find.text('教學')));
+    expect(find.byKey(const ValueKey('self-hua-arrows')), findsNothing);
+    expect((memoryData.settings['boardFont'] as Map)['main'], 1.3);
+    await tap(tester, find.descendant(of: mode, matching: find.text('三合')));
+    expect(memoryData.settings['showPalaceAges'], isTrue);
+    expect(find.byKey(const ValueKey('ages-流年-0')), findsOneWidget);
+
+    await openTool(tester, '顯示設定');
+    await tap(tester, find.byKey(const ValueKey('ds-tab-font')));
+    await tap(tester, find.descendant(of: find.byKey(const ValueKey('board-font-main')), matching: find.text('大')));
+    expect((memoryData.settings['boardFont'] as Map)['main'], 1.15);
+    await tap(tester, find.byKey(const ValueKey('ds-tab-items')));
+    await tap(tester, find.byKey(const ValueKey('star-group-misc')));
+    expect(memoryData.settings['hiddenStarGroups'], ['misc']);
+    await tap(tester, find.byKey(const ValueKey('ds-tab-hua')));
+    await tap(tester, find.descendant(of: find.byKey(const ValueKey('self-hua-display')), matching: find.text('宮格邊緣箭頭')));
+    expect(memoryData.settings['selfHuaDisplay'], 'arrow');
+    await tap(tester, find.byKey(const ValueKey('self-hua-style-badge')));
+    expect(memoryData.settings['selfHuaBadgeStyle'], 'badge');
+    await tap(tester, find.byKey(const ValueKey('ds-tab-rules')));
+    expect(find.byKey(const ValueKey('ds-open-school')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

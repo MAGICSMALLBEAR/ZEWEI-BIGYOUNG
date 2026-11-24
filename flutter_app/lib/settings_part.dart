@@ -94,6 +94,45 @@ extension _SettingsUi on _ChartPageState {
             zw.School.chartModeOptions, _school.chartMode,
             (v) => apply(_school.copyWith(chartMode: v))),
         const SizedBox(height: 12),
+        ..._boardDisplayItems(setSheet),
+        Row(children: [
+          const Text('朗讀語速', style: TextStyle(fontSize: 13)),
+          const SizedBox(width: 12),
+          SegmentedButton<double>(
+            segments: [
+              for (final (v, t) in TtsService.rateOptions)
+                ButtonSegment(value: v, label: Text(t)),
+            ],
+            selected: {TtsService.instance.rate},
+            onSelectionChanged: (v) {
+              TtsService.instance.rate = v.first;
+              _library.settings = {..._library.settings, 'ttsRate': v.first};
+              _persistLibrary().catchError((_) => false);
+              setSheet(() {});
+            },
+          ),
+        ]),
+        TextButton.icon(
+            onPressed: _chart == null
+                ? null
+                : () {
+                    Navigator.pop(context);
+                    _openShenshaTable();
+                  },
+            icon: const Icon(Icons.table_rows_outlined, size: 18),
+            label: const Text('神煞雜曜與十二神一覽')),
+        const SizedBox(height: 8),
+        const Text('斗君：講義法（本命寅宮宮名找流年同名宮）與古法（流年命宮逆數生月、順數生時）結果必定相同，不需設定。',
+            style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+        if (!_school.isDefault)
+          TextButton(
+              onPressed: () => apply(const zw.School()),
+              child: const Text('恢復大耕預設')),
+      ]);
+    });
+  }
+  /// 盤面顯示項目（門派設定與顯示設定「顯示項目」分頁共用）
+  List<Widget> _boardDisplayItems(StateSetter setSheet) => [
         const Text('盤面顯示',
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
         Padding(
@@ -212,6 +251,49 @@ extension _SettingsUi on _ChartPageState {
           subtitle: const Text('標示虛歲小限宮位（男順女逆），觀察個人主觀心態與私密狀態',
               style: TextStyle(fontSize: 11)),
         ),
+        SwitchListTile(
+          key: const ValueKey('palace-ages-switch'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          value: _showPalaceAges,
+          onChanged: (v) async {
+            await _setBoardFlag('showPalaceAges', v);
+            setSheet(() {});
+          },
+          title: const Text('每宮列出流年、小限歲數'),
+          subtitle: const Text('宮格下方列出走到這宮的虛歲（1–72 歲），不用切換運限就知道哪幾歲在這宮；完整盤預設開啟',
+              style: TextStyle(fontSize: 11)),
+        ),
+        SwitchListTile(
+          key: const ValueKey('directions-switch'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          value: _showDirections,
+          onChanged: (v) async {
+            await _setBoardFlag('showDirections', v);
+            setSheet(() {});
+          },
+          title: const Text('盤外圍標示方位'),
+          subtitle: const Text('依地支標正南方、南偏東等八方位（上南下北、左東右西），可對照陽宅方位；完整盤預設開啟',
+              style: TextStyle(fontSize: 11)),
+        ),
+        const SizedBox(height: 8),
+        const Text('雜曜分組', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        for (final e in starGroupLabels.entries)
+          SwitchListTile(
+            key: ValueKey('star-group-${e.key}'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            value: !_hiddenStars.contains(e.key),
+            onChanged: (v) async {
+              final next = {..._hiddenStars};
+              v ? next.remove(e.key) : next.add(e.key);
+              await _applyBoardSettings({'hiddenStarGroups': next.toList()..sort()});
+              setSheet(() {});
+            },
+            title: Text('顯示${e.value}'),
+            subtitle: Text(starGroupNotes[e.key]!, style: const TextStyle(fontSize: 11)),
+          ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(children: [
@@ -268,40 +350,85 @@ extension _SettingsUi on _ChartPageState {
               ),
             ]),
           ),
-        Row(children: [
-          const Text('朗讀語速', style: TextStyle(fontSize: 13)),
-          const SizedBox(width: 12),
-          SegmentedButton<double>(
-            segments: [
-              for (final (v, t) in TtsService.rateOptions)
-                ButtonSegment(value: v, label: Text(t)),
-            ],
-            selected: {TtsService.instance.rate},
-            onSelectionChanged: (v) {
-              TtsService.instance.rate = v.first;
-              _library.settings = {..._library.settings, 'ttsRate': v.first};
-              _persistLibrary().catchError((_) => false);
+      ];
+
+  /// 自化顯示方式與徽章符號（顯示設定「自化與箭頭」分頁）
+  List<Widget> _selfHuaDisplayItems(StateSetter setSheet) {
+    final display = selfHuaDisplayOf(_library.settings);
+    final style = _library.settings['selfHuaBadgeStyle'] as String? ?? 'classic';
+    return [
+      const Text('自化顯示', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+      const Text('徽章：宮名旁標「自化忌」等，點宮位後在星曜旁標向心／離心；'
+          '箭頭：宮格邊緣常駐彩色小箭頭，往外為離心（本宮干化本宮星）、往內為向心（對宮干化入）。',
+          style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+      const SizedBox(height: 6),
+      SegmentedButton<String>(
+        key: const ValueKey('self-hua-display'),
+        segments: [
+          for (final e in selfHuaDisplays.entries) ButtonSegment(value: e.key, label: Text(e.value)),
+        ],
+        selected: {display},
+        onSelectionChanged: (v) async {
+          await _applyBoardSettings({'selfHuaDisplay': v.first});
+          setSheet(() {});
+        },
+      ),
+      const SizedBox(height: 10),
+      const Text('自化徽章符號', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final e in selfHuaBadgeStyles.entries)
+          ChoiceChip(
+            key: ValueKey('self-hua-style-${e.key}'),
+            label: Text(e.value, style: const TextStyle(fontSize: 12)),
+            selected: style == e.key,
+            onSelected: (_) async {
+              await _applyBoardSettings({'selfHuaBadgeStyle': e.key});
               setSheet(() {});
             },
           ),
-        ]),
-        TextButton.icon(
-            onPressed: _chart == null
-                ? null
-                : () {
-                    Navigator.pop(context);
-                    _openShenshaTable();
-                  },
-            icon: const Icon(Icons.table_rows_outlined, size: 18),
-            label: const Text('神煞雜曜與十二神一覽')),
-        const SizedBox(height: 8),
-        const Text('斗君：講義法（本命寅宮宮名找流年同名宮）與古法（流年命宮逆數生月、順數生時）結果必定相同，不需設定。',
-            style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
-        if (!_school.isDefault)
-          TextButton(
-              onPressed: () => apply(const zw.School()),
-              child: const Text('恢復大耕預設')),
-      ]);
-    });
+      ]),
+      const Divider(height: 24),
+    ];
+  }
+
+  /// 盤面字級分項（顯示設定「盤面字級」分頁）
+  List<Widget> _boardFontItems(StateSetter setSheet) {
+    final cur = _boardFont;
+    return [
+      const Text('盤面字級', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+      const Text('命盤各部分分開調整大小，會再乘上全 App 字級；宮格放不下時自動縮小。',
+          style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+      for (final e in boardFontParts.entries)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(children: [
+            Expanded(child: Text(e.value, style: const TextStyle(fontSize: 13))),
+            SegmentedButton<double>(
+              key: ValueKey('board-font-${e.key}'),
+              showSelectedIcon: false,
+              segments: [
+                for (final (label, v) in boardFontSteps) ButtonSegment(value: v, label: Text(label)),
+              ],
+              selected: {cur[e.key]!},
+              onSelectionChanged: (v) async {
+                await _applyBoardSettings({
+                  'boardFont': {...cur, e.key: v.first}
+                });
+                setSheet(() {});
+              },
+            ),
+          ]),
+        ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: () async {
+            await _applyBoardSettings({'boardFont': <String, double>{}});
+            setSheet(() {});
+          },
+          child: const Text('全部恢復標準'),
+        ),
+      ),
+    ];
   }
 }

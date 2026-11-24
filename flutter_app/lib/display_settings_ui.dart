@@ -11,7 +11,11 @@ class DisplaySettingsView extends StatefulWidget {
     required this.fontDir,
     required this.onSave,
     this.extraSections = const [],
+    this.showTitle = true,
   });
+
+  /// 是否顯示「顯示設定」標題（分頁時由外層顯示）
+  final bool showTitle;
 
   /// 下載字型存放的資料夾
   final String fontDir;
@@ -84,8 +88,10 @@ class _DisplaySettingsViewState extends State<DisplaySettingsView> {
     return ValueListenableBuilder<DisplayPrefs>(
       valueListenable: displayNotifier,
       builder: (context, prefs, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('顯示設定', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 12),
+        if (widget.showTitle) ...[
+          const Text('顯示設定', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+        ],
         const Text('字級', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
         Wrap(

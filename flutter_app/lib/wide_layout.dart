@@ -100,6 +100,7 @@ extension _WideLayout on _ChartPageState {
             // 中欄：盤面，依視窗高度縮放
             Expanded(
               child: Column(children: [
+                _boardModeBar(),
                 Expanded(child: Center(child: _buildChart(kb))),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),

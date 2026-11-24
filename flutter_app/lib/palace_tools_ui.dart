@@ -629,7 +629,7 @@ extension _PalaceTools on _ChartPageState {
 
   List<InlineSpan> _extraStarMarks(zw.Palace p, String star, double size) {
     final marks = <(String, Color)>[];
-    if (_shownSelfHua) {
+    if (_shownSelfHua && !_selfHuaArrows) {
       final style = _library.settings['selfHuaBadgeStyle'] as String?;
       for (final h in selfHuaOf(_chart!)
           .where((h) => h.palace == p.index && h.star == star)) {

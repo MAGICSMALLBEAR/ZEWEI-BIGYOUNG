@@ -36,13 +36,28 @@ String densityOf(Map<String, dynamic> settings) {
   return boardDensities.containsKey(v) ? v as String : 'standard';
 }
 
-/// 選精簡度時一起寫入的設定
+/// 選精簡度時一起寫入的設定（每宮歲數與外圍方位只在完整盤開啟）
 Map<String, dynamic> densityPreset(String key) => {
       'boardDensity': key,
       'showShensha': key == 'full',
       'showTwelveGods': key == 'full',
       'palaceLabelLayers': key == 'full' ? 2 : 1,
+      'showPalaceAges': key == 'full',
+      'showDirections': key == 'full',
     };
+
+/// 十二宮方位（依地支，子宮起；盤面上南下北、左東右西）
+const List<String> palaceDirections = [
+  '正北方', '北偏東', '東偏北', '正東方', '東偏南', '南偏東',
+  '正南方', '南偏西', '西偏南', '正西方', '西偏北', '北偏西',
+];
+
+/// 方位字標在盤外哪一側：依主方向（「正」字取第二字）——南上、北下、東左、西右
+String directionSide(int zhi) {
+  final d = palaceDirections[zhi];
+  final main = d.startsWith('正') ? d[1] : d[0];
+  return const {'南': 'top', '北': 'bottom', '東': 'left', '西': 'right'}[main]!;
+}
 
 /// 宮格要列的輔星
 List<String> visibleAux(List<String> aux, String density) =>
@@ -278,3 +293,129 @@ const Set<String> auspiciousStars = {
 const Set<String> inauspiciousStars = {
   '擎羊', '陀羅', '火星', '鈴星', '地空', '地劫'
 };
+
+// ---------------------------------------------------------------- 盤面字級分項（settings['boardFont']）
+/// 盤面各部分：主星、輔星與雜曜、宮名與干支、運限文字（大限歲數、運限宮名、每宮歲數、流曜）、十二神與神煞
+const Map<String, String> boardFontParts = {
+  'main': '主星',
+  'aux': '輔星與雜曜',
+  'name': '宮名與干支',
+  'period': '大限、運限與歲數',
+  'gods': '十二神與神煞',
+};
+
+/// 各部分可選的倍率（再乘上全 App 字級）
+const List<(String, double)> boardFontSteps = [('小', 0.85), ('標準', 1.0), ('大', 1.15), ('特大', 1.3)];
+
+/// 讀盤面字級：不認得的部分或倍率一律當「標準」
+Map<String, double> boardFontOf(Map<String, dynamic> settings) {
+  final raw = settings['boardFont'];
+  return {
+    for (final k in boardFontParts.keys)
+      k: () {
+        final v = raw is Map ? raw[k] : null;
+        return v is num && boardFontSteps.any((e) => (e.$2 - v).abs() < 0.001) ? v.toDouble() : 1.0;
+      }(),
+  };
+}
+
+// ---------------------------------------------------------------- 雜曜分組開關（settings['hiddenStarGroups']）
+/// 可個別隱藏的星曜組；名稱組在宮格輔星、神煞雜曜與十二神列一律略去
+const Map<String, String> starGroupLabels = {
+  'jiangqian': '華蓋、劫煞、咸池',
+  'tiande': '天德、月德、龍德',
+  'misc': '其他乙級雜曜（紅鸞、天喜、天姚、天刑等）',
+  'periodHua': '運限四化與流曜',
+};
+
+const Map<String, String> starGroupNotes = {
+  'jiangqian': '與將前十二神同名同宮，開十二神時可隱藏避免重複',
+  'tiande': '與歲前十二神的天德、龍德同類，開十二神時可隱藏',
+  'misc': '六吉六煞、祿存天馬以外的宮格輔星',
+  'periodHua': '關閉後只標本命四化，不標大限、流年等運限四化與流月以下的流曜',
+};
+
+const Map<String, Set<String>> starGroupNames = {
+  'jiangqian': {'華蓋', '劫煞', '咸池'},
+  'tiande': {'天德', '月德', '龍德'},
+};
+
+Set<String> hiddenStarGroupsOf(Map<String, dynamic> settings) {
+  final raw = settings['hiddenStarGroups'];
+  return {
+    if (raw is List)
+      for (final v in raw)
+        if (starGroupLabels.containsKey(v)) v as String,
+  };
+}
+
+/// 星名是否因分組開關而隱藏；[auxStar] 為宮格輔星（「其他乙級雜曜」只管這一類）
+bool starHidden(String name, Set<String> hidden, {bool auxStar = false}) {
+  for (final e in starGroupNames.entries) {
+    if (e.value.contains(name)) return hidden.contains(e.key);
+  }
+  return auxStar &&
+      hidden.contains('misc') &&
+      !compactAuxStars.contains(name);
+}
+
+// ---------------------------------------------------------------- 盤面模式（盤旁一鍵切換；settings['boardMode']）
+const Map<String, String> boardModes = {
+  'sanhe': '三合',
+  'zihua': '自化',
+  'teach': '教學',
+};
+
+const Map<String, String> boardModeDesc = {
+  'sanhe': '三方四正與雜曜：完整盤（神煞雜曜、十二神、兩層運限宮名、每宮歲數與方位）',
+  'zihua': '看宮干自化：宮格邊緣畫自化箭頭（往外離心、往內向心），淡化雜曜與十二神',
+  'teach': '上課講解：主星與宮名放大，只留六吉六煞與四化，不列雜曜、歲數與方位',
+};
+
+String? boardModeOf(Map<String, dynamic> settings) {
+  final v = settings['boardMode'];
+  return boardModes.containsKey(v) ? v as String : null;
+}
+
+/// 切換盤面模式時一起寫入的設定（之後仍可個別調整）
+Map<String, dynamic> boardModePreset(String mode) => switch (mode) {
+      'zihua' => {
+          ...densityPreset('standard'),
+          'boardMode': 'zihua',
+          'selfHuaDisplay': 'arrow',
+          'hiddenStarGroups': <String>['misc'],
+          'boardFont': <String, double>{},
+        },
+      'teach' => {
+          ...densityPreset('compact'),
+          'boardMode': 'teach',
+          'selfHuaDisplay': 'badge',
+          'hiddenStarGroups': <String>['misc'],
+          'boardFont': <String, double>{'main': 1.3, 'name': 1.15},
+        },
+      _ => {
+          ...densityPreset('full'),
+          'boardMode': 'sanhe',
+          'selfHuaDisplay': 'badge',
+          'hiddenStarGroups': <String>[],
+          'boardFont': <String, double>{},
+        },
+    };
+
+// ---------------------------------------------------------------- 自化顯示方式（settings['selfHuaDisplay']）
+const Map<String, String> selfHuaDisplays = {
+  'badge': '宮名旁徽章',
+  'arrow': '宮格邊緣箭頭',
+};
+
+/// 自化微徽章符號（同 PWA prefs.js SELF_HUA_BADGE_STYLES）
+const Map<String, String> selfHuaBadgeStyles = {
+  'classic': '經典符號（向／↻）',
+  'circle': '微光環（⇥／↺）',
+  'arrow': '動態箭頭（➔／⟳）',
+  'badge': '精緻徽章（向心／離心）',
+};
+
+/// badge：宮名旁的「自化X」徽章（點宮位後才標星曜）；arrow：宮格邊緣常駐自化箭頭
+String selfHuaDisplayOf(Map<String, dynamic> settings) =>
+    settings['selfHuaDisplay'] == 'arrow' ? 'arrow' : 'badge';

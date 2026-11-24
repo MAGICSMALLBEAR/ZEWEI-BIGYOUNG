@@ -120,7 +120,7 @@ globalThis.localStorage = { _d: { 'ziwei.leap': '本月', 'ziwei.leapRuleVersion
 require('./app.js');
 
 const grid = store.grid;
-check(grid.children.length === 14, `應有 12 宮 + 中央 + 飛星層，實得 ${grid.children.length}`);
+check(grid.children.length === 15, `應有 12 宮 + 中央 + 飛星層 + 自化箭頭層，實得 ${grid.children.length}`);
 const cells = grid.children.filter((c) => c.className === 'cell' || c._class.has('cell'));
 check(cells.length === 12, `宮格數 ${cells.length}`);
 const all = cells.map((c) => c.innerHTML).join('');
@@ -170,7 +170,7 @@ cells.forEach((c) => press(c));
 store.gender.value = '女';
 store.year.value = '';
 store.form.handlers.submit({ preventDefault() {} });
-check(store.grid.children.length === 14, '第二次排盤宮格數異常');
+check(store.grid.children.length === 15, '第二次排盤宮格數異常');
 
 // 主題報告：沒有流年時不顯示按鈕；設回男命 2026 後應有 14 個主題按鈕（生活、關係兩組）；點「財運」開出報告
 check(store.topics.children.filter((c) => c.tagName === 'button').length === 0, '無流年時不應有主題按鈕');
@@ -698,6 +698,8 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
 
   // 箭頭樣式：盤面與預覽跟著換
   tool('displayBtn');
+  check(store.sheetContent.innerHTML.includes('data-act="dsTab" data-v="hua"'), '顯示設定應分頁');
+  act({ act: 'dsTab', v: 'hua' });
   check(store.sheetContent.innerHTML.includes('宮干飛出箭頭') && store.sheetContent.innerHTML.includes('<svg'), '顯示設定應有箭頭預覽');
   act({ act: 'arPreset', v: '醒目' });
   check(JSON.parse(localStorage.getItem('ziwei.prefs')).arrowStyle.head === 'triangle', '樣式組應存檔');
@@ -962,6 +964,74 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     document.getElementById('schDensity').value = 'full';
     document.getElementById('schDensity').handlers.change();
     check(gridHtml().includes('紅鸞') && globalThis.localStorage.getItem('ziwei.showGods') === 'true' && globalThis.localStorage.getItem('ziwei.labelLayers') === '2', '完整盤顯示十二神與兩層宮名');
+    // 每宮歲數與外圍方位：完整盤開啟、其他關閉，也可個別切換
+    const ageSpans = () => (gridHtml().match(/class="ages"/g) || []).length;
+    const dirSpans = () => (gridHtml().match(/class="dir dir-/g) || []).length;
+    check(ageSpans() === 12 && dirSpans() === 12 && gridHtml().includes('正南方') && gridHtml().includes('dir-left">東偏北'), '完整盤每宮列歲數並標方位');
+    // 每格歲數：流年虛歲 a 的宮支＝生年支＋(a−1)，所以 (宮支−a+1) 在十二格都相同；1–72 歲各出現一次
+    const cells = store.grid.children.filter((c) => c.className === 'cell');
+    const yzs = new Set(), seen = [];
+    cells.forEach((c) => {
+      const zhi = Z.ZHI.indexOf(c.innerHTML.match(/class="gz">.(.)/)[1]);
+      const ages = c.innerHTML.match(/流年 ([0-9,]+)/)[1].split(',').map(Number);
+      ages.forEach((a) => { yzs.add(((zhi - a + 1) % 12 + 12) % 12); seen.push(a); });
+    });
+    check(cells.length === 12 && yzs.size === 1 && seen.sort((x, y) => x - y).join() === Array.from({ length: 72 }, (_, k) => k + 1).join(), '每宮流年歲數與宮支一致');
+    const c58 = Z.chartFromSolar({ y: 1958, m: 3, d: 12, h: 8, mi: 20 }, '男'), c85 = Z.chartFromSolar({ y: 1985, m: 11, d: 3, h: 22, mi: 10 }, '女');
+    check(Z.annualAgesByPalace(c58)[5].join() === '8,20,32,44,56,68' && Z.xiaoxianAgesByPalace(c58)[5].join() === '2,14,26,38,50,62' &&
+          Z.xiaoxianAgesByPalace(c85)[7].join() === '1,13,25,37,49,61' && Z.xiaoxianAgesByPalace(c85)[6].join() === '2,14,26,38,50,62', '歲數與 App 測試同值（男順女逆）');
+    document.getElementById('schDensity').value = 'standard';
+    document.getElementById('schDensity').handlers.change();
+    check(ageSpans() === 0 && dirSpans() === 0, '標準盤預設不列歲數與方位');
+    store.schoolBtn.onclick();
+    document.getElementById('schPalaceAges').checked = true;
+    document.getElementById('schPalaceAges').handlers.change();
+    check(ageSpans() === 12 && dirSpans() === 0, '可只開每宮歲數');
+    document.getElementById('schPalaceAges').checked = false;
+    document.getElementById('schPalaceAges').handlers.change();
+    check(store.zoomBar.innerHTML.includes('data-z="full"'), '縮放列應有全螢幕鈕');
+    store.zoomBar.onclick({ target: { closest: () => ({ dataset: { z: 'full' } }) } });
+    check(store.boardFullExit.style.display === '', '全螢幕時顯示離開鈕');
+    store.boardFullExit.onclick();
+    check(store.boardFullExit.style.display === 'none', '離開全螢幕');
+
+    // 階段二：盤面字級分項、雜曜分組、顯示設定分頁
+    const PRm = window.ZiweiPrefs;
+    check(JSON.stringify(PRm.boardFontOf({ boardFont: { main: 1.3, aux: 2, gods: 'x' } })) === JSON.stringify({ main: 1.3, aux: 1, name: 1, period: 1, gods: 1 }), '盤面字級：不認得的倍率退回標準');
+    const hid = PRm.hiddenStarGroupsOf({ hiddenStarGroups: ['jiangqian', 'misc', 'bogus'] });
+    check(hid.size === 2 && PRm.starHidden('咸池', hid, true) && PRm.starHidden('紅鸞', hid, true) && !PRm.starHidden('紅鸞', hid, false) &&
+          !PRm.starHidden('文昌', hid, true) && !PRm.starHidden('天德', hid), '雜曜分組：名稱組各處隱藏、其他乙級雜曜只管宮格輔星');
+    const actD = (d) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-act]' ? { dataset: d } : null) } });
+    store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: 'displayBtn' } } : null) } });
+    actD({ act: 'dsTab', v: 'font' });
+    check(store.sheetContent.innerHTML.includes('data-act="bfSet" data-k="main"'), '盤面字級分頁');
+    actD({ act: 'bfSet', k: 'main', v: '1.3' });
+    check(document.documentElement.style.props['--bf-main'] === '1.3' && document.documentElement.style.props['--bf-aux'] === '1', '主星字級套到 CSS 變數');
+    actD({ act: 'bfReset' });
+    actD({ act: 'dsTab', v: 'items' });
+    check(gridHtml().includes('紅鸞'), '預設列出其他乙級雜曜');
+    actD({ act: 'sgToggle', k: 'misc' });
+    check(!gridHtml().includes('紅鸞') && JSON.parse(globalThis.localStorage.getItem('ziwei.prefs')).hiddenStarGroups.join() === 'misc', '可隱藏其他乙級雜曜');
+    actD({ act: 'sgToggle', k: 'misc' });
+    actD({ act: 'dsFlag', k: 'showPalaceAges' });
+    check(ageSpans() === 12, '顯示項目分頁可開每宮歲數');
+    actD({ act: 'dsFlag', k: 'showPalaceAges' });
+    actD({ act: 'dsTab', v: 'text' });
+
+    // 階段三：盤面模式一鍵切換、自化箭頭
+    check(['三合', '自化', '教學'].every((m) => store.modeBar.innerHTML.includes('>' + m + '<')), '盤旁有三種模式');
+    const shL = () => store.grid.children.find((c) => c.id === 'shLayer') || { innerHTML: '' };
+    const pickMode = (m) => store.modeBar.onclick({ target: { closest: () => ({ dataset: { mode: m } }) } });
+    pickMode('zihua');
+    const pz = JSON.parse(globalThis.localStorage.getItem('ziwei.prefs'));
+    check(pz.boardMode === 'zihua' && pz.selfHuaDisplay === 'arrow' && globalThis.localStorage.getItem('ziwei.showGods') === 'false', '自化模式：箭頭、淡化十二神');
+    check(shL().innerHTML.startsWith('<svg') && shL().innerHTML.includes('<line') && store.center.innerHTML.includes('shlegend') &&
+          !gridHtml().includes('class="selfhua"'), '自化模式畫邊緣箭頭與圖例');
+    check(store.modeBar.innerHTML.includes('class="pchip on" data-mode="zihua"'), '目前模式高亮');
+    pickMode('teach');
+    check(document.documentElement.style.props['--bf-main'] === '1.3' && shL().innerHTML === '' && !gridHtml().includes('紅鸞'), '教學模式：主星放大、不列雜曜');
+    pickMode('sanhe');
+    check(ageSpans() === 12 && dirSpans() === 12 && globalThis.localStorage.getItem('ziwei.showGods') === 'true', '三合模式＝完整盤');
     document.getElementById('schDensity').value = 'standard';
     document.getElementById('schDensity').handlers.change();
     document.getElementById('schTheme').value = 'paper';
