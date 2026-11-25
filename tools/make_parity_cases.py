@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "app"))
 import overlay_rules as orl
 from patterns import find_patterns
 from periods import overlay, tongxian_of
+from relations import palace_relations, relation_layers
 from topics import load_topics, topic_report
 from yindong import topic_check, year_overview
 from ziwei import (MAIN_STARS, ZHI, borrowed_stars, chart_from_solar, influence,
@@ -124,6 +125,10 @@ def main() -> None:
             "topic_month": {k: v for k, v in topic_report(ch, year, topic_ids[(n + 7) % len(topic_ids)],
                                                           scope="流月", month=n % 12 + 1).items()
                             if k not in ("teaching", "source")},
+            # 0.49.0 宮位四面：本命單層一宮＋疊大限流年的命宮與另一宮
+            "relations": [palace_relations(ch, n % 12),
+                          palace_relations(ch, ch.ming_index, relation_layers(ch, ov)),
+                          palace_relations(ch, (n * 5 + 3) % 12, relation_layers(ch, ov))],
             "alt_geng": {
                 "sihua": [p.sihua for p in alt.palaces],
                 "decade_sihua": ov_alt.decade.sihua,

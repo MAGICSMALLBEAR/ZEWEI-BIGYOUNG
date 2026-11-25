@@ -15,7 +15,7 @@
   <a href="https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/actions/workflows/mobile.yml">建置與下載</a>
 </p>
 
-> **目前版本 0.48.0+51，Android APK 已打包**。支援 Android 7.0 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
+> **目前版本 0.49.0+52，Android APK 已打包**。支援 Android 7.0 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
 
 新版（0.47.0）加入盤面畫筆標註：可在十二宮盤上畫線、箭頭、圈框與寫字，筆跡跟著命盤存、隨備份與 App／PWA 互通，分享經典全盤可選擇帶上筆跡。[0.47.0 改版紀錄 →](CHANGELOG.md)
 

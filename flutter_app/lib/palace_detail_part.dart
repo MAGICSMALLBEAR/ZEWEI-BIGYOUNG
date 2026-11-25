@@ -215,6 +215,95 @@ extension _PalaceDetailUi on _ChartPageState {
   }
 
 
+  /// 宮位四面：三方四正（含三合拱）→ 夾宮 → 暗合宮（簡少年 ch11-1 看一個宮位的順序）；
+  /// 有疊運限時，大限、流年的四化與流曜一起算
+  List<Widget> _relationsAt(zw.Palace p) {
+    final chart = _chart!;
+    final layers = rl.relationLayers(chart, _overlay);
+    final r = rl.palaceRelations(chart, p.index, layers);
+    String at(int j) => '${chart.palaces[j].zhi}・${zw.pn(chart.palaces[j].name)}';
+    String hua(rl.RelHua h) => '${layers.length > 1 ? h.$1 : ''}${h.$2}化${h.$3}';
+    String num(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+    String reading(String name) {
+      final s = rl.relationReading[name.split('（').first];
+      return s == null ? '' : ' — $s';
+    }
+    String szzText(rl.RelPalace x) {
+      final parts = [
+        if (x.main.isNotEmpty) x.main.join(''),
+        if (x.good.isNotEmpty) '吉 ${x.good.join(' ')}',
+        if (x.bad.isNotEmpty) '煞 ${x.bad.join(' ')}',
+        if (x.hua.isNotEmpty) x.hua.map(hua).join(' '),
+      ];
+      return parts.isEmpty ? '空宮' : parts.join('｜');
+    }
+    // 祿存、大祿、年祿不是四化，直接寫星名
+    String anheItem(rl.RelHua h) => const {'祿存', '大祿', '年祿'}.contains(h.$2) ? h.$2 : hua(h);
+    const body = TextStyle(fontSize: 12.5, height: 1.6);
+    const note = TextStyle(fontSize: 11, height: 1.5, color: Color(0xFF8A8378));
+    const head = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600);
+    Widget line(String kind, String title, String rest, {Key? key}) => Text.rich(
+          TextSpan(children: [
+            TextSpan(
+                text: title,
+                style: TextStyle(fontWeight: FontWeight.w600, color: _kindColor[kind])),
+            TextSpan(text: rest),
+          ]),
+          key: key,
+          style: body,
+        );
+    final t = r.tally;
+    final anheP = chart.palaces[r.anheIndex];
+    return [
+      const Divider(),
+      Text('三方四正・夾宮・暗合${layers.length > 1 ? '（含${layers.skip(1).map((l) => l.$1).join('、')}）' : ''}',
+          key: const ValueKey('relations-section'),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      Text(
+          '加權：祿 ${num(t['祿']!)}・權 ${num(t['權']!)}・科 ${num(t['科']!)}・忌 ${num(t['忌']!)}'
+          '｜吉星 ${num(t['吉']!)}・煞星 ${num(t['煞']!)}',
+          key: const ValueKey('relations-tally'),
+          style: body),
+      const Text('本宮、對宮、夾宮、暗合宮各 100%，三方 50%；夾宮只算成對的星與四化。', style: note),
+      const SizedBox(height: 4),
+      const Text('三方四正與三合拱', style: head),
+      for (final x in r.szz)
+        Text('${x.role} ${at(x.index)}（${(x.weight * 100).round()}%）：${szzText(x)}', style: body),
+      for (final g in r.gong)
+        line(
+          g.kind,
+          g.name,
+          '：${g.members.map((m) => '${m.$1}（${zw.pn(chart.palaces[m.$2].name)}）').join('、')}${reading(g.name)}',
+          key: ValueKey('relations-gong-${g.name}'),
+        ),
+      const SizedBox(height: 4),
+      Text('夾宮 ${at(r.flankIndex[0])}／${at(r.flankIndex[1])}', style: head),
+      if (r.flank.isEmpty)
+        const Text('左右兩宮沒有成對的星或四化，夾宮不起作用（星星成對相夾才有效果）。', style: note),
+      for (final f in r.flank)
+        line(
+          f.kind,
+          f.name,
+          '：${f.pair.join('｜')}${f.ok ? (f.name == '羊陀夾' ? '（本宮見煞，成立）' : '') : '（本宮未見忌、煞，不成立）'}${reading(f.name)}',
+          key: ValueKey('relations-flank-${f.name}'),
+        ),
+      const SizedBox(height: 4),
+      Text('暗合 ${at(r.anheIndex)}', style: head),
+      if (r.anheHua.isEmpty)
+        Text('${zw.pn(anheP.name)}沒有四化或祿，暗合宮看有四化的主星和輔星。', style: note),
+      for (final h in r.anheHua)
+        line(
+          h.$3 == '忌' ? '凶' : '吉',
+          '暗${h.$3}',
+          '：${anheItem(h)} — ${rl.anheMeaning[h.$3]}',
+        ),
+      for (final c in r.anheCombos)
+        line(c.$2, c.$1, reading(c.$1), key: ValueKey('relations-anhe-${c.$1}')),
+      for (final n in r.anheNotes) Text('簡少年 p${n.$2}：${zw.PalaceNaming.text(n.$1)}', style: note),
+      const Text('簡少年 ch11 p14–19、ch10 p124–131；大耕入門班 p34–36。暗合宮最常用在副業與不為人知的事。', style: note),
+    ];
+  }
+
   List<Map<String, dynamic>> _teachOf(
       String type, List<String> stars, String palace) {
     final s = [...stars]..sort();
@@ -418,6 +507,7 @@ extension _PalaceDetailUi on _ChartPageState {
               ),
             ..._shenshaAt(p),
             ..._yindongAt(p),
+            ..._relationsAt(p),
             for (final (h, flow) in _patternsAt(p.index)) ...[
               const Divider(),
               Text('${_patternTag(h, flow)} ${h.name}（${h.kind}）',

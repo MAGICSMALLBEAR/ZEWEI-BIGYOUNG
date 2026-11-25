@@ -8,6 +8,7 @@ import 'dart:io';
 
 import '../lib/overlay_rules.dart' as orl;
 import '../lib/patterns.dart';
+import '../lib/relations.dart' as rl;
 import '../lib/topics.dart';
 import '../lib/yindong.dart';
 import '../lib/ziwei.dart';
@@ -171,6 +172,20 @@ int main() {
 
     final ovPy = c['overlay'] as Map<String, dynamic>;
     final ov = overlay(chart, c['year'] as int);
+    // 0.49.0 宮位四面（三方四正・三合拱・夾宮・暗合）
+    if (c['relations'] case final List exp) {
+      final n = cases.indexOf(raw);
+      final ly = rl.relationLayers(chart, ov);
+      final got = [
+        rl.palaceRelations(chart, n % 12),
+        rl.palaceRelations(chart, chart.mingIndex, ly),
+        rl.palaceRelations(chart, (n * 5 + 3) % 12, ly),
+      ];
+      for (var k = 0; k < 3; k++) {
+        final g = canon(got[k].toJson()), e = canon(exp[k]);
+        check(g == e, '$tag 宮位四面 #$k 不符\n  $g\n  $e');
+      }
+    }
     // 疊宮規則（進階班）：連續 12 年命中與暗合示例
     final ovr = c['overlay_rules'] as Map<String, dynamic>;
     final stackGot = [

@@ -72,6 +72,7 @@ global.FortuneCurve = require('./fortune_curve.js');
 global.Divination = require('./divination.js');
 global.ZiweiExtra = require('./extra.js')(Z);
 global.ZiweiTools = require('./tools.js');
+global.ZiweiRelations = require('./relations.js');
 global.ZiweiFlying = require('./flying.js');
 global.ZiweiAnnotate = require('./annotate.js');
 global.ZiweiBackupCrypto = require('./backup_crypto.js');
@@ -146,6 +147,10 @@ check(store.sheet._class.has('open'), '面板未開啟');
 // 本宮全部星曜：盤面放不下的輔星、神煞雜曜與十二神都列在面板
 check(sheet.includes('本宮全部星曜') && sheet.includes('<b>神煞雜曜</b>') && sheet.includes('<b>十二神</b>'),
   '宮位面板應列出本宮全部星曜（輔星、神煞雜曜、十二神）');
+// 宮位四面：三方四正・三合拱・夾宮・暗合（簡少年 ch11-1）
+check(sheet.includes('三方四正・夾宮・暗合') && sheet.includes('加權：祿') && sheet.includes('<b>夾宮 ') && sheet.includes('<b>暗合 '),
+  '宮位面板應列出三方四正・夾宮・暗合');
+check(/對宮 [子丑寅卯辰巳午未申酉戌亥]・/.test(sheet) && sheet.includes('（50%）'), '三方四正逐宮與權重');
 // 進階班疊宮：逐格長按，應有宮位顯示疊宮區塊；命中的規則要附講義解讀與進階班頁碼
 const ovrSheets = cells.map((c) => { press(c); return store.sheetContent.innerHTML; }).filter((h) => h.includes('疊宮（大耕進階班）'));
 check(ovrSheets.length > 0, '應有宮位顯示進階班疊宮區塊');

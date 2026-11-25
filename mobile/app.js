@@ -1924,6 +1924,70 @@
       rows.map(([k, v]) => '<span class="r"><b>' + k + '</b>　' + v.map(escHtml).join('　') + '</span>').join('') + '</div>';
   }
 
+  // 宮位四面：三方四正（含三合拱）→ 夾宮 → 暗合宮（簡少年 ch11-1 看一個宮位的順序；與 App relations.dart 相同）
+  const REL_READING = {
+    '紫府夾': '尊貴', '日月夾': '太陽太陰相夾，主名聲', '昌曲夾': '文藝、藝術類',
+    '左右夾': '左輔右弼相夾，貴人幫襯', '魁鉞夾': '天魁天鉞相夾，長輩幫忙',
+    '火鈴夾': '爆發式憤怒、瞬間、燒起來', '火鈴夾忌': '化忌被火鈴所夾，突發變故',
+    '空劫夾': '虛無、反潮流、異於平常',
+    '羊陀夾': '被夾的宮位負面化才成立', '羊陀夾忌': '化忌被羊陀所夾，進退兩難',
+    '雙祿夾': '吉利的夾', '雙權夾': '吉利的夾', '雙科夾': '吉利的夾',
+    '祿權夾': '吉利的夾', '科權夾': '吉利的夾', '祿科夾': '吉利的夾',
+    '雙忌夾': '被夾的宮位有雙化忌特質', '雙忌夾忌': '等同被夾的宮位有三個忌',
+    '左右拱': '左輔右弼在三方四正同拱本宮', '昌曲拱': '文昌文曲在三方四正同拱本宮',
+    '魁鉞拱': '天魁天鉞在三方四正同拱本宮', '祿馬拱': '祿與天馬在三方四正會合',
+    '三奇拱': '同一層的祿權科都在三方四正', '煞忌沖': '對宮或三方有煞星、化忌來沖',
+    '明祿暗祿': '三方四正有祿、暗合宮也有祿（財帛宮最好的格局）',
+    '明祿暗忌': '表面賺錢、私下賠錢', '明科暗祿': '表面有名聲、私下有錢',
+  };
+  function relationsHtml(chart, ov, idx) {
+    const R = window.ZiweiRelations;
+    if (!R) return '';
+    const layers = R.relationLayers(chart, ov);
+    const r = R.palaceRelations(chart, idx, layers);
+    const multi = layers.length > 1;
+    const at = (j) => Z.ZHI[j] + '・' + pn(chart.palaces[j].name);
+    const hua = (h) => (multi ? h[0] : '') + h[1] + '化' + h[2];
+    const num = (v) => String(Math.round(v * 100) / 100);
+    const rd = (name) => { const s = REL_READING[name.split('（')[0]]; return s ? ' — ' + s : ''; };
+    const cls = (kind) => (kind === '吉' ? 'ss-good' : kind === '凶' ? 'ss-bad' : 'ss-mid');
+    const row = (kind, title, rest) => '<span class="r ok"><b class="' + cls(kind) + '">' + escHtml(title) + '</b>' + escHtml(rest) + '</span>';
+    const t = r.tally;
+    let h = '<div class="yd rel"><span class="k">三方四正・夾宮・暗合' +
+      (multi ? '（含' + layers.slice(1).map((l) => l[0]).join('、') + '）' : '') + '</span>' +
+      '<span class="r ok">加權：祿 ' + num(t['祿']) + '・權 ' + num(t['權']) + '・科 ' + num(t['科']) + '・忌 ' + num(t['忌']) +
+      '｜吉星 ' + num(t['吉']) + '・煞星 ' + num(t['煞']) + '</span>' +
+      '<span class="r">本宮、對宮、夾宮、暗合宮各 100%，三方 50%；夾宮只算成對的星與四化。</span>';
+    h += '<span class="r ok"><b>三方四正與三合拱</b></span>';
+    r.szz.forEach((x) => {
+      const parts = [];
+      if (x.main.length) parts.push(x.main.join(''));
+      if (x.good.length) parts.push('吉 ' + x.good.join(' '));
+      if (x.bad.length) parts.push('煞 ' + x.bad.join(' '));
+      if (x.hua.length) parts.push(x.hua.map(hua).join(' '));
+      h += '<span class="r ok">' + x.role + ' ' + at(x.index) + '（' + Math.round(x.weight * 100) + '%）：' +
+        escHtml(parts.length ? parts.join('｜') : '空宮') + '</span>';
+    });
+    r.gong.forEach(([name, kind, ms]) => {
+      h += row(kind, name, '：' + ms.map(([s, j]) => s + '（' + pn(chart.palaces[j].name) + '）').join('、') + rd(name));
+    });
+    h += '<span class="r ok"><b>夾宮 ' + at(r.flank.index[0]) + '／' + at(r.flank.index[1]) + '</b></span>';
+    if (!r.flank.pairs.length) h += '<span class="r">左右兩宮沒有成對的星或四化，夾宮不起作用（星星成對相夾才有效果）。</span>';
+    r.flank.pairs.forEach(([name, kind, pair, ok]) => {
+      h += row(kind, name, '：' + pair.join('｜') + (ok ? (name === '羊陀夾' ? '（本宮見煞，成立）' : '') : '（本宮未見忌、煞，不成立）') + rd(name));
+    });
+    h += '<span class="r ok"><b>暗合 ' + at(r.anhe.index) + '</b></span>';
+    if (!r.anhe.hua.length) h += '<span class="r">' + pn(chart.palaces[r.anhe.index].name) + '沒有四化或祿，暗合宮看有四化的主星和輔星。</span>';
+    const LU = ['祿存', '大祿', '年祿'];
+    r.anhe.hua.forEach((x) => {
+      h += row(x[2] === '忌' ? '凶' : '吉', '暗' + x[2], '：' + (LU.includes(x[1]) ? x[1] : hua(x)) + ' — ' + R.ANHE_MEANING[x[2]]);
+    });
+    r.anhe.combos.forEach(([name, kind]) => { h += row(kind, name, rd(name)); });
+    r.anhe.notes.forEach(([text, page]) => { h += '<span class="r">簡少年 p' + page + '：' + escHtml(text) + '</span>'; });
+    h += '<span class="r">簡少年 ch11 p14–19、ch10 p124–131；大耕入門班 p34–36。暗合宮最常用在副業與不為人知的事。</span></div>';
+    return h;
+  }
+
   function openSheet(idx) {
     const { chart, ov } = state;
     highlight(idx);
@@ -2002,6 +2066,7 @@
         }
       }
     }
+    html += relationsHtml(chart, ov, idx);
     // 格局判斷式：本宮命中的格局（吉／凶／中以顏色區分）；有流年時用三層疊盤，流年才出現的標「流年」
     const po = patternOverviewData();
     if (po) {

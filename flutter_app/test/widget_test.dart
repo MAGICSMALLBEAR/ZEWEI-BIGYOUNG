@@ -33,8 +33,11 @@ void main() {
 
     expect(find.textContaining('判斷式'), findsNWidgets(2)); // 吉凶各一組
     expect(find.textContaining('三代論'), findsNWidgets(2));
-    // 宮位詳情是可捲動清單，格局在下方：捲到底再找
-    await tester.drag(find.byType(ListView).last, const Offset(0, -2000));
+    // 宮位詳情是可捲動清單，格局在下方：捲到格局出現（0.49.0 起中間多了宮位四面）
+    for (var k = 0; k < 3; k++) {
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -300));
+      await tester.pumpAndSettle();
+    }
     await tester.pumpAndSettle();
     expect(find.textContaining('格局'), findsWidgets);
     // 進階班疊宮：這張盤命宮在辰、暗合交友，講義有「命宮↔僕役宮」示例（p10）

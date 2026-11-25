@@ -30,6 +30,7 @@ import 'tool_menu.dart';
 import 'topics.dart' as tp;
 import 'yindong.dart' as yd;
 import 'overlay_rules.dart' as orl;
+import 'relations.dart' as rl;
 import 'ziwei.dart' as zw;
 import 'library_data.dart';
 import 'app_lock.dart';
