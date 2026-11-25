@@ -13,6 +13,11 @@ const byId = Object.fromEntries(KB.entries.map((e) => [e.id, e]));
 const full = (p) => (p === '命宮' || p.endsWith('宮') ? p : p + '宮');
 const meaning = (p) => (byId['palace.' + full(p)] || {}).summary || p;
 const starPalace = (s, p) => (byId['star.' + s + '.' + full(p)] || {}).summary || '';
+// 輔星老師說法（與 App assets/teachers.json、PWA teachers.js 同一份）與進階班疊宮規則
+const TEACH = JSON.parse(readFileSync(new URL('../flutter_app/assets/teachers.json', import.meta.url), 'utf8')).entries;
+const RULES = JSON.parse(readFileSync(new URL('../knowledge/overlay_rules.json', import.meta.url), 'utf8'));
+const auxPalace = (s, p) => TS.stackAuxText(TEACH.filter((e) => e.type === 'star_palace' && (e.stars ? e.stars.length === 1 && e.stars[0] === s : e.star === s) && e.palace === p));
+const extra = (chart, i) => ({ natalStars: chart.palaces[i].stars, auxPalace, rules: RULES });
 
 // [出生, 性別, 年, 農曆月, 日, 時支, 尺度, 宮位（null＝最上層命宮）]
 const CASES = [
@@ -31,9 +36,9 @@ const got = CASES.map(([b, g, year, m, d, hz, scale, focus]) => {
   return {
     input: { birth: b, gender: g, year, month: m, day: d, hourZhi: hz, scale, focus },
     index: idx,
-    lines: TS.stackReading(ts, idx, meaning, starPalace),
+    lines: TS.stackReading(ts, idx, meaning, starPalace, null, extra(chart, idx)),
     highlight: hl,
-    highlightLines: TS.stackReading(ts, hl, meaning, starPalace),
+    highlightLines: TS.stackReading(ts, hl, meaning, starPalace, null, extra(chart, hl)),
   };
 });
 
@@ -55,6 +60,13 @@ check(p9.some((t) => t.startsWith('貪狼在財帛（流年）：')) && p9.some(
 check(p9.some((t) => t.startsWith('小限')), '流年尺度附小限');
 check(got[1].lines.every((l) => !l[1].startsWith('小限')), '大限尺度不列小限');
 check(got.every((x) => x.lines[x.lines.length - 1][0] === 'src'), '每段都標依據');
+// 進階班 p9 範例：流年財帛疊大限官祿、大限官祿疊本命夫妻、流年財帛疊本命夫妻（貪狼）三條原句都列出
+const rules = got[0].lines.filter((l) => l[0] === 'rule').map((l) => l[1]);
+check(rules.length === 3 && rules.some((t) => t.startsWith('進階班疊宮（流年財帛疊大限官祿）')) &&
+  rules.some((t) => t.startsWith('進階班疊宮（流年財帛疊本命夫妻）')), '進階班 p9 疊宮原句：' + rules.join(' / '));
+check(got.every((x) => x.lines.filter((l) => l[0] === 'rule').every((l) => /p\d/.test(l[1]))), '疊宮原句附頁碼');
+check(got.some((x) => x.lines.concat(x.highlightLines).some((l) => l[0] === 'aux' && l[1].includes('簡少年：'))), '輔星老師說法');
+check(got[1].lines.every((l) => l[0] !== 'rule' || !l[1].includes('流年')), '大限尺度不列流年的疊宮原句');
 console.log(`${fails.length ? 'FAIL' : 'PASS'}  time_stack_test ${fails.length} problems / ${got.length} 例`);
 fails.forEach((f) => console.log(' -', f));
 process.exit(fails.length ? 1 : 0);

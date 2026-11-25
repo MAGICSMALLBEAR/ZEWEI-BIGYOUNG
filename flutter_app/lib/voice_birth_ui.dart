@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'device_services.dart';
@@ -268,11 +269,11 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: _isListening
-                              ? Colors.red.shade400
+                              ? dk(Colors.red.shade400)
                               : theme.colorScheme.primary,
                           boxShadow: [
                             BoxShadow(
-                              color: (_isListening ? Colors.red : theme.colorScheme.primary)
+                              color: (_isListening ? dk(Colors.red) : theme.colorScheme.primary)
                                   .withValues(alpha: 0.35),
                               blurRadius: 10,
                               spreadRadius: 2,
@@ -281,7 +282,7 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                         ),
                         child: Icon(
                           _isListening ? Icons.hearing : Icons.mic,
-                          color: Colors.white,
+                          color: dk(Colors.white),
                           size: 36,
                         ),
                       ),

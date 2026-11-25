@@ -1,10 +1,10 @@
 part of 'main.dart';
 
-const Map<String, Color> _zeriGradeColor = {
-  '大吉': Color(0xFF107C41),
-  '吉': Color(0xFF2E7D32),
-  '平': Color(0xFF8A8378),
-  '凶': Color(0xFFB3121B),
+Map<String, Color> get _zeriGradeColor => {
+  '大吉': dk(const Color(0xFF107C41)),
+  '吉': dk(const Color(0xFF2E7D32)),
+  '平': dk(const Color(0xFF8A8378)),
+  '凶': dk(const Color(0xFFB3121B)),
 };
 
 extension _ZeriUi on _ChartPageState {
@@ -67,7 +67,7 @@ extension _ZeriUi on _ChartPageState {
                     style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: fit == '宜' ? const Color(0xFF107C41) : const Color(0xFFB3121B))),
+                        color: fit == '宜' ? dk(const Color(0xFF107C41)) : dk(const Color(0xFFB3121B)))),
             ])),
             subtitle: Text(
                 '農曆${d.lunar.isLeap ? '閏' : ''}${d.lunar.month}月${d.lunar.day}日 ${d.period.label.split(' ').last}日'
@@ -76,8 +76,8 @@ extension _ZeriUi on _ChartPageState {
                 style: const TextStyle(fontSize: 12)),
             children: [
               if (a != null) ...[
-                Text('農民曆宜：${a.yi.join('、')}', style: const TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF107C41))),
-                Text('農民曆忌：${a.ji.join('、')}', style: const TextStyle(fontSize: 12, height: 1.5, color: Color(0xFFB3121B))),
+                Text('農民曆宜：${a.yi.join('、')}', style: TextStyle(fontSize: 12, height: 1.5, color: dk(const Color(0xFF107C41)))),
+                Text('農民曆忌：${a.ji.join('、')}', style: TextStyle(fontSize: 12, height: 1.5, color: dk(const Color(0xFFB3121B)))),
                 const SizedBox(height: 4),
               ],
               if (d.reasons.isEmpty)
@@ -124,10 +124,10 @@ extension _ZeriUi on _ChartPageState {
         const SizedBox(height: 6),
         Text('${zw.PalaceNaming.text(ev.note)}相關宮位：${ev.palaces.map(zw.pn).join('、')}（${zw.pn(ev.palaces.first)}為主宮，分數加倍）。',
             style: const TextStyle(fontSize: 12)),
-        const Text(
+        Text(
             '評分：流日（流時）化祿入 +3、化權／化科入 +2、化忌入 −4、化忌沖 −3、日祿 +1、羊陀 −1。'
             '子時依門派設定：晚子時算隔日者，前一晚 23 點起即屬當日子時。僅供參考，重大決定請配合本命、大限、流年整體判斷。',
-            style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+            style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
         SwitchListTile(
           key: const ValueKey('zeri-advanced'),
           dense: true,
@@ -139,7 +139,7 @@ extension _ZeriUi on _ChartPageState {
         if (alm != null) ...[
           Text('黃曆：每一天旁邊列出農民曆的值日（建除）、黃道黑道、沖煞與宜忌；'
               '「黃曆宜／忌」表示農民曆當天宜或忌「${ev.label}」相關的項目（${almanacTerms[eventKey]!.join('、')}）。',
-              style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+              style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
           SwitchListTile(
             key: const ValueKey('zeri-skip-ji'),
             dense: true,
@@ -155,8 +155,8 @@ extension _ZeriUi on _ChartPageState {
         for (final d in best) dayTile(d),
         if (worst.isNotEmpty) ...[
           const Divider(),
-          const Text('盡量避開',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFFB3121B))),
+          Text('盡量避開',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: dk(const Color(0xFFB3121B)))),
           for (final d in worst) dayTile(d),
         ],
       ]);

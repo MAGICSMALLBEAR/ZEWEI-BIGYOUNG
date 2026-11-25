@@ -82,7 +82,7 @@ extension _BoardUi on _ChartPageState {
                                   grid: _grid,
                                   cellWidth: cw,
                                   cellHeight: ch,
-                                  style: arrowNotifier.value,
+                                  style: _arrow,
                                 ),
                               ),
                             ),
@@ -108,7 +108,7 @@ extension _BoardUi on _ChartPageState {
                             child: IgnorePointer(
                               child: CustomPaint(
                                 painter: FlyingLinesPainter(
-                                  style: arrowNotifier.value,
+                                  style: _arrow,
                                   chart: chart,
                                   sourceIndex: _shownFlying!,
                                   grid: _grid,
@@ -899,7 +899,7 @@ extension _BoardUi on _ChartPageState {
                           child: Wrap(spacing: 6, children: [
                             for (final h in const ['祿', '權', '科', '忌'])
                               Text('● $h',
-                                  style: TextStyle(fontSize: 9, color: arrowNotifier.value.color(h))),
+                                  style: TextStyle(fontSize: 9, color: _arrow.color(h))),
                             Text('自化：往外離心、往內向心',
                                 style: TextStyle(fontSize: 8, color: pal.muted)),
                           ]),

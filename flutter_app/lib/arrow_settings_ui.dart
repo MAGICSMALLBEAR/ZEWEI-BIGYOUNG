@@ -76,6 +76,12 @@ class ArrowSettingsSection extends StatelessWidget {
             value: s.halo,
             onChanged: (v) => _set(s.copyWith(halo: v)),
           ),
+          Text(
+              s.customColors
+                  ? '四化顏色已自訂：盤面箭頭照下面選的顏色；按「恢復預設」改回跟著四化配色。'
+                  : '四化顏色沒自訂時，盤面箭頭跟著「配色與深淺色」的四化配色（經典、色弱友善、單色）。',
+              key: const ValueKey('arrow-color-note'),
+              style: _muted),
           for (final hua in defaultHuaColors.keys) _colorRow(hua, s),
         ]),
       );

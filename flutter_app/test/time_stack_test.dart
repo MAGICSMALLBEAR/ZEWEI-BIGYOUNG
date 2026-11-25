@@ -21,6 +21,16 @@ void main() {
   String full(String p) => p == '命宮' || p.endsWith('宮') ? p : '$p宮';
   String meaning(String p) => (kb['palace.${full(p)}']?['summary'] as String?) ?? p;
   String? starPalace(String s, String p) => kb['star.$s.${full(p)}']?['summary'] as String?;
+  final teach = ((jsonDecode(File('assets/teachers.json').readAsStringSync()) as Map)['entries'] as List)
+      .cast<Map<String, dynamic>>();
+  final rules = jsonDecode(File('../knowledge/overlay_rules.json').readAsStringSync()) as Map<String, dynamic>;
+  String? auxPalace(String s, String p) => stackAuxText([
+        for (final e in teach)
+          if (e['type'] == 'star_palace' &&
+              ((e['stars'] as List?)?.length == 1 ? (e['stars'] as List).first == s : e['star'] == s) &&
+              e['palace'] == p)
+            e
+      ]);
 
   test('解析文字與 PWA 相同（含進階班 p9 範例）', () {
     final cases = jsonDecode(File('../app/fixtures/time_stack_reading.json').readAsStringSync()) as List;
@@ -35,8 +45,15 @@ void main() {
           i['scale'] as String,
           stackPeriods(chart, i['year'] as int,
               month: i['month'] as int?, day: i['day'] as int?, hourZhi: i['hourZhi'] as int?));
-      List<List<String>> lines(int idx) =>
-          [for (final (k, t) in stackReading(ts, idx, meaning: meaning, starPalace: starPalace)) [k, t]];
+      List<List<String>> lines(int idx) => [
+            for (final (k, t) in stackReading(ts, idx,
+                meaning: meaning,
+                starPalace: starPalace,
+                natalStars: chart.palaces[idx].stars,
+                auxPalace: auxPalace,
+                rules: rules))
+              [k, t]
+          ];
       expect(lines(c['index'] as int), c['lines'], reason: '${i['scale']} ${c['index']}');
       expect(lines(c['highlight'] as int), c['highlightLines']);
     }
@@ -76,5 +93,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('大限財帛（'), findsWidgets);
     expect(find.textContaining('依據：大耕進階班 p7–9'), findsOneWidget);
+    // 0.52.0 頁內選日期：選流月、流日、流時看更細的尺度（不改運限列），再改回運限列
+    Future<void> pick(String key, String label) async {
+      await tester.tap(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    await pick('time-stack-month', '3 月');
+    expect(find.textContaining('疊：流月・流年・大限'), findsOneWidget);
+    await pick('time-stack-day', '8 日');
+    expect(find.textContaining('疊：流日・流月・流年'), findsOneWidget);
+    await pick('time-stack-hour', '寅時');
+    expect(find.textContaining('疊：流時・流日・流月'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('time-stack-follow-bar')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('疊：流年・大限・本命'), findsOneWidget);
+    expect(find.byKey(const ValueKey('time-stack-follow-bar')), findsNothing);
   });
 }

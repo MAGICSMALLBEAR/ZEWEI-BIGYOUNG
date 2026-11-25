@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'arrow_style.dart';
@@ -6,8 +7,11 @@ import 'ziwei.dart' as zw;
 
 /// 十二宮飛化總表：飛出（每宮宮干四化去哪裡）與飛入統計（每宮被祿權科忌打到幾次）。
 class FlyingTableView extends StatefulWidget {
-  const FlyingTableView({super.key, required this.chart, this.onPalaceTap});
+  const FlyingTableView({super.key, required this.chart, this.onPalaceTap, this.arrow});
   final zw.Chart chart;
+
+  /// 四化顏色（跟著四化配色或自訂）；沒給就用全域箭頭設定
+  final ArrowStyle? arrow;
 
   /// 點宮名：開該宮的飛星細節
   final void Function(int palace)? onPalaceTap;
@@ -19,7 +23,8 @@ class FlyingTableView extends StatefulWidget {
 class _FlyingTableViewState extends State<FlyingTableView> {
   int _tabIndex = 0; // 0=飛入統計, 1=飛出去向, 2=因果忌格與得失
 
-  static const _muted = Color(0xFF8A8378);
+  static Color get _muted => dk(const Color(0xFF8A8378));
+  ArrowStyle get _arrow => widget.arrow ?? arrowNotifier.value;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +34,7 @@ class _FlyingTableViewState extends State<FlyingTableView> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('十二宮飛化總表', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
       Text('各宮以宮干起四化（庚干：${widget.chart.geng}）。點宮名看該宮飛星細節。',
-          style: const TextStyle(fontSize: 12, color: _muted)),
+          style: TextStyle(fontSize: 12, color: _muted)),
       const SizedBox(height: 8),
       SegmentedButton<int>(
         segments: const [
@@ -55,8 +60,8 @@ class _FlyingTableViewState extends State<FlyingTableView> {
               children: [
                 _head('宮位'),
                 if (_tabIndex == 0) _head('生年'),
-                for (final h in huaOrder) _head('化$h', color: arrowNotifier.value.color(h)),
-                if (_tabIndex == 0) _head('忌沖', color: arrowNotifier.value.color('忌')),
+                for (final h in huaOrder) _head('化$h', color: _arrow.color(h)),
+                if (_tabIndex == 0) _head('忌沖', color: _arrow.color('忌')),
               ],
             ),
             for (final i in t.order) _tabIndex == 0 ? _inRow(t, i) : _outRow(t, i),
@@ -67,7 +72,7 @@ class _FlyingTableViewState extends State<FlyingTableView> {
             _tabIndex == 0
                 ? '數字＝12 個宮干的該化飛入本宮幾次（含本宮自化）。忌入 2 次以上標紅、祿入 2 次以上標綠。'
                 : '格內為化入的宮位與星曜；「自化」＝本宮宮干化本宮的星。',
-            style: const TextStyle(fontSize: 11, color: _muted)),
+            style: TextStyle(fontSize: 11, color: _muted)),
       ],
     ]);
   }
@@ -101,15 +106,15 @@ class _FlyingTableViewState extends State<FlyingTableView> {
         Wrap(spacing: 8, runSpacing: 4, children: [
           Chip(
             label: Text(matrix.archetype, style: const TextStyle(fontWeight: FontWeight.bold)),
-            backgroundColor: const Color(0xFF6C3483).withOpacity(0.15),
+            backgroundColor: dk(const Color(0xFF6C3483)).withOpacity(0.15),
           ),
           Chip(
             label: Text('淨受益：${matrix.netBenefit >= 0 ? "+" : ""}${matrix.netBenefit}'),
-            backgroundColor: (matrix.netBenefit >= 0 ? const Color(0xFF107C41) : const Color(0xFFD83B01)).withOpacity(0.15),
+            backgroundColor: (matrix.netBenefit >= 0 ? dk(const Color(0xFF107C41)) : dk(const Color(0xFFD83B01))).withOpacity(0.15),
           ),
           Chip(
             label: Text('外流耗損分：${matrix.lossRisk}'),
-            backgroundColor: Colors.grey.withOpacity(0.15),
+            backgroundColor: dk(Colors.grey).withOpacity(0.15),
           ),
         ]),
         const SizedBox(height: 4),
@@ -119,11 +124,11 @@ class _FlyingTableViewState extends State<FlyingTableView> {
         Text('・我宮化入他宮（內飛外）：${matrix.inToOut.total}（祿${matrix.inToOut.lu} 權${matrix.inToOut.quan} 科${matrix.inToOut.ke} 忌${matrix.inToOut.ji}）· 資源外溢、布施牽掛', style: const TextStyle(fontSize: 12)),
         Text('・他宮化入我宮（外飛內）：${matrix.outToIn.total}（祿${matrix.outToIn.lu} 權${matrix.outToIn.quan} 科${matrix.outToIn.ke} 忌${matrix.outToIn.ji}）· 外界滋養、貴人利益', style: const TextStyle(fontSize: 12)),
         Text('・他宮化入他宮（外飛外）：${matrix.outToOut.total}（祿${matrix.outToOut.lu} 權${matrix.outToOut.quan} 科${matrix.outToOut.ke} 忌${matrix.outToOut.ji}）· 外事自轉、隨緣隨境', style: const TextStyle(fontSize: 12)),
-      ], headerColor: const Color(0xFF6C3483)),
+      ], headerColor: dk(const Color(0xFF6C3483))),
 
       card('飛星特殊忌格（十二忌論）', [
         if (specialJi.isEmpty)
-          const Text('全盤無逆水忌、順水忌、拆馬忌、絕命忌等極端凶忌格，氣機流轉平和。', style: TextStyle(fontSize: 12.5, color: _muted))
+          Text('全盤無逆水忌、順水忌、拆馬忌、絕命忌等極端凶忌格，氣機流轉平和。', style: TextStyle(fontSize: 12.5, color: _muted))
         else
           for (final sj in specialJi)
             Padding(
@@ -133,23 +138,23 @@ class _FlyingTableViewState extends State<FlyingTableView> {
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   margin: const EdgeInsets.only(right: 6, top: 2),
                   decoration: BoxDecoration(
-                    color: sj.isAuspicious ? const Color(0xFF107C41) : const Color(0xFFD83B01),
+                    color: sj.isAuspicious ? dk(const Color(0xFF107C41)) : dk(const Color(0xFFD83B01)),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Text(sj.isAuspicious ? '反發吉格' : '凶格警報', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                  child: Text(sj.isAuspicious ? '反發吉格' : '凶格警報', style: TextStyle(color: dk(Colors.white), fontSize: 10, fontWeight: FontWeight.bold)),
                 ),
                 Expanded(
                   child: Text(sj.summary, style: const TextStyle(fontSize: 12.5, height: 1.4)),
                 ),
               ]),
             ),
-      ], headerColor: const Color(0xFFB3121B)),
+      ], headerColor: dk(const Color(0xFFB3121B))),
 
       card('欽天自化法象生年（自化尋根·體用因果）', [
-        const Text('「自化為用，生年為體；自化必法象生年」。透過後天自化回溯先天定業因由：', style: TextStyle(fontSize: 12, color: _muted)),
+        Text('「自化為用，生年為體；自化必法象生年」。透過後天自化回溯先天定業因由：', style: TextStyle(fontSize: 12, color: _muted)),
         const SizedBox(height: 6),
         if (faxiang.isEmpty)
-          const Text('本盤無向心或離心自化，無須法象生年。', style: TextStyle(fontSize: 12.5, color: _muted))
+          Text('本盤無向心或離心自化，無須法象生年。', style: TextStyle(fontSize: 12.5, color: _muted))
         else
           for (final fx in faxiang)
             Padding(
@@ -161,16 +166,16 @@ class _FlyingTableViewState extends State<FlyingTableView> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                     decoration: BoxDecoration(
-                      color: Colors.purple.withOpacity(0.12),
+                      color: dk(Colors.purple).withOpacity(0.12),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: Text(fx.relationType, style: const TextStyle(fontSize: 10.5, color: Colors.purple, fontWeight: FontWeight.w600)),
+                    child: Text(fx.relationType, style: TextStyle(fontSize: 10.5, color: dk(Colors.purple), fontWeight: FontWeight.w600)),
                   ),
                 ]),
-                Text(fx.summary, style: const TextStyle(fontSize: 11.5, color: _muted, height: 1.4)),
+                Text(fx.summary, style: TextStyle(fontSize: 11.5, color: _muted, height: 1.4)),
               ]),
             ),
-      ], headerColor: const Color(0xFF14508C)),
+      ], headerColor: dk(const Color(0xFF14508C))),
     ]);
   }
 
@@ -180,13 +185,13 @@ class _FlyingTableViewState extends State<FlyingTableView> {
     return [
       if (ji.isNotEmpty)
         Text('忌入最多：${names(ji)}（${t.count(ji.first, '忌')} 次）',
-            style: TextStyle(fontSize: 13, color: arrowNotifier.value.color('忌'))),
+            style: TextStyle(fontSize: 13, color: _arrow.color('忌'))),
       if (clash.isNotEmpty)
         Text('被忌沖最多：${names(clash)}（${t.clashCount(clash.first)} 次）',
-            style: TextStyle(fontSize: 13, color: arrowNotifier.value.color('忌'))),
+            style: TextStyle(fontSize: 13, color: _arrow.color('忌'))),
       if (lu.isNotEmpty)
         Text('祿入最多：${names(lu)}（${t.count(lu.first, '祿')} 次）',
-            style: TextStyle(fontSize: 13, color: arrowNotifier.value.color('祿'))),
+            style: TextStyle(fontSize: 13, color: _arrow.color('祿'))),
       const SizedBox(height: 6),
     ];
   }
@@ -206,7 +211,7 @@ class _FlyingTableViewState extends State<FlyingTableView> {
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
         child: Column(children: [
           Text(zw.pn(p.name), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          Text('${p.gan}${p.zhi}', style: const TextStyle(fontSize: 10, color: _muted)),
+          Text('${p.gan}${p.zhi}', style: TextStyle(fontSize: 10, color: _muted)),
         ]),
       ),
     );
@@ -224,8 +229,8 @@ class _FlyingTableViewState extends State<FlyingTableView> {
           final bg = !strong
               ? null
               : h == '忌'
-                  ? const Color(0x33D83B01)
-                  : const Color(0x33107C41);
+                  ? dk(const Color(0x33D83B01))
+                  : dk(const Color(0x33107C41));
           return Tooltip(
             message: [
               for (final m in t.into(i, h))
@@ -252,7 +257,7 @@ class _FlyingTableViewState extends State<FlyingTableView> {
               '${zw.pn(t.chart.palaces[m.source].name)}干 ${m.star}化忌入對宮（${zw.pn(t.chart.palaces[m.target].name)}）沖本宮'
           ].join('\n'),
           child: Container(
-            color: strong ? const Color(0x33D83B01) : null,
+            color: strong ? dk(const Color(0x33D83B01)) : null,
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Text(cn == 0 ? '·' : '$cn',
                 textAlign: TextAlign.center,
@@ -276,8 +281,8 @@ class _FlyingTableViewState extends State<FlyingTableView> {
                   style: TextStyle(
                       fontSize: 13,
                       fontWeight: m.self ? FontWeight.w700 : FontWeight.normal,
-                      color: m.self ? arrowNotifier.value.color(m.hua) : null)),
-              Text(m.star, style: const TextStyle(fontSize: 10, color: _muted)),
+                      color: m.self ? _arrow.color(m.hua) : null)),
+              Text(m.star, style: TextStyle(fontSize: 10, color: _muted)),
             ]),
           ),
       ]);

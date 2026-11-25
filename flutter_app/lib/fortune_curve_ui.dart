@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 import 'fortune_curve_engine.dart';
 import 'ziwei.dart' as zw;
@@ -59,14 +60,14 @@ class _FortuneCurvePageState extends State<FortuneCurvePage> {
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.purple.shade200),
+                border: Border.all(color: dk(Colors.purple.shade200)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.insights, color: Colors.purple.shade700, size: 22),
+                      Icon(Icons.insights, color: dk(Colors.purple.shade700), size: 22),
                       const SizedBox(width: 8),
                       const Text(
                         '一生宏觀戰略佈局總結',
@@ -117,7 +118,7 @@ class _FortuneCurvePageState extends State<FortuneCurvePage> {
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF1A1A22) : Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
+                border: Border.all(color: dk(Colors.grey.shade300)),
                 boxShadow: const [
                   BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 2)),
                 ],
@@ -154,8 +155,8 @@ class _FortuneCurvePageState extends State<FortuneCurvePage> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: currentPoint.isPeak
-                      ? Colors.amber.shade700
-                      : (currentPoint.isTrough ? Colors.blue.shade600 : Colors.grey.shade300),
+                      ? dk(Colors.amber.shade700)
+                      : (currentPoint.isTrough ? dk(Colors.blue.shade600) : dk(Colors.grey.shade300)),
                   width: currentPoint.isPeak || currentPoint.isTrough ? 2.0 : 1.0,
                 ),
               ),
@@ -168,13 +169,13 @@ class _FortuneCurvePageState extends State<FortuneCurvePage> {
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: currentPoint.isPeak
-                              ? Colors.amber.shade700
-                              : (currentPoint.isTrough ? Colors.blue.shade700 : theme.colorScheme.primary),
+                              ? dk(Colors.amber.shade700)
+                              : (currentPoint.isTrough ? dk(Colors.blue.shade700) : theme.colorScheme.primary),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
                           currentPoint.label,
-                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                          style: TextStyle(color: dk(Colors.white), fontSize: 12, fontWeight: FontWeight.bold),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -184,7 +185,7 @@ class _FortuneCurvePageState extends State<FortuneCurvePage> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: currentPoint.isPeak ? Colors.amber.shade900 : null,
+                            color: currentPoint.isPeak ? dk(Colors.amber.shade900) : null,
                           ),
                         ),
                       ),
@@ -197,7 +198,7 @@ class _FortuneCurvePageState extends State<FortuneCurvePage> {
                   const SizedBox(height: 8),
                   Text(
                     currentPoint.stageName,
-                    style: const TextStyle(fontSize: 12, color: Colors.black54),
+                    style: TextStyle(fontSize: 12, color: dk(Colors.black54)),
                   ),
                   if (currentPoint.highlights.isNotEmpty) ...[
                     const SizedBox(height: 8),
@@ -206,8 +207,8 @@ class _FortuneCurvePageState extends State<FortuneCurvePage> {
                       children: currentPoint.highlights.map((h) {
                         final isGood = h.contains('祿') || h.contains('權') || h.contains('科');
                         return Chip(
-                          label: Text(h, style: TextStyle(fontSize: 10, color: isGood ? Colors.green.shade900 : Colors.red.shade900)),
-                          backgroundColor: isGood ? Colors.green.shade50 : Colors.red.shade50,
+                          label: Text(h, style: TextStyle(fontSize: 10, color: isGood ? dk(Colors.green.shade900) : dk(Colors.red.shade900))),
+                          backgroundColor: isGood ? dk(Colors.green.shade50) : dk(Colors.red.shade50),
                           visualDensity: VisualDensity.compact,
                         );
                       }).toList(),
@@ -298,7 +299,7 @@ class _FortuneChartPainter extends CustomPainter {
       ..shader = LinearGradient(
         colors: [
           Colors.purple.withValues(alpha: isDark ? 0.35 : 0.22),
-          Colors.purple.withValues(alpha: 0.0),
+          dk(Colors.purple).withValues(alpha: 0.0),
         ],
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
@@ -307,7 +308,7 @@ class _FortuneChartPainter extends CustomPainter {
 
     // 主線條
     final linePaint = Paint()
-      ..color = Colors.purple.shade600
+      ..color = dk(Colors.purple.shade600)
       ..strokeWidth = 2.8
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -323,12 +324,12 @@ class _FortuneChartPainter extends CustomPainter {
       // 節點圓圈
       final dotPaint = Paint()
         ..color = pt.isPeak
-            ? Colors.amber.shade700
-            : (pt.isTrough ? Colors.blue.shade700 : (isSel ? Colors.purple : Colors.white))
+            ? dk(Colors.amber.shade700)
+            : (pt.isTrough ? dk(Colors.blue.shade700) : (isSel ? dk(Colors.purple) : dk(Colors.white)))
         ..style = PaintingStyle.fill;
 
       final borderPaint = Paint()
-        ..color = isSel ? Colors.amberAccent : Colors.purple.shade700
+        ..color = isSel ? dk(Colors.amberAccent) : dk(Colors.purple.shade700)
         ..strokeWidth = isSel ? 3.0 : 1.8
         ..style = PaintingStyle.stroke;
 
@@ -337,9 +338,9 @@ class _FortuneChartPainter extends CustomPainter {
 
       // 波峰圖標
       if (pt.isPeak) {
-        _drawTag(canvas, Offset(x, y - 14), '🏆峰', Colors.amber.shade900);
+        _drawTag(canvas, Offset(x, y - 14), '🏆峰', dk(Colors.amber.shade900));
       } else if (pt.isTrough) {
-        _drawTag(canvas, Offset(x, y + 14), '🛡️谷', Colors.blue.shade900);
+        _drawTag(canvas, Offset(x, y + 14), '🛡️谷', dk(Colors.blue.shade900));
       }
 
       // X 軸底部標籤
@@ -367,7 +368,7 @@ class _FortuneChartPainter extends CustomPainter {
   void _drawTag(Canvas canvas, Offset center, String text, Color color) {
     final textSpan = TextSpan(
       text: text,
-      style: const TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.bold),
+      style: TextStyle(color: dk(Colors.white), fontSize: 8.5, fontWeight: FontWeight.bold),
     );
     final textPainter = TextPainter(
       text: textSpan,

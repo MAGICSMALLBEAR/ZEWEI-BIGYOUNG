@@ -1,6 +1,7 @@
 /// 相似命盤比對介面：搜尋同命宮主星、同格局或同大限走向的命盤，並交叉對照個人經歷與事件日誌。
 library;
 
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'patterns.dart' as pt;
@@ -199,11 +200,11 @@ class _SimilarChartsPageState extends State<SimilarChartsPage> {
                 CircleAvatar(
                   radius: 18,
                   backgroundColor: m.score >= 60
-                      ? const Color(0xFF1B5E20)
-                      : const Color(0xFF4E342E),
+                      ? dk(const Color(0xFF1B5E20))
+                      : dk(const Color(0xFF4E342E)),
                   child: Text('${m.score}%',
                       style:
-                          const TextStyle(color: Colors.white, fontSize: 11)),
+                          TextStyle(color: dk(Colors.white), fontSize: 11)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(

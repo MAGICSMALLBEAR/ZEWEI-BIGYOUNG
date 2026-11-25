@@ -149,13 +149,13 @@ extension _PalaceNoteUi on _ChartPageState {
             ),
             Expanded(
               child: _activeRecord.isEmpty
-                  ? const Text('儲存命盤後，可以在每個宮位寫自己的筆記。',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF8A8378)))
+                  ? Text('儲存命盤後，可以在每個宮位寫自己的筆記。',
+                      style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378))))
                   : Text(note.isEmpty ? '我的筆記（點右邊新增）' : note,
                       style: TextStyle(
                           fontSize: 13,
                           height: 1.5,
-                          color: note.isEmpty ? const Color(0xFF8A8378) : null)),
+                          color: note.isEmpty ? dk(const Color(0xFF8A8378)) : null)),
             ),
             if (_activeRecord.isEmpty)
               TextButton(onPressed: _saveCurrentChart, child: const Text('儲存'))

@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'divination_engine.dart';
@@ -78,15 +79,15 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
   Color _getVerdictColor(DivinationVerdict verdict) {
     switch (verdict) {
       case DivinationVerdict.greatAuspicious:
-        return const Color(0xFF107C41); // 翡翠深綠
+        return dk(const Color(0xFF107C41)); // 翡翠深綠
       case DivinationVerdict.auspicious:
-        return const Color(0xFF0078D4); // 湛藍
+        return dk(const Color(0xFF0078D4)); // 湛藍
       case DivinationVerdict.neutral:
-        return const Color(0xFFB45309); // 琥珀金
+        return dk(const Color(0xFFB45309)); // 琥珀金
       case DivinationVerdict.inauspicious:
-        return const Color(0xFFD35400); // 橘紅
+        return dk(const Color(0xFFD35400)); // 橘紅
       case DivinationVerdict.greatInauspicious:
-        return const Color(0xFFB3121B); // 警戒深紅
+        return dk(const Color(0xFFB3121B)); // 警戒深紅
     }
   }
 
@@ -150,31 +151,31 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF23232C) : Colors.purple.shade50,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.purple.shade200),
+                border: Border.all(color: dk(Colors.purple.shade200)),
               ),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.purple.shade100,
+                      color: dk(Colors.purple.shade100),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(Icons.auto_awesome, color: Colors.purple.shade900, size: 24),
+                    child: Icon(Icons.auto_awesome, color: dk(Colors.purple.shade900), size: 24),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           '不需生辰八字 · 即問即斷',
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
                           '鎖定當下時空磁場與心念取數，直斷事情成敗與避坑指引',
-                          style: TextStyle(fontSize: 11, color: Colors.black54),
+                          style: TextStyle(fontSize: 11, color: dk(Colors.black54)),
                         ),
                       ],
                     ),
@@ -237,13 +238,13 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: LinearGradient(
-                            colors: [Colors.purple.shade600, Colors.deepPurple.shade900],
+                            colors: [dk(Colors.purple.shade600), dk(Colors.deepPurple.shade900)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.purple.withValues(alpha: 0.4),
+                              color: dk(Colors.purple).withValues(alpha: 0.4),
                               blurRadius: 16,
                               spreadRadius: 2,
                             ),
@@ -251,7 +252,7 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
                         ),
                         child: Icon(
                           _isCasting ? Icons.casino : Icons.auto_awesome,
-                          color: Colors.amberAccent,
+                          color: dk(Colors.amberAccent),
                           size: 42,
                         ),
                       ),
@@ -263,7 +264,7 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: _isCasting ? Colors.purple : Colors.black87,
+                      color: _isCasting ? dk(Colors.purple) : dk(Colors.black87),
                     ),
                   ),
                 ],
@@ -334,8 +335,8 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
                 ),
                 child: Text(
                   res.verdictTitle.split(' · ').first,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: dk(Colors.white),
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
                   ),
@@ -364,7 +365,7 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
           const SizedBox(height: 6),
           Text(
             '時空立極：${zw.pn(res.focusPalaceName)}宮（${res.focusPalaceGan}${res.focusPalaceZhi}） · 取數第 ${res.numberChosen} 卦',
-            style: const TextStyle(fontSize: 11, color: Colors.black54),
+            style: TextStyle(fontSize: 11, color: dk(Colors.black54)),
           ),
           const SizedBox(height: 10),
 
@@ -375,13 +376,13 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
               for (final s in res.mainStars)
                 Chip(
                   label: Text(s, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                  backgroundColor: Colors.amber.shade100,
+                  backgroundColor: dk(Colors.amber.shade100),
                   visualDensity: VisualDensity.compact,
                 ),
               for (final h in res.huaList)
                 Chip(
-                  label: Text(h, style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
-                  backgroundColor: h.contains('忌') ? Colors.red.shade700 : Colors.green.shade700,
+                  label: Text(h, style: TextStyle(fontSize: 11, color: dk(Colors.white), fontWeight: FontWeight.bold)),
+                  backgroundColor: h.contains('忌') ? dk(Colors.red.shade700) : dk(Colors.green.shade700),
                   visualDensity: VisualDensity.compact,
                 ),
             ],

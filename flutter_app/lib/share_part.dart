@@ -83,7 +83,7 @@ extension _ShareUi on _ChartPageState {
                       constraints: const BoxConstraints(maxHeight: 280),
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: Colors.black12,
+                        color: dk(Colors.black12),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: SingleChildScrollView(

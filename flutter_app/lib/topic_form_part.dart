@@ -18,14 +18,14 @@ extension _TopicFormUi on _ChartPageState {
         child: Row(
           children: [
             Text('${_overlay!.year} 主題',
-                style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+                style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
             // 14 個主題分「生活」「關係」兩組，同一列左右滑
             for (final (group, topics) in tp.topicGroupsOf(
                 (_topics!['topics'] as List).cast<Map<String, dynamic>>())) ...[
               Padding(
                 padding: const EdgeInsets.only(left: 10),
                 child: Text(group,
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF8A6D3B))),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: dk(const Color(0xFF8A6D3B)))),
               ),
               for (final t in topics)
                 Padding(
@@ -65,6 +65,7 @@ extension _TopicFormUi on _ChartPageState {
       onSharePdf: (r) => _exportTopic(r, kb, 'share'),
       lectureTiles: _lectureTiles,
       practice: [for (final e in _teachAll) if (e['type'] == 'practice') e],
+      palaceExtras: (r, month) => _topicPalaceExtras(kb, r, month),
     );
   }
 

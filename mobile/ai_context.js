@@ -124,6 +124,34 @@
     return ctx.refs.filter((r) => ids.has(r.id));
   }
 
+  const RL = () => (isNode ? require('./relations.js') : root.ZiweiRelations);
+  const TSK = () => (isNode ? require('./time_stack.js') : root.ZiweiTimeStack);
+  /** 流年命宮與提問相關宮位（最多再 2 宮）的三方四正加權、夾宮、暗合與時間疊盤摘要（同 ai_context.dart relationStackLines） */
+  function relationStackLines(chart, ov, question) {
+    const rl = RL(), tsk = TSK();
+    if (!rl || !tsk) return [];
+    const want = ['命宮'].concat(question && String(question).trim() ? focusPalaces(String(question)).filter((p) => p !== '命宮').slice(0, 2) : []);
+    const layers = rl.relationLayers(chart, ov);
+    const ts = tsk.timeStack(chart, '流年', { '大限': ov.decade, '流年': ov.annual, '小限': ov.small });
+    const out = [];
+    want.forEach((name) => {
+      const i = [...Array(12).keys()].findIndex((k) => ov.annual.names[k] === name);
+      if (i < 0) return;
+      const r = rl.palaceRelations(chart, i, layers);
+      const c = ts.cells[i];
+      const t = r.tally;
+      out.push('- 流年' + pn(name) + '（' + Z.ZHI[i] + '宮，疊大限' + pn(ov.decade.names[i]) + '、本命' + pn(chart.palaces[i].name) + '）：' +
+        '三方四正加權 祿' + t['祿'] + ' 權' + t['權'] + ' 科' + t['科'] + ' 忌' + t['忌'] + '｜吉星 ' + t['吉'] + '・煞星 ' + t['煞']);
+      const fl = r.flank.pairs.map((f) => f[0] + (f[3] ? '' : '（不成立）')).join('、');
+      out.push('  夾宮：' + (fl || '無成對相夾'));
+      const an = r.anhe.hua.map((h) => h[0] + h[1] + (['祿存', '大祿', '年祿'].includes(h[1]) ? '' : '化' + h[2])).join('、');
+      out.push('  暗合' + Z.ZHI[r.anhe.index] + '宮・本命' + pn(chart.palaces[r.anhe.index].name) + '：' + (an || '無四化或祿'));
+      const tags = [].concat(c.reverse ? ['逆反'] : [], c.weak.length ? ['影響較小'] : [], c.stack.map(([k, ls]) => k + '（' + ls.join('、') + '）'));
+      out.push('  時間疊盤：凶 ' + c.bad_layers + ' 層・吉 ' + c.good_layers + ' 層' + (tags.length ? '；' + tags.join('；') : ''));
+    });
+    return out;
+  }
+
   /** 整理來因體用、自化交感、飛化忌沖、疊宮與個人筆記／事件（同 ai_context.dart 的 buildAiInsights） */
   function buildInsights(chart, opts) {
     opts = opts || {};
@@ -167,6 +195,8 @@
       if (ovLines.length) {
         lines.push('', '【' + ov.year + '年疊宮與引動重點】', ...ovLines);
       }
+      const rel = relationStackLines(chart, ov, opts.question);
+      if (rel.length) lines.push('', '【' + ov.year + '年宮位四面與時間疊盤】', ...rel);
     }
 
     const userLines = [];
@@ -218,7 +248,7 @@
     return palaceText(lines.join('\n'));
   }
 
-  const api = { FOCUS_RULES, focusPalaces, build, cited, refLine, buildInsights, buildSynastryDoc };
+  const api = { FOCUS_RULES, focusPalaces, build, cited, refLine, buildInsights, buildSynastryDoc, relationStackLines };
   if (isNode) module.exports = api;
   else root.ZiweiAiContext = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

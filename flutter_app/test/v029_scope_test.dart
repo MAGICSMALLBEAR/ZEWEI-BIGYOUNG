@@ -77,6 +77,16 @@ void main() {
     await tap(tester, find.byKey(const ValueKey('topic-wealth')));
     expect(find.byKey(const ValueKey('topic-scope')), findsOneWidget);
     expect(find.textContaining('今年財運如何'), findsWidgets);
+    // 0.52.0 主題宮的三方四正・夾宮・暗合與時間疊盤摘要
+    await tester.dragUntilVisible(
+        find.byKey(const ValueKey('topic-palace-extras')), find.byType(ListView).last, const Offset(0, -300));
+    expect(find.textContaining('流年財帛的宮位四面與時間疊盤'), findsOneWidget);
+    expect(find.byKey(const ValueKey('relations-section')), findsOneWidget);
+    await tester.dragUntilVisible(
+        find.byKey(const ValueKey('topic-open-time-stack')), find.byType(ListView).last, const Offset(0, -300));
+    expect(find.textContaining('時間疊盤（流年 尺度'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, 6000));
+    await settle(tester);
     await tap(tester, find.descendant(of: find.byKey(const ValueKey('topic-scope')), matching: find.text('大限')));
     expect(find.textContaining('這十年財運如何'), findsWidgets);
     // 推論路徑在報告中段，往下捲才建出來；大限版只有大限→本命兩層

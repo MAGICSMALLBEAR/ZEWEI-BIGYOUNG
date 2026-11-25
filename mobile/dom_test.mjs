@@ -616,6 +616,16 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     const m = ts().match(/data-act="tsFocus" data-v="(\d+)">財帛</);
     check(!!m, '可選大限財帛');
     if (m) { act({ act: 'tsFocus', v: m[1] }); check(ts().includes('大限財帛（'), '切到大限財帛'); }
+    // 0.52.0 頁內選日期：選流月、流日、流時就能看更細的尺度（不改運限列），改回運限列
+    check(ts().includes('id="tsMonth"') && /id="tsDay" disabled/.test(ts()), '頁內有流月選單，沒選流月時流日不能選');
+    el('tsMonth').handlers.change({ target: { value: '3' } });
+    check(ts().includes('疊：流月・流年・大限') && /data-act="tsScale" data-v="流月"/.test(ts()), '選流月後看流月尺度');
+    el('tsDay').handlers.change({ target: { value: '8' } });
+    check(ts().includes('疊：流日・流月・流年'), '選流日後看流日尺度');
+    el('tsHour').handlers.change({ target: { value: '2' } });
+    check(ts().includes('疊：流時・流日・流月') && ts().includes('data-act="tsBar"'), '選流時後看流時尺度，可改回運限列');
+    act({ act: 'tsBar' });
+    check(ts().includes('疊：流年・大限・本命') && !ts().includes('data-act="tsBar"'), '改回運限列');
   }
   // 0.50.0 配色與深淺色：每個主題淺深各一組、四化配色、星曜顏色跟隨主題
   {
@@ -1284,6 +1294,13 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     const scopeClick = (v) => store.topicScope.onclick({ target: { closest: () => ({ dataset: { ts: v } }) } });
     store.quick.onclick({ target: { closest: () => ({ dataset: { q: 'y:wealth' } }) } });
     check(store.sheetContent.innerHTML.includes('data-ts="大限"') && store.sheetContent.innerHTML.includes('今年財運如何'), '主題報告應有時間層切換，預設流年');
+    // 0.52.0 主題宮的宮位四面（三方四正・夾宮・暗合）與時間疊盤摘要
+    const th = store.sheetContent.innerHTML;
+    check(th.includes('id="topicExtras"') && th.includes('流年財帛的宮位四面與時間疊盤') && th.includes('三方四正・夾宮・暗合') &&
+      th.includes('時間疊盤（流年 尺度') && th.includes('id="topicTsBtn"'), '主題報告附主題宮的宮位四面與時間疊盤');
+    document.getElementById('topicTsBtn').onclick();
+    check(store.sheetContent.innerHTML.includes('<h2>時間疊盤解析</h2>') && store.sheetContent.innerHTML.includes('流年財帛（'), '從主題報告開完整時間疊盤（主題宮）');
+    store.quick.onclick({ target: { closest: () => ({ dataset: { q: 'y:wealth' } }) } });
     scopeClick('大限');
     const dh = store.sheetContent.innerHTML;
     check(dh.includes('大限 ') && dh.includes('這十年財運如何') && dh.includes('兩代論') && !dh.includes('三代論'), '大限版：兩代論、這十年');

@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'sihua_trace.dart';
@@ -34,7 +35,7 @@ class SihuaTraceSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      barrierColor: Colors.black26,
+      barrierColor: dk(Colors.black26),
       builder: (_) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.72,
@@ -153,10 +154,10 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
     final totalSteps = res.steps.length;
 
     final themeColor = res.hua == '忌'
-        ? const Color(0xFFD83B01)
+        ? dk(const Color(0xFFD83B01))
         : (res.hua == '祿'
-            ? const Color(0xFF107C41)
-            : (res.hua == '權' ? const Color(0xFF7A209E) : const Color(0xFF0078D4)));
+            ? dk(const Color(0xFF107C41))
+            : (res.hua == '權' ? dk(const Color(0xFF7A209E)) : dk(const Color(0xFF0078D4))));
 
     final luJiComparison = SihuaTraceEngine.compareLuJiIntersection(
       chart: widget.chart,
@@ -192,9 +193,9 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                       '四化追蹤鏈（${res.mode}）',
                       style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                     ),
-                    const Text(
+                    Text(
                       '大耕進階飛星：白話因果劇本與避坑錦囊',
-                      style: TextStyle(fontSize: 11, color: Colors.black54),
+                      style: TextStyle(fontSize: 11, color: dk(Colors.black54)),
                     ),
                   ],
                 ),
@@ -212,7 +213,7 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
           const SizedBox(height: 10),
 
           // 四大生活情境一鍵切換 Chips
-          const Text('生活痛點一鍵診斷：', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54)),
+          Text('生活痛點一鍵診斷：', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: dk(Colors.black54))),
           const SizedBox(height: 4),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -284,7 +285,7 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.grey.shade100,
+              color: dk(Colors.grey.shade100),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
@@ -313,7 +314,7 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: _activeStep == 0 ? Colors.black87 : themeColor,
+                      color: _activeStep == 0 ? dk(Colors.black87) : themeColor,
                     ),
                   ),
                 ),
@@ -344,12 +345,12 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                         decoration: BoxDecoration(
                           color: isStepActive
                               ? stepBaseColor.withValues(alpha: 0.12)
-                              : Colors.white,
+                              : dk(Colors.white),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
                             color: isStepActive
                                 ? stepBaseColor
-                                : Colors.grey.shade300,
+                                : dk(Colors.grey.shade300),
                             width: isStepActive ? 2.0 : 1.0,
                           ),
                         ),
@@ -368,8 +369,8 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                                   ),
                                   child: Text(
                                     '${step.stepIndex}',
-                                    style: const TextStyle(
-                                        color: Colors.white,
+                                    style: TextStyle(
+                                        color: dk(Colors.white),
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold),
                                   ),
@@ -381,7 +382,7 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.bold,
-                                      color: isStepActive ? stepBaseColor : Colors.black87,
+                                      color: isStepActive ? stepBaseColor : dk(Colors.black87),
                                     ),
                                   ),
                                 ),
@@ -390,15 +391,15 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 5, vertical: 1.5),
                                     decoration: BoxDecoration(
-                                      color: Colors.purple.shade50,
+                                      color: dk(Colors.purple.shade50),
                                       borderRadius: BorderRadius.circular(4),
                                       border:
-                                          Border.all(color: Colors.purple.shade300),
+                                          Border.all(color: dk(Colors.purple.shade300)),
                                     ),
-                                    child: const Text('同宮自化',
+                                    child: Text('同宮自化',
                                         style: TextStyle(
                                             fontSize: 9,
-                                            color: Colors.purple,
+                                            color: dk(Colors.purple),
                                             fontWeight: FontWeight.bold)),
                                   ),
                               ],
@@ -411,8 +412,8 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                                 hua: step.hua,
                                 star: step.star,
                               ),
-                              style: const TextStyle(
-                                  fontSize: 11.5, color: Colors.black87, height: 1.4),
+                              style: TextStyle(
+                                  fontSize: 11.5, color: dk(Colors.black87), height: 1.4),
                             ),
                           ],
                         ),
@@ -427,9 +428,9 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                     margin: const EdgeInsets.only(top: 4, bottom: 10),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.red.shade50,
+                      color: dk(Colors.red.shade50),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.red.shade300),
+                      border: Border.all(color: dk(Colors.red.shade300)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -439,7 +440,7 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.bold,
-                            color: Colors.red.shade900,
+                            color: dk(Colors.red.shade900),
                             height: 1.5,
                           ),
                         ),
@@ -452,24 +453,24 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.amber.shade50,
+                    color: dk(Colors.amber.shade50),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.amber.shade300),
+                    border: Border.all(color: dk(Colors.amber.shade300)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Icons.compare_arrows, size: 16, color: Colors.brown),
-                          SizedBox(width: 6),
-                          Text('大耕老師獨門精髓：祿隨忌走', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.brown)),
+                          Icon(Icons.compare_arrows, size: 16, color: dk(Colors.brown)),
+                          const SizedBox(width: 6),
+                          Text('大耕老師獨門精髓：祿隨忌走', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: dk(Colors.brown))),
                         ],
                       ),
                       const SizedBox(height: 4),
                       Text(
                         luJiComparison,
-                        style: const TextStyle(fontSize: 11.5, color: Colors.black87, height: 1.4),
+                        style: TextStyle(fontSize: 11.5, color: dk(Colors.black87), height: 1.4),
                       ),
                     ],
                   ),
@@ -481,19 +482,19 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.teal.shade50,
+                      color: dk(Colors.teal.shade50),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.teal.shade300),
+                      border: Border.all(color: dk(Colors.teal.shade300)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.shield, size: 16, color: Colors.teal.shade800),
+                            Icon(Icons.shield, size: 16, color: dk(Colors.teal.shade800)),
                             const SizedBox(width: 6),
                             Text('大耕老師避坑化解錦囊（針對沖${res.finalClashPalaceName}）',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.teal.shade900)),
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: dk(Colors.teal.shade900))),
                           ],
                         ),
                         const SizedBox(height: 6),
@@ -502,7 +503,7 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                             padding: const EdgeInsets.only(bottom: 4),
                             child: Text(
                               '• $tip',
-                              style: const TextStyle(fontSize: 11.5, color: Colors.black87, height: 1.4),
+                              style: TextStyle(fontSize: 11.5, color: dk(Colors.black87), height: 1.4),
                             ),
                           ),
                       ],
@@ -513,7 +514,7 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
+                    color: dk(Colors.grey.shade100),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Column(
@@ -523,7 +524,7 @@ class _SihuaTraceSheetState extends State<SihuaTraceSheet> {
                       const SizedBox(height: 6),
                       Text(
                         SihuaTraceMeanings.buildNarrativeStory(res),
-                        style: const TextStyle(fontSize: 11.5, height: 1.5, color: Colors.black87),
+                        style: TextStyle(fontSize: 11.5, height: 1.5, color: dk(Colors.black87)),
                       ),
                     ],
                   ),

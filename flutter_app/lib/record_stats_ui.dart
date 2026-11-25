@@ -89,8 +89,8 @@ extension _RecordStats on _ChartPageState {
                   child: LinearProgressIndicator(
                     value: ratio,
                     minHeight: 12,
-                    backgroundColor: const Color(0x14000000),
-                    color: const Color(0xFFB3862C),
+                    backgroundColor: dk(const Color(0x14000000)),
+                    color: dk(const Color(0xFFB3862C)),
                   ),
                 ),
               ),
@@ -120,8 +120,8 @@ extension _RecordStats on _ChartPageState {
           }),
         ));
         if (dimension == '命宮主星') {
-          body.add(const Text('雙主星同宮時兩顆星各計一次，比例加總會超過 100%。',
-              style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))));
+          body.add(Text('雙主星同宮時兩顆星各計一次，比例加總會超過 100%。',
+              style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))));
         }
         for (final row in rows) {
           body.add(bar(row.value, row.count, row.total,
@@ -159,8 +159,8 @@ extension _RecordStats on _ChartPageState {
                   onDeleted: () => update(() => criteria.removeAt(i))),
           ]),
           if (criteria.isEmpty)
-            const Text('例：「生年四化：任一星化忌坐財帛」，看檔案庫中有幾張盤符合。',
-                style: TextStyle(fontSize: 12, color: Color(0xFFAAAAAA)))
+            Text('例：「生年四化：任一星化忌坐財帛」，看檔案庫中有幾張盤符合。',
+                style: TextStyle(fontSize: 12, color: dk(const Color(0xFFAAAAAA))))
           else ...[
             const SizedBox(height: 8),
             bar('符合', hits.length, scope.length),
@@ -172,7 +172,7 @@ extension _RecordStats on _ChartPageState {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('同類盤統計', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         Text('範圍內 ${scope.length} 張盤（共 ${_history.length} 張）；依各盤出生地與門派排盤',
-            style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+            style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
         const SizedBox(height: 6),
         Wrap(spacing: 6, runSpacing: 2, children: [
           ChoiceChip(
@@ -202,7 +202,7 @@ extension _RecordStats on _ChartPageState {
         ),
         const SizedBox(height: 8),
         if (scope.isEmpty)
-          const Text('範圍內沒有命盤。', style: TextStyle(color: Color(0xFFAAAAAA)))
+          Text('範圍內沒有命盤。', style: TextStyle(color: dk(const Color(0xFFAAAAAA))))
         else
           ...body,
       ]);

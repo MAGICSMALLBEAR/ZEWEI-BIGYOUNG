@@ -116,9 +116,26 @@
     return out;
   }
 
-  /** 一格的參考解析：[[種類, 文字]]（同 time_stack.dart stackReading） */
-  function stackReading(ts, index, meaning, starPalace, pn) {
+  // 輔星（六吉、祿存、六煞）：解析裡看最上層宮名的老師說法（同 time_stack.dart stackAuxStars）
+  const AUX_STARS = ['左輔', '右弼', '文昌', '文曲', '天魁', '天鉞', '祿存', '擎羊', '陀羅', '火星', '鈴星', '地空', '地劫'];
+
+  /** 老師的星曜在宮條目（star_palace）→ 一行：簡少年、吳明光各取前兩點 */
+  function stackAuxText(entries) {
+    const parts = [];
+    ['簡少年', '吳明光'].forEach((t) => {
+      const e = (entries || []).find((x) => x.teacher === t);
+      if (!e) return;
+      const text = Array.isArray(e.text) ? e.text.slice(0, 2).join('、') : String(e.text || '');
+      if (text) parts.push(t + '：' + text);
+    });
+    return parts.length ? parts.join('；') : null;
+  }
+
+  /** 一格的參考解析：[[種類, 文字]]（同 time_stack.dart stackReading）。
+   *  extra：{ natalStars 這一格的本命星曜, auxPalace(星, 宮) 輔星老師說法, rules overlay_rules.json } */
+  function stackReading(ts, index, meaning, starPalace, pn, extra) {
     pn = pn || ((x) => x);
+    const ex = extra || {};
     const c = ts.cells[index];
     if (!c.layers.length) return [];
     const lab = (x) => x.layer + pn(x.name);
@@ -146,6 +163,27 @@
         if (t) out.push(['star', s + '在' + pn(x.name) + '（' + x.layer + '）：' + t]);
       });
     });
+    if (ex.auxPalace) {
+      AUX_STARS.forEach((s) => {
+        if (!(ex.natalStars || []).includes(s)) return;
+        const t = ex.auxPalace(s, top.name);
+        if (t) out.push(['aux', s + '在' + pn(top.name) + '（' + top.layer + '）：' + t]);
+      });
+    }
+    // 進階班疊宮原句：各層宮名都對上（視窗外的層不算），有指定主星時本宮要有其中一顆
+    const keyOf = { '本命': 'natal', '大限': 'decade', '流年': 'annual' };
+    const named = {};
+    c.layers.forEach((x) => { if (keyOf[x.layer]) named[keyOf[x.layer]] = x.name; });
+    if (c.small != null) named.small = c.small;
+    ((ex.rules && ex.rules.stack) || []).forEach((r) => {
+      if (Object.keys(r.when).some((k) => named[k] !== r.when[k])) return;
+      if (r.stars && r.stars.length && !r.stars.some((s) => c.stars.includes(s))) return;
+      const lt = [['annual', '流年'], ['small', '小限'], ['decade', '大限'], ['natal', '本命']]
+        .filter(([k]) => r.when[k] != null).map(([k, label]) => label + pn(r.when[k])).join('疊');
+      const src = r.source || {};
+      const pages = (src.pages || [src.page]).filter((p) => p != null).map((p) => 'p' + p).join('、');
+      out.push(['rule', '進階班疊宮（' + lt + '）：' + r.reading + '（' + (src.book || '進階班') + ' ' + pages + '）']);
+    });
     down.forEach((x) => {
       const parts = [];
       if (x.bad.length) parts.push('凶 ' + x.bad.join('、'));
@@ -161,5 +199,5 @@
     return out;
   }
 
-  return { WINDOWS, SCALES, timeStack, stackPeriods, stackReading, flowKind };
+  return { WINDOWS, SCALES, AUX_STARS, timeStack, stackPeriods, stackReading, stackAuxText, flowKind };
 });

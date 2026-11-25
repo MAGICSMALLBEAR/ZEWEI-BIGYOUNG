@@ -64,9 +64,28 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('appearance-star-imperial')));
     await tester.pumpAndSettle();
     expect(settings['starPreset'], 'imperial');
+    expect(settings['starColors'], {'major': '#6a1b9a', 'auspicious': '#d48806', 'inauspicious': '#cf1322', 'auxiliary': '#595959'});
+    // 0.52.0 逐類自訂（與 PWA 同格式 starColors，從目前的顏色起改）
+    await tester.ensureVisible(find.byKey(const ValueKey('appearance-starcolor-inauspicious-e65100')));
+    await tester.tap(find.byKey(const ValueKey('appearance-starcolor-inauspicious-e65100')));
+    await tester.pumpAndSettle();
+    expect(settings.containsKey('starPreset'), isFalse);
+    expect(settings['starColors'], {'major': '#6a1b9a', 'auspicious': '#d48806', 'inauspicious': '#e65100', 'auxiliary': '#595959'});
+    expect(find.byKey(const ValueKey('appearance-star-custom')), findsOneWidget);
+    expect(starPaletteOf(settings, false).inauspicious, const Color(0xFFE65100));
+    expect(starPaletteOf(settings, true).inauspicious, isNot(const Color(0xFFE65100)), reason: '深色用主題的星曜色');
     await tester.tap(find.byKey(const ValueKey('appearance-star-theme')));
     await tester.pumpAndSettle();
     expect(settings.containsKey('starPreset'), isFalse);
+    expect(settings.containsKey('starColors'), isFalse);
+    expect(find.byKey(const ValueKey('appearance-star-custom')), findsNothing);
+  });
+
+  test('PWA 存的自訂星曜色（#rrggbb）在 App 讀得到，缺的類別用經典雅致', () {
+    final p = starPaletteOf({'starColors': {'major': '#0958d9', 'auxiliary': 'bad'}}, false);
+    expect(p.major, const Color(0xFF0958D9));
+    expect(p.auxiliary, starPresets['classic']!.auxiliary);
+    expect(customStarPalette({'starPreset': 'vibrant', 'starColors': {'major': '#000000'}}), isNull, reason: '有配色盤時以配色盤為準');
   });
 
   testWidgets('存檔的深色與紙色：App 頁面與盤面都用紙色的深色版', (tester) async {

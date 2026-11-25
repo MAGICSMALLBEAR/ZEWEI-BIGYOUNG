@@ -119,7 +119,7 @@ extension _PeriodBarUi on _ChartPageState {
     // 童限：起大限前（虛歲 1 到局數減 1），依《紫微斗數全書》安童限訣取宮
     final start = decades.first.decade![0];
     final inTong = age != null && age >= 1 && age < start;
-    const muted = TextStyle(fontSize: 11, color: Color(0xFF8A8378));
+    final muted = TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)));
 
     Widget chip(String text, bool sel, VoidCallback onTap) {
       final c = Padding(
@@ -285,7 +285,7 @@ extension _PeriodBarUi on _ChartPageState {
               borderRadius: BorderRadius.circular(8),
               side: BorderSide(
                   color: sel
-                      ? const Color(0xFFC8962E)
+                      ? dk(const Color(0xFFC8962E))
                       : (isDark
                           ? const Color(0xFF2A2A30)
                           : const Color(0xFFE6E1D8))),

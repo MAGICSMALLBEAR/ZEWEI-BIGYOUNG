@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 import 'ziwei.dart' as zw;
 
@@ -101,8 +102,8 @@ class HealthMapPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('簡少年全息身心健康對照'),
-        backgroundColor: const Color(0xFF1B5E20),
-        foregroundColor: Colors.white,
+        backgroundColor: dk(const Color(0xFF1B5E20)),
+        foregroundColor: dk(Colors.white),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -111,18 +112,18 @@ class HealthMapPage extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF8E1),
+              color: dk(const Color(0xFFFFF8E1)),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFFFE082)),
+              border: Border.all(color: dk(const Color(0xFFFFE082))),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.health_and_safety, color: Color(0xFFF57F17), size: 24),
-                SizedBox(width: 10),
+                Icon(Icons.health_and_safety, color: dk(const Color(0xFFF57F17)), size: 24),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     '【健康提醒】本分析依據簡少年《紫微木木》Ch9「人體全息宮位學說」整理，作為命理養生與生活習慣之溫馨提醒，非醫療診斷。若有不適請諮詢專業醫師。',
-                    style: TextStyle(fontSize: 11, height: 1.4, color: Color(0xFF5D4037)),
+                    style: TextStyle(fontSize: 11, height: 1.4, color: dk(const Color(0xFF5D4037))),
                   ),
                 ),
               ],
@@ -135,9 +136,9 @@ class HealthMapPage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFEBEE),
+                color: dk(const Color(0xFFFFEBEE)),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFEF9A9A), width: 1.5),
+                border: Border.all(color: dk(const Color(0xFFEF9A9A)), width: 1.5),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,22 +147,22 @@ class HealthMapPage extends StatelessWidget {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(color: const Color(0xFFC62828), borderRadius: BorderRadius.circular(4)),
-                        child: const Text('生年化忌重點臟腑', style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
+                        decoration: BoxDecoration(color: dk(const Color(0xFFC62828)), borderRadius: BorderRadius.circular(4)),
+                        child: Text('生年化忌重點臟腑', style: TextStyle(fontSize: 11, color: dk(Colors.white), fontWeight: FontWeight.bold)),
                       ),
                       const SizedBox(width: 8),
-                      Text('落【${zw.zhiChars[jiPalaceIdx]}宮・${zw.pn(chart.palaces[jiPalaceIdx].name)}】', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFFB71C1C))),
+                      Text('落【${zw.zhiChars[jiPalaceIdx]}宮・${zw.pn(chart.palaces[jiPalaceIdx].name)}】', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: dk(const Color(0xFFB71C1C)))),
                     ],
                   ),
                   const SizedBox(height: 8),
                   Text(
                     '對應身體部位：${bodyMapping[jiPalaceIdx]?['part']}（${bodyMapping[jiPalaceIdx]?['organs']}）',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF880E4F)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: dk(const Color(0xFF880E4F))),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '化忌星曜：【$jiStar 化忌】\n養生心法：${bodyMapping[jiPalaceIdx]?['advice']}',
-                    style: const TextStyle(fontSize: 12, height: 1.4, color: Color(0xFF4A148C)),
+                    style: TextStyle(fontSize: 12, height: 1.4, color: dk(const Color(0xFF4A148C))),
                   ),
                 ],
               ),
@@ -173,18 +174,18 @@ class HealthMapPage extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFE8F5E9),
+              color: dk(const Color(0xFFE8F5E9)),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFA5D6A7)),
+              border: Border.all(color: dk(const Color(0xFFA5D6A7))),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.favorite, size: 18, color: Color(0xFF2E7D32)),
+                    Icon(Icons.favorite, size: 18, color: dk(const Color(0xFF2E7D32))),
                     const SizedBox(width: 6),
-                    Text('本命疾厄宮（${zw.zhiChars[healthPalaceIdx]}宮）狀態', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1B5E20))),
+                    Text('本命疾厄宮（${zw.zhiChars[healthPalaceIdx]}宮）狀態', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: dk(const Color(0xFF1B5E20)))),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -194,14 +195,14 @@ class HealthMapPage extends StatelessWidget {
                 ),
                 Text(
                   '其他星曜：${healthPalace.stars.where((s) => !zw.mainStars.contains(s)).join('、')}',
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF555555)),
+                  style: TextStyle(fontSize: 11, color: dk(const Color(0xFF555555))),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   healthPalace.stars.contains('擎羊') || healthPalace.stars.contains('天刑')
                       ? '⚠️ 疾厄宮見擎羊或天刑：肢體容易有劃傷或手術之象，平時建議定期洗牙或規律捐血以善應血光。'
                       : '疾厄宮氣場平穩，順應四時節氣調養即可。',
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF2E7D32)),
+                  style: TextStyle(fontSize: 11.5, color: dk(const Color(0xFF2E7D32))),
                 ),
               ],
             ),
@@ -230,17 +231,17 @@ class HealthMapPage extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: isJi
-            ? const Color(0xFFFFF0F2)
+            ? dk(const Color(0xFFFFF0F2))
             : isHealth
-                ? const Color(0xFFF1F8E9)
-                : const Color(0xFFFAFAFA),
+                ? dk(const Color(0xFFF1F8E9))
+                : dk(const Color(0xFFFAFAFA)),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: isJi
-              ? Colors.red.shade400
+              ? dk(Colors.red.shade400)
               : isHealth
-                  ? Colors.green.shade400
-                  : const Color(0xFFE0E0E0),
+                  ? dk(Colors.green.shade400)
+                  : dk(const Color(0xFFE0E0E0)),
           width: isJi || isHealth ? 1.5 : 0.8,
         ),
       ),
@@ -254,39 +255,39 @@ class HealthMapPage extends StatelessWidget {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
-                  color: isJi ? Colors.red.shade900 : const Color(0xFF333333),
+                  color: isJi ? dk(Colors.red.shade900) : dk(const Color(0xFF333333)),
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 info['part'] as String,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1565C0)),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: dk(const Color(0xFF1565C0))),
               ),
               const Spacer(),
               if (isJi)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: Colors.red.shade700, borderRadius: BorderRadius.circular(4)),
-                  child: const Text('生年化忌', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                  decoration: BoxDecoration(color: dk(Colors.red.shade700), borderRadius: BorderRadius.circular(4)),
+                  child: Text('生年化忌', style: TextStyle(color: dk(Colors.white), fontSize: 10, fontWeight: FontWeight.bold)),
                 ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
             '臟腑經絡：${info['organs']}',
-            style: const TextStyle(fontSize: 11.5, color: Color(0xFF555555)),
+            style: TextStyle(fontSize: 11.5, color: dk(const Color(0xFF555555))),
           ),
           if (shaStars.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(
               '煞星落入：${shaStars.join('、')}（注意發炎或外傷）',
-              style: const TextStyle(fontSize: 11, color: Color(0xFFC2185B), fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 11, color: dk(const Color(0xFFC2185B)), fontWeight: FontWeight.w600),
             ),
           ],
           const SizedBox(height: 2),
           Text(
             '保養指引：${info['advice']}',
-            style: const TextStyle(fontSize: 11, color: Color(0xFF757575)),
+            style: TextStyle(fontSize: 11, color: dk(const Color(0xFF757575))),
           ),
         ],
       ),

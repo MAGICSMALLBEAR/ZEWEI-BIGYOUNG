@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'backup_crypto.dart';
@@ -73,26 +74,26 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
                             if (upload && source.exists && !source.canReplace)
                               const Text('此伺服器未提供版本保護，上傳將另存版本檔。'),
                             if (upload && _encrypt)
-                              const Padding(
-                                padding: EdgeInsets.only(top: 4),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
                                 child: Text(
                                     '本次將以 AES-256-GCM 端對端加密上傳，雲端僅存密文（App／PWA 密碼備份皆可解密）。',
                                     style: TextStyle(
                                         fontSize: 12,
-                                        color: Color(0xFF1F6A3A))),
+                                        color: dk(const Color(0xFF1F6A3A)))),
                               ),
                             if (upload &&
                                 !_encrypt &&
                                 source.exists &&
                                 BackupCrypto.isEncrypted(source.data!))
-                              const Padding(
-                                padding: EdgeInsets.only(top: 4),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
                                 child: Text(
                                     '注意：目前雲端備份為加密格式，你未開啟端對端加密，確認上傳將會以明文取代！',
                                     style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
-                                        color: Color(0xFFB3121B))),
+                                        color: dk(const Color(0xFFB3121B)))),
                               ),
                             for (final d in plan.differences)
                               ExpansionTile(
@@ -196,8 +197,8 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(errorText,
-                            style: const TextStyle(
-                                color: Color(0xFFB3121B), fontSize: 12)),
+                            style: TextStyle(
+                                color: dk(const Color(0xFFB3121B)), fontSize: 12)),
                       ),
                   ],
                 ),

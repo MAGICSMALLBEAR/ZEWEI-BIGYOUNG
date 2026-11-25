@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 import 'device_services.dart';
 
@@ -95,7 +96,7 @@ class _PlaceEditorState extends State<PlaceEditor> {
                 const Text('留空時以所選時區計算出生當日的歷史時差與夏令時間；若手動填寫，請填出生當時實際使用的總時差。',
                     style: TextStyle(fontSize: 12)),
                 if (error != null)
-                  Text(error!, style: const TextStyle(color: Colors.red)),
+                  Text(error!, style: TextStyle(color: dk(Colors.red))),
               ]))),
           actions: [
             TextButton(

@@ -11,6 +11,12 @@
   };
   // 四化標籤依層上色：本命紅、大限綠、流年藍（與 ziwei.js LAYER_COLOR、PWA 宮格一致）
   const LAYER_COLOR = { '本命': '#c0392b', '大限': '#1e8449', '流年': '#1f5fa8' };
+  // 經典分享圖的預設配色（opts.palette 可逐項覆寫）
+  const CLASSIC_PALETTE = {
+    bg: '#ffffff', grid: '#333', title: '#111', sub: '#555', key: '#999', val: '#222', name: '#111',
+    faint: '#aaa', main: '#111', bright: '#8a8378', minor: '#444', annual: '#b3121b', decade: '#14508c',
+    gz: '#999', foot: '#c9c3b8', onBadge: '#ffffff',
+  };
   const MAIN = new Set(['紫微', '天機', '太陽', '武曲', '天同', '廉貞',
                         '天府', '太陰', '貪狼', '巨門', '天相', '天梁', '七殺', '破軍']);
 
@@ -32,6 +38,9 @@
     if (opts.template === 'four') return buildFourOps(chart, ov, W, opts);
 
     const isPrivacy = !!opts.privacy;
+    // 配色：沒給就用原本的白底黑字；PWA 依目前盤面主題與四化配色傳入（sharePalette）
+    const P = Object.assign({}, CLASSIC_PALETTE, opts.palette || {});
+    P.layer = Object.assign({}, LAYER_COLOR, (opts.palette && opts.palette.layer) || {});
     const ZHI = zhiArg || (root.Ziwei && root.Ziwei.ZHI) ||
       '子丑寅卯辰巳午未申酉戌亥'.split('');
     const GAN = (root.Ziwei && root.Ziwei.GAN) || '甲乙丙丁戊己庚辛壬癸'.split('');
@@ -47,7 +56,7 @@
     const badge = (x, y, s, size, color) => {
       const w = size * 1.15, h = size * 1.2;
       rect(x, y - h / 2, w, h, color);
-      text(x + w / 2, y, s, size, '#ffffff', 'bold', 'center', 'middle');
+      text(x + w / 2, y, s, size, P.onBadge, 'bold', 'center', 'middle');
       return w + size * 0.12;
     };
     const huaOf = (s) => (root.Ziwei && root.Ziwei.huaOf ? root.Ziwei.huaOf(chart, ov, s) :
@@ -58,45 +67,45 @@
                  weight: weight || 'normal', align: align || 'left',
                  baseline: baseline || 'alphabetic' });
 
-    ops.push({ t: 'fill', color: '#ffffff' });
+    ops.push({ t: 'fill', color: P.bg });
 
     const lw = Math.max(1, W / 700);
     // 外框
-    line(M, M, M + 4 * cell, M, '#333', lw);
-    line(M, M + 4 * cell, M + 4 * cell, M + 4 * cell, '#333', lw);
-    line(M, M, M, M + 4 * cell, '#333', lw);
-    line(M + 4 * cell, M, M + 4 * cell, M + 4 * cell, '#333', lw);
+    line(M, M, M + 4 * cell, M, P.grid, lw);
+    line(M, M + 4 * cell, M + 4 * cell, M + 4 * cell, P.grid, lw);
+    line(M, M, M, M + 4 * cell, P.grid, lw);
+    line(M + 4 * cell, M, M + 4 * cell, M + 4 * cell, P.grid, lw);
     // 內部格線（避開中央 2×2 區塊）
     [1, 2, 3].forEach((r) => {
       if (r === 2) {
-        line(M, M + r * cell, M + cell, M + r * cell, '#333', lw);
-        line(M + 3 * cell, M + r * cell, M + 4 * cell, M + r * cell, '#333', lw);
+        line(M, M + r * cell, M + cell, M + r * cell, P.grid, lw);
+        line(M + 3 * cell, M + r * cell, M + 4 * cell, M + r * cell, P.grid, lw);
       } else {
-        line(M, M + r * cell, M + 4 * cell, M + r * cell, '#333', lw);
+        line(M, M + r * cell, M + 4 * cell, M + r * cell, P.grid, lw);
       }
     });
     [1, 2, 3].forEach((c) => {
       if (c === 2) {
-        line(M + c * cell, M, M + c * cell, M + cell, '#333', lw);
-        line(M + c * cell, M + 3 * cell, M + c * cell, M + 4 * cell, '#333', lw);
+        line(M + c * cell, M, M + c * cell, M + cell, P.grid, lw);
+        line(M + c * cell, M + 3 * cell, M + c * cell, M + 4 * cell, P.grid, lw);
       } else {
-        line(M + c * cell, M, M + c * cell, M + 4 * cell, '#333', lw);
+        line(M + c * cell, M, M + c * cell, M + 4 * cell, P.grid, lw);
       }
     });
     // 中央區塊邊界
-    line(M + cell, M + cell, M + 3 * cell, M + cell, '#333', lw);
-    line(M + cell, M + 3 * cell, M + 3 * cell, M + 3 * cell, '#333', lw);
-    line(M + cell, M + cell, M + cell, M + 3 * cell, '#333', lw);
-    line(M + 3 * cell, M + cell, M + 3 * cell, M + 3 * cell, '#333', lw);
+    line(M + cell, M + cell, M + 3 * cell, M + cell, P.grid, lw);
+    line(M + cell, M + 3 * cell, M + 3 * cell, M + 3 * cell, P.grid, lw);
+    line(M + cell, M + cell, M + cell, M + 3 * cell, P.grid, lw);
+    line(M + 3 * cell, M + cell, M + 3 * cell, M + 3 * cell, P.grid, lw);
 
     // 中央資訊
     const cx = M + cell, cy = M + cell;
     const cw = cell * 2;
     const titleY = cy + cell * 0.30;
-    text(cx + cw / 2, titleY, '紫微斗數命盤', W * 0.038, '#111', 'bold', 'center', 'middle');
+    text(cx + cw / 2, titleY, '紫微斗數命盤', W * 0.038, P.title, 'bold', 'center', 'middle');
     text(cx + cw / 2, titleY + W * 0.046,
       gz + '年　' + (isPrivacy ? '某君（隱私模式）' : (chart.gender + '命')) + '　' + chart.bureau,
-      W * 0.025, '#555', 'normal', 'center', 'middle');
+      W * 0.025, P.sub, 'normal', 'center', 'middle');
 
     const rows = [
       ['西曆', isPrivacy ? '****-**-**　' + chart.birthTime : (chart.birthSolar.y + '-' + String(chart.birthSolar.m).padStart(2, '0') + '-' +
@@ -114,8 +123,8 @@
 
     let ry = cy + cell * 1.05;
     rows.forEach(([k, v]) => {
-      text(cx + cw * 0.14, ry, k, W * 0.019, '#999', 'normal', 'left', 'middle');
-      text(cx + cw * 0.27, ry, v, W * 0.024, '#222', 'normal', 'left', 'middle');
+      text(cx + cw * 0.14, ry, k, W * 0.019, P.key, 'normal', 'left', 'middle');
+      text(cx + cw * 0.27, ry, v, W * 0.024, P.val, 'normal', 'left', 'middle');
       ry += W * 0.040;
     });
     // 四化顏色圖例
@@ -123,8 +132,8 @@
     (ov ? ['本命', '大限', '流年'] : ['本命']).forEach((layer) => {
       const fs = W * 0.016;
       const w = fs * 2.6, h = fs * 1.35;
-      rect(lx, ry - h / 2, w, h, LAYER_COLOR[layer]);
-      text(lx + w / 2, ry, layer, fs, '#ffffff', 'bold', 'center', 'middle');
+      rect(lx, ry - h / 2, w, h, P.layer[layer]);
+      text(lx + w / 2, ry, layer, fs, P.onBadge, 'bold', 'center', 'middle');
       lx += w + fs * 0.6;
     });
 
@@ -135,10 +144,10 @@
       const x1 = x0 + cell, y1 = y0 + cell;
 
       text(x1 - W * 0.010, y0 + cell * 0.13, p.name + (p.index === chart.shenIndex ? '・身' : ''),
-        W * 0.027, '#111', 'bold', 'right', 'middle');
+        W * 0.027, P.name, 'bold', 'right', 'middle');
       if (p.decade) {
         text(x0 + W * 0.010, y0 + cell * 0.12, p.decade[0] + '-' + p.decade[1],
-          W * 0.016, '#aaa', 'normal', 'left', 'middle');
+          W * 0.016, P.faint, 'normal', 'left', 'middle');
       }
 
       // 星曜（置中），流年／大限層放在下方，避免疊字
@@ -146,15 +155,15 @@
       const aux = p.stars.filter((s) => !MAIN.has(s));
       let sy = y0 + cell * (mains.length >= 2 ? 0.40 : 0.46);
       mains.forEach((s) => {
-        text(x0 + cell / 2, sy, s, W * 0.028, '#111', 'bold', 'center', 'middle');
+        text(x0 + cell / 2, sy, s, W * 0.028, P.main, 'bold', 'center', 'middle');
         // 星名右側：廟旺小字，再接各層四化標籤（以字數估寬，buildOps 不依賴 canvas）
         let bx = x0 + cell / 2 + s.length * W * 0.014 + W * 0.003;
         const b = p.brightness && p.brightness[s];
         if (b) {
-          text(bx, sy, b, W * 0.014, '#8a8378', 'normal', 'left', 'middle');
+          text(bx, sy, b, W * 0.014, P.bright, 'normal', 'left', 'middle');
           bx += W * 0.016;
         }
-        huaOf(s).forEach(([layer, mk]) => { bx += badge(bx, sy, mk, W * 0.015, LAYER_COLOR[layer]); });
+        huaOf(s).forEach(([layer, mk]) => { bx += badge(bx, sy, mk, W * 0.015, P.layer[layer]); });
         sy += W * 0.038;
       });
       // 輔星／煞星放右上（宮名下方），每行 3 顆，避免與置中的主星、下方的流年標籤打架
@@ -168,10 +177,10 @@
             huaOf(s).reverse().forEach(([layer, mk]) => {
               const bw = fs * 0.85;
               ax -= bw + fs * 0.08;
-              rect(ax, ay - fs * 0.5, bw, fs, LAYER_COLOR[layer]);
-              text(ax + bw / 2, ay, mk, fs * 0.8, '#ffffff', 'bold', 'center', 'middle');
+              rect(ax, ay - fs * 0.5, bw, fs, P.layer[layer]);
+              text(ax + bw / 2, ay, mk, fs * 0.8, P.onBadge, 'bold', 'center', 'middle');
             });
-            text(ax, ay, s, fs, '#444', 'normal', 'right', 'middle');
+            text(ax, ay, s, fs, P.minor, 'normal', 'right', 'middle');
             ax -= s.length * fs + fs * 0.6;
           });
         }
@@ -179,19 +188,19 @@
       if (!mains.length) {   // 空宮：借對宮主星
         const opp = chart.palaces[(i + 6) % 12].stars.filter((s) => MAIN.has(s));
         text(x0 + cell / 2, y0 + cell * 0.46, '空宮' + (opp.length ? '（借 ' + opp.join('、') + '）' : ''),
-          W * 0.017, '#aaa', 'normal', 'center', 'middle');
+          W * 0.017, P.faint, 'normal', 'center', 'middle');
       }
 
       if (ov) {
         text(x0 + W * 0.010, y1 - cell * 0.21, '流年 ' + ov.annual.names[i],
-          W * 0.017, '#b3121b', 'normal', 'left', 'middle');
+          W * 0.017, P.annual, 'normal', 'left', 'middle');
         text(x0 + W * 0.010, y1 - cell * 0.09, '大限 ' + ov.decade.names[i],
-          W * 0.017, '#14508c', 'normal', 'left', 'middle');
+          W * 0.017, P.decade, 'normal', 'left', 'middle');
       }
-      text(x1 - W * 0.010, y1 - cell * 0.09, p.gan + p.zhi, W * 0.016, '#999', 'normal', 'right', 'middle');
+      text(x1 - W * 0.010, y1 - cell * 0.09, p.gan + p.zhi, W * 0.016, P.gz, 'normal', 'right', 'middle');
     });
 
-    text(W - M, H - W * 0.024, '紫微斗數　排盤／解讀', W * 0.015, '#c9c3b8', 'normal', 'right', 'middle');
+    text(W - M, H - W * 0.024, '紫微斗數　排盤／解讀', W * 0.015, P.foot, 'normal', 'right', 'middle');
 
     if (Array.isArray(opts.annotations) && opts.annotations.length) {
       const gx = M, gy = M, gw = 4 * cell, gh = 4 * cell;

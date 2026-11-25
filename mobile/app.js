@@ -325,19 +325,52 @@
 
   /** 依目前選擇的流月／流日／流時建立實際週期陣列（無選擇時回空陣列） */
   /** 時間疊盤解析（大耕進階班 p7–9 疊宮；同 App time_stack_part.dart）：流月以下用運限列選好的盤 */
-  function openTimeStack(focus, scale) {
+  /** pick：頁內自選日期 { month, leap, day, hour }（null＝跟著「流月・流日・流時」的選擇），只在這頁看，不改盤面 */
+  function openTimeStack(focus, scale, pick) {
     const TS = window.ZiweiTimeStack;
     const { chart, ov } = state;
     if (!TS || !chart || !ov) return;
-    const periods = { '大限': ov.decade, '流年': ov.annual, '小限': ov.small };
-    activeFlowPeriods(chart, ov).forEach((per) => { periods[per.kind] = per; });
+    if (pick === undefined) pick = state.tsPick || null;
+    state.tsPick = pick;
+    let periods;
+    if (pick) periods = TS.stackPeriods(chart, ov.year, pick.month, pick.day, pick.hour, pick.leap);
+    else {
+      periods = { '大限': ov.decade, '流年': ov.annual, '小限': ov.small };
+      activeFlowPeriods(chart, ov).forEach((per) => { periods[per.kind] = per; });
+    }
     const usable = TS.SCALES.filter((s) => TS.WINDOWS[s].every((w) => w === '本命' || periods[w]));
     const sc = usable.includes(scale) ? scale : usable[usable.length - 1];
     const ts = TS.timeStack(chart, sc, periods);
     const topName = {};
     ts.cells.forEach((c) => { topName[c.layers[c.layers.length - 1].name] = c.index; });
     const idx = focus != null ? focus : topName['命宮'];
-    const lines = TS.stackReading(ts, idx, (p) => (palaceEntry(p) || {}).summary || p, (s, p) => (starEntry(s, p) || {}).summary || '', pn);
+    const lines = TS.stackReading(ts, idx, (p) => (palaceEntry(p) || {}).summary || p, (s, p) => (starEntry(s, p) || {}).summary || '', pn, {
+      natalStars: chart.palaces[idx].stars,
+      auxPalace: teachersReady() ? (s, p) => TS.stackAuxText(teach('star_palace', [s], p)) : null,
+      rules: window.OVERLAY_RULES || null,
+    });
+    if (!teachersReady()) loadTeachers().then(() => { if (state.sheetAct && $('tsMonth')) openTimeStack(idx, sc); });
+    // 頁內選日期（農曆月、日、時辰）
+    const year = ov.year, leapM = Z.leapMonthOf(year);
+    const opt = (v, label, on) => '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + label + '</option>';
+    let monthOpts = opt('', '流月（不看）', !pick);
+    for (let m = 1; m <= 12; m++) {
+      monthOpts += opt(m, m + ' 月', pick && pick.month === m && !pick.leap);
+      if (m === leapM) monthOpts += opt('L' + m, '閏 ' + m + ' 月', pick && pick.month === m && pick.leap);
+    }
+    let dayOpts = opt('', '流日（不看）', !pick || pick.day == null);
+    if (pick) for (let d = 1; d <= Z.daysInLunarMonth(year, pick.month, pick.leap); d++) dayOpts += opt(d, d + ' 日', pick.day === d);
+    let hourOpts = opt('', '流時（不看）', !pick || pick.hour == null);
+    if (pick && pick.day != null) Array.from(Z.ZHI).forEach((z, h) => { hourOpts += opt(h, z + '時', pick.hour === h); });
+    const now = new Date();
+    const today = Z.toLunar({ y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() });
+    const picker = '<div class="dsrow tspick">' +
+      '<select id="tsMonth">' + monthOpts + '</select>' +
+      '<select id="tsDay"' + (pick ? '' : ' disabled') + '>' + dayOpts + '</select>' +
+      '<select id="tsHour"' + (pick && pick.day != null ? '' : ' disabled') + '>' + hourOpts + '</select>' +
+      (today.year === year ? '<button type="button" class="mini" data-act="tsNow">現在</button>' : '') +
+      (pick ? '<button type="button" class="mini" data-act="tsBar">改回運限列</button>' : '') + '</div>' +
+      '<p class="meta">' + (pick ? '在這頁選的日期（' + year + ' 流年），不會改動盤面與運限列。' : '目前跟著「流月・流日・流時」的選擇；在這裡選流月、流日、流時可以看更細的尺度（只在這頁）。') + '</p>';
     const chip = (act, v, label, on, off) => '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + v + '"' + (off ? ' disabled' : '') + '>' + label + '</button>';
     const lab = (x) => x.layer + pn(x.name);
     const hl = ts.highlights.slice(0, 6).map((i) => {
@@ -346,21 +379,37 @@
         escHtml(lab(t) + '（' + c.layers.slice(0, -1).reverse().map(lab).join('、') + '）：凶 ' + c.bad_layers + ' 層・吉 ' + c.good_layers + ' 層' +
           (c.reverse ? '・逆反' : '') + (c.weak.length ? '・影響較小' : '')) + '</span>';
     }).join('');
-    const style = { head: 'font-size:15px;font-weight:600', pair: 'font-weight:600', note: 'color:#8a5a00', src: 'font-size:11px;color:#8a8378' };
+    const style = { head: 'font-size:15px;font-weight:600', pair: 'font-weight:600', note: 'color:#8a5a00', rule: 'color:#6b3fa0', src: 'font-size:11px;color:#8a8378' };
     const html = '<h2>時間疊盤解析</h2><p class="meta">三張盤一組：上面（時間單位小）是在乎與追求，下面是影響的基礎；大限到流時依大耕進階班 p7–9。</p>' +
       '<div class="dsrow">' + TS.SCALES.map((s) => chip('tsScale', s, s, s === sc, !usable.includes(s))).join('') + '</div>' +
-      '<p class="meta">疊：' + ts.window.slice().reverse().join('・') + '（由上而下）' +
-      (usable.length < TS.SCALES.length ? '。流月、流日、流時要先在「流月・流日・流時」選好，才能看更細的尺度。' : '') + '</p>' +
+      '<p class="meta">疊：' + ts.window.slice().reverse().join('・') + '（由上而下）</p>' + picker +
       '<div class="yd ts"><span class="k">全盤重點</span>' + (hl || '<span class="r">最上層沒有宮位出現四化或煞忌。</span>') + '</div>' +
       '<h3>看哪一宮（' + ts.window[ts.window.length - 1] + '）</h3><div class="dsrow">' +
       Z.PALACE_NAMES.filter((n) => topName[n] != null).map((n) => chip('tsFocus', topName[n], pn(n), topName[n] === idx)).join('') + '</div>' +
       '<div class="yd tsread">' + lines.map(([kind, text]) => '<span class="r ok ts-' + kind + '" style="' + (style[kind] || '') + '">' + escHtml(text) + '</span>').join('') + '</div>' +
       '<button type="button" class="btn secondary" data-act="tsPalace" data-v="' + idx + '">開啟這一格的宮位詳情</button>';
     showSheet(html);
+    const pickBase = () => pick || { month: 1, leap: false, day: null, hour: null };
+    $('tsMonth').addEventListener('change', (e) => {
+      const v = e.target.value;
+      openTimeStack(null, v ? '流月' : '流年', v ? { month: +v.replace('L', ''), leap: v[0] === 'L', day: null, hour: null } : null);
+    });
+    $('tsDay').addEventListener('change', (e) => {
+      const v = e.target.value;
+      openTimeStack(null, v ? '流日' : '流月', { ...pickBase(), day: v ? +v : null, hour: null });
+    });
+    $('tsHour').addEventListener('change', (e) => {
+      const v = e.target.value;
+      openTimeStack(null, v ? '流時' : '流日', { ...pickBase(), hour: v === '' ? null : +v });
+    });
     state.sheetAct = (d) => {
       if (d.act === 'tsScale') openTimeStack(null, d.v);
       else if (d.act === 'tsFocus') openTimeStack(+d.v, sc);
       else if (d.act === 'tsPalace') openSheet(+d.v);
+      else if (d.act === 'tsNow') {
+        const n = new Date();
+        openTimeStack(null, '流時', { month: today.month, leap: today.isLeap, day: today.day, hour: Math.floor((n.getHours() + 1) / 2) % 12 });
+      } else if (d.act === 'tsBar') openTimeStack(null, null, null);
     };
   }
 
@@ -736,6 +785,18 @@
 
   // ---------------------------------------------------------- 宮干飛星連線（單擊顯示、再點解讀、長按解讀、雙擊隱藏）
   const arrowStyle = () => PR.arrowStyleOf(prefs().arrowStyle);
+  const arrowCustomColors = (st) => Object.keys(PR.DEFAULT_HUA_COLORS).some((h) => st.colors[h] !== PR.DEFAULT_HUA_COLORS[h]);
+  /** 盤面與飛化總表用的箭頭樣式：四化顏色沒自訂時跟著四化配色（同 ArrowStyle.followHua） */
+  function boardArrowStyle() {
+    const st = arrowStyle();
+    if (arrowCustomColors(st)) return st;
+    const p = prefs();
+    const h = (BT.HUA_COLORS[huaSchemeOf(p)] || {})[prefersDark(p) ? 'dark' : 'light'];
+    if (!h) return st;
+    const colors = {};
+    Object.keys(PR.DEFAULT_HUA_COLORS).forEach((k) => { colors[k] = 0xFF000000 + parseInt(String(h['hua.' + k]).slice(1), 16); });
+    return { ...st, colors };
+  }
   const DOUBLE_TAP_MS = 300;
 
   /** 有飛星時才等雙擊判定；沒有飛星時單擊立刻反應 */
@@ -803,7 +864,7 @@
       Object.keys(GRID).forEach((i) => { const [c, r] = GRID[i]; rects[i] = { x: c * 100, y: r * 125, w: 100, h: 125 }; });
       size = { w: 400, h: 500 };
     }
-    const st = arrowStyle();
+    const st = boardArrowStyle();
     const arrows = window.ZiweiFlying.selfHuaArrows(window.ZiweiTools.selfHuaOf(chart), rects, GRID);
     layer.innerHTML = window.ZiweiFlying.selfHuaSvg(arrows, size, (h) => PR.cssColor(st.colors[h]));
   }
@@ -847,7 +908,7 @@
       Object.keys(GRID).forEach((i) => { const [c, r] = GRID[i]; rects[i] = { x: c * 100, y: r * 125, w: 100, h: 125 }; });
       size = { w: 400, h: 500 };
     }
-    const st = arrowStyle();
+    const st = boardArrowStyle();
     const shapes = window.ZiweiFlying.layout({
       chart, source: state.flySource, rects, gridPos: GRID, size, style: st,
       colorOf: (h) => PR.cssColor(st.colors[h]), flyingFrom: window.ZiweiTools.flyingFrom,
@@ -865,11 +926,12 @@
       '<div class="arrowprev">' + (window.ZiweiFlying ? window.ZiweiFlying.previewSvg(st, col, 300, 92) : '') + '</div>' +
       '<div class="dsrow">' + Object.keys(PR.ARROW_PRESETS).map((k) => chip('arPreset', k, k, preset === k)).join('') + '</div>' +
       '<p class="meta">樣式組只換線條與箭頭，顏色保留自己選的。</p>' +
+      '<p class="meta" id="arrowColorNote">' + (arrowCustomColors(st) ? '四化顏色已自訂：盤面箭頭照下面選的顏色；按「恢復預設」改回跟著四化配色。' : '四化顏色沒自訂時，盤面箭頭跟著「配色與深淺色」的四化配色（經典、色弱友善、單色）。') + '</p>' +
       '<div class="dsrow"><span class="dslabel">線寬</span>' + PR.LINE_WIDTHS.map(([l, w]) => chip('arWidth', w, l, st.width === w)).join('') + '</div>' +
       '<div class="dsrow"><span class="dslabel">箭頭</span>' + Object.keys(PR.ARROW_HEADS).map((k) => chip('arHead', k, PR.ARROW_HEADS[k], st.head === k)).join('') + '</div>' +
       '<div class="dsrow"><span class="dslabel">線條</span>' + chip('arCurved', '1', '弧線', st.curved) + chip('arCurved', '0', '直線', !st.curved) +
       chip('arHalo', '1', '光暈', st.halo) + chip('arHalo', '0', '無光暈', !st.halo) + '</div>' +
-      PR.HUA_ORDER.map((h) => '<div class="dsrow"><span class="dslabel" style="color:' + col(h) + ';font-weight:600;">化' + h + '</span>' +
+      PR.HUA_ORDER.map((h) => '<div class="dsrow" data-nodk><span class="dslabel" style="color:' + col(h) + ';font-weight:600;">化' + h + '</span>' +
         PR.HUA_PALETTE.map((c) => '<button type="button" class="swatch' + (st.colors[h] === c ? ' on' : '') + '" data-act="arColor" data-h="' + h +
           '" data-v="' + c + '" style="background:' + PR.cssColor(c) + '" aria-label="化' + h + '顏色"></button>').join('') + '</div>').join('');
   }
@@ -930,13 +992,13 @@
     if (!chart || !window.ZiweiTools) return;
     mode = mode === 'out' ? 'out' : 'in';
     const t = PR.flyingTable(chart, window.ZiweiTools.flyingFrom);
-    const st = arrowStyle();
+    const st = boardArrowStyle();
     const col = (h) => PR.cssColor(st.colors[h]);
     const names = (ps) => ps.map((i) => pn(chart.palaces[i].name)).join('、');
     const chip = (v, label) => '<button type="button" class="pchip' + (mode === v ? ' on' : '') + '" data-act="ftMode" data-v="' + v + '">' + label + '</button>';
     const pcell = (i) => '<td><button type="button" class="ftp" data-act="ftGo" data-v="' + i + '"><b>' + pn(chart.palaces[i].name) + '</b><small>' +
       chart.palaces[i].gan + chart.palaces[i].zhi + '</small></button></td>';
-    const head = '<tr><th>宮位</th>' + (mode === 'in' ? '<th>生年</th>' : '') + PR.HUA_ORDER.map((h) => '<th style="color:' + col(h) + '">化' + h + '</th>').join('') + (mode === 'in' ? '<th style="color:' + col('忌') + '">忌沖</th>' : '') + '</tr>';
+    const head = '<tr><th>宮位</th>' + (mode === 'in' ? '<th>生年</th>' : '') + PR.HUA_ORDER.map((h) => '<th data-nodk style="color:' + col(h) + '">化' + h + '</th>').join('') + (mode === 'in' ? '<th style="color:' + col('忌') + '">忌沖</th>' : '') + '</tr>';
     const rowIn = (i) => {
       const cn = t.clashCount(i);
       const ctip = t.clashInto(i).map((m) => pn(chart.palaces[m.source].name) + '干 ' + m.star + '化忌入對宮（' + pn(chart.palaces[m.target].name) + '）沖本宮').join('\n');
@@ -948,13 +1010,13 @@
       }).join('') + '<td class="ftn' + (cn >= 2 ? ' strongji' : '') + '" title="' + escHtml(ctip) + '">' + (cn === 0 ? '·' : cn) + '</td></tr>';
     };
     const rowOut = (i) => '<tr>' + pcell(i) + t.out[i].map((m) => '<td>' + (m.self
-      ? '<b style="color:' + col(m.hua) + '">自化</b>' : pn(chart.palaces[m.target].name)) + '<small>' + m.star + '</small></td>').join('') + '</tr>';
+      ? '<b data-nodk style="color:' + col(m.hua) + '">自化</b>' : pn(chart.palaces[m.target].name)) + '<small>' + m.star + '</small></td>').join('') + '</tr>';
     const ji = t.mostHit('忌'), lu = t.mostHit('祿'), clash = t.mostClashed();
     const html = '<h2>十二宮飛化總表</h2><p class="meta">各宮以宮干起四化（庚干：' + chart.geng + '）。點宮名在盤上看該宮飛星。</p>' +
       '<div class="dsrow">' + chip('in', '飛入統計') + chip('out', '飛出去向') + '</div>' +
-      (mode === 'in' ? (ji.length ? '<p style="color:' + col('忌') + '">忌入最多：' + names(ji) + '（' + t.count(ji[0], '忌') + ' 次）</p>' : '') +
-        (clash.length ? '<p style="color:' + col('忌') + '">被忌沖最多：' + names(clash) + '（' + t.clashCount(clash[0]) + ' 次）</p>' : '') +
-        (lu.length ? '<p style="color:' + col('祿') + '">祿入最多：' + names(lu) + '（' + t.count(lu[0], '祿') + ' 次）</p>' : '') : '') +
+      (mode === 'in' ? (ji.length ? '<p data-nodk style="color:' + col('忌') + '">忌入最多：' + names(ji) + '（' + t.count(ji[0], '忌') + ' 次）</p>' : '') +
+        (clash.length ? '<p data-nodk style="color:' + col('忌') + '">被忌沖最多：' + names(clash) + '（' + t.clashCount(clash[0]) + ' 次）</p>' : '') +
+        (lu.length ? '<p data-nodk style="color:' + col('祿') + '">祿入最多：' + names(lu) + '（' + t.count(lu[0], '祿') + ' 次）</p>' : '') : '') +
       '<table class="ftable">' + head + t.order.map(mode === 'in' ? rowIn : rowOut).join('') + '</table>' +
       '<p class="meta">' + (mode === 'in' ? '數字＝12 個宮干的該化飛入本宮幾次（含本宮自化）；「忌沖」＝他宮化忌入對宮而直沖本宮次數。2 次以上標紅／標綠；長按或滑過數字看明細。'
         : '格內為化入的宮位與星曜；「自化」＝本宮宮干化本宮的星。') + '</p>';
@@ -1266,8 +1328,8 @@
     const p = prefs();
     const lines = PR.center.centerLines({ chart, ov, record: savedEntry() || {}, sharedText: p.centerText || '' },
       PR.centerLayoutOf(p.centerLayout));
-    const st = arrowStyle();
-    const legend = PR.selfHuaDisplayOf(p) === 'arrow' ? '<div class="shlegend">' + PR.HUA_ORDER.map((h) =>
+    const st = boardArrowStyle();
+    const legend = PR.selfHuaDisplayOf(p) === 'arrow' ? '<div class="shlegend" data-nodk>' + PR.HUA_ORDER.map((h) =>
       '<span style="color:' + PR.cssColor(st.colors[h]) + '">● ' + h + '</span>').join('') + '<small>自化：往外離心、往內向心</small></div>' : '';
     return legend + ptext(lines.map((l) => {
       switch (l.kind) {
@@ -1426,7 +1488,7 @@
         '<span class="t">' + t(c.selfBg, '紫微', c.main, c.selfRing) + t(c.tile, '文昌', c.good) + t(c.flankBg, '擎羊', c.bad) + '</span>' +
         '<small style="color:' + c.text + '">' + BOARD_THEMES[k] + '</small></button>';
     };
-    const html = '<h2>配色與深淺色</h2>' +
+    const html = '<div data-nodk><h2>配色與深淺色</h2>' +
       '<div class="appv">' + appearancePreview(p, false) + appearancePreview(p, true) + '</div>' +
       '<p class="meta">左淺色、右深色；每個主題都有兩套，手機切深色模式時自動換。</p>' +
       '<h3>明暗</h3><div class="dsrow">' + [['system', '跟隨系統'], ['light', '淺色'], ['dark', '深色']]
@@ -1444,7 +1506,7 @@
       Object.entries(PR.STAR_CATEGORIES).map(([cat, label]) =>
         '<label style="display:flex;align-items:center;justify-content:space-between;padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-size:12px;">' +
         '<span>' + label + '</span><input type="color" data-ap-star="' + cat + '" value="' + starColorsFor(p, false)[cat] + '" style="width:36px;height:24px;padding:0;border:0;cursor:pointer;"></label>').join('') +
-      '</div><p class="meta">配色盤與自訂色只用在淺色模式；深色時一律用主題的深色星曜色，免得深色字落在深底上。</p>';
+      '</div><p class="meta">配色盤與自訂色只用在淺色模式；深色時一律用主題的深色星曜色，免得深色字落在深底上。</p></div>';
     const top = $('sheetBody') ? $('sheetBody').scrollTop : 0;
     showSheet(html);
     if ($('sheetBody')) $('sheetBody').scrollTop = top;
@@ -1768,7 +1830,7 @@
     if (id === 'schoolCompareBtn') { personal().school(); return; }
     if (id === 'starSystemBtn') { openStarSystemModal(); return; }
     if (id === 'collisionRadarBtn') { openCollisionRadarModal(); return; }
-    if (id === 'timeStackBtn') { openTimeStack(); return; }
+    if (id === 'timeStackBtn') { openTimeStack(null, null, null); return; }
     if (id === 'taijiBtn') { openTaijiModal(); return; }
     if (id === 'flow') { openFlow(); return; }
     if (id === 'displayBtn') { openDisplay(); return; }
@@ -2315,7 +2377,7 @@
     $('sheetContent').innerHTML = ptext(html);
     $('sheet').classList.add('open');
     const tsb = $('sheetTimeStackBtn');
-    if (tsb) tsb.onclick = () => openTimeStack(idx);
+    if (tsb) tsb.onclick = () => openTimeStack(idx, null, null);
     const ssb = $('sheetStarSysBtn');
     if (ssb) ssb.onclick = () => { closeSheet(); openStarSystemModal(idx); };
     const stjb = $('sheetTaijiBtn');
@@ -2857,6 +2919,27 @@
   const scopeQuestion = (r) => (r.scope === '流年' ? r.question : r.question.replace('今年', r.scope === '大限' ? '這十年' : '這個月'));
   const scopeHeading = (r) => (r.scope === '大限' ? '大限 ' + r.label : r.scope === '流月' ? r.year + '年 農曆 ' + r.label : r.year + '年（虛歲 ' + r.age + '）');
 
+  /** 主題報告：主題宮（最上層）的三方四正・夾宮・暗合與時間疊盤摘要（同 App _topicPalaceExtras） */
+  function topicPalaceExtrasHtml(r, month) {
+    const TS = window.ZiweiTimeStack;
+    const { chart, ov } = state;
+    if (!chart || !ov || !r.palaces.length || !r.palaces[0].steps.length) return '';
+    const idx = r.palaces[0].steps[0].index;
+    let html = '<h3 class="tp" id="topicExtras">' + r.scope + pn(r.palaces[0].name) + '的宮位四面與時間疊盤</h3>' + relationsHtml(chart, ov, idx);
+    if (TS) {
+      const scale = r.scope === '流月' ? '流月' : (r.scope === '大限' ? '大限' : '流年');
+      const ts = TS.timeStack(chart, scale, TS.stackPeriods(chart, r.year, scale === '流月' ? month : null));
+      const lines = TS.stackReading(ts, idx, (p) => (palaceEntry(p) || {}).summary || p, (s, p) => (starEntry(s, p) || {}).summary || '', pn,
+        { rules: window.OVERLAY_RULES || null }).filter(([k]) => ['head', 'pair', 'sign', 'note', 'rule'].includes(k));
+      const style = { head: 'font-weight:600', pair: 'font-weight:600', note: 'color:#8a5a00', rule: 'color:#6b3fa0' };
+      html += '<div class="yd tsread"><span class="k">時間疊盤（' + scale + ' 尺度，三張盤一組）</span>' +
+        lines.map(([kind, text]) => '<span class="r ok ts-' + kind + '" style="' + (style[kind] || '') + '">' + escHtml(text) + '</span>').join('') + '</div>' +
+        '<p class="meta">星曜解讀、輔星說法在完整頁；以上是參考整理，不是斷語。</p>' +
+        '<button type="button" class="btn secondary" id="topicTsBtn">看完整時間疊盤</button>';
+    }
+    return html;
+  }
+
   function openTopic(id) {
     const { chart, ov } = state;
     if (!ov) return;
@@ -2943,6 +3026,7 @@
         (x.found && x.found.length ? '　' + list(x.found) : '') + '</p>';
     });
     r.notes.forEach((n) => { html += '<p class="mean">' + n + '</p>'; });
+    html += topicPalaceExtrasHtml(r, sc.month);
     html += '<p class="src">' + r.teaching + '</p>';
 
     const prac = practiceList(id);
@@ -2966,6 +3050,7 @@
       };
     }
     if ($('topicMonth')) $('topicMonth').onchange = () => { state.topicMonth = Number($('topicMonth').value); openTopic(id); };
+    if ($('topicTsBtn')) $('topicTsBtn').onclick = () => openTimeStack(r.palaces[0].steps[0].index, null, null);
 
     // 綁定複製按鈕事件
     const copyBtn = $('copyTopicBtn');
@@ -3969,6 +4054,69 @@
     state.twin = (i.twin || 1);
     submit();
   }
+  // ---------------------------------------------------------------- 深色模式換色（同 dark_adapt.dart dkFlip）
+  // 工具頁 HTML 寫死的淺色系 inline 顏色：深色模式保留色相、亮度反轉（淺底卡片變深底、深色字變淺字）。
+  // 已跟著主題的顏色（盤面、配色預覽、色票、飛化總表的四化色）標 data-nodk 或在略過名單裡，不動。
+  function dkFlipRgb(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (mx + mn) / 2;
+    if (mx !== mn) {
+      const d = mx - mn;
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h /= 6;
+    }
+    const l2 = Math.min(1, Math.max(0, 1 - 0.85 * l));
+    const s2 = l2 < 0.3 ? s * 0.55 : s;
+    const q = l2 < 0.5 ? l2 * (1 + s2) : l2 + s2 - l2 * s2, p2 = 2 * l2 - q;
+    const ch = (t) => {
+      if (t < 0) t += 1; if (t > 1) t -= 1;
+      const v = t < 1 / 6 ? p2 + (q - p2) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p2 + (q - p2) * (2 / 3 - t) * 6 : p2;
+      return Math.round(v * 255);
+    };
+    return s2 === 0 ? [Math.round(l2 * 255), Math.round(l2 * 255), Math.round(l2 * 255)] : [ch(h + 1 / 3), ch(h), ch(h - 1 / 3)];
+  }
+  function dkFlipCss(v) {
+    return String(v).replace(/#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})|rgba?\(([^)]*)\)/g, (m, hex, args) => {
+      let r, g, b, a = null;
+      if (hex) {
+        const x = hex.length <= 4 ? hex.split('').map((c) => c + c).join('') : hex;
+        r = parseInt(x.slice(0, 2), 16); g = parseInt(x.slice(2, 4), 16); b = parseInt(x.slice(4, 6), 16);
+        if (x.length === 8) a = parseInt(x.slice(6, 8), 16) / 255;
+      } else {
+        const n = args.split(/[ ,/]+/).filter(Boolean).map(parseFloat);
+        if (n.length < 3 || n.some((k) => Number.isNaN(k))) return m;
+        [r, g, b] = n; if (n.length > 3) a = n[3];
+      }
+      if (a === 0) return m;
+      const [R, G, B] = dkFlipRgb(r, g, b);
+      return a == null ? 'rgb(' + R + ',' + G + ',' + B + ')' : 'rgba(' + R + ',' + G + ',' + B + ',' + a + ')';
+    });
+  }
+  const DK_PROP = /^(color|background(-color|-image)?|border(-(top|right|bottom|left))?(-color)?|outline(-color)?|fill|stroke|text-decoration-color|accent-color)$/i;
+  const DK_SKIP = '[data-nodk], #grid, .swatch, .dcell, .dcenter, .pv, .apcard, svg, canvas';
+  function dkAdapt(node) {
+    if (!node || node.nodeType !== 1 || !document.documentElement.classList.contains('dark')) return;
+    const els = node.matches('[style]') ? [node] : [];
+    node.querySelectorAll('[style]').forEach((e) => els.push(e));
+    els.forEach((el) => {
+      if (el.dataset.dk || el.closest(DK_SKIP)) return;
+      const st = el.getAttribute('style') || '';
+      if (!/#[0-9a-f]{3}|rgb/i.test(st)) return;
+      el.dataset.dk = '1';
+      el.setAttribute('style', st.replace(/(^|;)(\s*)([a-zA-Z-]+)(\s*:\s*)([^;]*)/g,
+        (m, pre, sp, prop, colon, val) => (DK_PROP.test(prop) && !/var\(/.test(val) ? pre + sp + prop + colon + dkFlipCss(val) : m)));
+    });
+  }
+  function dkWatch() {
+    if (typeof MutationObserver !== 'function' || !document.body) return;
+    const run = () => ['sheetContent', 'modalBody', 'dualView'].forEach((id) => { const el = $(id); if (el) dkAdapt(el); });
+    new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => dkAdapt(n)))).observe(document.body, { childList: true, subtree: true });
+    run();
+  }
+
   function showSheet(html) {
     if (aiUi) aiUi.cancel();
     $('sheetBody').scrollTop = 0;
@@ -5092,6 +5240,7 @@
   }
 
   function boot() {
+    dkWatch();   // 深色模式：工具頁寫死的淺色 inline 顏色換成可讀的版本
     const now = new Date();
     $('date').value = '1990-07-12';
     $('time').value = '04:56';
@@ -5343,11 +5492,29 @@
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
   }
 
+  /** 經典分享圖配色：跟著目前的盤面主題、深淺色、星曜色與四化配色（看到什麼就分享什麼） */
+  function sharePalette() {
+    const p = prefs();
+    const dark = prefersDark(p);
+    const m = dark ? 'dark' : 'light';
+    const c = (BT.THEME_COLORS[boardThemeOf(p)] || {})[m];
+    const h = (BT.HUA_COLORS[huaSchemeOf(p)] || {})[m];
+    if (!c || !h) return null;
+    const st = starColorsFor(p, dark);
+    return {
+      bg: c.tile, grid: c.border, title: c.text, sub: c.muted, key: c.muted, val: c.text, name: c.palaceName,
+      faint: c.muted, main: st.major || c.main, bright: c.muted, minor: st.auxiliary || c.minor,
+      annual: h['label.流年'] || h['layer.流年'], decade: h['label.大限'] || h['layer.大限'],
+      gz: c.ganZhi, foot: c.muted, onBadge: h.onBadge,
+      layer: { '本命': h['layer.本命'], '大限': h['layer.大限'], '流年': h['layer.流年'] },
+    };
+  }
+
   function makeShareCanvas(template, privacy) {
     const tpl = template || 'classic';
     const W = tpl === 'classic' ? 1080 : 600;
     const cv = document.createElement('canvas');
-    const built = window.ShareImage.buildOps(state.chart, state.ov, W, Z.ZHI, { template: tpl, privacy: !!privacy, notes: palaceNotes() });
+    const built = window.ShareImage.buildOps(state.chart, state.ov, W, Z.ZHI, { template: tpl, privacy: !!privacy, notes: palaceNotes(), palette: sharePalette() });
     cv.width = built.size.width;
     cv.height = built.size.height;
     const ctx = cv.getContext('2d');
@@ -5402,6 +5569,7 @@
           template,
           privacy,
           notes: palaceNotes(),
+          palette: sharePalette(),
           annotations: (template === 'classic' && withAnno) ? state.anno.strokes : [],
         });
         cv.width = built.size.width;

@@ -1,9 +1,9 @@
 part of 'main.dart';
 
-const Map<ss.ShenshaKind, Color> _shenshaColor = {
-  ss.ShenshaKind.good: Color(0xFF107C41),
-  ss.ShenshaKind.bad: Color(0xFFB3121B),
-  ss.ShenshaKind.neutral: Color(0xFF7A209E),
+Map<ss.ShenshaKind, Color> get _shenshaColor => {
+  ss.ShenshaKind.good: dk(const Color(0xFF107C41)),
+  ss.ShenshaKind.bad: dk(const Color(0xFFB3121B)),
+  ss.ShenshaKind.neutral: dk(const Color(0xFF7A209E)),
 };
 
 extension _ShenshaUi on _ChartPageState {
@@ -17,8 +17,8 @@ extension _ShenshaUi on _ChartPageState {
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       const SizedBox(height: 4),
       for (final n in names) _shenshaLine(ss.shenshaByName[n]!),
-      const Text('雜曜力量輕，輔助判斷，以主星四化為主。',
-          style: TextStyle(fontSize: 10, color: Color(0xFFBBBBBB))),
+      Text('雜曜力量輕，輔助判斷，以主星四化為主。',
+          style: TextStyle(fontSize: 10, color: dk(const Color(0xFFBBBBBB)))),
       const SizedBox(height: 4),
     ];
   }
@@ -30,7 +30,7 @@ extension _ShenshaUi on _ChartPageState {
             if (prefix != null)
               TextSpan(
                   text: '$prefix  ',
-                  style: const TextStyle(color: Color(0xFF888888))),
+                  style: TextStyle(color: dk(const Color(0xFF888888)))),
             TextSpan(
                 text: '${info.name}（${info.kindLabel}）',
                 style: TextStyle(
@@ -52,11 +52,11 @@ extension _ShenshaUi on _ChartPageState {
             TextSpan(children: [
               TextSpan(
                   text: '$label  ',
-                  style: const TextStyle(color: Color(0xFF888888))),
+                  style: TextStyle(color: dk(const Color(0xFF888888)))),
               TextSpan(
                   text: DisplayNames.annotated(group, name),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, color: Color(0xFF8A6D3B))),
+                  style: TextStyle(
+                      fontWeight: FontWeight.w600, color: dk(const Color(0xFF8A6D3B)))),
               TextSpan(text: ' ${zw.PalaceNaming.text(meaning)}'),
             ]),
             style: const TextStyle(fontSize: 12.5, height: 1.6),
@@ -76,8 +76,8 @@ extension _ShenshaUi on _ChartPageState {
         line('${sv.year}流年將前', ss.jiangqianOf(sv.annual.zhi)[p.index],
             ss.twelveGodMeaning('jiangqian', ss.jiangqianOf(sv.annual.zhi)[p.index]), 'jiangqian'),
       ],
-      const Text('十二神力量輕，輔助判斷，以主星四化為主。',
-          style: TextStyle(fontSize: 10, color: Color(0xFFBBBBBB))),
+      Text('十二神力量輕，輔助判斷，以主星四化為主。',
+          style: TextStyle(fontSize: 10, color: dk(const Color(0xFFBBBBBB)))),
       const SizedBox(height: 4),
     ];
   }
@@ -95,7 +95,7 @@ extension _ShenshaUi on _ChartPageState {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         Text(
             '${chart.yearGz}年 農曆${chart.month}月${chart.lunar.day}日 ${zw.zhiChars[chart.hourZhiIndex]}時；命主${ss.mingZhu(chart)}、身主${ss.shenZhu(chart)}；依《紫微斗數全書》安星法',
-            style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+            style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
         const SizedBox(height: 8),
         SegmentedButton<bool>(
           segments: const [
@@ -122,12 +122,12 @@ extension _ShenshaUi on _ChartPageState {
                     ),
                     Text(
                         '十二神：${[for (final g in ss.twelveGodGroups) DisplayNames.annotated(g.key, gods[g.key]![i])].join('、')}',
-                        style: const TextStyle(
-                            fontSize: 12, color: Color(0xFF8A6D3B))),
+                        style: TextStyle(
+                            fontSize: 12, color: dk(const Color(0xFF8A6D3B)))),
                     if (byPalace[i].isEmpty)
-                      const Text('（無）',
+                      Text('（無）',
                           style: TextStyle(
-                              fontSize: 12, color: Color(0xFFAAAAAA))),
+                              fontSize: 12, color: dk(const Color(0xFFAAAAAA)))),
                     for (final n in byPalace[i])
                       _shenshaLine(ss.shenshaByName[n]!),
                   ]);

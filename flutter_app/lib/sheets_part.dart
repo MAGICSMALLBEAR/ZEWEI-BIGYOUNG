@@ -50,11 +50,11 @@ extension _SheetsUi on _ChartPageState {
               },
               icon: const Icon(Icons.fact_check),
               label: const Text('以人生事件驗證時辰')),
-          const Text(
+          Text(
               '簡少年 Ch22：以事件為核心推敲、以父母職業輔助推敲。對照個性（命宮）、父母、兄弟狀況，'
               '挑最像的時辰；點選即改用該時辰（以真太陽時計）。',
               style: TextStyle(
-                  fontSize: 11, height: 1.6, color: Color(0xFF8A8378))),
+                  fontSize: 11, height: 1.6, color: dk(const Color(0xFF8A8378)))),
           const SizedBox(height: 8),
           for (var z = 0; z < 12; z++) ...[
             () {
@@ -63,7 +63,7 @@ extension _SheetsUi on _ChartPageState {
                   geng: _geng, school: _school);
               final prof = inspectCandidateProfile(candChart);
               return Card(
-                color: z == c.hourZhiIndex ? const Color(0xFFFBF3DF) : null,
+                color: z == c.hourZhiIndex ? dk(const Color(0xFFFBF3DF)) : null,
                 child: ListTile(
                   dense: true,
                   title: Text(
@@ -93,7 +93,7 @@ extension _SheetsUi on _ChartPageState {
         school: _school, twinOrder: _twinOrder);
     final c0 = u.charts.first;
     final pillars = bz.baziPillars(c0).take(3).map(bz.gz).join(' ');
-    const muted = TextStyle(fontSize: 11, height: 1.6, color: Color(0xFF8A8378));
+    final muted = TextStyle(fontSize: 11, height: 1.6, color: dk(const Color(0xFF8A8378)));
     const head = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
     Widget row(String k, String v) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
@@ -147,7 +147,7 @@ extension _SheetsUi on _ChartPageState {
           row('生年四化', [for (final s in u.sihua) '${s.$2}化${s.$1}'].join('、')),
           for (final e in u.fixedStars.entries)
             row('${zw.zhiChars[e.key]}宮', e.value.join('、')),
-          const Text('以上星曜不論哪個時辰都落在同一地支；落在哪個宮名，要看時辰決定的命宮。', style: muted),
+          Text('以上星曜不論哪個時辰都落在同一地支；落在哪個宮名，要看時辰決定的命宮。', style: muted),
           const Divider(),
           const Text('二、生年四化落在哪一宮（12 個時辰中有幾個）', style: head),
           const SizedBox(height: 4),
@@ -156,7 +156,7 @@ extension _SheetsUi on _ChartPageState {
           const Text('三、各宮主星的可能（12 個時辰中有幾個）', style: head),
           const SizedBox(height: 4),
           for (final p in u.palaces) row(zw.pn(p.$1), uh.tallyText(p.$2)),
-          const Text('次數越多，表示越多時辰會得到這個組合；但每個時辰的機率相同，仍須以定盤確認。', style: muted),
+          Text('次數越多，表示越多時辰會得到這個組合；但每個時辰的機率相同，仍須以定盤確認。', style: muted),
         ]));
   }
 
@@ -284,9 +284,9 @@ extension _SheetsUi on _ChartPageState {
               },
               child: const Text('保存對象')),
         ]),
-        const Text('簡少年 Ch21：合盤順序 年→月→日→時（同年就合月，以此類推）；先帶生肖再帶天干；有密切互動才成立。',
+        Text('簡少年 Ch21：合盤順序 年→月→日→時（同年就合月，以此類推）；先帶生肖再帶天干；有密切互動才成立。',
             style:
-                TextStyle(fontSize: 11, height: 1.6, color: Color(0xFF8A8378))),
+                TextStyle(fontSize: 11, height: 1.6, color: dk(const Color(0xFF8A8378)))),
         Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -383,8 +383,8 @@ extension _SheetsUi on _ChartPageState {
                   fontSize: 14, fontWeight: FontWeight.w600, height: 1.6)),
           Text(
               '${why[r.level]}。對方在你生命中扮演「${zw.pn(r.palace)}」的角色；下列是對方天干 ${r.gan} 的四化飛入你盤的位置。',
-              style: const TextStyle(
-                  fontSize: 11, height: 1.6, color: Color(0xFF8A8378))),
+              style: TextStyle(
+                  fontSize: 11, height: 1.6, color: dk(const Color(0xFF8A8378)))),
           for (final (hua, star, palace) in r.sihua) ...[
             const SizedBox(height: 6),
             Text(

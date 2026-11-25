@@ -1,6 +1,6 @@
 // AI 助教教材上下文：與 Flutter 版對跑（app/fixtures/ai_context.json 由 flutter_app/tool/export_ai.dart 產生）
 // 用法：node ai_context_test.mjs
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -58,6 +58,18 @@ for (const cs of DATA.cases) {
   check(insights.includes('【來因宮與飛星結構】') && insights.includes('來因宮：'), 'buildInsights 應含來因宮與飛星結構');
   check(insights.includes('【2026年疊宮與引動重點】') && insights.includes('三代引動計分：'), 'buildInsights 應含流年疊宮與三代引動計分');
   check(insights.includes('【命主個人筆記與事件紀錄】') && insights.includes('獲得晉升'), 'buildInsights 應含個人筆記與事件紀錄');
+  // 0.52.0 宮位四面與時間疊盤：流年命宮＋提問相關宮位；App 的 relationStackLines 對同一份基準逐字比對
+  check(insights.includes('【2026年宮位四面與時間疊盤】') && insights.includes('- 流年命宮（') && insights.includes('- 流年官祿（') &&
+    insights.includes('  夾宮：') && insights.includes('  暗合') && insights.includes('  時間疊盤：凶 '), 'buildInsights 應含宮位四面與時間疊盤');
+  const relCases = [[[1990, 7, 12, 4, 56], '男', 2026, '今年工作發展如何？'], [[1960, 1, 15, 13, 0], '男', 2028, '財運怎麼樣'],
+    [[1983, 6, 14, 16, 19], '女', 2031, '感情與健康'], [[1975, 11, 13, 23, 20], '男', 2030, '']];
+  const relGot = relCases.map(([b, g, y, q]) => {
+    const c = Z.chartFromSolar({ y: b[0], m: b[1], d: b[2], h: b[3], mi: b[4] }, g);
+    return { input: { birth: b, gender: g, year: y, question: q }, lines: A.relationStackLines(c, Z.overlay(c, y), q) };
+  });
+  const RF = new URL('../app/fixtures/ai_relation_lines.json', import.meta.url);
+  if (process.argv.includes('--write')) writeFileSync(RF, JSON.stringify(relGot, null, 1) + '\n');
+  check(eq(relGot, JSON.parse(readFileSync(RF, 'utf8'))), '宮位四面與時間疊盤摘要與基準檔不同（改了請 --write 並確認）');
   const syn = X.synastry(me, me.birthSolar, other, other.birthSolar);
   const deep = X.synastryDeep(me, other, 2026);
   const synDoc = A.buildSynastryDoc({ me, other, synastry: syn, deep, meName: '甲方', otherName: '乙方' });

@@ -102,7 +102,7 @@ extension _QuickUi on _ChartPageState {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(c.icon, size: 24, color: const Color(0xFF9C2B23)),
+                  Icon(c.icon, size: 24, color: dk(const Color(0xFF9C2B23))),
                   const SizedBox(height: 4),
                   FittedBox(
                     fit: BoxFit.scaleDown,
@@ -110,7 +110,7 @@ extension _QuickUi on _ChartPageState {
                   ),
                   FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(c.sub, style: const TextStyle(fontSize: 10, color: Color(0xFF8A8378))),
+                    child: Text(c.sub, style: TextStyle(fontSize: 10, color: dk(const Color(0xFF8A8378)))),
                   ),
                 ]),
               ),
@@ -131,7 +131,7 @@ extension _QuickUi on _ChartPageState {
             padding: EdgeInsets.zero,
             visualDensity: VisualDensity.compact,
             tooltip: '收起（可在門派與盤面設定打開）',
-            icon: const Icon(Icons.close, size: 14, color: Color(0xFF8A8378)),
+            icon: Icon(Icons.close, size: 14, color: dk(const Color(0xFF8A8378))),
             onPressed: () {
               _setQuickBar(false);
               _message('已收起首頁四個問題，可在「門派與盤面設定」重新打開');
@@ -210,15 +210,15 @@ extension _QuickUi on _ChartPageState {
     if (!mounted) return;
     _sheet<void>((ctx, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('本命主題', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          const Text('看一生的傾向：只整理三位老師教材原文與本盤命中的格局。某一年的運勢請看主題列的流年主題。',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+          Text('看一生的傾向：只整理三位老師教材原文與本盤命中的格局。某一年的運勢請看主題列的流年主題。',
+              style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),
           for (final t in [
             {'id': 'career', 'title': '工作方向', 'question': '適合什麼工作？'},
             ...natalTopicList(config),
           ])
             ListTile(
               key: ValueKey('natal-${t['id']}'),
-              leading: Icon(_topicIcons[t['id']] ?? Icons.work_outline, color: const Color(0xFF8A6D3B)),
+              leading: Icon(_topicIcons[t['id']] ?? Icons.work_outline, color: dk(const Color(0xFF8A6D3B))),
               title: Text('${t['title']}'),
               subtitle: Text('${t['question']}', style: const TextStyle(fontSize: 12)),
               onTap: () {
@@ -231,17 +231,17 @@ extension _QuickUi on _ChartPageState {
 
   /// 教材整理頁（適合什麼工作、本命主題共用）
   void _openFitPage(String title, String intro, CareerFit fit) {
-    const teacherColor = {
-      '大耕': Color(0xFF9C2B23),
-      '簡少年': Color(0xFF14508C),
-      '吳明光': Color(0xFF2E7D32),
-      '格局': Color(0xFF8E44AD),
+    final teacherColor = {
+      '大耕': dk(const Color(0xFF9C2B23)),
+      '簡少年': dk(const Color(0xFF14508C)),
+      '吳明光': dk(const Color(0xFF2E7D32)),
+      '格局': dk(const Color(0xFF8E44AD)),
     };
     Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => Scaffold(
         appBar: AppBar(title: Text(title)),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
-          Text(intro, style: const TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+          Text(intro, style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),
           if (fit.keywords.isNotEmpty) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 4, children: [
@@ -252,7 +252,7 @@ extension _QuickUi on _ChartPageState {
           for (final s in fit.sections) ...[
             const SizedBox(height: 14),
             Text(s.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-            Text(zw.PalaceNaming.text(s.lead), style: const TextStyle(fontSize: 12.5, color: Color(0xFF8A8378))),
+            Text(zw.PalaceNaming.text(s.lead), style: TextStyle(fontSize: 12.5, color: dk(const Color(0xFF8A8378)))),
             if (s.items.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(top: 6),
@@ -266,7 +266,7 @@ extension _QuickUi on _ChartPageState {
                       style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: teacherColor[it.teacher] ?? const Color(0xFF8A6D3B))),
+                          color: teacherColor[it.teacher] ?? dk(const Color(0xFF8A6D3B)))),
                   Text(zw.PalaceNaming.text(it.text), style: const TextStyle(fontSize: 13.5, height: 1.6)),
                   if (it.source.isNotEmpty)
                     SourceLinks(source: it.source, teacher: it.teacher, onPlayVideo: _playCourseVideo),
@@ -307,15 +307,15 @@ extension _QuickUi on _ChartPageState {
               return Text(
                   '農民曆：${a.summary}\n宜：${a.yi.join('、')}\n忌：${a.ji.join('、')}',
                   key: const ValueKey('today-almanac'),
-                  style: const TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFF5B4A2E)));
+                  style: TextStyle(fontSize: 12.5, height: 1.5, color: dk(const Color(0xFF5B4A2E))));
             }),
           ],
           const SizedBox(height: 6),
           Text('較好的時辰：${best.take(3).where((z) => totals[z] > 0).map((z) => zr.ZeriHour(z, 0, const []).hourText).join('、').ifEmpty('今天各時辰都平平')}',
               style: const TextStyle(fontSize: 13)),
           const SizedBox(height: 4),
-          const Text('與擇日同一套評分（流日四化落入九種事項的相關宮位），僅供參考。',
-              style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+          Text('與擇日同一套評分（流日四化落入九種事項的相關宮位），僅供參考。',
+              style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
           const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
             FilledButton(

@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -60,8 +61,8 @@ Future<void> showLecturePage(BuildContext context, String book, int page) async 
               SelectableText(body ?? '這一頁沒有可辨識的文字（可能是範例盤或插圖）。',
                   style: const TextStyle(fontSize: 14, height: 1.6)),
               const SizedBox(height: 10),
-              const Text('OCR 辨識文字：圖表、命盤與排版可能錯亂，以原講義為準。',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+              Text('OCR 辨識文字：圖表、命盤與排版可能錯亂，以原講義為準。',
+                  style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
             ]),
           ),
         ),
@@ -91,8 +92,8 @@ class SourceLinks extends StatelessWidget {
   final String? teacher;
   final void Function(int video, String time)? onPlayVideo;
 
-  static const _grey = TextStyle(fontSize: 11, color: Color(0xFF9A9388));
-  static const _link = TextStyle(fontSize: 11, color: Color(0xFF6B3FA0), fontWeight: FontWeight.w600);
+  static TextStyle get _grey => TextStyle(fontSize: 11, color: dk(const Color(0xFF9A9388)));
+  static TextStyle get _link => TextStyle(fontSize: 11, color: dk(const Color(0xFF6B3FA0)), fontWeight: FontWeight.w600);
 
   @override
   Widget build(BuildContext context) {

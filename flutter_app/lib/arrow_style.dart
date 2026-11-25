@@ -62,6 +62,13 @@ class ArrowStyle {
 
   Color color(String hua) => colors[hua] ?? defaultHuaColors[hua] ?? Colors.black87;
 
+  /// 四種化的顏色是否自訂過（沒自訂時跟著配色頁的四化配色）
+  bool get customColors => defaultHuaColors.keys.any((h) => color(h) != defaultHuaColors[h]);
+
+  /// 沒自訂顏色時改用四化配色（經典、色弱友善、單色，淺深各一組）；自訂過就照自訂
+  ArrowStyle followHua(Color Function(String hua) hua) =>
+      customColors ? this : copyWith(colors: {for (final h in defaultHuaColors.keys) h: hua(h)});
+
   /// 線條、箭頭、光暈與預設樣式組一致（不比較顏色）時回傳樣式組名
   String? get presetName {
     for (final e in presets.entries) {

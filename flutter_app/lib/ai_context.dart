@@ -12,7 +12,9 @@ import 'extra.dart' as ex;
 import 'overlay_rules.dart' as orl;
 import 'palace_tools.dart' as pt_tools;
 import 'patterns.dart' as pt;
+import 'relations.dart' as rl;
 import 'report_export.dart' show sourceText;
+import 'time_stack.dart' as tst;
 import 'yindong.dart' as yd;
 import 'ziwei.dart' as zw;
 
@@ -166,6 +168,41 @@ AiContext buildAiContext(
   return AiContext(palaces, refs, pats);
 }
 
+/// 流年命宮與提問相關宮位（最多再 2 宮）的三方四正加權、夾宮、暗合與時間疊盤（流年尺度）摘要；
+/// 同 mobile/ai_context.js relationStackLines
+List<String> relationStackLines(zw.Chart chart, zw.Overlay ov, String? question) {
+  final want = [
+    '命宮',
+    if (question != null && question.trim().isNotEmpty) ...focusPalaces(question).where((p) => p != '命宮').take(2),
+  ];
+  final layers = rl.relationLayers(chart, ov);
+  final ts = tst.timeStack(chart, '流年', {'大限': ov.decade, '流年': ov.annual, '小限': ov.small});
+  String n(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+  final out = <String>[];
+  for (final name in want) {
+    final i = [for (var k = 0; k < 12; k++) k].firstWhere((k) => ov.annual.nameAt(k) == name, orElse: () => -1);
+    if (i < 0) continue;
+    final r = rl.palaceRelations(chart, i, layers);
+    final c = ts.cells[i];
+    final t = r.tally;
+    out.add('- 流年${zw.pn(name)}（${zw.zhiChars[i]}宮，疊大限${zw.pn(ov.decade.nameAt(i))}、本命${zw.pn(chart.palaces[i].name)}）：'
+        '三方四正加權 祿${n(t['祿']!)} 權${n(t['權']!)} 科${n(t['科']!)} 忌${n(t['忌']!)}｜吉星 ${n(t['吉']!)}・煞星 ${n(t['煞']!)}');
+    final fl = r.flank.map((f) => '${f.name}${f.ok ? '' : '（不成立）'}').join('、');
+    out.add('  夾宮：${fl.isEmpty ? '無成對相夾' : fl}');
+    final an = r.anheHua
+        .map((h) => '${h.$1}${h.$2}${const {'祿存', '大祿', '年祿'}.contains(h.$2) ? '' : '化${h.$3}'}')
+        .join('、');
+    out.add('  暗合${zw.zhiChars[r.anheIndex]}宮・本命${zw.pn(chart.palaces[r.anheIndex].name)}：${an.isEmpty ? '無四化或祿' : an}');
+    final tags = [
+      if (c.reverse) '逆反',
+      if (c.weak.isNotEmpty) '影響較小',
+      for (final (k, ls) in c.stack) '$k（${ls.join('、')}）',
+    ];
+    out.add('  時間疊盤：凶 ${c.badLayers} 層・吉 ${c.goodLayers} 層${tags.isEmpty ? '' : '；${tags.join('；')}'}');
+  }
+  return out;
+}
+
 String _palaceListText(zw.Chart chart, List<int> indices) =>
     indices.isEmpty ? '無' : indices.map((i) => zw.pn(chart.palaces[i].name)).join('、');
 
@@ -220,6 +257,12 @@ String buildAiInsights(
       lines.add('');
       lines.add('【${overlay.year}年疊宮與引動重點】');
       lines.addAll(ovLines);
+    }
+    final rel = relationStackLines(chart, overlay, question);
+    if (rel.isNotEmpty) {
+      lines.add('');
+      lines.add('【${overlay.year}年宮位四面與時間疊盤】');
+      lines.addAll(rel);
     }
   }
 

@@ -80,8 +80,8 @@ extension _RecordFeatures on _ChartPageState {
                     Text(
                       inlineError!,
                       key: const ValueKey('backup-password-error'),
-                      style: const TextStyle(
-                          color: Color(0xFFB3121B), fontSize: 12),
+                      style: TextStyle(
+                          color: dk(const Color(0xFFB3121B)), fontSize: 12),
                     ),
                   ],
                 ],
@@ -593,7 +593,7 @@ extension _RecordFeatures on _ChartPageState {
               key: const ValueKey('unify-leap'),
               icon: Icon(Icons.rule,
                   size: 16,
-                  color: leapChanges > 0 ? const Color(0xFFB3121B) : null),
+                  color: leapChanges > 0 ? dk(const Color(0xFFB3121B)) : null),
               onPressed: () async {
                 await _unifyLeapRule(leap);
                 leapCache = null;
@@ -654,13 +654,13 @@ extension _RecordFeatures on _ChartPageState {
                   child: ListTile(
                     selected: selected.contains(LibraryData.identity(r)),
                     leading: CircleAvatar(
-                      backgroundColor: Colors.amber.shade100,
+                      backgroundColor: dk(Colors.amber.shade100),
                       child: Text(
                         (r['name'] as String?)?.trim().isNotEmpty == true
                             ? (r['name'] as String).trim().substring(0, 1)
                             : (r['gender'] == '女' ? '女' : '男'),
                         style: TextStyle(
-                            color: Colors.amber.shade900,
+                            color: dk(Colors.amber.shade900),
                             fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -678,9 +678,9 @@ extension _RecordFeatures on _ChartPageState {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6, vertical: 1.5),
                           decoration: BoxDecoration(
-                            color: Colors.blue.shade50,
+                            color: dk(Colors.blue.shade50),
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: Colors.blue.shade300),
+                            border: Border.all(color: dk(Colors.blue.shade300)),
                           ),
                           child: Text(
                             cat,
@@ -688,7 +688,7 @@ extension _RecordFeatures on _ChartPageState {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                                 fontSize: 10,
-                                color: Colors.blue.shade800,
+                                color: dk(Colors.blue.shade800),
                                 fontWeight: FontWeight.bold),
                           ),
                         ),
@@ -707,7 +707,7 @@ extension _RecordFeatures on _ChartPageState {
                         style: TextStyle(
                             color:
                                 leap[LibraryData.identity(r)]?.changes == true
-                                    ? const Color(0xFFB3121B)
+                                    ? dk(const Color(0xFFB3121B))
                                     : null)),
                     onTap: () {
                       Navigator.pop(ctx);

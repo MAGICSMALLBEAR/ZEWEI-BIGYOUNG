@@ -2,10 +2,10 @@ part of 'main.dart';
 
 // 宮位解讀：四化與流曜、格局、引動、三師說法、朗讀稿（自 main.dart 拆出；與 _ChartPageState 共用狀態）
 
-const _kindColor = {
-  '吉': Color(0xFF0A7D32),
-  '凶': Color(0xFFB3121B),
-  '中': Color(0xFF8A6D1F),
+Map<String, Color> get _kindColor => {
+  '吉': dk(const Color(0xFF0A7D32)),
+  '凶': dk(const Color(0xFFB3121B)),
+  '中': dk(const Color(0xFF8A6D1F)),
 };
 
 // 各老師條目索引：類型｜星（排序）｜宮或欄位（對應 mobile/app.js teach()）
@@ -69,7 +69,7 @@ extension _PalaceDetailUi on _ChartPageState {
         Text(
             '以 $rules 條格局規則（含自訂）檢查全盤，含空宮借星。'
             '${_overlay == null ? '' : '已疊入目前運限：只在疊盤才成立的標「流年」。'}',
-            style: const TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+            style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),
         const SizedBox(height: 8),
         if (o.total == 0) ...[
           const Text('本盤沒有符合的格局。', style: TextStyle(fontSize: 14)),
@@ -86,7 +86,7 @@ extension _PalaceDetailUi on _ChartPageState {
               if (o.count(k) > 0) kindChip(k, '$k格', o.count(k)),
           ]),
           const SizedBox(height: 8),
-          const Text('宮位分布（點選只看該宮）', style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+          Text('宮位分布（點選只看該宮）', style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),
           const SizedBox(height: 4),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final e in o.perPalace.entries)
@@ -112,7 +112,7 @@ extension _PalaceDetailUi on _ChartPageState {
                   margin: const EdgeInsets.only(top: 6),
                   padding: const EdgeInsets.fromLTRB(10, 6, 6, 4),
                   decoration: BoxDecoration(
-                      border: Border(left: BorderSide(color: _kindColor[k] ?? Colors.grey, width: 3))),
+                      border: Border(left: BorderSide(color: _kindColor[k] ?? dk(Colors.grey), width: 3))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Expanded(
@@ -121,7 +121,7 @@ extension _PalaceDetailUi on _ChartPageState {
                           TextSpan(
                               text: '　${zw.pn(e.hit.palace)}宮'
                                   '${e.hit.borrowed ? '・借星' : ''}${e.flow ? '・流年' : ''}',
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+                              style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),
                         ])),
                       ),
                       TextButton(
@@ -145,10 +145,10 @@ extension _PalaceDetailUi on _ChartPageState {
   List<Widget> _yindongAt(zw.Palace p) {
     final ov = _overlay;
     if (ov == null) return const [];
-    const small =
-        TextStyle(fontSize: 12, height: 1.6, color: Color(0xFF8A8378));
-    const smallOk =
-        TextStyle(fontSize: 12, height: 1.6, color: Color(0xFF33302B));
+    final small =
+        TextStyle(fontSize: 12, height: 1.6, color: dk(const Color(0xFF8A8378)));
+    final smallOk =
+        TextStyle(fontSize: 12, height: 1.6, color: dk(const Color(0xFF33302B)));
     final out = <Widget>[];
     for (final dir in const ['凶', '吉']) {
       final tc = yd.topicCheck(_chart!, ov.year, p.name, dir);
@@ -191,8 +191,8 @@ extension _PalaceDetailUi on _ChartPageState {
     final hits = orl.overlayRuleHits(_chart!, ov, rules).where((h) => h.$1 == p.index).toList();
     final k = orl.anheRuleIndex(_chart!, rules)[p.index];
     if (hits.isEmpty && k < 0) return const [];
-    const body = TextStyle(fontSize: 12, height: 1.6, color: Color(0xFF33302B));
-    const note = TextStyle(fontSize: 11, height: 1.6, color: Color(0xFF8A8378));
+    final body = TextStyle(fontSize: 12, height: 1.6, color: dk(const Color(0xFF33302B)));
+    final note = TextStyle(fontSize: 11, height: 1.6, color: dk(const Color(0xFF8A8378)));
     String layers(Map when) => [
           for (final (key, label) in const [('annual', '流年'), ('small', '小限'), ('decade', '大限'), ('natal', '本命')])
             if (when[key] != null) '$label${zw.pn(when[key] as String)}'
@@ -210,7 +210,7 @@ extension _PalaceDetailUi on _ChartPageState {
             key: const ValueKey('overlay-anhe'), style: body),
         SourceLinks(source: (rules['anhe'] as List)[k]['source'] as Map, teacher: '大耕'),
       ],
-      const Text('講義：下面的宮位是影響的基礎，會影響上面宮位的狀況；怎麼影響要看宮位內的星曜。', style: note),
+      Text('講義：下面的宮位是影響的基礎，會影響上面宮位的狀況；怎麼影響要看宮位內的星曜。', style: note),
     ];
   }
 
@@ -240,7 +240,7 @@ extension _PalaceDetailUi on _ChartPageState {
     // 祿存、大祿、年祿不是四化，直接寫星名
     String anheItem(rl.RelHua h) => const {'祿存', '大祿', '年祿'}.contains(h.$2) ? h.$2 : hua(h);
     const body = TextStyle(fontSize: 12.5, height: 1.6);
-    const note = TextStyle(fontSize: 11, height: 1.5, color: Color(0xFF8A8378));
+    final note = TextStyle(fontSize: 11, height: 1.5, color: dk(const Color(0xFF8A8378)));
     const head = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600);
     Widget line(String kind, String title, String rest, {Key? key}) => Text.rich(
           TextSpan(children: [
@@ -264,7 +264,7 @@ extension _PalaceDetailUi on _ChartPageState {
           '｜吉星 ${num(t['吉']!)}・煞星 ${num(t['煞']!)}',
           key: const ValueKey('relations-tally'),
           style: body),
-      const Text('本宮、對宮、夾宮、暗合宮各 100%，三方 50%；夾宮只算成對的星與四化。', style: note),
+      Text('本宮、對宮、夾宮、暗合宮各 100%，三方 50%；夾宮只算成對的星與四化。', style: note),
       const SizedBox(height: 4),
       const Text('三方四正與三合拱', style: head),
       for (final x in r.szz)
@@ -279,7 +279,7 @@ extension _PalaceDetailUi on _ChartPageState {
       const SizedBox(height: 4),
       Text('夾宮 ${at(r.flankIndex[0])}／${at(r.flankIndex[1])}', style: head),
       if (r.flank.isEmpty)
-        const Text('左右兩宮沒有成對的星或四化，夾宮不起作用（星星成對相夾才有效果）。', style: note),
+        Text('左右兩宮沒有成對的星或四化，夾宮不起作用（星星成對相夾才有效果）。', style: note),
       for (final f in r.flank)
         line(
           f.kind,
@@ -300,7 +300,7 @@ extension _PalaceDetailUi on _ChartPageState {
       for (final c in r.anheCombos)
         line(c.$2, c.$1, reading(c.$1), key: ValueKey('relations-anhe-${c.$1}')),
       for (final n in r.anheNotes) Text('簡少年 p${n.$2}：${zw.PalaceNaming.text(n.$1)}', style: note),
-      const Text('簡少年 ch11 p14–19、ch10 p124–131；大耕入門班 p34–36。暗合宮最常用在副業與不為人知的事。', style: note),
+      Text('簡少年 ch11 p14–19、ch10 p124–131；大耕入門班 p34–36。暗合宮最常用在副業與不為人知的事。', style: note),
     ];
   }
 
@@ -312,7 +312,7 @@ extension _PalaceDetailUi on _ChartPageState {
 
   /// 本宮各老師說法：主星、雙星組合、輔星、四化在宮；星性與宮位規則可展開
   List<Widget> _teacherWidgets(zw.Palace p) {
-    const purple = Color(0xFF6B3FA0);
+    final purple = dk(const Color(0xFF6B3FA0));
     final mains = p.stars.where(zw.mainStars.contains).toList();
     final seen = <String>{};
     final items = <(String, Map<String, dynamic>)>[
@@ -355,7 +355,7 @@ extension _PalaceDetailUi on _ChartPageState {
       for (final (title, e) in items) ...[
         const SizedBox(height: 6),
         Text('${e['teacher']}・$title',
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 12, fontWeight: FontWeight.w600, color: purple)),
         Text(zw.PalaceNaming.text((e['text'] as List).join('；')), style: body),
         SourceLinks(source: e['source'] as Map, onPlayVideo: _playCourseVideo),
@@ -363,7 +363,7 @@ extension _PalaceDetailUi on _ChartPageState {
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             dense: true,
-            title: const Text('逐字稿',
+            title: Text('逐字稿',
                 style: TextStyle(fontSize: 11, color: purple)),
             children: [
               Text(e['detail'] as String,
@@ -375,7 +375,7 @@ extension _PalaceDetailUi on _ChartPageState {
         ExpansionTile(
           tilePadding: EdgeInsets.zero,
           title: Text('星性（${natures.length}）',
-              style: const TextStyle(fontSize: 12, color: purple)),
+              style: TextStyle(fontSize: 12, color: purple)),
           children: [
             for (final n in natures)
               Text(n, style: const TextStyle(fontSize: 12, height: 1.7))
@@ -385,7 +385,7 @@ extension _PalaceDetailUi on _ChartPageState {
         ExpansionTile(
           tilePadding: EdgeInsets.zero,
           title: Text('簡少年 ${zw.pn(p.name)}宮規則（${rules.length}）',
-              style: const TextStyle(fontSize: 12, color: purple)),
+              style: TextStyle(fontSize: 12, color: purple)),
           children: [
             for (final e in rules)
               Text(zw.PalaceNaming.text('${e['title']}：${(e['text'] as List).join('；')}'),
@@ -444,7 +444,7 @@ extension _PalaceDetailUi on _ChartPageState {
                   '小限 ${zw.pn(_overlay!.small.nameAt(p.index))}',
                 ].join('／'),
                 style:
-                    const TextStyle(fontSize: 11, color: Color(0xFF888888)),
+                    TextStyle(fontSize: 11, color: dk(const Color(0xFF888888))),
               ),
             if (_overlay != null)
               for (final (label, per) in [
@@ -456,8 +456,8 @@ extension _PalaceDetailUi on _ChartPageState {
               ])
                 if (_periodHere(per, p).isNotEmpty)
                   Text('$label：${_periodHere(per, p).join('、')}',
-                      style: const TextStyle(
-                          fontSize: 11, color: Color(0xFF888888))),
+                      style: TextStyle(
+                          fontSize: 11, color: dk(const Color(0xFF888888)))),
             _palaceNoteBox(p),
             const SizedBox(height: 4),
             Wrap(spacing: 8, children: [
@@ -498,8 +498,8 @@ extension _PalaceDetailUi on _ChartPageState {
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: kb.isSha(s)
-                            ? const Color(0xFFB3121B)
-                            : const Color(0xFF14508C),
+                            ? dk(const Color(0xFFB3121B))
+                            : dk(const Color(0xFF14508C)),
                       ),
                     ),
                     Text(zw.PalaceNaming.text(kb.starPalace(s, p.name)?.summary ?? ''),
@@ -528,10 +528,10 @@ extension _PalaceDetailUi on _ChartPageState {
             for (final c in combos) ...[
               const Divider(),
               Text('組合 ${c.title}',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFFB3862C))),
+                      color: dk(const Color(0xFFB3862C)))),
               const SizedBox(height: 4),
               Text(zw.PalaceNaming.text(c.summary),
                   style: const TextStyle(fontSize: 13, height: 1.7)),
@@ -539,8 +539,8 @@ extension _PalaceDetailUi on _ChartPageState {
                 ExpansionTile(
                   tilePadding: EdgeInsets.zero,
                   title: Text('補充 ${c.notes.length} 段',
-                      style: const TextStyle(
-                          fontSize: 12, color: Color(0xFF14508C))),
+                      style: TextStyle(
+                          fontSize: 12, color: dk(const Color(0xFF14508C)))),
                   children: [
                     for (final n in c.notes)
                       Padding(
@@ -552,8 +552,8 @@ extension _PalaceDetailUi on _ChartPageState {
                   ],
                 ),
               Text('初階班 p${c.page}',
-                  style: const TextStyle(
-                      fontSize: 10, color: Color(0xFFBBBBBB))),
+                  style: TextStyle(
+                      fontSize: 10, color: dk(const Color(0xFFBBBBBB)))),
             ],
             ..._selfHuaAt(p),
             ..._twelveGodsAt(p),
@@ -569,7 +569,7 @@ extension _PalaceDetailUi on _ChartPageState {
       isScrollControlled: true,
       showDragHandle: true,
       // 半透明遮罩，讓盤面高亮仍看得到
-      barrierColor: Colors.black12,
+      barrierColor: dk(Colors.black12),
       builder: (context) {
         return DraggableScrollableSheet(
           expand: false,

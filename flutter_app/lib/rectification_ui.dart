@@ -141,13 +141,13 @@ extension _RectificationFeatures on _ChartPageState {
                                   if (ctx.mounted) update(() {});
                                 }),
                             if (events.isEmpty)
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 6),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 6),
                                 child: Text(
                                     '尚無本盤事件紀錄。你可先新增事件、從右上「事件日誌」匯入管理，或直接勾選下方性格／六親特徵先做初步比對。',
                                     style: TextStyle(
                                         fontSize: 12,
-                                        color: Color(0xFF6E675C))),
+                                        color: dk(const Color(0xFF6E675C)))),
                               ),
                             for (final e in events)
                               () {
@@ -204,10 +204,10 @@ extension _RectificationFeatures on _ChartPageState {
                             const SizedBox(height: 6),
                             for (final entry in traitGroups.entries) ...[
                               Text(entry.key,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: Color(0xFF6E675C))),
+                                      color: dk(const Color(0xFF6E675C)))),
                               const SizedBox(height: 4),
                               Wrap(
                                 spacing: 6,
@@ -312,7 +312,7 @@ extension _RectificationFeatures on _ChartPageState {
                                                                       margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
                                                                       padding: const EdgeInsets.all(10),
                                                                       decoration: BoxDecoration(
-                                                                        color: const Color(0xFFF8F4EC),
+                                                                        color: dk(const Color(0xFFF8F4EC)),
                                                                         borderRadius: BorderRadius.circular(8),
                                                                       ),
                                                                       child: Column(
@@ -323,7 +323,7 @@ extension _RectificationFeatures on _ChartPageState {
                                                                           Text('・外貌：${prof.appearance.summary}',
                                                                               style: const TextStyle(fontSize: 11.5, height: 1.5)),
                                                                           for (final t in prof.appearance.traits)
-                                                                            Text('　($t)', style: const TextStyle(fontSize: 11, color: Color(0xFF6E675C))),
+                                                                            Text('　($t)', style: TextStyle(fontSize: 11, color: dk(const Color(0xFF6E675C)))),
                                                                           Text('・${prof.siblingsNote}', style: const TextStyle(fontSize: 11.5, height: 1.5)),
                                                                           Text('・${prof.marriageNote}', style: const TextStyle(fontSize: 11.5, height: 1.5)),
                                                                           Text('・${prof.careerNote}', style: const TextStyle(fontSize: 11.5, height: 1.5)),
@@ -455,9 +455,9 @@ extension _RectificationFeatures on _ChartPageState {
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Text(
                                     '目前納入：事件 ${activeEvents.length} 件、特徵 ${selectedTraits.length} 項（新增／編輯事件將同步存回事件日誌）',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         fontSize: 12,
-                                        color: Color(0xFF6E675C))),
+                                        color: dk(const Color(0xFF6E675C)))),
                               ),
                             const SizedBox(height: 8),
                             const Text('事件與備註保存在本機，包含於完整備份。'),

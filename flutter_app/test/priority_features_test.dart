@@ -75,6 +75,18 @@ void main() {
     messenger.setMockMethodCallHandler(_dailyChannel, null);
   });
 
+  test('宮位四面與時間疊盤摘要與 PWA 逐字相同（app/fixtures/ai_relation_lines.json）', () {
+    final cases = jsonDecode(File('../app/fixtures/ai_relation_lines.json').readAsStringSync()) as List;
+    expect(cases, hasLength(4));
+    for (final raw in cases) {
+      final i = (raw as Map)['input'] as Map;
+      final b = (i['birth'] as List).cast<int>();
+      final c = zw.chartFromSolar(b[0], b[1], b[2], b[3], b[4], i['gender'] as String);
+      final y = i['year'] as int;
+      expect(relationStackLines(c, zw.overlay(c, y), i['question'] as String), raw['lines'], reason: '$b $y');
+    }
+  });
+
   test('buildAiInsights 與 buildSynastryAiDoc 輸出完整結構', () {
     final me = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
     final other = zw.chartFromSolar(1992, 3, 18, 14, 20, '女');
@@ -95,6 +107,8 @@ void main() {
     expect(insights, contains('三代引動計分：'));
     expect(insights, contains('準備接任研發主管'));
     expect(insights, contains('晉升主管'));
+    expect(insights, contains('【2026年宮位四面與時間疊盤】'));
+    expect(insights, contains('- 流年官祿（'));
 
     final syn = ex.synastry(me, other);
     final deep = ex.synastryDeep(me, other, targetYear: 2026);

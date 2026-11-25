@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'tts_service.dart';
@@ -163,7 +164,7 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
             // 月份切換列
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              color: const Color(0xFFF6F3EE),
+              color: dk(const Color(0xFFF6F3EE)),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -198,8 +199,8 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
                                 color: (w == '日' || w == '六')
-                                    ? Colors.redAccent
-                                    : Colors.black87,
+                                    ? dk(Colors.redAccent)
+                                    : dk(Colors.black87),
                               ),
                             ),
                           ),
@@ -235,16 +236,16 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
                     margin: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? const Color(0xFFE8F5E9)
+                          ? dk(const Color(0xFFE8F5E9))
                           : d.hasLu
-                              ? const Color(0xFFF1F8E9)
+                              ? dk(const Color(0xFFF1F8E9))
                               : d.hasJi
-                                  ? const Color(0xFFFFF3E0)
-                                  : Colors.white,
+                                  ? dk(const Color(0xFFFFF3E0))
+                                  : dk(Colors.white),
                       border: Border.all(
                         color: isSelected
-                            ? const Color(0xFF2E7D32)
-                            : Colors.grey.shade300,
+                            ? dk(const Color(0xFF2E7D32))
+                            : dk(Colors.grey.shade300),
                         width: isSelected ? 2 : 1,
                       ),
                       borderRadius: BorderRadius.circular(6),
@@ -273,8 +274,8 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
                                     width: 6,
                                     height: 6,
                                     margin: const EdgeInsets.only(left: 1),
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFF2E7D32),
+                                    decoration: BoxDecoration(
+                                      color: dk(const Color(0xFF2E7D32)),
                                       shape: BoxShape.circle,
                                     ),
                                   ),
@@ -283,8 +284,8 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
                                     width: 6,
                                     height: 6,
                                     margin: const EdgeInsets.only(left: 1),
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFC62828),
+                                    decoration: BoxDecoration(
+                                      color: dk(const Color(0xFFC62828)),
                                       shape: BoxShape.circle,
                                     ),
                                   ),
@@ -298,17 +299,17 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
                           style: TextStyle(
                             fontSize: 9,
                             color: d.hasLu
-                                ? const Color(0xFF2E7D32)
+                                ? dk(const Color(0xFF2E7D32))
                                 : d.hasJi
-                                    ? const Color(0xFFD84315)
-                                    : const Color(0xFF666666),
+                                    ? dk(const Color(0xFFD84315))
+                                    : dk(const Color(0xFF666666)),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         // 農曆初幾
                         Text(
                           '${d.lunar.day}日',
-                          style: const TextStyle(fontSize: 8.5, color: Colors.grey),
+                          style: TextStyle(fontSize: 8.5, color: dk(Colors.grey)),
                         ),
                       ],
                     ),
@@ -343,7 +344,7 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
           children: [
             Row(
               children: [
-                const Icon(Icons.calendar_today, size: 18, color: Color(0xFF2E7D32)),
+                Icon(Icons.calendar_today, size: 18, color: dk(const Color(0xFF2E7D32))),
                 const SizedBox(width: 8),
                 Text(
                   '$_displayYear-$_displayMonth-${d.solarDay} 運勢指南',
@@ -352,7 +353,7 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
                 const Spacer(),
                 Text(
                   d.dayPeriod.label,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF666666)),
+                  style: TextStyle(fontSize: 12, color: dk(const Color(0xFF666666))),
                 ),
                 SpeakButton(
                   text: () => '$_displayMonth月${d.solarDay}日運勢。'
@@ -369,7 +370,7 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F8E9),
+                color: dk(const Color(0xFFF1F8E9)),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Row(
@@ -377,7 +378,7 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
                   const Text('流日命宮：', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   Text(
                     '${zw.zhiChars[d.dayPeriod.zhi]}宮（疊本命【${d.natalPalaceName}】）',
-                    style: const TextStyle(color: Color(0xFF2E7D32), fontWeight: FontWeight.bold, fontSize: 13),
+                    style: TextStyle(color: dk(const Color(0xFF2E7D32)), fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ],
               ),
@@ -391,10 +392,10 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
               spacing: 8,
               runSpacing: 6,
               children: [
-                _sihuaPill('祿', d.luStar, const Color(0xFF2E7D32), '機遇財緣'),
-                _sihuaPill('權', d.quanStar, const Color(0xFF512DA8), '掌控推進'),
-                _sihuaPill('科', d.keStar, const Color(0xFF1565C0), '貴人聲譽'),
-                _sihuaPill('忌', d.jiStar, const Color(0xFFC62828), '空缺慎思'),
+                _sihuaPill('祿', d.luStar, dk(const Color(0xFF2E7D32)), '機遇財緣'),
+                _sihuaPill('權', d.quanStar, dk(const Color(0xFF512DA8)), '掌控推進'),
+                _sihuaPill('科', d.keStar, dk(const Color(0xFF1565C0)), '貴人聲譽'),
+                _sihuaPill('忌', d.jiStar, dk(const Color(0xFFC62828)), '空缺慎思'),
               ],
             ),
             const SizedBox(height: 12),
@@ -403,18 +404,18 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFFDE7),
+                color: dk(const Color(0xFFFFFDE7)),
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFFFF59D)),
+                border: Border.all(color: dk(const Color(0xFFFFF59D))),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.tips_and_updates, size: 16, color: Color(0xFFF57F17)),
-                      SizedBox(width: 6),
-                      Text('大耕老師流日宜忌建議', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                      Icon(Icons.tips_and_updates, size: 16, color: dk(const Color(0xFFF57F17))),
+                      const SizedBox(width: 6),
+                      const Text('大耕老師流日宜忌建議', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -422,7 +423,7 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
                     '・流日命宮疊【${d.natalPalaceName}】：今日注意力與焦點易受本命${d.natalPalaceName}之事牽動。\n'
                     '・化祿在【${d.luStar}】：今日有利於透過${d.luStar}之特質展開人脈與追求資源。\n'
                     '・化忌在【${d.jiStar}】：今日需留意${d.jiStar}帶來的焦慮或溝通盲點，忌衝動下定論，穩健為上。',
-                    style: const TextStyle(fontSize: 12, height: 1.45, color: Color(0xFF4A3B00)),
+                    style: TextStyle(fontSize: 12, height: 1.45, color: dk(const Color(0xFF4A3B00))),
                   ),
                 ],
               ),
@@ -434,13 +435,13 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
             ExpansionTile(
               initiallyExpanded: false,
               tilePadding: EdgeInsets.zero,
-              title: const Text('【今日十二時辰流時走勢】', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1565C0))),
-              subtitle: const Text('點選時辰可檢視四化與一鍵切換流時盤', style: TextStyle(fontSize: 11, color: Colors.grey)),
+              title: Text('【今日十二時辰流時走勢】', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: dk(const Color(0xFF1565C0)))),
+              subtitle: Text('點選時辰可檢視四化與一鍵切換流時盤', style: TextStyle(fontSize: 11, color: dk(Colors.grey))),
               children: [
                 const SizedBox(height: 4),
                 for (int hz = 0; hz < 12; hz++) ...[
                   _buildHourRow(d, hz),
-                  const Divider(height: 6, color: Color(0xFFEEEEEE)),
+                  Divider(height: 6, color: dk(const Color(0xFFEEEEEE))),
                 ],
               ],
             ),
@@ -464,8 +465,8 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
                   icon: const Icon(Icons.touch_app),
                   label: const Text('切換主盤至此流日觀盤'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2E7D32),
-                    foregroundColor: Colors.white,
+                    backgroundColor: dk(const Color(0xFF2E7D32)),
+                    foregroundColor: dk(Colors.white),
                   ),
                 ),
               ),
@@ -493,19 +494,19 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: const Color(0xFF1565C0).withValues(alpha: 0.1),
+              color: dk(const Color(0xFF1565C0)).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(4),
             ),
-            child: Text('${zw.zhiChars[hz]}時', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF1565C0))),
+            child: Text('${zw.zhiChars[hz]}時', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: dk(const Color(0xFF1565C0)))),
           ),
           const SizedBox(width: 6),
-          Text(hourRanges[hz], style: const TextStyle(fontSize: 10, color: Colors.grey)),
+          Text(hourRanges[hz], style: TextStyle(fontSize: 10, color: dk(Colors.grey))),
           const SizedBox(width: 8),
           Text('疊【$hourMing】', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
           const Spacer(),
-          Text('祿:$lu', style: const TextStyle(fontSize: 10, color: Color(0xFF2E7D32), fontWeight: FontWeight.bold)),
+          Text('祿:$lu', style: TextStyle(fontSize: 10, color: dk(const Color(0xFF2E7D32)), fontWeight: FontWeight.bold)),
           const SizedBox(width: 6),
-          Text('忌:$ji', style: const TextStyle(fontSize: 10, color: Color(0xFFC62828), fontWeight: FontWeight.bold)),
+          Text('忌:$ji', style: TextStyle(fontSize: 10, color: dk(const Color(0xFFC62828)), fontWeight: FontWeight.bold)),
           const SizedBox(width: 8),
           InkWell(
             onTap: () {
@@ -523,10 +524,10 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFF2E7D32)),
+                border: Border.all(color: dk(const Color(0xFF2E7D32))),
                 borderRadius: BorderRadius.circular(4),
               ),
-              child: const Text('切換時盤', style: TextStyle(fontSize: 10, color: Color(0xFF2E7D32))),
+              child: Text('切換時盤', style: TextStyle(fontSize: 10, color: dk(const Color(0xFF2E7D32)))),
             ),
           ),
         ],
@@ -551,12 +552,12 @@ class _FortuneCalendarPageState extends State<FortuneCalendarPage> {
               color: color,
               borderRadius: BorderRadius.circular(3),
             ),
-            child: Text(hua, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+            child: Text(hua, style: TextStyle(color: dk(Colors.white), fontSize: 10, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(width: 4),
           Text(star, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12)),
           const SizedBox(width: 4),
-          Text('($hint)', style: TextStyle(color: Colors.grey.shade700, fontSize: 10)),
+          Text('($hint)', style: TextStyle(color: dk(Colors.grey.shade700), fontSize: 10)),
         ],
       ),
     );

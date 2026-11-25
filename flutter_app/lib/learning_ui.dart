@@ -48,8 +48,8 @@ extension _LearningFeatures on _ChartPageState {
                                                 fontSize: 18,
                                                 fontWeight: FontWeight.bold)),
                                         SelectableText(item.source,
-                                            style: const TextStyle(
-                                                color: Colors.grey)),
+                                            style: TextStyle(
+                                                color: dk(Colors.grey))),
                                         const Divider(),
                                         SelectableText(item.text),
                                       ]))))));
@@ -113,7 +113,7 @@ extension _LearningFeatures on _ChartPageState {
           ]),
           if ((state['note'] ?? '') != '')
             Text('我的筆記：${state['note']}',
-                style: const TextStyle(color: Color(0xFF14508C), height: 1.5)),
+                style: TextStyle(color: dk(const Color(0xFF14508C)), height: 1.5)),
         ]));
   }
 

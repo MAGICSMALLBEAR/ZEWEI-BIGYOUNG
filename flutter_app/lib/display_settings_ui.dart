@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'display_prefs.dart';
@@ -35,7 +36,7 @@ class _DisplaySettingsViewState extends State<DisplaySettingsView> {
   String? _downloading;
   double _progress = 0;
 
-  static const _muted = TextStyle(fontSize: 11, color: Color(0xFF8A8378));
+  static TextStyle get _muted => TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)));
 
   Future<void> _apply(DisplayPrefs p) async {
     displayNotifier.value = p;
@@ -108,20 +109,20 @@ class _DisplaySettingsViewState extends State<DisplaySettingsView> {
               ),
           ],
         ),
-        const Text('全 App 的文字一起放大縮小，會再乘上手機系統的字級設定。', style: _muted),
+        Text('全 App 的文字一起放大縮小，會再乘上手機系統的字級設定。', style: _muted),
         const SizedBox(height: 16),
         Row(children: [
           const Expanded(child: Text('字型', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
           Text('已下載 ${_store.downloadedMB().toStringAsFixed(1)} MB', style: _muted),
         ]),
         for (final f in fontOptions) _fontTile(f, prefs),
-        const Text('字型皆為 SIL Open Font License 開源授權。', style: _muted),
+        Text('字型皆為 SIL Open Font License 開源授權。', style: _muted),
         const Divider(height: 24),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('顯示盤面導覽伴侶懸浮小助手',
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-          subtitle: const Text('提供點擊宮位錦囊與語音解盤；關閉後仍可從選單重新開啟',
+          subtitle: Text('提供點擊宮位錦囊與語音解盤；關閉後仍可從選單重新開啟',
               style: _muted),
           value: CompanionController.instance.enabled,
           onChanged: (val) {
@@ -196,9 +197,9 @@ class _BorderAndStarSectionState extends State<BorderAndStarSection> {
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           '切換現代圓角卡片、古典雙線、簡約或經典實線邊框。',
-          style: TextStyle(fontSize: 11, color: Color(0xFF8A8378)),
+          style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378))),
         ),
         const SizedBox(height: 6),
         Wrap(
@@ -219,9 +220,9 @@ class _BorderAndStarSectionState extends State<BorderAndStarSection> {
           ],
         ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           '星曜、四化與盤面顏色在選單「配色與深淺色」，可預覽淺色與深色。',
-          style: TextStyle(fontSize: 11, color: Color(0xFF8A8378)),
+          style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378))),
         ),
       ],
     );

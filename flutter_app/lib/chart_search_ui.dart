@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'dart:isolate';
 
 import 'package:material_ui/material_ui.dart';
@@ -158,8 +159,8 @@ class _ChartSearchPageState extends State<ChartSearchPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('指定星曜、四化或格局，找出符合的出生日期與時辰。條件全部成立才列出。',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+          Text('指定星曜、四化或格局，找出符合的出生日期與時辰。條件全部成立才列出。',
+              style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),
           const SizedBox(height: 8),
           const Text('常用範例', style: TextStyle(fontWeight: FontWeight.w600)),
           Wrap(spacing: 6, runSpacing: 4, children: [
@@ -185,7 +186,7 @@ class _ChartSearchPageState extends State<ChartSearchPage> {
                 label: const Text('加入條件')),
           ]),
           if (_criteria.isEmpty)
-            const Text('（尚未加入條件）', style: TextStyle(color: Color(0xFFAAAAAA))),
+            Text('（尚未加入條件）', style: TextStyle(color: dk(const Color(0xFFAAAAAA)))),
           Wrap(spacing: 6, runSpacing: 4, children: [
             for (var i = 0; i < _criteria.length; i++)
               InputChip(
@@ -242,15 +243,15 @@ class _ChartSearchPageState extends State<ChartSearchPage> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(_error!, style: const TextStyle(color: Colors.red)),
+              child: Text(_error!, style: TextStyle(color: dk(Colors.red))),
             ),
           if (r != null) ...[
             const Divider(height: 24),
             Text(
                 '找到 ${r.hits.length} 筆${r.truncated ? '（已達上限或已停止，僅列前 ${r.hits.length} 筆；可縮小年份範圍）' : ''}，掃描 ${r.scannedDays} 天',
                 style: const TextStyle(fontWeight: FontWeight.w600)),
-            const Text('時辰以中間時刻排盤；子時含前一日 23 點後（依門派晚子時設定）。點一筆即帶回主畫面排盤。',
-                style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+            Text('時辰以中間時刻排盤；子時含前一日 23 點後（依門派晚子時設定）。點一筆即帶回主畫面排盤。',
+                style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
             for (final h in r.hits)
               ListTile(
                 dense: true,

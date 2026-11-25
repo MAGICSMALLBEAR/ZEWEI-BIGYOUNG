@@ -94,6 +94,7 @@ import 'record_stats.dart';
 import 'chart_search.dart';
 import 'daily_brief.dart';
 import 'appearance_ui.dart';
+import 'dark_adapt.dart';
 import 'board_style.dart';
 import 'cell_fit.dart';
 import 'cities.dart';
@@ -197,6 +198,8 @@ class ZiweiApp extends StatelessWidget {
           themeMode: themeMode,
           // 字級：在系統字級之上再乘一個倍率
           builder: (context, child) {
+            // 功能頁寫死的淺色系顏色在深色模式換成可讀的版本（dark_adapt.dart）
+            dkDark = Theme.of(context).brightness == Brightness.dark;
             final mq = MediaQuery.of(context);
             return MediaQuery(
               data: mq.copyWith(
@@ -327,6 +330,9 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
       starPaletteOf(_library.settings, Theme.of(context).brightness == Brightness.dark);
   HuaPalette get _huaPal =>
       huaPaletteOf(_library.settings, Theme.of(context).brightness == Brightness.dark);
+
+  /// 飛星箭頭樣式：顏色沒自訂時跟著四化配色
+  ArrowStyle get _arrow => arrowNotifier.value.followHua(_huaPal.hua);
 
   zw.Chart? get _chart => _chartController.value?.chart;
   zw.Overlay? get _overlay => _chartController.value?.overlay;

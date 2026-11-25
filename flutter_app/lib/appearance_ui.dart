@@ -56,7 +56,17 @@ class _AppearanceSheetState extends State<AppearanceSheet> {
     final s = widget.settings();
     final theme = themeOf(s);
     final huaKey = s['huaScheme'] is String && huaSchemeNames.containsKey(s['huaScheme']) ? s['huaScheme'] as String : 'theme';
-    final star = starPresets.containsKey(s['starPreset']) ? s['starPreset'] as String : 'theme';
+    final star = starPresets.containsKey(s['starPreset'])
+        ? s['starPreset'] as String
+        : (customStarPalette(s) != null ? 'custom' : 'theme');
+    // 逐類自訂：從目前淺色的星曜色起改（同 PWA 配色頁的色票）
+    final cur = starPaletteOf(s, false);
+    final curOf = {
+      'major': cur.major,
+      'auspicious': cur.auspicious,
+      'inauspicious': cur.inauspicious,
+      'auxiliary': cur.auxiliary,
+    };
     const note = TextStyle(fontSize: 11, height: 1.5, color: Color(0xFF8A8378));
     const head = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
     return Column(
@@ -129,10 +139,70 @@ class _AppearanceSheetState extends State<AppearanceSheet> {
               key: ValueKey('appearance-star-${e.key}'),
               label: Text(e.value, style: const TextStyle(fontSize: 12)),
               selected: star == e.key,
-              onSelected: (_) => _save({'starPreset': e.key == 'theme' ? null : e.key}),
+              onSelected: (_) => _save(e.key == 'theme'
+                  ? {'starPreset': null, 'starColors': null}
+                  : {
+                      'starPreset': e.key,
+                      'starColors': {
+                        'major': colorHex(starPresets[e.key]!.major),
+                        'auspicious': colorHex(starPresets[e.key]!.auspicious),
+                        'inauspicious': colorHex(starPresets[e.key]!.inauspicious),
+                        'auxiliary': colorHex(starPresets[e.key]!.auxiliary),
+                      },
+                    }),
+            ),
+          if (star == 'custom')
+            ChoiceChip(
+              key: const ValueKey('appearance-star-custom'),
+              label: const Text('自訂', style: TextStyle(fontSize: 12)),
+              selected: true,
+              onSelected: (_) {},
             ),
         ]),
-        const Text('配色盤只用在淺色模式；深色時一律用主題的深色星曜色，免得深色字落在深底上。', style: note),
+        const SizedBox(height: 6),
+        for (final cat in starCategories.entries)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(
+                width: 64,
+                child: Text(cat.value,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: curOf[cat.key])),
+              ),
+              Expanded(
+                child: Wrap(spacing: 5, runSpacing: 5, children: [
+                  for (final v in starColorChoices)
+                    InkWell(
+                      key: ValueKey('appearance-starcolor-${cat.key}-${colorHex(Color(v)).substring(1)}'),
+                      customBorder: const CircleBorder(),
+                      onTap: () => _save({
+                        'starPreset': null,
+                        'starColors': {
+                          for (final e in curOf.entries) e.key: colorHex(e.value),
+                          cat.key: colorHex(Color(v)),
+                        },
+                      }),
+                      child: Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: Color(v),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              color: curOf[cat.key]!.toARGB32() == v ? Colors.black87 : Colors.transparent,
+                              width: 2.2),
+                        ),
+                        child: curOf[cat.key]!.toARGB32() == v
+                            ? const Icon(Icons.check, size: 12, color: Colors.white)
+                            : null,
+                      ),
+                    ),
+                ]),
+              ),
+            ]),
+          ),
+        const Text('點色票逐類自訂（從目前的顏色起改）。配色盤與自訂色只用在淺色模式；深色時一律用主題的深色星曜色，免得深色字落在深底上。',
+            style: note),
         const SizedBox(height: 8),
       ],
     );

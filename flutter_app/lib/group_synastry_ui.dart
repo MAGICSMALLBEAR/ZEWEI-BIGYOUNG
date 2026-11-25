@@ -1,6 +1,7 @@
 /// 多人關係圖介面：三人以上（家庭／團隊）兩兩合盤評分矩陣，點擊格子查看雙向太歲入卦。
 library;
 
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'extra.dart' as ex;
@@ -105,7 +106,7 @@ class _GroupSynastryPageState extends State<GroupSynastryPage> {
               ),
               if (err != null) ...[
                 const SizedBox(height: 6),
-                Text(err!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                Text(err!, style: TextStyle(color: dk(Colors.red), fontSize: 12)),
               ],
             ],
           ),
@@ -178,17 +179,17 @@ class _GroupSynastryPageState extends State<GroupSynastryPage> {
   }
 
   Color _scoreBg(int score) {
-    if (score >= 80) return const Color(0xFFE8F5E9);
-    if (score >= 68) return const Color(0xFFE3F2FD);
-    if (score >= 55) return const Color(0xFFFFF8E1);
-    return const Color(0xFFFFEBEE);
+    if (score >= 80) return dk(const Color(0xFFE8F5E9));
+    if (score >= 68) return dk(const Color(0xFFE3F2FD));
+    if (score >= 55) return dk(const Color(0xFFFFF8E1));
+    return dk(const Color(0xFFFFEBEE));
   }
 
   Color _scoreFg(int score) {
-    if (score >= 80) return const Color(0xFF1B5E20);
-    if (score >= 68) return const Color(0xFF0D47A1);
-    if (score >= 55) return const Color(0xFF8D6E00);
-    return const Color(0xFFB71C1C);
+    if (score >= 80) return dk(const Color(0xFF1B5E20));
+    if (score >= 68) return dk(const Color(0xFF0D47A1));
+    if (score >= 55) return dk(const Color(0xFF8D6E00));
+    return dk(const Color(0xFFB71C1C));
   }
 
   void _openPairDetail(PairSynastryScore aToB, PairSynastryScore bToA) {
@@ -332,7 +333,7 @@ class _GroupSynastryPageState extends State<GroupSynastryPage> {
           const SizedBox(height: 12),
           if (!ready)
             Card(
-              color: const Color(0xFFFFF8E1),
+              color: dk(const Color(0xFFFFF8E1)),
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Text(
@@ -358,8 +359,8 @@ class _GroupSynastryPageState extends State<GroupSynastryPage> {
                       const SizedBox(height: 4),
                       Text(
                         '最佳默契：${_members[matrix.bestPair!.i].label} ↔ ${_members[matrix.bestPair!.j].label}（雙向 ${matrix.bestPair!.mutualScore} 分）',
-                        style: const TextStyle(
-                            fontSize: 12.5, color: Color(0xFF1B5E20)),
+                        style: TextStyle(
+                            fontSize: 12.5, color: dk(const Color(0xFF1B5E20))),
                       ),
                     ],
                     if (matrix.cautionPair != null &&
@@ -367,8 +368,8 @@ class _GroupSynastryPageState extends State<GroupSynastryPage> {
                       const SizedBox(height: 2),
                       Text(
                         '最需磨合：${_members[matrix.cautionPair!.i].label} ↔ ${_members[matrix.cautionPair!.j].label}（雙向 ${matrix.cautionPair!.mutualScore} 分）',
-                        style: const TextStyle(
-                            fontSize: 12.5, color: Color(0xFFBF360C)),
+                        style: TextStyle(
+                            fontSize: 12.5, color: dk(const Color(0xFFBF360C))),
                       ),
                     ],
                     const SizedBox(height: 6),
@@ -385,7 +386,7 @@ class _GroupSynastryPageState extends State<GroupSynastryPage> {
               scrollDirection: Axis.horizontal,
               child: Table(
                 defaultColumnWidth: const FixedColumnWidth(104),
-                border: TableBorder.all(color: Colors.black12),
+                border: TableBorder.all(color: dk(Colors.black12)),
                 children: [
                   TableRow(
                     decoration: BoxDecoration(
@@ -432,11 +433,11 @@ class _GroupSynastryPageState extends State<GroupSynastryPage> {
                         ),
                         for (var j = 0; j < _members.length; j++)
                           if (i == j)
-                            const Center(
+                            Center(
                               child: Padding(
-                                padding: EdgeInsets.symmetric(vertical: 16),
+                                padding: const EdgeInsets.symmetric(vertical: 16),
                                 child: Text('—',
-                                    style: TextStyle(color: Colors.grey)),
+                                    style: TextStyle(color: dk(Colors.grey))),
                               ),
                             )
                           else

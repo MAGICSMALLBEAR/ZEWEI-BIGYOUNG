@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show MissingPluginException;
 import 'daily_service.dart';
@@ -488,11 +489,11 @@ class _FollowupsPageState extends State<FollowupsPage> {
                         ),
                       ]),
                       if (pushStatus?['permission'] == false && enabled)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 4),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
                           child: Text('⚠ 系統尚未允許通知權限，請於系統設定開啟。',
                               style: TextStyle(
-                                  fontSize: 12, color: Color(0xFFB3121B))),
+                                  fontSize: 12, color: dk(const Color(0xFFB3121B)))),
                         ),
                       if (pushNotice != null)
                         Padding(

@@ -245,13 +245,48 @@ const Map<String, StarPalette> starPresets = {
   ),
 };
 
-/// 星曜顏色：預設跟隨盤面主題（淺深各一組）；淺色模式可另選星曜配色盤
+/// 星曜分類（同 prefs.js STAR_CATEGORIES；settings['starColors'] 的鍵）
+const Map<String, String> starCategories = {
+  'major': '14 主星',
+  'auspicious': '六吉星',
+  'inauspicious': '六煞星',
+  'auxiliary': '雜曜神煞',
+};
+
+/// 自訂星曜色可選的顏色（含四組配色盤用到的色）
+const List<int> starColorChoices = [
+  0xFF212121, 0xFF616161, 0xFF795548, 0xFF6A1B9A, 0xFF8E44AD, 0xFF722ED1, 0xFF14508C, 0xFF1976D2,
+  0xFF0958D9, 0xFF0F766E, 0xFF2E7D32, 0xFF389E0D, 0xFFD48806, 0xFFE65100, 0xFFD4380D, 0xFFC62828,
+];
+
+Color? _hexColor(Object? v) =>
+    v is String && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(v) ? Color(0xFF000000 | int.parse(v.substring(1), radix: 16)) : null;
+
+/// 顏色 → #rrggbb（與 PWA 的 starColors 同格式）
+String colorHex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+/// 自訂星曜色：沒選配色盤（starPreset 為空）且有 settings['starColors'] 時，缺的類別用經典雅致（同 prefs.js starColorsOf）
+StarPalette? customStarPalette(Map<String, dynamic> settings) {
+  final raw = settings['starColors'];
+  if (starPresets.containsKey(settings['starPreset']) || raw is! Map) return null;
+  final b = starPresets['classic']!;
+  return StarPalette(
+    major: _hexColor(raw['major']) ?? b.major,
+    auspicious: _hexColor(raw['auspicious']) ?? b.auspicious,
+    inauspicious: _hexColor(raw['inauspicious']) ?? b.inauspicious,
+    auxiliary: _hexColor(raw['auxiliary']) ?? b.auxiliary,
+  );
+}
+
+/// 星曜顏色：預設跟隨盤面主題（淺深各一組）；淺色模式可另選星曜配色盤或逐類自訂
 /// （深色模式一律用主題的深色星曜色，免得淺色配色盤的深色字落在深底上）。
 StarPalette starPaletteOf(Map<String, dynamic> settings, bool dark) {
   final presetKey = settings['starPreset'];
   if (!dark && starPresets.containsKey(presetKey)) {
     return starPresets[presetKey]!;
   }
+  final custom = dark ? null : customStarPalette(settings);
+  if (custom != null) return custom;
   final pal = boardPalette(themeOf(settings), dark);
   return StarPalette(
     major: pal.mainStar,

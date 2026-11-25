@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 import 'library_data.dart';
 import 'record_stats.dart';
@@ -207,7 +208,7 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
       title: Row(
         children: [
           Icon(widget.isEdit ? Icons.edit : Icons.bookmark_add,
-              color: Colors.amber.shade900),
+              color: dk(Colors.amber.shade900)),
           const SizedBox(width: 8),
           Text(widget.isEdit ? '編輯命盤資料與分類' : '儲存此命盤至檔案夾'),
         ],
@@ -223,9 +224,9 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
+                  color: dk(Colors.amber.shade50),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: Colors.amber.shade200),
+                  border: Border.all(color: dk(Colors.amber.shade200)),
                 ),
                 child: Text(
                   '生辰：$bDate  ${_hourUnknown ? '時辰不詳' : bTime}  $bGender命',
@@ -254,10 +255,10 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text('分類（可按「＋ 新增分類」自建，長按自建分類可刪除）：',
+              Text('分類（可按「＋ 新增分類」自建，長按自建分類可刪除）：',
                   style: TextStyle(
                       fontSize: 11,
-                      color: Colors.black54,
+                      color: dk(Colors.black54),
                       fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
               Wrap(
@@ -332,10 +333,10 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text('標籤（可多個，用於篩選與統計）：',
+              Text('標籤（可多個，用於篩選與統計）：',
                   style: TextStyle(
                       fontSize: 11,
-                      color: Colors.black54,
+                      color: dk(Colors.black54),
                       fontWeight: FontWeight.bold)),
               Wrap(spacing: 6, runSpacing: 4, children: [
                 for (final t in _tags)

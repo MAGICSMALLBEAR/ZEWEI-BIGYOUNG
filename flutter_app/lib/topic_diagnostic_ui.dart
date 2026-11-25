@@ -2,6 +2,7 @@
 // 一鍵主題式診斷報告介面（感情／事業／財運走勢與化解方案）
 library;
 
+import 'dark_adapt.dart';
 import 'display_names.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -25,6 +26,7 @@ class TopicDiagnosticSheet extends StatefulWidget {
     required this.onSharePdf,
     this.lectureTiles,
     this.practice = const [],
+    this.palaceExtras,
   });
 
   final zw.Chart chart;
@@ -43,6 +45,9 @@ class TopicDiagnosticSheet extends StatefulWidget {
   /// 簡少年 ch11-26 實戰提示（teachers.json 的 practice 條目），依 topics 欄位對應主題
   final List<Map<String, dynamic>> practice;
 
+  /// 主題宮（最上層）的宮位四面與時間疊盤摘要（由主畫面組，與宮位面板同一套）；month 是流月尺度選的月
+  final List<Widget> Function(tp.TopicReport report, int month)? palaceExtras;
+
   static void show(
     BuildContext context, {
     required zw.Chart chart,
@@ -56,6 +61,7 @@ class TopicDiagnosticSheet extends StatefulWidget {
     required void Function(tp.TopicReport report) onSharePdf,
     List<Widget> Function(String topicId)? lectureTiles,
     List<Map<String, dynamic>> practice = const [],
+    List<Widget> Function(tp.TopicReport report, int month)? palaceExtras,
   }) {
     showModalBottomSheet(
       context: context,
@@ -73,6 +79,7 @@ class TopicDiagnosticSheet extends StatefulWidget {
         onSharePdf: onSharePdf,
         lectureTiles: lectureTiles,
         practice: practice,
+        palaceExtras: palaceExtras,
       ),
     );
   }
@@ -227,6 +234,9 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
                     // 4. 關鍵引動判斷式清單
                     _buildRulesSection(report, isDark),
 
+                    // 4b. 主題宮的三方四正・夾宮・暗合與時間疊盤
+                    ...?widget.palaceExtras?.call(report, _month),
+
                     const SizedBox(height: 16),
 
                     // 5. 大耕老師與簡少年落地實踐化解錦囊
@@ -272,16 +282,16 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
     final total = (goodSc + badSc).clamp(1, 8);
     final goodPct = ((goodSc / total) * 100).round();
 
-    Color badgeColor = const Color(0xFFF57F17);
+    Color badgeColor = dk(const Color(0xFFF57F17));
     String badgeText = '🟡 吉凶交雜 · 審慎而行';
     if (goodSc >= 3 && goodSc > badSc) {
-      badgeColor = const Color(0xFF2E7D32);
+      badgeColor = dk(const Color(0xFF2E7D32));
       badgeText = '🟢 機遇大吉 · 積極開拓';
     } else if (badSc >= 3 && badSc > goodSc) {
-      badgeColor = const Color(0xFFC62828);
+      badgeColor = dk(const Color(0xFFC62828));
       badgeText = '🔴 警戒防守 · 避坑化煞';
     } else if (goodSc == 0 && badSc == 0) {
-      badgeColor = const Color(0xFF1565C0);
+      badgeColor = dk(const Color(0xFF1565C0));
       badgeText = '⚖️ 平穩蓄力 · 謀定後動';
     }
 
@@ -308,10 +318,10 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
             children: [
               Text(
                 '${r.title}主題診斷報告',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: dk(Colors.white),
                 ),
               ),
               Container(
@@ -322,7 +332,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
                 ),
                 child: Text(
                   badgeText,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: dk(Colors.white)),
                 ),
               ),
             ],
@@ -330,16 +340,16 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
           const SizedBox(height: 6),
           Text(
             zw.PalaceNaming.text('${tp.scopeHeading(r)}｜${tp.scopeQuestion(r)}'),
-            style: const TextStyle(fontSize: 12, color: Colors.white70),
+            style: TextStyle(fontSize: 12, color: dk(Colors.white70)),
           ),
           const SizedBox(height: 10),
           Text(
             zw.PalaceNaming.text(r.verdict),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               height: 1.5,
-              color: Colors.white,
+              color: dk(Colors.white),
             ),
           ),
           const SizedBox(height: 12),
@@ -350,8 +360,8 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
               height: 6,
               child: LinearProgressIndicator(
                 value: goodPct / 100,
-                backgroundColor: const Color(0xFFE53935),
-                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF4CAF50)),
+                backgroundColor: dk(const Color(0xFFE53935)),
+                valueColor: AlwaysStoppedAnimation<Color>(dk(const Color(0xFF4CAF50))),
               ),
             ),
           ),
@@ -359,8 +369,8 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('吉象指數 $goodPct% ($goodSc/4)', style: const TextStyle(fontSize: 11, color: Colors.white70)),
-              Text('風險指數 ${100 - goodPct}% ($badSc/4)', style: const TextStyle(fontSize: 11, color: Colors.white70)),
+              Text('吉象指數 $goodPct% ($goodSc/4)', style: TextStyle(fontSize: 11, color: dk(Colors.white70))),
+              Text('風險指數 ${100 - goodPct}% ($badSc/4)', style: TextStyle(fontSize: 11, color: dk(Colors.white70))),
             ],
           ),
         ],
@@ -474,7 +484,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
           if (s.hua.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text('四化引動：${s.hua.join('、')}',
-                style: const TextStyle(fontSize: 12, color: Color(0xFFC0392B), fontWeight: FontWeight.w600)),
+                style: TextStyle(fontSize: 12, color: dk(const Color(0xFFC0392B)), fontWeight: FontWeight.w600)),
           ],
           if (s.good.isNotEmpty || s.bad.isNotEmpty) ...[
             const SizedBox(height: 4),
@@ -482,10 +492,10 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
               children: [
                 if (s.good.isNotEmpty)
                   Text('吉：${s.good.join('、')}　',
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF2E7D32))),
+                      style: TextStyle(fontSize: 11, color: dk(const Color(0xFF2E7D32)))),
                 if (s.bad.isNotEmpty)
                   Text('凶：${s.bad.join('、')}',
-                      style: const TextStyle(fontSize: 11, color: Color(0xFFC62828))),
+                      style: TextStyle(fontSize: 11, color: dk(const Color(0xFFC62828)))),
               ],
             ),
           ],
@@ -493,7 +503,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
             const SizedBox(height: 4),
             Text(
               '格局觸發：${s.patterns.map((x) => '${x.$1}（${x.$2}）').join('、')}',
-              style: const TextStyle(fontSize: 11, color: Color(0xFFB3862C), fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 11, color: dk(const Color(0xFFB3862C)), fontWeight: FontWeight.w600),
             ),
           ],
           for (final m in s.mainStars.isNotEmpty ? s.mainStars : s.borrowed)
@@ -625,19 +635,19 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF332B1A) : const Color(0xFFFFF8E1),
-        border: const Border(left: BorderSide(color: Color(0xFFFFB300), width: 4)),
+        border: Border(left: BorderSide(color: dk(const Color(0xFFFFB300)), width: 4)),
         borderRadius: const BorderRadius.horizontal(right: Radius.circular(10)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.shield_outlined, size: 16, color: Color(0xFFFFA000)),
-              SizedBox(width: 6),
+              Icon(Icons.shield_outlined, size: 16, color: dk(const Color(0xFFFFA000))),
+              const SizedBox(width: 6),
               Text(
                 '大耕老師與簡少年落地化解錦囊',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFFFA000)),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: dk(const Color(0xFFFFA000))),
               ),
             ],
           ),
@@ -646,7 +656,7 @@ class _TopicDiagnosticSheetState extends State<TopicDiagnosticSheet> {
             for (final rm in allRemedies) ...[
               Text(
                 '${rm.layer}${rm.star}化忌解厄指引：',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFD32F2F)),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: dk(const Color(0xFFD32F2F))),
               ),
               const SizedBox(height: 4),
               for (final e in rm.entries) ...[

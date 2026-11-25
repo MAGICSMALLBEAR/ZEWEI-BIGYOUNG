@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'app_lock.dart';
@@ -141,8 +142,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.lock_outline,
-                          size: 48, color: Color(0xFF9C2B23)),
+                      Icon(Icons.lock_outline,
+                          size: 48, color: dk(const Color(0xFF9C2B23))),
                       const SizedBox(height: 12),
                       const Text('紫微斗數已鎖定',
                           style: TextStyle(
@@ -178,8 +179,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
                           child: Text(
                             '冷卻中，請於 ${rem.inSeconds + 1} 秒後再試',
                             key: const ValueKey('app-lock-cooldown'),
-                            style: const TextStyle(
-                                color: Color(0xFFB3121B), fontSize: 12.5),
+                            style: TextStyle(
+                                color: dk(const Color(0xFFB3121B)), fontSize: 12.5),
                           ),
                         )
                       else if (_error != null)
@@ -188,8 +189,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
                           child: Text(
                             _error!,
                             key: const ValueKey('app-lock-error'),
-                            style: const TextStyle(
-                                color: Color(0xFFB3121B), fontSize: 12.5),
+                            style: TextStyle(
+                                color: dk(const Color(0xFFB3121B)), fontSize: 12.5),
                           ),
                         ),
                       const SizedBox(height: 16),
@@ -303,8 +304,8 @@ class _AppLockSettingsDialogState extends State<AppLockSettingsDialog> {
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(err!,
-                        style: const TextStyle(
-                            color: Color(0xFFB3121B), fontSize: 12)),
+                        style: TextStyle(
+                            color: dk(const Color(0xFFB3121B)), fontSize: 12)),
                   ),
               ],
             ),

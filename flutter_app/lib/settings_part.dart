@@ -14,7 +14,7 @@ extension _SettingsUi on _ChartPageState {
                   const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           if (note.isNotEmpty)
             Text(note,
-                style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+                style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
           RadioGroup<String>(
             groupValue: current,
             onChanged: (v) => pick(v!),
@@ -50,8 +50,8 @@ extension _SettingsUi on _ChartPageState {
         const Text('門派設定',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         TextButton.icon(onPressed: () { Navigator.pop(context); _openSchoolCompare(); }, icon: const Icon(Icons.compare_arrows), label: const Text('先比較門派差異')),
-        const Text('預設值即大耕講義的算法。改了會立即重排，並記住設定。',
-            style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+        Text('預設值即大耕講義的算法。改了會立即重排，並記住設定。',
+            style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),
         group('庚干四化', '簡少年講義 ch7-8 列出兩種版本', geng, _school.geng,
             (v) => apply(_school.copyWith(geng: v))),
         group('戊干四化', '部分派別戊干化科用太陽替代右弼', wu, _school.wu,
@@ -122,8 +122,8 @@ extension _SettingsUi on _ChartPageState {
             icon: const Icon(Icons.table_rows_outlined, size: 18),
             label: const Text('神煞雜曜與十二神一覽')),
         const SizedBox(height: 8),
-        const Text('斗君：講義法（本命寅宮宮名找流年同名宮）與古法（流年命宮逆數生月、順數生時）結果必定相同，不需設定。',
-            style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+        Text('斗君：講義法（本命寅宮宮名找流年同名宮）與古法（流年命宮逆數生月、順數生時）結果必定相同，不需設定。',
+            style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
         if (!_school.isDefault)
           TextButton(
               onPressed: () => apply(const zw.School()),
@@ -153,7 +153,7 @@ extension _SettingsUi on _ChartPageState {
             ),
           ]),
         ),
-        Text(boardDensityDesc[_density]!, style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+        Text(boardDensityDesc[_density]!, style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -180,8 +180,8 @@ extension _SettingsUi on _ChartPageState {
             ),
           ]),
         ),
-        const Text('每個配色都有淺色、深色兩套；分享圖跟著盤面配色。四化顏色、星曜顏色與預覽在選單「配色與深淺色」。',
-            style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+        Text('每個配色都有淺色、深色兩套；分享圖跟著盤面配色。四化顏色、星曜顏色與預覽在選單「配色與深淺色」。',
+            style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
         SwitchListTile(
           key: const ValueKey('quick-bar-switch'),
           dense: true,
@@ -359,9 +359,9 @@ extension _SettingsUi on _ChartPageState {
     final style = _library.settings['selfHuaBadgeStyle'] as String? ?? 'classic';
     return [
       const Text('自化顯示', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-      const Text('徽章：宮名旁標「自化忌」等，點宮位後在星曜旁標向心／離心；'
+      Text('徽章：宮名旁標「自化忌」等，點宮位後在星曜旁標向心／離心；'
           '箭頭：宮格邊緣常駐彩色小箭頭，往外為離心（本宮干化本宮星）、往內為向心（對宮干化入）。',
-          style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+          style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
       const SizedBox(height: 6),
       SegmentedButton<String>(
         key: const ValueKey('self-hua-display'),
@@ -397,8 +397,8 @@ extension _SettingsUi on _ChartPageState {
     final cur = _boardFont;
     return [
       const Text('盤面字級', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-      const Text('命盤各部分分開調整大小，會再乘上全 App 字級；宮格放不下時自動縮小。',
-          style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+      Text('命盤各部分分開調整大小，會再乘上全 App 字級；宮格放不下時自動縮小。',
+          style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
       for (final e in boardFontParts.entries)
         Padding(
           padding: const EdgeInsets.only(top: 8),

@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -199,8 +200,8 @@ class _DailyReminderPageState extends State<DailyReminderPage> {
             onTap: _busy ? null : _pickTime,
           ),
           if (_status != null && _status!['permission'] == false && _notify)
-            const Text('⚠ 尚未允許通知：請到系統設定開啟紫微斗數的通知權限。',
-                style: TextStyle(color: Color(0xFFB3121B), fontSize: 12)),
+            Text('⚠ 尚未允許通知：請到系統設定開啟紫微斗數的通知權限。',
+                style: TextStyle(color: dk(const Color(0xFFB3121B)), fontSize: 12)),
           if (_status != null && (_status!['days'] as int? ?? 0) > 0)
             Text('已預先算好 ${_status!['days']} 天（到 ${_status!['lastDate']}）；每次打開 App 會自動往後補。',
                 style: TextStyle(fontSize: 12, color: muted)),

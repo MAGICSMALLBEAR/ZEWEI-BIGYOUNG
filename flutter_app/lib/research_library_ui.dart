@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
@@ -346,8 +347,8 @@ class _CardEditorState extends State<_CardEditor> {
                   Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(errorText!,
-                          style: const TextStyle(
-                              color: Color(0xFFB3121B), fontSize: 12))),
+                          style: TextStyle(
+                              color: dk(const Color(0xFFB3121B)), fontSize: 12))),
               ]))),
       actions: [
         TextButton(

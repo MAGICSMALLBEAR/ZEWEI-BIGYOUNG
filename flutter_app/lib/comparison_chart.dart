@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 import 'ziwei.dart' as zw;
 
@@ -41,7 +42,7 @@ class ComparisonChart extends StatelessWidget {
                     child: Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                            border: Border.all(color: Colors.grey, width: .5)),
+                            border: Border.all(color: dk(Colors.grey), width: .5)),
                         child: Column(children: [
                           Text(zw.pn(p.name),
                               style: const TextStyle(

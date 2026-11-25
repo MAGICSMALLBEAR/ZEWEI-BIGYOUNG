@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 import 'cards_chart_link.dart';
 import 'cards_data.dart';
@@ -83,34 +84,34 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF2C1E4A), Color(0xFF4A306D)],
+                gradient: LinearGradient(
+                  colors: [dk(const Color(0xFF2C1E4A)), dk(const Color(0xFF4A306D))],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.auto_awesome, color: Color(0xFFFFD54F), size: 20),
-                      SizedBox(width: 8),
+                      Icon(Icons.auto_awesome, color: dk(const Color(0xFFFFD54F)), size: 20),
+                      const SizedBox(width: 8),
                       Text(
                         '紫微牌卡占卦心法',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: dk(Colors.white),
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: 6),
+                  const SizedBox(height: 6),
                   Text(
                     '大耕老師：「萬物皆有感應，以隨機取數尋求對生命事件的觸動。以主星定心性局勢、以輔星論外力變化、以長生定應期數字。不嬉鬧、已知不問、一事不二問。」',
-                    style: TextStyle(color: Color(0xFFE2D6F5), fontSize: 12, height: 1.4),
+                    style: TextStyle(color: dk(const Color(0xFFE2D6F5)), fontSize: 12, height: 1.4),
                   ),
                 ],
               ),
@@ -174,16 +175,16 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
             ElevatedButton.icon(
               onPressed: _isShuffling ? null : _drawCards,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF673AB7),
-                foregroundColor: Colors.white,
+                backgroundColor: dk(const Color(0xFF673AB7)),
+                foregroundColor: dk(Colors.white),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
               icon: _isShuffling
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      child: CircularProgressIndicator(color: dk(Colors.white), strokeWidth: 2))
                   : const Icon(Icons.style),
               label: Text(
                 _isShuffling ? '洗牌中，請專注心神...' : '靜心默念三次・開始抽牌',
@@ -196,7 +197,7 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
             if (_drawnCards != null) ...[
               Row(
                 children: [
-                  const Icon(Icons.visibility, size: 18, color: Color(0xFF673AB7)),
+                  Icon(Icons.visibility, size: 18, color: dk(const Color(0xFF673AB7))),
                   const SizedBox(width: 6),
                   Text(
                     '占卦結果（問：$_selectedTopic${_questionController.text.trim().isNotEmpty ? ' - ${_questionController.text.trim()}' : ''}）',
@@ -218,14 +219,14 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
   Widget _cardItem(DrawnCard drawn) {
     final c = drawn.card;
     final isUp = drawn.isUpright;
-    final color = isUp ? const Color(0xFF2E7D32) : const Color(0xFFC62828);
-    final bg = isUp ? const Color(0xFFF1F8E9) : const Color(0xFFFFEBEE);
+    final color = isUp ? dk(const Color(0xFF2E7D32)) : dk(const Color(0xFFC62828));
+    final bg = isUp ? dk(const Color(0xFFF1F8E9)) : dk(const Color(0xFFFFEBEE));
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: isUp ? const Color(0xFF81C784) : const Color(0xFFE57373), width: 1.2),
+        side: BorderSide(color: isUp ? dk(const Color(0xFF81C784)) : dk(const Color(0xFFE57373)), width: 1.2),
       ),
       elevation: 2,
       child: Padding(
@@ -238,12 +239,12 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF512DA8),
+                    color: dk(const Color(0xFF512DA8)),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
                     drawn.positionName,
-                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: dk(Colors.white), fontSize: 11, fontWeight: FontWeight.bold),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -254,7 +255,7 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
                 if (c.number != null) ...[
                   const SizedBox(width: 6),
                   Text('〔數值: ${c.number}〕',
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF555555), fontWeight: FontWeight.bold)),
+                      style: TextStyle(fontSize: 11, color: dk(const Color(0xFF555555)), fontWeight: FontWeight.bold)),
                 ],
                 const Spacer(),
                 Container(
@@ -279,33 +280,33 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
                   label: Text(c.category, style: const TextStyle(fontSize: 10)),
                   padding: EdgeInsets.zero,
                   visualDensity: VisualDensity.compact,
-                  backgroundColor: const Color(0xFFEDE7F6),
+                  backgroundColor: dk(const Color(0xFFEDE7F6)),
                 ),
                 Text('關鍵詞：${c.keywords}',
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF666666))),
+                    style: TextStyle(fontSize: 11, color: dk(const Color(0xFF666666)))),
               ],
             ),
             const Divider(height: 14),
             Text(
               drawn.activeReading,
-              style: const TextStyle(fontSize: 13, height: 1.45, color: Colors.black87),
+              style: TextStyle(fontSize: 13, height: 1.45, color: dk(Colors.black87)),
             ),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF9C4),
+                color: dk(const Color(0xFFFFF9C4)),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.lightbulb_outline, size: 16, color: Color(0xFFF57F17)),
+                  Icon(Icons.lightbulb_outline, size: 16, color: dk(const Color(0xFFF57F17))),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       '建議：${c.advice}',
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF4A3B00), height: 1.35),
+                      style: TextStyle(fontSize: 11.5, color: dk(const Color(0xFF4A3B00)), height: 1.35),
                     ),
                   ),
                 ],
@@ -330,27 +331,27 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
     );
     if (link.matches.isEmpty) {
       return Text('📍 命盤連動：${link.summary}',
-          style: const TextStyle(fontSize: 11.5, color: Colors.black54));
+          style: TextStyle(fontSize: 11.5, color: dk(Colors.black54)));
     }
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: const Color(0xFFEDE7F6),
+        color: dk(const Color(0xFFEDE7F6)),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFB39DDB)),
+        border: Border.all(color: dk(const Color(0xFFB39DDB))),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.my_location, size: 15, color: Color(0xFF4527A0)),
+              Icon(Icons.my_location, size: 15, color: dk(const Color(0xFF4527A0))),
               const SizedBox(width: 5),
-              const Text('命盤連動落點',
+              Text('命盤連動落點',
                   style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF311B92))),
+                      color: dk(const Color(0xFF311B92)))),
               const Spacer(),
               if (widget.onLocatePalaces != null)
                 TextButton.icon(
@@ -381,24 +382,24 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text('・${m.title}',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF1A237E))),
+                          color: dk(const Color(0xFF1A237E)))),
                   for (final tag in m.tags)
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                       decoration: BoxDecoration(
                         color: tag.contains('忌')
-                            ? const Color(0xFFFFCDD2)
+                            ? dk(const Color(0xFFFFCDD2))
                             : tag.contains('祿')
-                                ? const Color(0xFFC8E6C9)
-                                : Colors.white,
+                                ? dk(const Color(0xFFC8E6C9))
+                                : dk(Colors.white),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(tag,
-                          style: const TextStyle(
-                              fontSize: 10.5, color: Color(0xFF212121))),
+                          style: TextStyle(
+                              fontSize: 10.5, color: dk(const Color(0xFF212121)))),
                     ),
                 ],
               ),
@@ -435,24 +436,24 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3E5F5),
+        color: dk(const Color(0xFFF3E5F5)),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFCE93D8)),
+        border: Border.all(color: dk(const Color(0xFFCE93D8))),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.psychology, size: 18, color: Color(0xFF7B1FA2)),
-              SizedBox(width: 6),
-              Text('占卦綜合指引', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF4A148C))),
+              Icon(Icons.psychology, size: 18, color: dk(const Color(0xFF7B1FA2))),
+              const SizedBox(width: 6),
+              Text('占卦綜合指引', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: dk(const Color(0xFF4A148C)))),
             ],
           ),
           const SizedBox(height: 6),
           Text(
             summary,
-            style: const TextStyle(fontSize: 12.5, height: 1.45, color: Color(0xFF2E0854)),
+            style: TextStyle(fontSize: 12.5, height: 1.45, color: dk(const Color(0xFF2E0854))),
           ),
         ],
       ),

@@ -85,7 +85,7 @@ extension _WideLayout on _ChartPageState {
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                      child: Text(_error!, style: TextStyle(color: dk(Colors.red))),
                     ),
                   _buildPeriodBar(),
                   _toolsStatus(),
@@ -123,10 +123,10 @@ extension _WideLayout on _ChartPageState {
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                       children: [
                         if (_selected == null)
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 6),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
                             child: Text('點選宮位或用方向鍵切換；目前顯示命宮',
-                                style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+                                style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
                           ),
                         ..._palaceDetail(kb, shown, (action) => action()),
                       ],

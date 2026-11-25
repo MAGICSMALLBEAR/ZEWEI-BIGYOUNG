@@ -242,12 +242,35 @@ Map<String, zw.Period> stackPeriods(zw.Chart chart, int year,
 typedef StackLine = (String kind, String text);
 
 /// 一格的參考解析。meaning(宮名) 給宮義（入門班 p16 起），starPalace(星, 宮名) 給星曜在該宮的解讀，pn 換顯示宮名。
+/// 輔星（六吉、祿存、六煞）：解析裡看最上層宮名的老師說法
+const stackAuxStars = ['左輔', '右弼', '文昌', '文曲', '天魁', '天鉞', '祿存', '擎羊', '陀羅', '火星', '鈴星', '地空', '地劫'];
+
+/// 老師的星曜在宮條目（teachers.json 的 star_palace）→ 一行：簡少年、吳明光各取前兩點
+String? stackAuxText(List<Map<String, dynamic>> entries) {
+  final parts = <String>[];
+  for (final t in const ['簡少年', '吳明光']) {
+    for (final e in entries) {
+      if (e['teacher'] != t) continue;
+      final raw = e['text'];
+      final text = raw is List ? raw.take(2).join('、') : '${raw ?? ''}';
+      if (text.isNotEmpty) parts.add('$t：$text');
+      break;
+    }
+  }
+  return parts.isEmpty ? null : parts.join('；');
+}
+
+/// 一格的參考解析。[natalStars] 是這一格的本命星曜（挑輔星用），[auxPalace] 給輔星在宮的老師說法，
+/// [rules] 是 overlay_rules.json（列出這一格符合的進階班疊宮原句）
 List<StackLine> stackReading(
   TimeStack ts,
   int index, {
   required String Function(String palace) meaning,
   required String? Function(String star, String palace) starPalace,
   String Function(String palace) pn = _same,
+  List<String> natalStars = const [],
+  String? Function(String star, String palace)? auxPalace,
+  Map<String, dynamic>? rules,
 }) {
   final c = ts.cells[index];
   if (c.layers.isEmpty) return const [];
@@ -285,6 +308,33 @@ List<StackLine> stackReading(
       final t = starPalace(s, x.name);
       if (t != null && t.isNotEmpty) out.add(('star', '$s在${pn(x.name)}（${x.layer}）：$t'));
     }
+  }
+  if (auxPalace != null) {
+    for (final s in stackAuxStars) {
+      if (!natalStars.contains(s)) continue;
+      final t = auxPalace(s, top.name);
+      if (t != null && t.isNotEmpty) out.add(('aux', '$s在${pn(top.name)}（${top.layer}）：$t'));
+    }
+  }
+  // 進階班疊宮原句：各層宮名都對上（視窗外的層不算），有指定主星時本宮要有其中一顆
+  const keyOf = {'本命': 'natal', '大限': 'decade', '流年': 'annual'};
+  final named = <String, String>{
+    for (final x in c.layers)
+      if (keyOf[x.layer] != null) keyOf[x.layer]!: x.name,
+    if (c.small != null) 'small': c.small!,
+  };
+  for (final r in (rules?['stack'] as List?) ?? const []) {
+    final when = (r['when'] as Map).cast<String, dynamic>();
+    if (when.entries.any((e) => named[e.key] != e.value)) continue;
+    final need = ((r['stars'] as List?) ?? const []).cast<String>();
+    if (need.isNotEmpty && !need.any(c.stars.contains)) continue;
+    final lt = [
+      for (final (k, label) in const [('annual', '流年'), ('small', '小限'), ('decade', '大限'), ('natal', '本命')])
+        if (when[k] != null) '$label${pn(when[k] as String)}'
+    ].join('疊');
+    final src = (r['source'] as Map?) ?? const {};
+    final pages = ((src['pages'] as List?) ?? [src['page']]).where((p) => p != null).map((p) => 'p$p').join('、');
+    out.add(('rule', '進階班疊宮（$lt）：${r['reading']}（${src['book'] ?? '進階班'} $pages）'));
   }
   for (final x in down) {
     final parts = [

@@ -53,8 +53,8 @@ extension _LayoutUi on _ChartPageState {
                 style: TextStyle(
                     fontSize: 11,
                     color: _hint.contains('⚠') || _hint.startsWith('時辰交界')
-                        ? const Color(0xFFB3121B)
-                        : const Color(0xFF8A8378))),
+                        ? dk(const Color(0xFFB3121B))
+                        : dk(const Color(0xFF8A8378)))),
           ),
         );
 
@@ -117,7 +117,7 @@ extension _LayoutUi on _ChartPageState {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
               child: Row(children: [
-                const Icon(Icons.person_outline, size: 20, color: Color(0xFF8A6D3B)),
+                Icon(Icons.person_outline, size: 20, color: dk(const Color(0xFF8A6D3B))),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -130,7 +130,7 @@ extension _LayoutUi on _ChartPageState {
                             key: const ValueKey('summary-hour-unknown'),
                             onTap: _openUnknownHour,
                             child: Text('時辰不詳（暫排 $time）',
-                                style: const TextStyle(color: Color(0xFFB3121B), decoration: TextDecoration.underline)),
+                                style: TextStyle(color: dk(const Color(0xFFB3121B)), decoration: TextDecoration.underline)),
                           )
                         else
                           Text(time),
@@ -138,7 +138,7 @@ extension _LayoutUi on _ChartPageState {
                       ]),
                     ),
                     Text('出生地 $_placeName',
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+                        style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
                   ]),
                 ),
                 _saveButton(),
@@ -426,7 +426,7 @@ extension _LayoutUi on _ChartPageState {
                 child: InkWell(
                   onTap: () => _openToolGroup(kb, g),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(g.icon, size: 22, color: const Color(0xFF8A6D3B)),
+                    Icon(g.icon, size: 22, color: dk(const Color(0xFF8A6D3B))),
                     const SizedBox(height: 2),
                     Text(g.label, style: const TextStyle(fontSize: 11)),
                   ]),
@@ -452,7 +452,7 @@ extension _LayoutUi on _ChartPageState {
             Padding(
               padding: const EdgeInsets.only(top: 8, bottom: 4),
               child: Text(g.label,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF8A6D3B))),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: dk(const Color(0xFF8A6D3B)))),
             ),
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final t in g.items)
@@ -569,7 +569,7 @@ extension _LayoutUi on _ChartPageState {
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SizedBox(
                     width: 44,
-                    child: Text(k, style: const TextStyle(fontSize: 13, color: Color(0xFF8A8378)))),
+                    child: Text(k, style: TextStyle(fontSize: 13, color: dk(const Color(0xFF8A8378))))),
                 Expanded(child: Text(v, style: const TextStyle(fontSize: 14))),
               ]),
             ),
@@ -580,7 +580,7 @@ extension _LayoutUi on _ChartPageState {
                   baziDiffers
                       ? '四柱年月依農曆，與排盤一致；八字年以立春、月以節氣交接，所以兩者不同。日柱、時柱相同。'
                       : '四柱年月依農曆，與排盤一致；此盤依節氣排的八字四柱也相同。',
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
+                  style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
             ),
             TextButton.icon(
               onPressed: () {
@@ -594,13 +594,13 @@ extension _LayoutUi on _ChartPageState {
           if (sv != null) ...[
             const SizedBox(height: 8),
             Text('盤面三層：${_layers.map((e) => e.$1).join('／')}',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+                style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),
           ],
           const Divider(height: 24),
           const Text('這張盤的中宮文字', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           if (_activeRecord.isEmpty) ...[
-            const Text('命盤儲存後才能寫這張盤自己的中宮文字。',
-                style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+            Text('命盤儲存後才能寫這張盤自己的中宮文字。',
+                style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),
             TextButton(
                 onPressed: () {
                   Navigator.pop(ctx);
@@ -622,9 +622,9 @@ extension _LayoutUi on _ChartPageState {
               ),
             ),
             Row(children: [
-              const Expanded(
+              Expanded(
                   child: Text('可用 {姓名}{虛歲}{流年} 等代碼；要在顯示設定勾選「自訂文字」。',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF8A8378)))),
+                      style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378))))),
               FilledButton(
                   onPressed: () async {
                     await _setCenterNote(noteCtrl.text);
@@ -677,7 +677,7 @@ extension _LayoutUi on _ChartPageState {
           alignment: Alignment.center,
           decoration: BoxDecoration(color: c, shape: BoxShape.circle),
           child: Text('$i',
-              style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w700)),
+              style: TextStyle(fontSize: 11, color: dk(Colors.white), fontWeight: FontWeight.w700)),
         );
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -735,7 +735,7 @@ extension _LayoutUi on _ChartPageState {
             Padding(
               padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
               child: Text('⚠ 最後化忌入${t.finalPalaceName}，沖${t.finalClashPalaceName}（盤上紅色虛線）',
-                  style: const TextStyle(fontSize: 12, color: Color(0xFFB3121B))),
+                  style: TextStyle(fontSize: 12, color: dk(const Color(0xFFB3121B)))),
             ),
         ]),
       ),

@@ -1,6 +1,7 @@
 /// 自訂格局判斷式管理與編輯介面：新增／修改／啟停用／即時測試／匯入匯出 JSON 規則集。
 library;
 
+import 'dark_adapt.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -308,8 +309,8 @@ class _CustomPatternsPageState extends State<CustomPatternsPage> {
                     ),
                     const SizedBox(height: 6),
                     if (hits.isEmpty)
-                      const Text('此盤尚未命中任何已啟用格局',
-                          style: TextStyle(fontSize: 12, color: Colors.grey))
+                      Text('此盤尚未命中任何已啟用格局',
+                          style: TextStyle(fontSize: 12, color: dk(Colors.grey)))
                     else
                       Wrap(
                         spacing: 6,

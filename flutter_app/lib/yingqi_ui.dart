@@ -1,6 +1,7 @@
 /// 應期查詢介面：掃描未來 10 年流年與 120 個流月，列出最強祿忌引動年月與判斷式依據。
 library;
 
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'yingqi.dart';
@@ -138,7 +139,7 @@ class _YingqiPageState extends State<YingqiPage> {
           ],
           const SizedBox(height: 12),
           Card(
-            color: isBad ? const Color(0xFFFFF3E0) : const Color(0xFFE8F5E9),
+            color: isBad ? dk(const Color(0xFFFFF3E0)) : dk(const Color(0xFFE8F5E9)),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
@@ -192,11 +193,11 @@ class _YingqiPageState extends State<YingqiPage> {
                           CircleAvatar(
                             radius: 13,
                             backgroundColor: isBad
-                                ? const Color(0xFFC62828)
-                                : const Color(0xFF2E7D32),
+                                ? dk(const Color(0xFFC62828))
+                                : dk(const Color(0xFF2E7D32)),
                             child: Text('${i + 1}',
-                                style: const TextStyle(
-                                    color: Colors.white, fontSize: 11)),
+                                style: TextStyle(
+                                    color: dk(Colors.white), fontSize: 11)),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -224,8 +225,8 @@ class _YingqiPageState extends State<YingqiPage> {
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text('⚠ ${h.caution}',
-                              style: const TextStyle(
-                                  fontSize: 12, color: Color(0xFFBF360C))),
+                              style: TextStyle(
+                                  fontSize: 12, color: dk(const Color(0xFFBF360C)))),
                         ),
                       if (widget.onSelectPeriod != null)
                         Align(

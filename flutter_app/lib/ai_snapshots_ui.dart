@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 import 'library_data.dart';
 import 'personal_data.dart';
@@ -115,7 +116,7 @@ class _AiSnapshotsPageState extends State<AiSnapshotsPage> {
                               const Text('連結事件日誌中的事件：'),
                               if (error != null)
                                 Text(error!,
-                                    style: const TextStyle(color: Colors.red)),
+                                    style: TextStyle(color: dk(Colors.red))),
                               if (events.isEmpty)
                                 const Text('本命盤尚無事件，可先開啟事件日誌新增。'),
                               for (final e in events)

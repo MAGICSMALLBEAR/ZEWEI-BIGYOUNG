@@ -1,3 +1,4 @@
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 import 'divination_engine.dart';
 import 'ziwei.dart' as zw;
@@ -72,12 +73,12 @@ const _verdictNames = {
 };
 
 Color verdictColorOf(String v) => switch (v) {
-      '大吉' => const Color(0xFF107C41),
-      '吉' => const Color(0xFF0078D4),
-      '平' => const Color(0xFFB45309),
-      '凶' => const Color(0xFFD35400),
-      '大凶' => const Color(0xFFB3121B),
-      _ => Colors.grey,
+      '大吉' => dk(const Color(0xFF107C41)),
+      '吉' => dk(const Color(0xFF0078D4)),
+      '平' => dk(const Color(0xFFB45309)),
+      '凶' => dk(const Color(0xFFD35400)),
+      '大凶' => dk(const Color(0xFFB3121B)),
+      _ => dk(Colors.grey),
     };
 
 /// 占卦結果轉成可存檔的紀錄（預設分類＝占卦主題）
@@ -195,7 +196,7 @@ class _DivinationSaveDialogState extends State<DivinationSaveDialog> {
   Widget _label(String t) => Padding(
         padding: const EdgeInsets.only(top: 12, bottom: 4),
         child: Text(t,
-            style: const TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.bold)),
+            style: TextStyle(fontSize: 11, color: dk(Colors.black54), fontWeight: FontWeight.bold)),
       );
 
   /// 可選的晶片列；自建項目長按可刪除，最後一顆是「＋新增」
@@ -422,7 +423,7 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
             Text('問事：${r['question']}', style: const TextStyle(fontWeight: FontWeight.bold)),
             Text('${_fmtTime(r['time'] as String)}　${r['topic'] ?? ''}　'
                 '${zw.pn(r['palace'] as String? ?? '')}　第 ${r['number'] ?? '-'} 卦',
-                style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                style: TextStyle(fontSize: 12, color: dk(Colors.black54))),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 4, children: [
               Chip(label: Text('分類：${r['category']}'), visualDensity: VisualDensity.compact),
@@ -485,7 +486,7 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
       leading: CircleAvatar(
         radius: 18,
         backgroundColor: verdictColorOf(v),
-        child: Text(v, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+        child: Text(v, style: TextStyle(color: dk(Colors.white), fontSize: 12, fontWeight: FontWeight.bold)),
       ),
       title: Text(r['question'] as String? ?? '', maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Text(
@@ -512,7 +513,7 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(children: [
-            SizedBox(width: 40, child: Text(label, style: const TextStyle(fontSize: 11, color: Colors.black54))),
+            SizedBox(width: 40, child: Text(label, style: TextStyle(fontSize: 11, color: dk(Colors.black54)))),
             for (final c in chips) Padding(padding: const EdgeInsets.only(right: 6), child: c),
           ]),
         ),
@@ -609,7 +610,7 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
             child: Text(
               '共 ${list.length} 筆'
               '${judged.isEmpty ? '' : '・已回饋 ${judged.length} 筆，應驗率 ${(hit / judged.length * 100).round()}%'}',
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(fontSize: 12, color: dk(Colors.black54)),
             ),
           ),
         ),

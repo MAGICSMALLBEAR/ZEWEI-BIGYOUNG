@@ -64,18 +64,18 @@ extension _LinkUi on _ChartPageState {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('命盤連結／QR code', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
-        const Text('連結裡有出生年月日時、性別、出生地與門派設定；對方用 App 或網頁版打開就會排出同一張盤。',
-            style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+        Text('連結裡有出生年月日時、性別、出生地與門派設定；對方用 App 或網頁版打開就會排出同一張盤。',
+            style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),
         const SizedBox(height: 10),
         Center(
           child: Container(
-            color: Colors.white,
+            color: dk(Colors.white),
             padding: const EdgeInsets.all(8),
             child: QrImageView(
               key: const ValueKey('chart-qr'),
               data: url,
               size: 220,
-              backgroundColor: Colors.white,
+              backgroundColor: dk(Colors.white),
               errorCorrectionLevel: QrErrorCorrectLevel.M,
             ),
           ),

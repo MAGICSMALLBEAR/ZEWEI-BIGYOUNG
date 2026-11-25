@@ -1,6 +1,7 @@
 /// 個人事件日誌與年度回顧介面（事件管理 ＋ 12 流月引動與實際事件並列對照）。
 library;
 
+import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'event_log.dart';
@@ -199,8 +200,8 @@ class _EventLogPageState extends State<EventLogPage>
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: isJi
-                        ? const Color(0xFFFFEBEE)
-                        : const Color(0xFFE8F5E9),
+                        ? dk(const Color(0xFFFFEBEE))
+                        : dk(const Color(0xFFE8F5E9)),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
@@ -209,8 +210,8 @@ class _EventLogPageState extends State<EventLogPage>
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: isJi
-                          ? const Color(0xFFC62828)
-                          : const Color(0xFF2E7D32),
+                          ? dk(const Color(0xFFC62828))
+                          : dk(const Color(0xFF2E7D32)),
                     ),
                   ),
                 ),
@@ -238,7 +239,7 @@ class _EventLogPageState extends State<EventLogPage>
             ),
             const SizedBox(height: 4),
             Text(dateStr,
-                style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                style: TextStyle(fontSize: 12, color: dk(Colors.grey))),
             if ((e['notes'] ?? '').toString().trim().isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(e['notes'].toString(), style: const TextStyle(fontSize: 13)),
@@ -382,11 +383,11 @@ class _EventLogPageState extends State<EventLogPage>
       margin: const EdgeInsets.only(top: 6),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: er.isMatched ? const Color(0xFFE8F5E9) : const Color(0xFFF5F5F5),
+        color: er.isMatched ? dk(const Color(0xFFE8F5E9)) : dk(const Color(0xFFF5F5F5)),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color:
-              er.isMatched ? const Color(0xFF81C784) : const Color(0xFFDDDDDD),
+              er.isMatched ? dk(const Color(0xFF81C784)) : dk(const Color(0xFFDDDDDD)),
         ),
       ),
       child: Column(
@@ -400,13 +401,13 @@ class _EventLogPageState extends State<EventLogPage>
                       fontWeight: FontWeight.w600, fontSize: 13)),
               const Spacer(),
               Text((e['outcome'] ?? '待驗證').toString(),
-                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                  style: TextStyle(fontSize: 11, color: dk(Colors.black54))),
             ],
           ),
           if (er.reasons.isNotEmpty)
             Text('✓ ${er.reasons.join('；')}',
                 style:
-                    const TextStyle(fontSize: 11.5, color: Color(0xFF1B5E20))),
+                    TextStyle(fontSize: 11.5, color: dk(const Color(0xFF1B5E20)))),
         ],
       ),
     );
@@ -429,7 +430,7 @@ class _EventLogPageState extends State<EventLogPage>
                 const SizedBox(width: 8),
                 Text('月命【${zw.pn(t.mingPalaceName)}】',
                     style:
-                        const TextStyle(fontSize: 12, color: Colors.black54)),
+                        TextStyle(fontSize: 12, color: dk(Colors.black54))),
                 const Spacer(),
                 if (widget.onJumpToPeriod != null)
                   TextButton(

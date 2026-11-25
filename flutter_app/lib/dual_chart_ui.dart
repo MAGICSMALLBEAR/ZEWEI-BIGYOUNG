@@ -305,6 +305,8 @@ class DualBoard extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final pal = boardPalette(themeOf(settings), dark);
     final stars = starPaletteOf(settings, dark);
+    // 四化與運限標籤跟著配色頁的四化配色（與主盤相同）
+    final hp = huaPaletteOf(settings, dark);
     final hidden = hiddenStarGroupsOf(settings);
     final density = densityOf(settings);
     final layers = dualLayers(c, year);
@@ -321,8 +323,8 @@ class DualBoard extends StatelessWidget {
                 margin: const EdgeInsets.only(left: 1),
                 padding: const EdgeInsets.symmetric(horizontal: 1.5),
                 decoration:
-                    BoxDecoration(color: Color(zw.layerColor[layer]!), borderRadius: BorderRadius.circular(2)),
-                child: Text(mk, style: TextStyle(fontSize: size, color: Colors.white, fontWeight: FontWeight.w700)),
+                    BoxDecoration(color: hp.layer(layer), borderRadius: BorderRadius.circular(2)),
+                child: Text(mk, style: TextStyle(fontSize: size, color: hp.onBadge, fontWeight: FontWeight.w700)),
               ),
             ),
         ];
@@ -335,9 +337,9 @@ class DualBoard extends StatelessWidget {
           .toList();
       final role = roles[p.index];
       final bg = role == '本宮'
-          ? (dark ? const Color(0xFF423315) : const Color(0xFFFBE9C4))
+          ? pal.selfBg
           : role == '對宮' || role == '三方'
-              ? (dark ? const Color(0xFF2C2412) : const Color(0xFFFDF4DF))
+              ? pal.szzBg
               : pal.tile;
       return Positioned(
         left: pos[0] * cw,
@@ -352,13 +354,13 @@ class DualBoard extends StatelessWidget {
             decoration: BoxDecoration(
               color: bg,
               border: Border.all(
-                  color: role == '本宮' ? const Color(0xFFC8962E) : pal.border, width: role == '本宮' ? 2 : 0.8),
+                  color: role == '本宮' ? pal.selfRing : pal.border, width: role == '本宮' ? 2 : 0.8),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 Expanded(
                   child: Text(p.decade == null ? '' : '${p.decade![0]}-${p.decade![1]}',
-                      style: const TextStyle(fontSize: 7.5, color: Color(0xFFAAAAAA))),
+                      style: TextStyle(fontSize: 7.5, color: pal.muted)),
                 ),
                 Text('${zw.pn(p.name)}${p.index == c.shenIndex ? '・身' : ''}',
                     style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: pal.palaceName)),
@@ -393,12 +395,12 @@ class DualBoard extends StatelessWidget {
                           if (p.brightness[s] != null)
                             TextSpan(
                                 text: DisplayNames.name('brightness', p.brightness[s]!),
-                                style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w400, color: Color(0xFF8A8378))),
+                                style: TextStyle(fontSize: 8, fontWeight: FontWeight.w400, color: pal.muted)),
                           ...badges(s, 8.5),
                         ],
                       )),
                     if (mains.isEmpty)
-                      const Text('空宮', style: TextStyle(fontSize: 9, color: Color(0xFFA39C92))),
+                      Text('空宮', style: TextStyle(fontSize: 9, color: pal.muted)),
                   ]),
                 ),
               ),
@@ -410,9 +412,9 @@ class DualBoard extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('流年 ${zw.pn(ov.annual.nameAt(p.index))}',
-                            style: const TextStyle(fontSize: 7.5, color: Color(0xFFB3121B))),
+                            style: TextStyle(fontSize: 7.5, color: hp.label('流年'))),
                         Text('${ov.decade.kind} ${zw.pn(ov.decade.nameAt(p.index))}',
-                            style: const TextStyle(fontSize: 7.5, color: Color(0xFF14508C))),
+                            style: TextStyle(fontSize: 7.5, color: hp.label('大限'))),
                       ]),
                     ),
                   )
@@ -456,14 +458,14 @@ class DualBoard extends StatelessWidget {
                 const SizedBox(height: 4),
                 for (final (k, v) in lines)
                   Row(children: [
-                    SizedBox(width: 30, child: Text(k, style: const TextStyle(fontSize: 9, color: Color(0xFF999999)))),
+                    SizedBox(width: 30, child: Text(k, style: TextStyle(fontSize: 9, color: pal.muted))),
                     Expanded(child: Text(v, style: const TextStyle(fontSize: 10))),
                   ]),
                 if (bp != null) ...[
                   const SizedBox(height: 4),
                   Text('八字 ${bz.pillarsText(bp)}', key: const ValueKey('dual-bazi-pillars'), style: const TextStyle(fontSize: 10)),
-                  Text('十神 ${bz.stemTenGods(bp).join(' ')}', style: const TextStyle(fontSize: 9.5, color: Color(0xFF5B4A2E))),
-                  Text(bz.baziLuckText(c), style: const TextStyle(fontSize: 9, color: Color(0xFF8A8378))),
+                  Text('十神 ${bz.stemTenGods(bp).join(' ')}', style: TextStyle(fontSize: 9.5, color: pal.ganZhi)),
+                  Text(bz.baziLuckText(c), style: TextStyle(fontSize: 9, color: pal.muted)),
                   Text(
                       step == null
                           ? '大運：尚未起運'
@@ -477,9 +479,9 @@ class DualBoard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: BoxDecoration(
-                          color: Color(zw.layerColor[layer]!), borderRadius: BorderRadius.circular(2)),
+                          color: hp.layer(layer), borderRadius: BorderRadius.circular(2)),
                       child: Text(layer,
-                          style: const TextStyle(fontSize: 8.5, color: Colors.white, fontWeight: FontWeight.w700)),
+                          style: TextStyle(fontSize: 8.5, color: hp.onBadge, fontWeight: FontWeight.w700)),
                     ),
                 ]),
               ]),
