@@ -447,7 +447,7 @@
           const info = window.Shensha.byName[s] || {};
           const cls = info.kind === '吉' ? 'ss-good' : (info.kind === '凶' ? 'ss-bad' : 'ss-mid');
           return '<span class="' + cls + '">' + s + '</span>';
-        }).join('') + (ssHere.length > 5 ? '<span class="ss-mid">+' + (ssHere.length - 5) + '</span>' : '') + '</span>';
+        }).join('') + (ssHere.length > 5 ? '<span class="ss-mid ss-more" title="點開看本宮全部星曜">+' + (ssHere.length - 5) + '</span>' : '') + '</span>';
       }
 
       const modeTag = (p.name === '命宮' && chart.school && chart.school.chartMode && chart.school.chartMode !== '天盤')
@@ -484,7 +484,12 @@
         (godsByP ? '<span class="gods">' + window.Shensha.TWELVE_GOD_GROUPS.filter((g) => !PR.starHidden(godsByP[g.key][i], hidden))
           .map((g) => escHtml(PR.displayName(g.key, godsByP[g.key][i]))).join(' ') + '</span>' : '') +
         '<span class="gz">' + p.gan + p.zhi + '</span>';
-      cell.onclick = () => onCellTap(i);
+      // 神煞「+N」：開宮位面板看本宮全部星曜（同 App 宮格的 +N）
+      cell.onclick = (e) => {
+        const t = e && e.target;
+        if (t && t.classList && t.classList.contains('ss-more')) { openSheet(i); return; }
+        onCellTap(i);
+      };
       cell.oncontextmenu = (e) => { if (e && e.preventDefault) e.preventDefault(); openSheet(i); };
       cellsByIdx[i] = cell;
       grid.appendChild(cell);
@@ -1905,6 +1910,20 @@
     if ($('flowClear')) $('flowClear').onclick = () => { state.flow = null; draw(); closeSheet(); };
   }
 
+  // 本宮全部星曜（盤面格子放不下或精簡盤沒列的，在這裡都看得到）
+  function allStarsHtml(chart, idx) {
+    const p = chart.palaces[idx];
+    const aux = p.stars.filter((s) => !MAIN.has(s));
+    const S = window.Shensha;
+    const ss = S ? S.shenshaByPalace(chart, !!prefs().showExtendedStars)[idx] : [];
+    const gods = S ? S.twelveGodsOf(chart) : null;
+    const godNames = gods ? S.TWELVE_GOD_GROUPS.map((g) => PR.displayName(g.key, gods[g.key][idx])) : [];
+    const rows = [['輔星', aux], ['神煞雜曜', ss], ['十二神', godNames]].filter(([, v]) => v.length);
+    if (!rows.length) return '';
+    return '<div class="yd allstars"><span class="k">本宮全部星曜</span>' +
+      rows.map(([k, v]) => '<span class="r"><b>' + k + '</b>　' + v.map(escHtml).join('　') + '</span>').join('') + '</div>';
+  }
+
   function openSheet(idx) {
     const { chart, ov } = state;
     highlight(idx);
@@ -1927,6 +1946,7 @@
         }
       });
     }
+    html += allStarsHtml(chart, idx);
     html += '<div id="pnBox">' + palaceNoteHtml(p.name) + '</div>';
     html += '<p class="mean">' + r.meaning + '</p>';
     r.stars.forEach((s) => {

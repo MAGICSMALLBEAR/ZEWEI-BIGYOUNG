@@ -1,6 +1,6 @@
 # Flutter App
 
-**目前版本 0.47.0+50，Android APK 已打包**。Dart 引擎與 Android／iOS／Windows 介面，主畫面以十二宮命盤為中心。
+**目前版本 0.48.0+51，Android APK 已打包**。Dart 引擎與 Android／iOS／Windows 介面，主畫面以十二宮命盤為中心。
 
 [回專案首頁](../README.md) · [圖文使用手冊](../docs/使用手冊.md) · [開發與維護指南](../docs/開發與維護指南.md)
 

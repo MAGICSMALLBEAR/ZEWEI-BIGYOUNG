@@ -143,6 +143,9 @@ check(sheet.includes('星性（'), '應有星性展開區塊');
 check(sheet.includes('吳明光・七殺在命宮') && sheet.includes('第 6 集') && sheet.includes('<summary>逐字稿</summary>'),
   '命宮應並列吳明光的七殺在命宮（集數、逐字稿）');
 check(store.sheet._class.has('open'), '面板未開啟');
+// 本宮全部星曜：盤面放不下的輔星、神煞雜曜與十二神都列在面板
+check(sheet.includes('本宮全部星曜') && sheet.includes('<b>神煞雜曜</b>') && sheet.includes('<b>十二神</b>'),
+  '宮位面板應列出本宮全部星曜（輔星、神煞雜曜、十二神）');
 // 進階班疊宮：逐格長按，應有宮位顯示疊宮區塊；命中的規則要附講義解讀與進階班頁碼
 const ovrSheets = cells.map((c) => { press(c); return store.sheetContent.innerHTML; }).filter((h) => h.includes('疊宮（大耕進階班）'));
 check(ovrSheets.length > 0, '應有宮位顯示進階班疊宮區塊');

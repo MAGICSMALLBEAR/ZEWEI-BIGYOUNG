@@ -92,6 +92,7 @@ import 'record_stats.dart';
 import 'chart_search.dart';
 import 'daily_brief.dart';
 import 'board_style.dart';
+import 'cell_fit.dart';
 import 'cities.dart';
 import 'career_fit.dart';
 import 'natal_topics.dart';
