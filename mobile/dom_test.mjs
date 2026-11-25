@@ -74,6 +74,7 @@ global.ZiweiExtra = require('./extra.js')(Z);
 global.ZiweiBoardThemes = require('./board_themes.js');
 global.ZiweiTools = require('./tools.js');
 global.ZiweiRelations = require('./relations.js');
+global.ZiweiTimeStack = require('./time_stack.js');
 global.ZiweiFlying = require('./flying.js');
 global.ZiweiAnnotate = require('./annotate.js');
 global.ZiweiBackupCrypto = require('./backup_crypto.js');
@@ -604,6 +605,18 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   check(doc._cls.has('dark'), '應切到深色模式');
   act({ act: 'dsTheme', v: 'light' });
   check(!doc._cls.has('dark'), '應切回淺色');
+  // 0.51.0 時間疊盤解析：三張盤一組、切尺度、選宮位
+  {
+    tool('timeStackBtn');
+    const ts = () => store.sheetContent.innerHTML;
+    check(ts().includes('<h2>時間疊盤解析</h2>') && ts().includes('疊：流年・大限・本命') && ts().includes('依據：大耕進階班 p7–9'), '應開啟時間疊盤（流年尺度）');
+    check(/data-act="tsScale" data-v="流日" disabled/.test(ts()), '沒選流日時流日尺度不能選');
+    act({ act: 'tsScale', v: '大限' });
+    check(ts().includes('疊：大限・本命') && !ts().includes('ts-small'), '大限尺度兩張盤、不列小限');
+    const m = ts().match(/data-act="tsFocus" data-v="(\d+)">財帛</);
+    check(!!m, '可選大限財帛');
+    if (m) { act({ act: 'tsFocus', v: m[1] }); check(ts().includes('大限財帛（'), '切到大限財帛'); }
+  }
   // 0.50.0 配色與深淺色：每個主題淺深各一組、四化配色、星曜顏色跟隨主題
   {
     const BTT = global.ZiweiBoardThemes.THEME_COLORS, BTH = global.ZiweiBoardThemes.HUA_COLORS;

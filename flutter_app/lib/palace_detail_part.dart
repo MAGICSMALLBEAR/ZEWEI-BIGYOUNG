@@ -470,6 +470,10 @@ extension _PalaceDetailUi on _ChartPageState {
               TextButton(
                   onPressed: () => run(() => _openRelativePalace(p.name)),
                   child: const Text('以此宮轉宮')),
+              TextButton(
+                  key: const ValueKey('palace-time-stack'),
+                  onPressed: () => run(() => _openTimeStack(kb, focus: p.index)),
+                  child: const Text('時間疊盤')),
               SpeakButton(
                   label: '朗讀本宮',
                   text: () => _palaceSpeech(kb, p, combos)),

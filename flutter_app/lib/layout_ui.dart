@@ -201,6 +201,7 @@ extension _LayoutUi on _ChartPageState {
     return [
       _ToolGroup('運勢', Icons.trending_up, [
         _ToolItem(Icons.radar, '三代吉煞重疊雷達', '大限／流年／流月三代四化疊沖、煞星重逢、夾忌與歲前引動掃描', _openCollisionRadar),
+        _ToolItem(Icons.layers_outlined, '時間疊盤解析', '大限到流時三張盤一組，看宮位、星曜、四化疊併的參考解析', () => _openTimeStack(kb)),
         _ToolItem(Icons.calendar_month, '運勢日曆', '每天、每個時辰的吉凶一覽', _openFortuneCalendar),
         _ToolItem(Icons.event_available, '擇日', '依命盤替簽約、搬家、求職等事挑日子與時辰', _openZeri),
         _ToolItem(Icons.show_chart, '大運走勢', '一生大限與流年起伏走勢圖', _openFortuneCurve),

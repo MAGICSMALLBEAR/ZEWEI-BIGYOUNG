@@ -324,6 +324,46 @@
   const cellsByIdx = [];
 
   /** 依目前選擇的流月／流日／流時建立實際週期陣列（無選擇時回空陣列） */
+  /** 時間疊盤解析（大耕進階班 p7–9 疊宮；同 App time_stack_part.dart）：流月以下用運限列選好的盤 */
+  function openTimeStack(focus, scale) {
+    const TS = window.ZiweiTimeStack;
+    const { chart, ov } = state;
+    if (!TS || !chart || !ov) return;
+    const periods = { '大限': ov.decade, '流年': ov.annual, '小限': ov.small };
+    activeFlowPeriods(chart, ov).forEach((per) => { periods[per.kind] = per; });
+    const usable = TS.SCALES.filter((s) => TS.WINDOWS[s].every((w) => w === '本命' || periods[w]));
+    const sc = usable.includes(scale) ? scale : usable[usable.length - 1];
+    const ts = TS.timeStack(chart, sc, periods);
+    const topName = {};
+    ts.cells.forEach((c) => { topName[c.layers[c.layers.length - 1].name] = c.index; });
+    const idx = focus != null ? focus : topName['命宮'];
+    const lines = TS.stackReading(ts, idx, (p) => (palaceEntry(p) || {}).summary || p, (s, p) => (starEntry(s, p) || {}).summary || '', pn);
+    const chip = (act, v, label, on, off) => '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + v + '"' + (off ? ' disabled' : '') + '>' + label + '</button>';
+    const lab = (x) => x.layer + pn(x.name);
+    const hl = ts.highlights.slice(0, 6).map((i) => {
+      const c = ts.cells[i], t = c.layers[c.layers.length - 1];
+      return '<span class="r ok" data-act="tsFocus" data-v="' + i + '" style="cursor:pointer;color:' + (c.bad_layers > c.good_layers ? '#b3121b' : '#0a7d32') + (i === idx ? ';font-weight:700' : '') + '">' +
+        escHtml(lab(t) + '（' + c.layers.slice(0, -1).reverse().map(lab).join('、') + '）：凶 ' + c.bad_layers + ' 層・吉 ' + c.good_layers + ' 層' +
+          (c.reverse ? '・逆反' : '') + (c.weak.length ? '・影響較小' : '')) + '</span>';
+    }).join('');
+    const style = { head: 'font-size:15px;font-weight:600', pair: 'font-weight:600', note: 'color:#8a5a00', src: 'font-size:11px;color:#8a8378' };
+    const html = '<h2>時間疊盤解析</h2><p class="meta">三張盤一組：上面（時間單位小）是在乎與追求，下面是影響的基礎；大限到流時依大耕進階班 p7–9。</p>' +
+      '<div class="dsrow">' + TS.SCALES.map((s) => chip('tsScale', s, s, s === sc, !usable.includes(s))).join('') + '</div>' +
+      '<p class="meta">疊：' + ts.window.slice().reverse().join('・') + '（由上而下）' +
+      (usable.length < TS.SCALES.length ? '。流月、流日、流時要先在「流月・流日・流時」選好，才能看更細的尺度。' : '') + '</p>' +
+      '<div class="yd ts"><span class="k">全盤重點</span>' + (hl || '<span class="r">最上層沒有宮位出現四化或煞忌。</span>') + '</div>' +
+      '<h3>看哪一宮（' + ts.window[ts.window.length - 1] + '）</h3><div class="dsrow">' +
+      Z.PALACE_NAMES.filter((n) => topName[n] != null).map((n) => chip('tsFocus', topName[n], pn(n), topName[n] === idx)).join('') + '</div>' +
+      '<div class="yd tsread">' + lines.map(([kind, text]) => '<span class="r ok ts-' + kind + '" style="' + (style[kind] || '') + '">' + escHtml(text) + '</span>').join('') + '</div>' +
+      '<button type="button" class="btn secondary" data-act="tsPalace" data-v="' + idx + '">開啟這一格的宮位詳情</button>';
+    showSheet(html);
+    state.sheetAct = (d) => {
+      if (d.act === 'tsScale') openTimeStack(null, d.v);
+      else if (d.act === 'tsFocus') openTimeStack(+d.v, sc);
+      else if (d.act === 'tsPalace') openSheet(+d.v);
+    };
+  }
+
   function activeFlowPeriods(chart, ov) {
     if (!ov || !state.flow) return [];
     const f = state.flow;
@@ -1570,6 +1610,7 @@
   const TOOL_GROUPS = [
     ['運勢', '📈', [
       ['collisionRadarBtn', '三代吉煞重疊雷達', '大限／流年／流月三代四化疊沖、煞星重逢、夾忌與歲前引動掃描'],
+      ['timeStackBtn', '時間疊盤解析', '大限到流時三張盤一組，看宮位、星曜、四化疊併的參考解析'],
       ['calBtn', '運勢日曆', '月曆視圖、流日疊宮四化、每日宜忌與十二時辰走勢'],
       ['zeriBtn', '擇日', '依命盤替簽約、搬家、求職等事挑日子與時辰'],
       ['fortuneBtn', '大運走勢', '一生大限與流年起伏走勢圖'],
@@ -1638,6 +1679,7 @@
   // 功能搜尋：口語別名（與 Flutter tool_menu.dart toolKeywords 相同）
   const TOOL_KEYWORDS = {
     '三代吉煞重疊雷達': '碰撞 疊沖 雙忌 三忌 疊祿 夾忌',
+    '時間疊盤解析': '疊宮 疊盤 疊併 大限 流年 流月 流日 流時 尺度',
     '運勢日曆': '流日 每天 吉凶 時辰 月曆',
     '擇日': '挑日子 搬家 簽約 求職 黃曆 農民曆',
     '大運走勢': '大限 一生 曲線 起伏',
@@ -1726,6 +1768,7 @@
     if (id === 'schoolCompareBtn') { personal().school(); return; }
     if (id === 'starSystemBtn') { openStarSystemModal(); return; }
     if (id === 'collisionRadarBtn') { openCollisionRadarModal(); return; }
+    if (id === 'timeStackBtn') { openTimeStack(); return; }
     if (id === 'taijiBtn') { openTaijiModal(); return; }
     if (id === 'flow') { openFlow(); return; }
     if (id === 'displayBtn') { openDisplay(); return; }
@@ -2266,10 +2309,13 @@
       '<button type="button" class="cand" id="sheetStarSysBtn" style="width:100%;padding:8px;font-size:calc(12px * var(--fs, 1));font-weight:600;background:rgba(20,80,140,0.08);color:#14508c;border-color:rgba(20,80,140,0.25);">🪐 深入中州派星系與三方四正力量評析</button>' +
       '<button type="button" class="go" id="sheetTaijiBtn" style="width:100%;padding:8px;font-size:calc(12px * var(--fs, 1));">🔄 以本宮【' + pn(p.name) + '】借宮立極（太極翻轉）</button>' +
       '<button type="button" class="cand" id="sheetTurnBtn" style="width:100%;padding:7px;font-size:calc(11.5px * var(--fs, 1));">🔄 以本宮【' + pn(p.name) + '】為基準轉宮反查</button>' +
+      (state.ov && window.ZiweiTimeStack ? '<button type="button" class="cand" id="sheetTimeStackBtn" style="width:100%;padding:7px;font-size:calc(11.5px * var(--fs, 1));">🧱 這一格的時間疊盤（大限到流時）</button>' : '') +
       '</div>';
     $('sheetBody').scrollTop = 0;
     $('sheetContent').innerHTML = ptext(html);
     $('sheet').classList.add('open');
+    const tsb = $('sheetTimeStackBtn');
+    if (tsb) tsb.onclick = () => openTimeStack(idx);
     const ssb = $('sheetStarSysBtn');
     if (ssb) ssb.onclick = () => { closeSheet(); openStarSystemModal(idx); };
     const stjb = $('sheetTaijiBtn');

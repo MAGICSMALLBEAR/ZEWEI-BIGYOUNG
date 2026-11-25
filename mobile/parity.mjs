@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const Z = require('./ziwei.js');
 const R = require('./relations.js');
+const TS = require('./time_stack.js');
 
 const TOP = JSON.parse(readFileSync(new URL('../knowledge/topics.json', import.meta.url), 'utf8'));
 const canon = (v) => (Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' :
@@ -116,6 +117,15 @@ for (const c of cases) {
   check(same(alt.palaces.map((p) => p.sihua), c.alt_geng.sihua), `${tag} 陽武陰同 生年四化不符`);
   check(sameMap(inv(ovAlt.decade.sihua), c.alt_geng.decade_sihua), `${tag} 陽武陰同 大限四化不符`);
   check(sameMap(inv(ovAlt.annual.sihua), c.alt_geng.annual_sihua), `${tag} 陽武陰同 流年四化不符`);
+  // 0.51.0 時間尺度疊併（每盤兩個尺度；農曆月、日、時支依序號）
+  if (c.time_stack) {
+    const n = cases.indexOf(c);
+    const ps = TS.stackPeriods(chart, c.year, n % 12 + 1, n % 28 + 1, n % 12);
+    for (const sc of Object.keys(c.time_stack)) {
+      const got = TS.timeStack(chart, sc, ps);
+      check(canon(got) === canon(c.time_stack[sc]), `${tag} 時間疊併 ${sc} 不符 ${JSON.stringify(got).slice(0, 300)}`);
+    }
+  }
   // 0.49.0 宮位四面（三方四正・三合拱・夾宮・暗合）
   if (c.relations) {
     const ly = R.relationLayers(chart, ov);

@@ -9,6 +9,7 @@ import 'dart:io';
 import '../lib/overlay_rules.dart' as orl;
 import '../lib/patterns.dart';
 import '../lib/relations.dart' as rl;
+import '../lib/time_stack.dart' as ts;
 import '../lib/topics.dart';
 import '../lib/yindong.dart';
 import '../lib/ziwei.dart';
@@ -172,6 +173,15 @@ int main() {
 
     final ovPy = c['overlay'] as Map<String, dynamic>;
     final ov = overlay(chart, c['year'] as int);
+    // 0.51.0 時間尺度疊併（每盤兩個尺度；農曆月、日、時支依序號）
+    if (c['time_stack'] case final Map exp) {
+      final n = cases.indexOf(raw);
+      final ps = ts.stackPeriods(chart, c['year'] as int, month: n % 12 + 1, day: n % 28 + 1, hourZhi: n % 12);
+      for (final sc in exp.keys) {
+        final g = canon(ts.timeStack(chart, sc as String, ps).toJson()), e = canon(exp[sc]);
+        check(g == e, '$tag 時間疊併 $sc 不符\n  ${g.substring(0, 300)}\n  ${e.substring(0, 300)}');
+      }
+    }
     // 0.49.0 宮位四面（三方四正・三合拱・夾宮・暗合）
     if (c['relations'] case final List exp) {
       final n = cases.indexOf(raw);

@@ -13,6 +13,7 @@ import overlay_rules as orl
 from patterns import find_patterns
 from periods import overlay, tongxian_of
 from relations import palace_relations, relation_layers
+from time_stack import SCALES, stack_periods, time_stack
 from topics import load_topics, topic_report
 from yindong import topic_check, year_overview
 from ziwei import (MAIN_STARS, ZHI, borrowed_stars, chart_from_solar, influence,
@@ -129,6 +130,9 @@ def main() -> None:
             "relations": [palace_relations(ch, n % 12),
                           palace_relations(ch, ch.ming_index, relation_layers(ch, ov)),
                           palace_relations(ch, (n * 5 + 3) % 12, relation_layers(ch, ov))],
+            # 0.51.0 時間尺度疊併：每張盤輪流取兩個尺度（農曆月、日、時支依序號變化）
+            "time_stack": {sc: time_stack(ch, sc, stack_periods(ch, year, n % 12 + 1, n % 28 + 1, n % 12))
+                           for sc in (SCALES[n % 5], SCALES[(n + 2) % 5])},
             "alt_geng": {
                 "sihua": [p.sihua for p in alt.palaces],
                 "decade_sihua": ov_alt.decade.sihua,

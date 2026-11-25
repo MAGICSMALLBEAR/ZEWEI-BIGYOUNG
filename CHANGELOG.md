@@ -2,6 +2,13 @@
 
 每版細節見 `docs/工作日誌_*.md` 與 [功能實作追蹤](docs/功能實作追蹤.md)。日期為完成日。
 
+## 0.51.0+54（2026-11-25）
+
+- **時間疊盤解析**：選單「運勢 → 時間疊盤解析」與宮位面板「時間疊盤」。依大耕進階班 p7–9 疊宮，大限、流年、流月、流日、流時各取講義規定的三張盤一組（大限尺度為本命・大限兩張；流年尺度另列小限，小限與流年同層），流月以下用運限列選好的盤。
+- **解析內容**：每一格由上而下的宮位疊併（上面在乎與追求、下面是影響的基礎）、星曜依各層宮名篩選「星曜在該宮」的解讀、各層四化與煞忌、逆反（上層有四化或煞忌）、影響較小（大的時間層沒有同向徵兆）、三層同向、疊忌／疊祿／煞疊煞；全盤重點依幾層同時有凶、吉徵兆排序。每段標明依據，並註明是參考整理、不是斷語。
+- **一致性**：`app/time_stack.py`、`flutter_app/lib/time_stack.dart`、`mobile/time_stack.js` 三端對跑（`expected.json` 每盤兩個尺度）；解析文字 App 與 PWA 逐字比對（`app/fixtures/time_stack_reading.json`），含進階班 p9 範例（流年財帛貪狼對宮武曲，疊大限官祿、本命夫妻）。PWA 快取升至 `v56`。
+- **驗證與交付**：324 項 Flutter（含新增 `time_stack_test.dart` 3 項）、60 組 Python／Node（含新增 `test_time_stack.py`、`time_stack_test.mjs`）與三語言對跑全數通過，`flutter analyze` 無錯誤（僅既有 5 項 `withOpacity` 提示）。Android Release APK `ziwei-0.51.0.apk`（49,120,769 bytes，SHA-256 `7283CB0F8C7321ED87F2A6C9EAA5A97EE17458DED6055BF1688F53E68499EF3D`）已建置驗簽、與 0.50.0 同憑證；實機驗收待執行。
+
 ## 0.50.0+53（2026-11-25）
 
 - **配色改版**：色票集中在 `knowledge/board_themes.json`，由 `tools/build_board_themes.py` 產生 App（`board_themes_data.dart`）與 PWA（`board_themes.js`）兩份，避免兩端不同步。10 個主題（原 7 個加高對比、夜間護眼、墨色），每個都有淺色、深色兩組；深色模式不再一律同一套。盤面原本寫死的顏色（自化徽章、四化層色標籤、運限宮名與歲數、選取／三方／夾宮／暗合標示、亮度、神煞、十二神、中宮文字）全部改讀色票，App 主色與頁面底色也跟著主題。
