@@ -92,6 +92,7 @@ import 'tts_service.dart';
 import 'record_stats.dart';
 import 'chart_search.dart';
 import 'daily_brief.dart';
+import 'appearance_ui.dart';
 import 'board_style.dart';
 import 'cell_fit.dart';
 import 'cities.dart';
@@ -160,6 +161,19 @@ void main() => runApp(const ZiweiApp());
 
 final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier<ThemeMode>(ThemeMode.system);
 
+/// 盤面主題：App 主色與頁面底色跟著主題（淺深各一組）
+final ValueNotifier<String> boardThemeNotifier = ValueNotifier<String>('default');
+
+/// 套用存檔裡的深淺色與盤面主題（載入命盤庫、還原備份、配色頁變更時呼叫）
+void applyAppearance(Map<String, dynamic> settings) {
+  themeNotifier.value = switch (themeModeOf(settings)) {
+    'light' => ThemeMode.light,
+    'dark' => ThemeMode.dark,
+    _ => ThemeMode.system,
+  };
+  boardThemeNotifier.value = themeOf(settings);
+}
+
 class ZiweiApp extends StatelessWidget {
   const ZiweiApp({super.key, this.loadLibrary, this.saveLibrary});
   final Future<LibraryData> Function()? loadLibrary;
@@ -168,10 +182,12 @@ class ZiweiApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([themeNotifier, displayNotifier]),
+      listenable: Listenable.merge([themeNotifier, displayNotifier, boardThemeNotifier]),
       builder: (context, _) {
         final themeMode = themeNotifier.value;
         final prefs = displayNotifier.value;
+        final light = boardPalette(boardThemeNotifier.value, false);
+        final dark = boardPalette(boardThemeNotifier.value, true);
         // 系統預設時沿用原本的字型設定（iOS 蘋方，其他平台由系統退回）
         final family = prefs.font.family ?? 'PingFang TC';
         return MaterialApp(
@@ -187,18 +203,18 @@ class ZiweiApp extends StatelessWidget {
             );
           },
           theme: ThemeData(
-            colorSchemeSeed: const Color(0xFF9C2B23),
+            colorSchemeSeed: light.accent,
             useMaterial3: true,
-            scaffoldBackgroundColor: const Color(0xFFFAF8F4),
+            scaffoldBackgroundColor: light.page,
             fontFamily: family,
           ),
           darkTheme: ThemeData(
-            colorSchemeSeed: const Color(0xFFE57373),
+            colorSchemeSeed: dark.accent,
             brightness: Brightness.dark,
             useMaterial3: true,
-            scaffoldBackgroundColor: const Color(0xFF141418),
-            cardColor: const Color(0xFF1E1E24),
-            dialogTheme: const DialogThemeData(backgroundColor: Color(0xFF23232A)),
+            scaffoldBackgroundColor: dark.page,
+            cardColor: Color.lerp(dark.page, Colors.white, 0.05),
+            dialogTheme: DialogThemeData(backgroundColor: Color.lerp(dark.page, Colors.white, 0.07)),
             fontFamily: family,
           ),
           home: ChartPage(loadLibrary: loadLibrary, saveLibrary: saveLibrary),
@@ -307,6 +323,8 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   String get _borderStyle => borderStyleOf(_library.settings);
   StarPalette get _starPalette =>
       starPaletteOf(_library.settings, Theme.of(context).brightness == Brightness.dark);
+  HuaPalette get _huaPal =>
+      huaPaletteOf(_library.settings, Theme.of(context).brightness == Brightness.dark);
 
   zw.Chart? get _chart => _chartController.value?.chart;
   zw.Overlay? get _overlay => _chartController.value?.overlay;
@@ -675,6 +693,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
         zw.PalaceNaming.apply(data.settings);
         DisplayNames.apply(data.settings);
         displayNotifier.value = DisplayPrefs.fromSettings(data.settings);
+        applyAppearance(data.settings);
         arrowNotifier.value = ArrowStyle.fromJson(data.settings['arrowStyle']);
         final rate = data.settings['ttsRate'];
         if (rate is num) TtsService.instance.rate = rate.toDouble();

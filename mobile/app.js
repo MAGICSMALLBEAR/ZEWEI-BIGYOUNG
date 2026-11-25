@@ -192,15 +192,42 @@
     full: '所有輔星＋神煞雜曜＋十二神，運限宮名兩層',
   };
   const COMPACT_AUX = new Set(['左輔', '右弼', '文昌', '文曲', '天魁', '天鉞', '擎羊', '陀羅', '火星', '鈴星', '地空', '地劫', '祿存', '天馬']);
-  const BOARD_THEMES = {
-    default: '預設',
-    traditional: '傳統紅黑',
-    paper: '紙色',
-    purple: '紫微帝闕',
-    celadon: '青竹幽蘭',
-    indigo: '滄海藍溟',
-    darkGold: '曜石金闕',
+  // 盤面配色：色票在 board_themes.js（由 knowledge/board_themes.json 產生，與 App 相同），每個主題淺深各一組
+  const BT = window.ZiweiBoardThemes || { THEME_NAMES: { default: '預設' }, THEME_HUA: { default: 'classic' }, THEME_COLORS: {}, HUA_NAMES: {}, HUA_COLORS: {} };
+  const BOARD_THEMES = BT.THEME_NAMES;
+  const THEME_NOTES = {
+    default: '白底黑字，最接近一般排盤軟體', traditional: '紙本命盤的紅框紅主星', paper: '米色紙張、咖啡色字',
+    purple: '淡紫底、深紫字', celadon: '天青淡綠底、墨綠字', indigo: '淡藍底、藏青字', darkGold: '深色為曜石黑金，淺色為象牙金',
+    contrast: '純黑白底、加深的吉煞色，戶外或看不清時用', eyecare: '暖色低藍光，晚上看盤不刺眼', ink: '黑白灰，列印與黑白分享用',
   };
+  const huaSchemeOf = (p) => (BT.HUA_NAMES[p.huaScheme] ? p.huaScheme : (BT.THEME_HUA[boardThemeOf(p)] || 'classic'));
+  const LAYER_VAR = { '本命': 'n', '大限': 'd', '流年': 'a', '小限': 'xx', '流月': 'fm', '流日': 'fd', '流時': 'fh' };
+  /** 主題與四化配色 → CSS 變數（--b-* 盤面角色、--h-* 祿權科忌、--l-* 層色標籤、--lb-* 運限宮名） */
+  function themeVars(p, dark, theme, hua) {
+    const m = dark ? 'dark' : 'light';
+    const t = theme || boardThemeOf(p);
+    const c = (BT.THEME_COLORS[t] || {})[m];
+    const h = (BT.HUA_COLORS[hua || huaSchemeOf(p)] || {})[m];
+    if (!c || !h) return {};
+    const v = {};
+    Object.keys(c).forEach((k) => { v['--b-' + k] = c[k]; });
+    v['--b-grid'] = t === 'default' ? '' : c.border;   // 預設主題沿用淺色格線
+    v['--bg'] = c.page; v['--accent'] = c.accent;
+    [['祿', 'lu'], ['權', 'quan'], ['科', 'ke'], ['忌', 'ji']].forEach(([k, s]) => { v['--h-' + s] = h['hua.' + k]; });
+    Object.keys(LAYER_VAR).forEach((k) => {
+      v['--l-' + LAYER_VAR[k]] = h['layer.' + k];
+      v['--lb-' + LAYER_VAR[k]] = h['label.' + k] || h['layer.' + k];
+    });
+    v['--on-badge'] = h.onBadge;
+    return v;
+  }
+  /** 星曜顏色：淺色模式有選配色盤（或自訂）就用，否則跟隨主題；深色一律用主題的深色星曜色 */
+  function starColorsFor(p, dark) {
+    const c = (BT.THEME_COLORS[boardThemeOf(p)] || {})[dark ? 'dark' : 'light'];
+    const custom = PR && !dark && (PR.STAR_COLOR_PRESETS[p.starPreset] || (p.starColors && !p.starPreset));
+    if (custom || !c) return PR ? PR.starColorsOf(p) : {};
+    return { major: c.main, auspicious: c.good, inauspicious: c.bad, auxiliary: c.minor };
+  }
   const densityOf = (p) => (BOARD_DENSITIES[p.boardDensity] ? p.boardDensity : 'standard');
   // 十二宮方位（同 board_style.dart palaceDirections）：上南下北、左東右西，依主方向標在盤外哪一側
   const PALACE_DIRECTIONS = ['正北方', '北偏東', '東偏北', '正東方', '東偏南', '南偏東', '正南方', '南偏西', '西偏南', '正西方', '西偏北', '北偏西'];
@@ -1250,8 +1277,10 @@
       root.style.setProperty('--font', f.family ? '"' + f.family + '",' + BASE_FONT : BASE_FONT);
       if (f.family) loadFontCss(f);
 
-      // 星曜自訂色彩
-      const scColors = PR.starColorsOf(p);
+      // 盤面主題、四化配色與星曜顏色（每個主題淺深各一組）
+      const vars = themeVars(p, prefersDark(p));
+      Object.keys(vars).forEach((k) => root.style.setProperty(k, vars[k]));
+      const scColors = starColorsFor(p, prefersDark(p));
       root.style.setProperty('--star-major', scColors.major);
       root.style.setProperty('--star-auspicious', scColors.auspicious);
       root.style.setProperty('--star-inauspicious', scColors.inauspicious);
@@ -1263,13 +1292,6 @@
     const dark = prefersDark(p);
     if (root && root.classList && root.classList.toggle) {
       root.classList.toggle('dark', dark);
-      const bt = boardThemeOf(p);
-      root.classList.toggle('bt-traditional', bt === 'traditional');
-      root.classList.toggle('bt-paper', bt === 'paper');
-      root.classList.toggle('bt-purple', bt === 'purple');
-      root.classList.toggle('bt-celadon', bt === 'celadon');
-      root.classList.toggle('bt-indigo', bt === 'indigo');
-      root.classList.toggle('bt-darkGold', bt === 'darkGold');
     }
     const gridEl = $('grid');
     if (gridEl && gridEl.classList) {
@@ -1278,7 +1300,8 @@
       gridEl.classList.add('border-' + bStyle);
     }
     const meta = document.querySelector && document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#141418' : '#faf8f4');
+    const pageC = (BT.THEME_COLORS[boardThemeOf(p)] || {})[dark ? 'dark' : 'light'];
+    if (meta) meta.setAttribute('content', pageC ? pageC.page : (dark ? '#141418' : '#faf8f4'));
   }
   function setPrefs(patch) {
     store('ziwei.prefs', JSON.stringify({ ...prefs(), ...patch }));
@@ -1326,6 +1349,86 @@
       '</div><p class="meta">向心與離心自化微徽章標記（經典符號、微光環、動態箭頭、精緻徽章）。</p>';
   }
 
+  /** 配色預覽：四宮（選取、三方、夾宮、暗合）與四化、運限標籤，用指定明暗畫 */
+  function appearancePreview(p, dark) {
+    const v = themeVars(p, dark), sc = starColorsFor(p, dark);
+    if (!v['--b-tile']) return '';
+    const badge = (t, bg) => '<i style="background:' + bg + ';color:' + v['--on-badge'] + '">' + t + '</i>';
+    const cell = (name, bg, ring, star, mk, layer, a1, a2) => '<div class="c" style="background:' + bg + ';box-shadow:inset 0 0 0 ' + (ring ? '2px ' + ring : '0.6px ' + v['--b-border']) + '">' +
+      '<span class="n" style="color:' + v['--b-palaceName'] + '">' + name + '</span>' +
+      '<span style="text-align:right"><b style="color:' + sc.auspicious + '">' + a1 + '</b> <b style="color:' + sc.inauspicious + '">' + a2 + '</b></span>' +
+      '<span class="s" style="color:' + sc.major + '">' + star + badge(mk, v['--l-' + LAYER_VAR[layer]]) + '</span>' +
+      '<span style="display:flex;justify-content:space-between"><span style="color:' + v['--lb-a'] + '">流年 財</span><span style="color:' + v['--b-ganZhi'] + '">甲子</span></span></div>';
+    return '<div class="pv" data-pv="' + (dark ? 'dark' : 'light') + '" style="background:' + v['--b-board'] + '"><div class="g">' +
+      cell('命宮', v['--b-selfBg'], v['--b-selfRing'], '紫微', '祿', '本命', '文昌', '擎羊') +
+      cell('財帛', v['--b-szzBg'], '', '武曲', '忌', '流年', '左輔', '地劫') +
+      cell('兄弟', v['--b-flankBg'], '', '天機', '權', '大限', '天魁', '火星') +
+      cell('交友', v['--b-tile'], v['--b-anheRing'], '太陽', '科', '本命', '天鉞', '鈴星') + '</div>' +
+      '<div style="text-align:center">' + ['祿', '權', '科', '忌'].map((m) => badge('自化' + m, v['--h-' + { '祿': 'lu', '權': 'quan', '科': 'ke', '忌': 'ji' }[m]])).join('') +
+      ['本命', '大限', '流年'].map((l) => badge(l, v['--l-' + LAYER_VAR[l]])).join('') +
+      '<div style="font-size:9px;color:' + v['--b-muted'] + '">' + (dark ? '深色' : '淺色') + '</div></div></div>';
+  }
+
+  /** 配色與深淺色（同 App appearance_ui.dart）：明暗、盤面主題、四化與運限顏色、星曜顏色 */
+  function openAppearance() {
+    const p = prefs();
+    const dark = prefersDark(p);
+    const cur = boardThemeOf(p);
+    const huaKey = BT.HUA_NAMES[p.huaScheme] ? p.huaScheme : 'theme';
+    const starKey = PR.STAR_COLOR_PRESETS[p.starPreset] ? p.starPreset : (p.starColors && !p.starPreset ? 'custom' : 'theme');
+    const chip = (act, v, label, on) => '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + v + '">' + label + '</button>';
+    const dots = (k) => ['祿', '權', '科', '忌'].map((m) => '<span class="apdot" style="background:' +
+      ((BT.HUA_COLORS[k === 'theme' ? BT.THEME_HUA[cur] : k] || {})[dark ? 'dark' : 'light'] || {})['hua.' + m] + '"></span>').join('');
+    const card = (k) => {
+      const c = BT.THEME_COLORS[k][dark ? 'dark' : 'light'];
+      const t = (bg, txt, fg, ring) => '<b style="background:' + bg + ';color:' + fg + ';box-shadow:inset 0 0 0 ' + (ring ? '1.6px ' + ring : '0.6px ' + c.border) + '">' + txt + '</b>';
+      return '<button type="button" class="apcard' + (k === cur ? ' on' : '') + '" data-act="apTheme" data-v="' + k + '" style="background:' + c.board + '">' +
+        '<span class="t">' + t(c.selfBg, '紫微', c.main, c.selfRing) + t(c.tile, '文昌', c.good) + t(c.flankBg, '擎羊', c.bad) + '</span>' +
+        '<small style="color:' + c.text + '">' + BOARD_THEMES[k] + '</small></button>';
+    };
+    const html = '<h2>配色與深淺色</h2>' +
+      '<div class="appv">' + appearancePreview(p, false) + appearancePreview(p, true) + '</div>' +
+      '<p class="meta">左淺色、右深色；每個主題都有兩套，手機切深色模式時自動換。</p>' +
+      '<h3>明暗</h3><div class="dsrow">' + [['system', '跟隨系統'], ['light', '淺色'], ['dark', '深色']]
+        .map(([v, l]) => chip('apMode', v, l, (p.theme || 'system') === v)).join('') + '</div>' +
+      '<h3>盤面主題</h3><div class="apcards">' + Object.keys(BOARD_THEMES).map(card).join('') + '</div>' +
+      '<p class="meta">' + (THEME_NOTES[cur] || '') + '</p>' +
+      '<h3>四化與運限顏色</h3><div class="dsrow">' +
+        chip('apHua', 'theme', '跟隨主題（' + (BT.HUA_NAMES[BT.THEME_HUA[cur]] || '') + '）' + dots('theme'), huaKey === 'theme') +
+        Object.keys(BT.HUA_NAMES).map((k) => chip('apHua', k, BT.HUA_NAMES[k] + dots(k), huaKey === k)).join('') + '</div>' +
+      '<p class="meta">色弱友善：祿權科忌與本命／大限／流年改用藍、橘、紫等不靠紅綠分辨的顏色；徽章上的字照樣標示。</p>' +
+      '<h3>星曜顏色</h3><div class="dsrow">' + chip('apStar', 'theme', '跟隨主題', starKey === 'theme') +
+        Object.entries(PR.STAR_COLOR_PRESETS).map(([k, pr]) => chip('apStar', k, pr.name, starKey === k)).join('') +
+        (starKey === 'custom' ? chip('apStar', 'custom', '自訂', true) : '') + '</div>' +
+      '<div class="synform" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">' +
+      Object.entries(PR.STAR_CATEGORIES).map(([cat, label]) =>
+        '<label style="display:flex;align-items:center;justify-content:space-between;padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-size:12px;">' +
+        '<span>' + label + '</span><input type="color" data-ap-star="' + cat + '" value="' + starColorsFor(p, false)[cat] + '" style="width:36px;height:24px;padding:0;border:0;cursor:pointer;"></label>').join('') +
+      '</div><p class="meta">配色盤與自訂色只用在淺色模式；深色時一律用主題的深色星曜色，免得深色字落在深底上。</p>';
+    const top = $('sheetBody') ? $('sheetBody').scrollTop : 0;
+    showSheet(html);
+    if ($('sheetBody')) $('sheetBody').scrollTop = top;
+    document.querySelectorAll('[data-ap-star]').forEach((el) => el.addEventListener('change', () => {
+      const sc = starColorsFor(prefs(), false);
+      sc[el.dataset.apStar] = el.value;
+      setPrefs({ starColors: sc, starPreset: null });
+      openAppearance();
+    }));
+    state.sheetAct = (d) => {
+      switch (d.act) {
+        case 'apMode': setPrefs({ theme: d.v }); break;
+        case 'apTheme': setPrefs({ boardTheme: d.v }); break;
+        case 'apHua': setPrefs({ huaScheme: d.v === 'theme' ? null : d.v }); break;
+        case 'apStar':
+          if (d.v === 'custom') return;
+          setPrefs(d.v === 'theme' ? { starPreset: null, starColors: null } : { starPreset: d.v, starColors: { ...PR.STAR_COLOR_PRESETS[d.v] } });
+          break;
+        default: return;
+      }
+      openAppearance();
+    };
+  }
+
   function openDisplay() {
     const p = prefs();
     const layout = PR.centerLayoutOf(p.centerLayout);
@@ -1358,7 +1461,7 @@
         toggle('dsFlag', 'showExtendedStars', !!p.showExtendedStars, '顯示延伸古法小星') +
         '<h3>雜曜分組</h3>' + Object.keys(PR.STAR_GROUP_LABELS).map((k) =>
           toggle('sgToggle', k, !hidden.has(k), '顯示' + PR.STAR_GROUP_LABELS[k], PR.STAR_GROUP_NOTES[k])).join('') +
-        borderSettingsHtml() + starColorsSettingsHtml(),
+        borderSettingsHtml() + '<p class="meta">星曜、四化與盤面顏色在「配色與深淺色」。</p>',
       hua: () => '<h3>自化顯示</h3><div class="dsrow">' + Object.keys(PR.SELF_HUA_DISPLAYS).map((k) =>
         chip('shDisplay', k, PR.SELF_HUA_DISPLAYS[k], PR.selfHuaDisplayOf(p) === k)).join('') + '</div>' +
         '<p class="meta">徽章：點宮位後在星曜旁標向心／離心；箭頭：宮格邊緣常駐彩色小箭頭，往外為離心（本宮干化本宮星）、往內為向心（對宮干化入）。</p>' +
@@ -1380,6 +1483,7 @@
       '<p class="meta">全站文字一起放大縮小；命盤宮格最多放大到 1.15 倍，免得塞不下。</p>' +
       '<h3>深色模式</h3><div class="dsrow">' + [['system', '跟隨系統'], ['light', '淺色'], ['dark', '深色']]
         .map(([v, l]) => chip('dsTheme', v, l, (p.theme || 'system') === v)).join('') + '</div>' +
+      '<p class="meta">盤面主題、四化顏色與星曜顏色在「配色與深淺色」，可預覽淺色與深色。 <button type="button" class="mini" data-act="dsOpenAppearance">開啟配色</button></p>' +
       '<h3>字型</h3>' + PR.FONTS.map(fontBtn).join('') +
       '<p class="meta">系統預設以外的字型，第一次使用時從 Google Fonts 下載，之後由瀏覽器快取。皆為 SIL Open Font License。</p>' +
       '<h3>宮名</h3><div class="dsrow">' + PR.FRIEND_OPTIONS.map((o) => chip('dsFriend', o, o + '宮', PR.naming.friend === o)).join('') +
@@ -1408,6 +1512,7 @@
       switch (d.act) {
         case 'dsTab': state.dsTab = d.v; break;
         case 'dsOpenSchool': closeSheet(); openSchool(); return;
+        case 'dsOpenAppearance': openAppearance(); return;
         case 'bfSet': setPrefs({ boardFont: { ...PR.boardFontOf(prefs()), [d.k]: +d.v } }); break;
         case 'bfReset': setPrefs({ boardFont: {} }); break;
         case 'dsDensity': applyBoardPatch(PR.densityPreset(d.v)); break;
@@ -1525,7 +1630,8 @@
       ['share', '分享命盤圖', '輸出命盤圖片', '📄 報告與分享'],
       ['linkBtn', '命盤連結／QR code', '把這張盤編成連結或 QR code，對方一開就排好', '📄 報告與分享'],
       ['schoolBtn', '門派與盤面設定', '庚干、晚子時、閏月、宮格顯示', '⚙️ 設定'],
-      ['displayBtn', '顯示設定', '字級與字型、盤面字級、顯示項目與雜曜、自化與箭頭、中宮', '⚙️ 設定']
+      ['displayBtn', '顯示設定', '字級與字型、盤面字級、顯示項目與雜曜、自化與箭頭、中宮', '⚙️ 設定'],
+      ['appearanceBtn', '配色與深淺色', '明暗、盤面主題、四化與運限顏色、星曜顏色，附淺色與深色預覽', '⚙️ 設定']
     ]],
   ];
 
@@ -1591,7 +1697,7 @@
     '顯示設定': '字級 字型 宮名 中宮 深色 盤面字級 雜曜 自化 箭頭 八字 十神 起運 日主',
     'App 啟動鎖與隱私': '密碼 PIN 指紋 鎖',
     '隱私遮罩': '隱私 遮蔽 生日',
-    '切換深淺色': '深色 淺色 夜間',
+    '配色與深淺色': '深色 淺色 夜間 主題 配色 顏色 護眼 高對比 色弱 黑白 列印',
   };
 
   // 每個以空白分隔的詞都要出現在名稱、說明、分組、分段或別名中（不分大小寫）
@@ -1623,6 +1729,7 @@
     if (id === 'taijiBtn') { openTaijiModal(); return; }
     if (id === 'flow') { openFlow(); return; }
     if (id === 'displayBtn') { openDisplay(); return; }
+    if (id === 'appearanceBtn') { openAppearance(); return; }
     if (id === 'companionBtn') { if (window.ZiweiCompanion) window.ZiweiCompanion.openSwitchModal(); return; }
     if (id === 'companionTourBtn') { if (window.ZiweiCompanion) window.ZiweiCompanion.startOnboardingTour({ force: true }); return; }
     if (id === 'flyTableBtn') { openFlyTable(); return; }
@@ -1798,7 +1905,7 @@
       '<label><input type="checkbox" id="schXiaoxianLayer"' + (state.showXiaoxian ? ' checked' : '') + '> 顯示小限宮名標籤（虛歲個人心境與主觀狀態）</label>' +
       '<label><input type="checkbox" id="schFullLayers"' + (state.fullLayers ? ' checked' : '') + '> 疊盤全層展開模式（不限制最多三層，大限/流年/流月/流日/流時全顯）</label>' +
       '<label>盤面精簡度' + sel('schDensity', BOARD_DENSITY_DESC, densityOf(prefs())).replace(/>(compact|standard|full)：/g, (m, k) => '>' + BOARD_DENSITIES[k] + '：') + '</label>' +
-      '<label>盤面配色（深色模式下一律深色）' + sel('schTheme', BOARD_THEMES, boardThemeOf(prefs())).replace(/>(default|traditional|paper|purple|celadon|indigo|darkGold)：/g, '>') + '</label>' +
+      '<label>盤面配色（淺深各一組；更多在「配色與深淺色」）' + sel('schTheme', BOARD_THEMES, boardThemeOf(prefs())).replace(/>[A-Za-z]+：/g, '>') + '</label>' +
       '<label><input type="checkbox" id="schPalaceAges"' + (prefs().showPalaceAges ? ' checked' : '') + '> 每宮列出流年、小限歲數（1–72 虛歲；完整盤預設開啟）</label>' +
       '<label><input type="checkbox" id="schDirections"' + (prefs().showDirections ? ' checked' : '') + '> 盤外圍標示方位（上南下北、左東右西；完整盤預設開啟）</label>' +
       '<label><input type="checkbox" id="schExtendedStars"' + (prefs().showExtendedStars ? ' checked' : '') + '> 顯示延伸古法小星（月馬、副截空、副旬空、月破、天赦、劫煞）</label>' +

@@ -166,7 +166,7 @@ class _DisplaySettingsViewState extends State<DisplaySettingsView> {
   }
 }
 
-/// 宮位邊框風格與星曜配色盤設定區塊
+/// 宮位邊框風格設定區塊（星曜顏色移到配色頁）
 class BorderAndStarSection extends StatefulWidget {
   const BorderAndStarSection({
     super.key,
@@ -186,7 +186,6 @@ class _BorderAndStarSectionState extends State<BorderAndStarSection> {
   Widget build(BuildContext context) {
     final s = widget.settings();
     final curBorder = borderStyleOf(s);
-    final curStar = s['starPreset'] as String? ?? 'classic';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,38 +218,10 @@ class _BorderAndStarSectionState extends State<BorderAndStarSection> {
               ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         const Text(
-          '星曜配色盤',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          '為 14 主星、六吉星、六煞星與雜曜神煞挑選配色主題。',
+          '星曜、四化與盤面顏色在選單「配色與深淺色」，可預覽淺色與深色。',
           style: TextStyle(fontSize: 11, color: Color(0xFF8A8378)),
-        ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final p in const [
-              ('classic', '經典雅致'),
-              ('imperial', '皇家紫金'),
-              ('vibrant', '活力鮮明'),
-              ('darkGold', '黑金曜石'),
-            ])
-              ChoiceChip(
-                label: Text(p.$2, style: const TextStyle(fontSize: 12)),
-                selected: curStar == p.$1,
-                onSelected: (selected) async {
-                  if (selected) {
-                    await widget.onSave({'starPreset': p.$1});
-                    if (mounted) setState(() {});
-                  }
-                },
-              ),
-          ],
         ),
       ],
     );

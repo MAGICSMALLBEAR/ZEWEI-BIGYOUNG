@@ -2,15 +2,6 @@ part of 'main.dart';
 
 // 運限選擇：大限／流年／流月／流日／流時（自 main.dart 拆出；與 _ChartPageState 共用狀態）
 
-const _labelColor = {
-  '大限': Color(0xFF14508C),
-  '流年': Color(0xFFB3121B),
-  '小限': Color(0xFFC2185B),
-  '流月': Color(0xFF7D3C98),
-  '流日': Color(0xFFB9670E),
-  '流時': Color(0xFF117A65),
-};
-
 extension _PeriodBarUi on _ChartPageState {
   /// 大限分頁下方的八字大運列：十步大運與起運虛歲，目前所在的高亮；點選跳到該步起始年
   Widget _baziLuckRow(zw.Chart c, TextStyle muted) {
@@ -310,7 +301,7 @@ extension _PeriodBarUi on _ChartPageState {
                     Text(t.$1,
                         style: TextStyle(
                             fontSize: 10,
-                            color: _labelColor[t.$1],
+                            color: _huaPal.label(t.$1),
                             fontWeight: FontWeight.w600)),
                     FittedBox(
                       fit: BoxFit.scaleDown,

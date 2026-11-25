@@ -71,6 +71,7 @@ global.Zeri = require('./zeri.js');
 global.FortuneCurve = require('./fortune_curve.js');
 global.Divination = require('./divination.js');
 global.ZiweiExtra = require('./extra.js')(Z);
+global.ZiweiBoardThemes = require('./board_themes.js');
 global.ZiweiTools = require('./tools.js');
 global.ZiweiRelations = require('./relations.js');
 global.ZiweiFlying = require('./flying.js');
@@ -603,6 +604,30 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   check(doc._cls.has('dark'), '應切到深色模式');
   act({ act: 'dsTheme', v: 'light' });
   check(!doc._cls.has('dark'), '應切回淺色');
+  // 0.50.0 配色與深淺色：每個主題淺深各一組、四化配色、星曜顏色跟隨主題
+  {
+    const BTT = global.ZiweiBoardThemes.THEME_COLORS, BTH = global.ZiweiBoardThemes.HUA_COLORS;
+    tool('appearanceBtn');
+    const ap = () => store.sheetContent.innerHTML;
+    check(ap().includes('<h2>配色與深淺色</h2>') && ap().includes('data-pv="light"') && ap().includes('data-pv="dark"'), '配色頁應有淺色與深色預覽');
+    check((ap().match(/data-act="apTheme"/g) || []).length === 10, '配色頁應列出 10 個主題');
+    act({ act: 'apTheme', v: 'eyecare' });
+    check(doc.style.props['--b-tile'] === BTT.eyecare.light.tile && doc.style.props['--bg'] === BTT.eyecare.light.page, '夜間護眼淺色應套到盤面與頁面');
+    check(doc.style.props['--star-major'] === BTT.eyecare.light.main, '星曜顏色預設跟隨主題');
+    act({ act: 'apMode', v: 'dark' });
+    check(doc._cls.has('dark') && doc.style.props['--b-tile'] === BTT.eyecare.dark.tile, '深色時用夜間護眼的深色版');
+    check(doc.style.props['--star-major'] === BTT.eyecare.dark.main, '深色星曜色跟隨主題');
+    act({ act: 'apHua', v: 'cvd' });
+    check(doc.style.props['--h-lu'] === BTH.cvd.dark['hua.祿'] && doc.style.props['--l-n'] === BTH.cvd.dark['layer.本命'], '色弱友善四化配色');
+    act({ act: 'apMode', v: 'light' });
+    act({ act: 'apStar', v: 'imperial' });
+    check(doc.style.props['--star-major'] === '#6a1b9a', '淺色可另選星曜配色盤');
+    act({ act: 'apStar', v: 'theme' });
+    act({ act: 'apHua', v: 'theme' });
+    act({ act: 'apTheme', v: 'default' });
+    check(doc.style.props['--b-tile'] === BTT.default.light.tile && doc.style.props['--star-major'] === BTT.default.light.main && doc.style.props['--b-grid'] === '', '恢復預設配色');
+    tool('displayBtn');
+  }
   act({ act: 'dsFont', v: 'wenkai' });
   check(String(doc.style.props['--font']).startsWith('"LXGW WenKai TC"'), '字型應套用');
 
@@ -1159,10 +1184,11 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     document.getElementById('schDensity').handlers.change();
     document.getElementById('schTheme').value = 'paper';
     document.getElementById('schTheme').handlers.change();
-    check(document.documentElement.classList.contains('bt-paper'), '紙色配色應套到 html class');
+    const BTT = global.ZiweiBoardThemes.THEME_COLORS;
+    check(document.documentElement.style.props['--b-tile'] === BTT.paper.light.tile, '紙色配色應套到盤面變數');
     document.getElementById('schTheme').value = 'default';
     document.getElementById('schTheme').handlers.change();
-    check(!document.documentElement.classList.contains('bt-paper'), '恢復預設配色');
+    check(document.documentElement.style.props['--b-tile'] === BTT.default.light.tile, '恢復預設配色');
     const zoom = (z) => store.zoomBar.onclick({ target: { closest: () => ({ dataset: { z } }) } });
     zoom('+');
     check(store.grid.style.transform === 'scale(1.25)' && store.zoomBar.innerHTML.includes('125%'), '放大鈕應把盤面放大 1.25 倍');

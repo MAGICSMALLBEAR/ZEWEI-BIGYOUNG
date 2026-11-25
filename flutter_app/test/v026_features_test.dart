@@ -275,7 +275,8 @@ void main() {
       expect(visibleAux(['擎羊', '紅鸞'], 'standard'), ['擎羊', '紅鸞']);
       expect(densityOf({'boardDensity': 'x'}), 'standard');
       expect(boardPalette('paper', false).board, const Color(0xFFF3EAD7));
-      expect(boardPalette('paper', true).board, const Color(0xFF141418));
+      // 0.50.0 起每個主題都有自己的深色版，深色不再一律同一套
+      expect(boardPalette('paper', true).board, const Color(0xFF1A1510));
     });
 
     testWidgets('設定精簡盤後紅鸞不顯示；紙色換盤面底色；放大鈕可縮放與還原', (tester) async {

@@ -6,11 +6,13 @@
 ///   full     完整：所有輔星＋神煞雜曜＋十二神，運限宮名兩層
 /// 選精簡度時順便把三個個別開關設好；之後仍可個別調整。
 ///
-/// 配色 settings['boardTheme']：default 預設、traditional 傳統紅黑、paper 紙色。
-/// 深色模式一律用深色配色。
+/// 配色 settings['boardTheme']：色票在 knowledge/board_themes.json（產生 board_themes_data.dart），
+/// 每個主題都有淺色、深色兩組；settings['huaScheme'] 選四化與運限配色（theme 跟隨主題）。
 library;
 
 import 'package:material_ui/material_ui.dart';
+
+import 'board_themes_data.dart';
 
 const Map<String, String> boardDensities = {
   'compact': '精簡',
@@ -63,155 +65,131 @@ String directionSide(int zhi) {
 List<String> visibleAux(List<String> aux, String density) =>
     density == 'compact' ? aux.where(compactAuxStars.contains).toList() : aux;
 
-const Map<String, String> boardThemes = {
-  'default': '預設',
-  'traditional': '傳統紅黑',
-  'paper': '紙色',
-  'purple': '紫微帝闕',
-  'celadon': '青竹幽蘭',
-  'indigo': '滄海藍溟',
-  'darkGold': '曜石金闕',
-};
+const Map<String, String> boardThemes = boardThemeNames;
 
 String themeOf(Map<String, dynamic> settings) {
   final v = settings['boardTheme'];
   return boardThemes.containsKey(v) ? v as String : 'default';
 }
 
+/// 四化與運限配色：theme 跟隨主題，其餘見 huaSchemeNames
+const Map<String, String> huaSchemes = {'theme': '跟隨主題', ...huaSchemeNames};
+
+String huaSchemeOf(Map<String, dynamic> settings) {
+  final v = settings['huaScheme'];
+  return huaSchemeNames.containsKey(v) ? v as String : boardThemeHua[themeOf(settings)]!;
+}
+
+/// 深淺色：system 跟隨系統、light、dark
+const Map<String, String> themeModes = {'system': '跟隨系統', 'light': '淺色', 'dark': '深色'};
+
+String themeModeOf(Map<String, dynamic> settings) {
+  final v = settings['themeMode'];
+  return themeModes.containsKey(v) ? v as String : 'system';
+}
+
 class BoardPalette {
   const BoardPalette({
+    required this.page,
     required this.board,
     required this.tile,
     required this.border,
+    required this.center,
+    required this.centerBorder,
+    required this.text,
     required this.mainStar,
+    required this.good,
+    required this.bad,
     required this.auxStar,
     required this.palaceName,
     required this.ganZhi,
-    required this.center,
-    required this.centerBorder,
+    required this.muted,
+    required this.shensha,
+    required this.gods,
+    required this.selfBg,
+    required this.selfRing,
+    required this.szzBg,
+    required this.flankBg,
+    required this.anheRing,
+    required this.accent,
   });
+
+  factory BoardPalette.of(Map<String, int> c) => BoardPalette(
+        page: Color(c['page']!),
+        board: Color(c['board']!),
+        tile: Color(c['tile']!),
+        border: Color(c['border']!),
+        center: Color(c['center']!),
+        centerBorder: Color(c['centerBorder']!),
+        text: Color(c['text']!),
+        mainStar: Color(c['main']!),
+        good: Color(c['good']!),
+        bad: Color(c['bad']!),
+        auxStar: Color(c['minor']!),
+        palaceName: Color(c['palaceName']!),
+        ganZhi: Color(c['ganZhi']!),
+        muted: Color(c['muted']!),
+        shensha: Color(c['shensha']!),
+        gods: Color(c['gods']!),
+        selfBg: Color(c['selfBg']!),
+        selfRing: Color(c['selfRing']!),
+        szzBg: Color(c['szzBg']!),
+        flankBg: Color(c['flankBg']!),
+        anheRing: Color(c['anheRing']!),
+        accent: Color(c['accent']!),
+      );
+
+  /// App 頁面底色
+  final Color page;
 
   /// 整盤底色（分享圖也是這個顏色）
   final Color board;
-
-  /// 宮格底色（未選取時；null＝透明）
-  final Color? tile;
+  final Color tile;
   final Color border;
-  final Color mainStar;
-  final Color auxStar;
-  final Color? palaceName;
-  final Color ganZhi;
-  final Color? center;
+  final Color center;
   final Color centerBorder;
+
+  /// 中宮與一般文字
+  final Color text;
+  final Color mainStar;
+  final Color good;
+  final Color bad;
+  final Color auxStar;
+  final Color palaceName;
+  final Color ganZhi;
+
+  /// 大限歲數、亮度、空宮等次要文字
+  final Color muted;
+  final Color shensha;
+  final Color gods;
+
+  /// 選取宮位、三方四正、夾宮、暗合宮的標示
+  final Color selfBg;
+  final Color selfRing;
+  final Color szzBg;
+  final Color flankBg;
+  final Color anheRing;
+
+  /// App 主色
+  final Color accent;
 }
 
-const _dark = BoardPalette(
-  board: Color(0xFF141418),
-  tile: Color(0xFF1C1C22),
-  border: Color(0xFF444450),
-  mainStar: Color(0xFFE8E8E8),
-  auxStar: Color(0xFFB0B0B0),
-  palaceName: null,
-  ganZhi: Color(0xFF999999),
-  center: Color(0xFF1A1A20),
-  centerBorder: Color(0xFF555562),
-);
+BoardPalette boardPalette(String theme, bool dark) =>
+    BoardPalette.of(boardThemeColors[boardThemeColors.containsKey(theme) ? theme : 'default']![dark ? 'dark' : 'light']!);
 
-const _darkGold = BoardPalette(
-  board: Color(0xFF141418),
-  tile: Color(0xFF1C1C22),
-  border: Color(0xFFC5A059),
-  mainStar: Color(0xFFFFDF7A),
-  auxStar: Color(0xFFE5C158),
-  palaceName: Color(0xFFFFDF7A),
-  ganZhi: Color(0xFFC5A059),
-  center: Color(0xFF1A1A20),
-  centerBorder: Color(0xFFC5A059),
-);
+/// 四化與運限配色：自化徽章（祿權科忌）、星曜旁的層色標籤、宮格底部運限宮名
+class HuaPalette {
+  const HuaPalette(this._c);
+  final Map<String, int> _c;
 
-const Map<String, BoardPalette> _light = {
-  'default': BoardPalette(
-    board: Colors.white,
-    tile: null,
-    border: Color(0xFF333333),
-    mainStar: Colors.black,
-    auxStar: Color(0xFF444444),
-    palaceName: null,
-    ganZhi: Color(0xFF999999),
-    center: null,
-    centerBorder: Color(0xFF333333),
-  ),
-  // 傳統紙本命盤：白底、紅框、主星朱紅、輔星墨黑
-  'traditional': BoardPalette(
-    board: Colors.white,
-    tile: Colors.white,
-    border: Color(0xFF9C1C1C),
-    mainStar: Color(0xFFB3121B),
-    auxStar: Color(0xFF1A1A1A),
-    palaceName: Color(0xFF1A1A1A),
-    ganZhi: Color(0xFF9C1C1C),
-    center: Color(0xFFFFFBF7),
-    centerBorder: Color(0xFF9C1C1C),
-  ),
-  // 米色紙張：暖色底、咖啡色框與字
-  'paper': BoardPalette(
-    board: Color(0xFFF3EAD7),
-    tile: Color(0xFFFBF5E6),
-    border: Color(0xFF8B6B3E),
-    mainStar: Color(0xFF3B2A1A),
-    auxStar: Color(0xFF5A4630),
-    palaceName: Color(0xFF5A3E1B),
-    ganZhi: Color(0xFF8B6B3E),
-    center: Color(0xFFF7EEDB),
-    centerBorder: Color(0xFF8B6B3E),
-  ),
-  // 紫微帝闕：象牙淡紫底、紫金框、皇家深紫字
-  'purple': BoardPalette(
-    board: Color(0xFFF8F4FA),
-    tile: Color(0xFFFCF9FD),
-    border: Color(0xFF6B2D82),
-    mainStar: Color(0xFF4A154B),
-    auxStar: Color(0xFF5C2D66),
-    palaceName: Color(0xFF6B2D82),
-    ganZhi: Color(0xFF8B4D9E),
-    center: Color(0xFFFAF5FC),
-    centerBorder: Color(0xFF6B2D82),
-  ),
-  // 青竹幽蘭：宋瓷天青淡綠底、深竹墨綠框
-  'celadon': BoardPalette(
-    board: Color(0xFFF0F5F2),
-    tile: Color(0xFFF7FAF8),
-    border: Color(0xFF2D5A43),
-    mainStar: Color(0xFF1B3D2C),
-    auxStar: Color(0xFF355E49),
-    palaceName: Color(0xFF2D5A43),
-    ganZhi: Color(0xFF4C7862),
-    center: Color(0xFFF4F8F5),
-    centerBorder: Color(0xFF2D5A43),
-  ),
-  // 滄海藍溟：天水碧淡藍底、黛藍藏青框
-  'indigo': BoardPalette(
-    board: Color(0xFFF0F4F8),
-    tile: Color(0xFFF6F9FC),
-    border: Color(0xFF1F4E79),
-    mainStar: Color(0xFF102A45),
-    auxStar: Color(0xFF2B4C6F),
-    palaceName: Color(0xFF1F4E79),
-    ganZhi: Color(0xFF416B95),
-    center: Color(0xFFF5F8FB),
-    centerBorder: Color(0xFF1F4E79),
-  ),
-  // 曜石金闕：曜石玄黑底、暗金邊框與流光金星
-  'darkGold': _darkGold,
-};
-
-BoardPalette boardPalette(String theme, bool dark) {
-  if (dark) {
-    if (theme == 'darkGold') return _darkGold;
-    return _dark;
-  }
-  return _light[theme] ?? _light['default']!;
+  Color hua(String mark) => Color(_c['hua.$mark'] ?? 0xFF888888);
+  Color layer(String layer) => Color(_c['layer.$layer'] ?? 0xFF888888);
+  Color label(String layer) => Color(_c['label.$layer'] ?? _c['layer.$layer'] ?? 0xFF888888);
+  Color get onBadge => Color(_c['onBadge']!);
 }
+
+HuaPalette huaPaletteOf(Map<String, dynamic> settings, bool dark) =>
+    HuaPalette(huaSchemeColors[huaSchemeOf(settings)]![dark ? 'dark' : 'light']!);
 
 // ---------------------------------------------------------------- 宮位邊框樣式與星曜色彩
 const Map<String, String> boardBorderStyles = {
@@ -267,23 +245,20 @@ const Map<String, StarPalette> starPresets = {
   ),
 };
 
-const _darkStarPalette = StarPalette(
-  major: Color(0xFFE8E8E8),
-  auspicious: Color(0xFF4FC3F7),
-  inauspicious: Color(0xFFFF5252),
-  auxiliary: Color(0xFFB0B0B0),
-);
-
+/// 星曜顏色：預設跟隨盤面主題（淺深各一組）；淺色模式可另選星曜配色盤
+/// （深色模式一律用主題的深色星曜色，免得淺色配色盤的深色字落在深底上）。
 StarPalette starPaletteOf(Map<String, dynamic> settings, bool dark) {
   final presetKey = settings['starPreset'];
-  if (starPresets.containsKey(presetKey)) {
+  if (!dark && starPresets.containsKey(presetKey)) {
     return starPresets[presetKey]!;
   }
-  if (dark) {
-    if (themeOf(settings) == 'darkGold') return starPresets['darkGold']!;
-    return _darkStarPalette;
-  }
-  return starPresets['classic']!;
+  final pal = boardPalette(themeOf(settings), dark);
+  return StarPalette(
+    major: pal.mainStar,
+    auspicious: pal.good,
+    inauspicious: pal.bad,
+    auxiliary: pal.auxStar,
+  );
 }
 
 const Set<String> auspiciousStars = {

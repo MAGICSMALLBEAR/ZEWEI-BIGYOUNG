@@ -25,16 +25,18 @@ void main() {
       expect(starPresets.containsKey('vibrant'), isTrue);
       expect(starPresets.containsKey('darkGold'), isTrue);
 
-      final classic = starPaletteOf({}, false);
-      expect(classic.major, const Color(0xFF212121));
-      expect(classic.auspicious, const Color(0xFF1976D2));
-      expect(classic.inauspicious, const Color(0xFFC62828));
+      // 0.50.0：預設跟隨盤面主題；淺色可另選配色盤，深色一律用主題的深色星曜色
+      final theme = starPaletteOf({}, false);
+      expect(theme.major, boardPalette('default', false).mainStar);
+      expect(theme.auspicious, boardPalette('default', false).good);
+      expect(starPaletteOf({'starPreset': 'classic'}, false).major, const Color(0xFF212121));
 
       final imperial = starPaletteOf({'starPreset': 'imperial'}, false);
       expect(imperial.major, const Color(0xFF6A1B9A));
+      expect(starPaletteOf({'starPreset': 'imperial'}, true).major, boardPalette('default', true).mainStar);
 
-      final dark = starPaletteOf({}, true);
-      expect(dark.major, const Color(0xFFE8E8E8));
+      final dark = starPaletteOf({'boardTheme': 'paper'}, true);
+      expect(dark.major, boardPalette('paper', true).mainStar);
     });
 
     test('六吉星與六煞星清單完整', () {

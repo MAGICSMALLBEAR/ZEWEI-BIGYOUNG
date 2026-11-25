@@ -190,7 +190,6 @@ extension _BoardUi on _ChartPageState {
   }
 
   Widget _palaceTile(Kb kb, zw.Palace p, double cw, double ch) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final pos = _grid[p.index]!;
     final sv = _overlay;
     final stars = p.stars.where(kb.isMain).toList();
@@ -354,7 +353,7 @@ extension _BoardUi on _ChartPageState {
                                   : '${p.decade![0]}-${p.decade![1]}',
                               style: TextStyle(
                                   fontSize: 8 * f['period']!,
-                                  color: const Color(0xFFAAAAAA)),
+                                  color: pal.muted),
                             ),
                           ),
                         ),
@@ -380,18 +379,18 @@ extension _BoardUi on _ChartPageState {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 2.5, vertical: 0.5),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFD83B01),
+                                  color: _huaPal.hua('忌'),
                                   borderRadius: BorderRadius.circular(3),
-                                  boxShadow: const [
+                                  boxShadow: [
                                     BoxShadow(
-                                        color: Colors.redAccent, blurRadius: 2),
+                                        color: _huaPal.hua('忌'), blurRadius: 2),
                                   ],
                                 ),
-                                child: const Text(
+                                child: Text(
                                   '⟲自化忌',
                                   style: TextStyle(
                                       fontSize: 7.5,
-                                      color: Colors.white,
+                                      color: _huaPal.onBadge,
                                       fontWeight: FontWeight.bold),
                                 ),
                               )
@@ -402,14 +401,14 @@ extension _BoardUi on _ChartPageState {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 2, vertical: 0.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF107C41),
+                                    color: _huaPal.hua('祿'),
                                     borderRadius: BorderRadius.circular(3),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     '⟲自化祿',
                                     style: TextStyle(
                                         fontSize: 7,
-                                        color: Colors.white,
+                                        color: _huaPal.onBadge,
                                         fontWeight: FontWeight.bold),
                                   ),
                                 ),
@@ -419,14 +418,14 @@ extension _BoardUi on _ChartPageState {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 2, vertical: 0.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF7A209E),
+                                    color: _huaPal.hua('權'),
                                     borderRadius: BorderRadius.circular(3),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     '⟲自化權',
                                     style: TextStyle(
                                         fontSize: 7,
-                                        color: Colors.white,
+                                        color: _huaPal.onBadge,
                                         fontWeight: FontWeight.bold),
                                   ),
                                 ),
@@ -436,14 +435,14 @@ extension _BoardUi on _ChartPageState {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 2, vertical: 0.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF0078D4),
+                                    color: _huaPal.hua('科'),
                                     borderRadius: BorderRadius.circular(3),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     '⟲自化科',
                                     style: TextStyle(
                                         fontSize: 7,
-                                        color: Colors.white,
+                                        color: _huaPal.onBadge,
                                         fontWeight: FontWeight.bold),
                                   ),
                                 ),
@@ -505,9 +504,7 @@ extension _BoardUi on _ChartPageState {
                               style: TextStyle(
                                   fontSize: 6.5 * f['gods']!,
                                   height: 1.15,
-                                  color: isDark
-                                      ? const Color(0xFF8C8C9A)
-                                      : const Color(0xFF7A7A8C))),
+                                  color: pal.shensha)),
                       ],
                     ),
                   Expanded(
@@ -533,7 +530,7 @@ extension _BoardUi on _ChartPageState {
                                       style: TextStyle(
                                           fontSize: 9 * f['main']!,
                                           fontWeight: FontWeight.w400,
-                                          color: const Color(0xFF8A8378)),
+                                          color: pal.muted),
                                     ),
                                   ..._badges(s, 9 * f['main']!),
                                   ..._extraStarMarks(p, s, 8 * f['main']!),
@@ -546,7 +543,7 @@ extension _BoardUi on _ChartPageState {
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                     fontSize: 9 * f['main']!,
-                                    color: const Color(0xFFA39C92))),
+                                    color: pal.muted)),
                         ],
                       ),
                     ),
@@ -561,7 +558,7 @@ extension _BoardUi on _ChartPageState {
                         style: TextStyle(
                             fontSize: 6.5 * f['gods']!,
                             height: 1.15,
-                            color: const Color(0xFF8A6D3B)),
+                            color: pal.gods),
                       ),
                     ),
                   if (plan.rows.contains('flow'))
@@ -574,8 +571,7 @@ extension _BoardUi on _ChartPageState {
                         style: TextStyle(
                             fontSize: 7 * f['period']!,
                             fontWeight: FontWeight.w600,
-                            color: _labelColor[activeFlow!.kind] ??
-                                const Color(0xFF7D3C98)),
+                            color: _huaPal.label(activeFlow!.kind)),
                       ),
                     ),
                   for (final (layer, ages) in ageRows)
@@ -589,7 +585,7 @@ extension _BoardUi on _ChartPageState {
                             style: TextStyle(
                                 fontSize: 7 * f['period']!,
                                 height: 1.2,
-                                color: _labelColor[layer]!
+                                color: _huaPal.label(layer)
                                     .withValues(alpha: 0.85))),
                       ),
                   Row(
@@ -609,7 +605,7 @@ extension _BoardUi on _ChartPageState {
                                           '$layer ${zw.pn(per.nameAt(p.index))}',
                                           style: TextStyle(
                                               fontSize: 8 * f['period']!,
-                                              color: _labelColor[layer])),
+                                              color: _huaPal.label(layer))),
                                   ],
                                 ),
                               ),
@@ -630,8 +626,7 @@ extension _BoardUi on _ChartPageState {
                                 padding:
                                     const EdgeInsets.symmetric(horizontal: 2.5),
                                 decoration: BoxDecoration(
-                                  color: (pal.palaceName ??
-                                          const Color(0xFF8A6D3B))
+                                  color: pal.palaceName
                                       .withValues(alpha: 0.14),
                                   borderRadius: BorderRadius.circular(3),
                                 ),
@@ -639,8 +634,7 @@ extension _BoardUi on _ChartPageState {
                                     style: TextStyle(
                                         fontSize: 7.5 * f['name']!,
                                         fontWeight: FontWeight.w700,
-                                        color: pal.palaceName ??
-                                            const Color(0xFF8A6D3B))),
+                                        color: pal.palaceName)),
                               ),
                             ),
                           Text('${p.gan}${p.zhi}',
@@ -793,12 +787,12 @@ extension _BoardUi on _ChartPageState {
               margin: const EdgeInsets.only(left: 1),
               padding: const EdgeInsets.symmetric(horizontal: 1.5),
               decoration: BoxDecoration(
-                  color: Color(zw.layerColor[layer]!),
+                  color: _huaPal.layer(layer),
                   borderRadius: BorderRadius.circular(2)),
               child: Text(mk,
                   style: TextStyle(
                       fontSize: size,
-                      color: Colors.white,
+                      color: _huaPal.onBadge,
                       fontWeight: FontWeight.w700)),
             ),
           ),
@@ -807,6 +801,7 @@ extension _BoardUi on _ChartPageState {
   /// 宮格外觀：選取宮位時，本宮金框、三方四正淡黃、夾宮淡藍、暗合宮紫框
   BoxDecoration _tileDecoration(int index) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pal = _palette;
     final roles = _selected == null
         ? const <String>{}
         : {
@@ -814,17 +809,17 @@ extension _BoardUi on _ChartPageState {
               if (j == index) role,
           };
     final color = roles.contains('本宮')
-        ? (isDark ? const Color(0xFF423315) : const Color(0xFFFBE9C4))
+        ? pal.selfBg
         : roles.contains('對宮') || roles.contains('三方')
-            ? (isDark ? const Color(0xFF2C2412) : const Color(0xFFFDF4DF))
+            ? pal.szzBg
             : roles.contains('夾宮')
-                ? (isDark ? const Color(0xFF162533) : const Color(0xFFE9F1F8))
-                : _palette.tile;
+                ? pal.flankBg
+                : pal.tile;
     final borderColor = roles.contains('本宮')
-        ? const Color(0xFFC8962E)
+        ? pal.selfRing
         : roles.contains('暗合')
-            ? const Color(0xFF9A7CC0)
-            : _palette.border;
+            ? pal.anheRing
+            : pal.border;
     final width = roles.contains('本宮') || roles.contains('暗合') ? 2.0 : 0.8;
     final flying = _shownFlying != null &&
         flyingFrom(_chart!, _shownFlying!).any((m) => m.target == index);
@@ -874,7 +869,7 @@ extension _BoardUi on _ChartPageState {
   }
 
   Widget _centerTile(zw.Chart chart, double cw, double ch) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pal = _palette;
     return Positioned(
       left: cw,
       top: ch,
@@ -905,8 +900,8 @@ extension _BoardUi on _ChartPageState {
                             for (final h in const ['祿', '權', '科', '忌'])
                               Text('● $h',
                                   style: TextStyle(fontSize: 9, color: arrowNotifier.value.color(h))),
-                            const Text('自化：往外離心、往內向心',
-                                style: TextStyle(fontSize: 8, color: Color(0xFF999999))),
+                            Text('自化：往外離心、往內向心',
+                                style: TextStyle(fontSize: 8, color: pal.muted)),
                           ]),
                         ),
                       for (final line in _centerLines(chart))
@@ -914,15 +909,16 @@ extension _BoardUi on _ChartPageState {
                           CenterLineKind.title => Padding(
                               padding: const EdgeInsets.only(bottom: 2),
                               child: Text(line.value,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontSize: 15,
-                                      fontWeight: FontWeight.w700)),
+                                      fontWeight: FontWeight.w700,
+                                      color: pal.text)),
                             ),
                           CenterLineKind.summary => Padding(
                               padding: const EdgeInsets.only(bottom: 6),
                               child: Text(line.value,
-                                  style: const TextStyle(
-                                      fontSize: 10, color: Color(0xFF666666))),
+                                  style: TextStyle(
+                                      fontSize: 10, color: pal.muted)),
                             ),
                           CenterLineKind.row => _row(line.label, line.value),
                           CenterLineKind.text => Padding(
@@ -932,9 +928,7 @@ extension _BoardUi on _ChartPageState {
                                   style: TextStyle(
                                       fontSize: 10,
                                       height: 1.35,
-                                      color: isDark
-                                          ? const Color(0xFFDDD6C8)
-                                          : const Color(0xFF5B4A2E))),
+                                      color: pal.text)),
                             ),
                           CenterLineKind.layers => Padding(
                               padding: const EdgeInsets.only(top: 4),
@@ -944,12 +938,12 @@ extension _BoardUi on _ChartPageState {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 4),
                                     decoration: BoxDecoration(
-                                        color: Color(zw.layerColor[layer]!),
+                                        color: _huaPal.layer(layer),
                                         borderRadius: BorderRadius.circular(2)),
                                     child: Text(layer,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontSize: 9,
-                                            color: Colors.white,
+                                            color: _huaPal.onBadge,
                                             fontWeight: FontWeight.w700)),
                                   ),
                               ]),
@@ -958,8 +952,8 @@ extension _BoardUi on _ChartPageState {
                           CenterLineKind.hint => Padding(
                               padding: const EdgeInsets.only(top: 2),
                               child: Text(line.value,
-                                  style: const TextStyle(
-                                      fontSize: 8, color: Color(0xFFAAAAAA))),
+                                  style: TextStyle(
+                                      fontSize: 8, color: pal.muted)),
                             ),
                         },
                     ],
@@ -997,7 +991,7 @@ extension _BoardUi on _ChartPageState {
     Text gz(String ch) => Text(ch,
         style: TextStyle(
             fontSize: 15, height: 1.15, fontWeight: FontWeight.w700, color: colors[bz.charElement(ch) ?? 2]));
-    const muted = TextStyle(fontSize: 8.5, color: Color(0xFF8A8378), height: 1.15);
+    final muted = TextStyle(fontSize: 8.5, color: _palette.muted, height: 1.15);
     return Padding(
       key: const ValueKey('center-bazi'),
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -1007,7 +1001,7 @@ extension _BoardUi on _ChartPageState {
             width: 30,
             child: Column(children: [
               Text(const ['年', '月', '日', '時'][i], style: muted),
-              Text(gods[i], style: const TextStyle(fontSize: 9, color: Color(0xFF5B4A2E), height: 1.2)),
+              Text(gods[i], style: TextStyle(fontSize: 9, color: _palette.text, height: 1.2)),
               gz(pillars[i][0]),
               gz(pillars[i][1]),
               for (final h in hidden[i].split('')) Text(h, style: muted),
@@ -1025,9 +1019,8 @@ extension _BoardUi on _ChartPageState {
           SizedBox(
               width: 30,
               child: Text(k,
-                  style:
-                      const TextStyle(fontSize: 9, color: Color(0xFF999999)))),
-          Expanded(child: Text(v, style: const TextStyle(fontSize: 10))),
+                  style: TextStyle(fontSize: 9, color: _palette.muted))),
+          Expanded(child: Text(v, style: TextStyle(fontSize: 10, color: _palette.text))),
         ],
       ),
     );

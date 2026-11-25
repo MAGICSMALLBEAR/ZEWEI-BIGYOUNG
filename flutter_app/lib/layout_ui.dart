@@ -159,13 +159,37 @@ extension _LayoutUi on _ChartPageState {
   }
 
   // ------------------------------------------------------------ 功能分組
-  void _cycleTheme() {
-    final mode = themeNotifier.value;
-    themeNotifier.value = mode == ThemeMode.system
-        ? ThemeMode.light
-        : mode == ThemeMode.light
-            ? ThemeMode.dark
-            : ThemeMode.system;
+  /// 深淺色與盤面主題都在配色頁（明暗、主題、四化配色、星曜色，附即時預覽）
+  void _cycleTheme() => _openAppearance();
+
+  void _openAppearance() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.85,
+        maxChildSize: 0.95,
+        builder: (context, controller) => ListView(
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: [
+            AppearanceSheet(
+              settings: () => _library.settings,
+              onSave: (patch) async {
+                final next = {..._library.settings, ...patch}
+                  ..removeWhere((k, v) => v == null && patch.containsKey(k));
+                _library.settings = next;
+                applyAppearance(next);
+                _refresh(() {});
+                await _persistLibrary();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   // 分組、分段與順序和 PWA app.js TOOL_GROUPS 一致，由 app/test_menu_parity.py 檢查
@@ -289,8 +313,8 @@ extension _LayoutUi on _ChartPageState {
                 : mode == ThemeMode.light
                     ? Icons.light_mode
                     : Icons.brightness_auto,
-            '切換深淺色',
-            '目前：${mode == ThemeMode.dark ? '深色' : mode == ThemeMode.light ? '淺色' : '跟隨系統'}',
+            '配色與深淺色',
+            '目前：${boardThemes[themeOf(_library.settings)]}・${mode == ThemeMode.dark ? '深色' : mode == ThemeMode.light ? '淺色' : '跟隨系統'}',
             _cycleTheme,
             needChart: false, section: setting),
       ]),

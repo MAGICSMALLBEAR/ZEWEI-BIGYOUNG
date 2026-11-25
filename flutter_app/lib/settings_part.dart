@@ -171,6 +171,7 @@ extension _SettingsUi on _ChartPageState {
                     onSelected: (selected) async {
                       if (!selected) return;
                       _library.settings = {..._library.settings, 'boardTheme': e.key};
+                      applyAppearance(_library.settings);
                       await _persistLibrary();
                       setSheet(() {});
                     },
@@ -179,7 +180,7 @@ extension _SettingsUi on _ChartPageState {
             ),
           ]),
         ),
-        const Text('深色模式下一律用深色配色；分享圖跟著盤面配色。',
+        const Text('每個配色都有淺色、深色兩套；分享圖跟著盤面配色。四化顏色、星曜顏色與預覽在選單「配色與深淺色」。',
             style: TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
         SwitchListTile(
           key: const ValueKey('quick-bar-switch'),
