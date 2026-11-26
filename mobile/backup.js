@@ -181,6 +181,7 @@
     if (d.learning != null && (typeof d.learning !== 'object' || Array.isArray(d.learning))) throw new Error('learning 格式不正確');
     for (const [key, card] of Object.entries(d.learning || {})) {
       if (key.startsWith(research.cardPrefix) && !research.validCard(card)) throw new Error('複習卡格式不正確');
+      if (research.validLearningEntry(key, card) === false) throw new Error(key.startsWith('quiz-stat:') ? '題庫統計格式不正確' : key.startsWith('practice:') ? '範例盤練習紀錄格式不正確' : '講義書籤或影片筆記格式不正確');
     }
     const divinations = list(d.divinations, '占卦紀錄');
     divinations.forEach((v) => { if (typeof v.id !== 'string' || typeof v.time !== 'string' || typeof v.question !== 'string') throw new Error('占卦紀錄格式不正確'); });

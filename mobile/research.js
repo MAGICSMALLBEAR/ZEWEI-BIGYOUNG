@@ -2,6 +2,7 @@
   'use strict';
   const O = root.ZiweiOrganizer || require('./organizer.js');
   const P = root.ZiweiPersonal || require('./personal_data.js');
+  const SM = root.ZiweiStudyMarks || require('./study_marks.js');
   const cardPrefix = 'study-card:';
   const outcomes = ['待驗證', '應驗', '部分應驗', '未應驗'];
   const legacyOwners = r => [[r.date, r.time, r.gender].join('|'), [r.date, r.gender, r.place || ''].join('|')];
@@ -130,12 +131,20 @@
     if (!validCard(next)) throw new Error('複習卡內容、日期或自訂間隔格式不正確');
     return next;
   }
+  /** 學習資料的單筆格式：複習卡、講義書籤劃線、影片筆記、題庫統計要檢查；其他鍵（課程已讀、收藏、分節筆記）回傳 null */
+  function validLearningEntry(key, value) {
+    if (key.startsWith(cardPrefix)) return validCard(value);
+    if (key.startsWith('quiz-stat:')) return (root.ZiweiQuiz || require('./quiz.js')).validStat(value);
+    if (key.startsWith('practice:')) return (root.ZiweiPractice || require('./practice.js')).validRecord(value);
+    return SM.validEntry(key, value);
+  }
+  /** 複習卡、書籤劃線、影片筆記兩邊都有時較新者勝（同時間比 canonical）；其他鍵依 overwrite 決定哪邊優先 */
   function mergeLearning(local, incoming, overwrite) {
     const merged = overwrite ? { ...local, ...incoming } : { ...incoming, ...local };
-    for (const [id, card] of cards(incoming)) {
-      if (!validCard(local[id])) continue;
-      const order = Date.parse(card.updatedAt) - Date.parse(local[id].updatedAt);
-      merged[id] = order > 0 || (order === 0 && P.canonical(card) > P.canonical(local[id])) ? card : local[id];
+    for (const [id, row] of Object.entries(incoming)) {
+      if (validLearningEntry(id, row) !== true || validLearningEntry(id, local[id]) !== true) continue;
+      const order = Date.parse(row.updatedAt) - Date.parse(local[id].updatedAt);
+      merged[id] = order > 0 || (order === 0 && P.canonical(row) > P.canonical(local[id])) ? row : local[id];
     }
     return merged;
   }
@@ -143,7 +152,7 @@
   const api = {
     owners, eventDateLabel, snapshotDate, timeline, reviewCounts, report, cardPrefix, outcomes, defaultIntervals,
     validReportTemplate, reportTemplates, upsertReportTemplate, deleteReportTemplate, parseIntervals,
-    validCard, cards, reviewed, updateCard, mergeLearning,
+    validCard, cards, reviewed, updateCard, mergeLearning, validLearningEntry,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ZiweiResearch = api;

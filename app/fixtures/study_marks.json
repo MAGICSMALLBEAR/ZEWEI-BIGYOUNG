@@ -1,0 +1,1339 @@
+{
+ "locate": [
+  {
+   "text": "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+   "quote": "化忌在命宮",
+   "hint": 18,
+   "out": {
+    "status": "ok",
+    "start": 18,
+    "end": 23
+   }
+  },
+  {
+   "text": "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+   "quote": "化忌在命宮",
+   "hint": 0,
+   "out": {
+    "status": "moved",
+    "start": 18,
+    "end": 23
+   }
+  },
+  {
+   "text": "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+   "quote": "化忌在命宮",
+   "hint": 47,
+   "out": {
+    "status": "moved",
+    "start": 33,
+    "end": 38
+   }
+  },
+  {
+   "text": "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+   "quote": "化忌在命宮",
+   "hint": 31,
+   "out": {
+    "status": "moved",
+    "start": 33,
+    "end": 38
+   }
+  },
+  {
+   "text": "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+   "quote": "不存在的句子",
+   "hint": 3,
+   "out": {
+    "status": "changed"
+   }
+  },
+  {
+   "text": "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+   "quote": "",
+   "hint": 0,
+   "out": {
+    "status": "changed"
+   }
+  },
+  {
+   "text": "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+   "quote": "化忌",
+   "hint": -5,
+   "out": {
+    "status": "moved",
+    "start": 0,
+    "end": 2
+   }
+  }
+ ],
+ "segments": [
+  {
+   "text": "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+   "marks": [],
+   "out": [
+    [
+     "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+     null
+    ]
+   ]
+  },
+  {
+   "text": "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+   "marks": [
+    {
+     "kind": "highlight",
+     "book": "ch7-8",
+     "page": 12,
+     "quote": "忌星不怕",
+     "start": 6,
+     "color": "yellow",
+     "updatedAt": "2026-11-26T08:00:00.000Z"
+    }
+   ],
+   "out": [
+    [
+     "化忌的解方\n",
+     null
+    ],
+    [
+     "忌星不怕",
+     "yellow"
+    ],
+    [
+     "，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+     null
+    ]
+   ]
+  },
+  {
+   "text": "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+   "marks": [
+    {
+     "kind": "highlight",
+     "book": "ch7-8",
+     "page": 12,
+     "quote": "三方四正",
+     "start": 40,
+     "color": "green",
+     "updatedAt": "2026-11-26T08:00:00.000Z"
+    },
+    {
+     "kind": "highlight",
+     "book": "ch7-8",
+     "page": 12,
+     "quote": "忌星不怕",
+     "start": 6,
+     "color": "yellow",
+     "updatedAt": "2026-11-26T08:00:00.000Z"
+    }
+   ],
+   "out": [
+    [
+     "化忌的解方\n",
+     null
+    ],
+    [
+     "忌星不怕",
+     "yellow"
+    ],
+    [
+     "，怕的是不知道。化忌在命宮，要先看",
+     null
+    ],
+    [
+     "三方四正",
+     "green"
+    ],
+    [
+     "。\n化忌在命宮時，三方有祿可解。",
+     null
+    ]
+   ]
+  },
+  {
+   "text": "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+   "marks": [
+    {
+     "kind": "highlight",
+     "book": "ch7-8",
+     "page": 12,
+     "quote": "忌星不怕，怕的是",
+     "start": 6,
+     "color": "yellow",
+     "updatedAt": "2026-11-26T08:00:00.000Z"
+    },
+    {
+     "kind": "highlight",
+     "book": "ch7-8",
+     "page": 12,
+     "quote": "怕的是不知道",
+     "start": 11,
+     "color": "pink",
+     "updatedAt": "2026-11-26T08:00:00.000Z"
+    }
+   ],
+   "out": [
+    [
+     "化忌的解方\n",
+     null
+    ],
+    [
+     "忌星不怕，怕的是",
+     "yellow"
+    ],
+    [
+     "不知道",
+     "pink"
+    ],
+    [
+     "。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+     null
+    ]
+   ]
+  },
+  {
+   "text": "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+   "marks": [
+    {
+     "kind": "highlight",
+     "book": "ch7-8",
+     "page": 12,
+     "quote": "化忌在命宮",
+     "start": 0,
+     "color": "pink",
+     "updatedAt": "2026-11-26T08:00:00.000Z"
+    },
+    {
+     "kind": "highlight",
+     "book": "ch7-8",
+     "page": 12,
+     "quote": "沒有這段",
+     "start": 0,
+     "color": "green",
+     "updatedAt": "2026-11-26T08:00:00.000Z"
+    }
+   ],
+   "out": [
+    [
+     "化忌的解方\n忌星不怕，怕的是不知道。",
+     null
+    ],
+    [
+     "化忌在命宮",
+     "pink"
+    ],
+    [
+     "，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+     null
+    ]
+   ]
+  },
+  {
+   "text": "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+   "marks": [
+    {
+     "kind": "highlight",
+     "book": "ch7-8",
+     "page": 12,
+     "quote": "三方有祿可解",
+     "start": 0,
+     "color": "green",
+     "updatedAt": "2026-11-26T08:00:00.000Z",
+     "deleted": true
+    }
+   ],
+   "out": [
+    [
+     "化忌的解方\n忌星不怕，怕的是不知道。化忌在命宮，要先看三方四正。\n化忌在命宮時，三方有祿可解。",
+     null
+    ]
+   ]
+  },
+  {
+   "text": "",
+   "marks": [
+    {
+     "kind": "highlight",
+     "book": "ch7-8",
+     "page": 12,
+     "quote": "a",
+     "start": 0,
+     "color": "yellow",
+     "updatedAt": "2026-11-26T08:00:00.000Z"
+    }
+   ],
+   "out": [
+    [
+     "",
+     null
+    ]
+   ]
+  }
+ ],
+ "parseTime": [
+  [
+   "0:00",
+   0
+  ],
+  [
+   "05:10",
+   310
+  ],
+  [
+   "5:10",
+   310
+  ],
+  [
+   "12:34",
+   754
+  ],
+  [
+   "1:02:03",
+   3723
+  ],
+  [
+   "10:00:00",
+   36000
+  ],
+  [
+   "10:00:01",
+   null
+  ],
+  [
+   "99:59",
+   5999
+  ],
+  [
+   "1:60:00",
+   null
+  ],
+  [
+   "12:60",
+   null
+  ],
+  [
+   "ab",
+   null
+  ],
+  [
+   "",
+   null
+  ],
+  [
+   null,
+   null
+  ],
+  [
+   " 03:04 ",
+   184
+  ],
+  [
+   "123:45",
+   7425
+  ]
+ ],
+ "formatTime": [
+  [
+   0,
+   "00:00"
+  ],
+  [
+   5,
+   "00:05"
+  ],
+  [
+   65,
+   "01:05"
+  ],
+  [
+   754,
+   "12:34"
+  ],
+  [
+   3599,
+   "59:59"
+  ],
+  [
+   3600,
+   "1:00:00"
+  ],
+  [
+   3723,
+   "1:02:03"
+  ],
+  [
+   36000,
+   "10:00:00"
+  ]
+ ],
+ "valid": [
+  {
+   "key": "lecture-mark:ch7-8:12:bm",
+   "value": {
+    "kind": "bookmark",
+    "book": "ch7-8",
+    "page": 12,
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": true,
+   "learning": true
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:bm",
+   "value": {
+    "kind": "bookmark",
+    "book": "ch7-8",
+    "page": 12,
+    "note": "重看",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": true,
+   "learning": true
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:bm",
+   "value": {
+    "kind": "bookmark",
+    "book": "ch7-8",
+    "page": "12",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:bm",
+   "value": {
+    "kind": "bookmark",
+    "book": "",
+    "page": 12,
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:a",
+   "value": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌",
+    "start": 0,
+    "color": "yellow",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": true,
+   "learning": true
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:a",
+   "value": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌",
+    "start": 0,
+    "color": "blue",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:a",
+   "value": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "",
+    "start": 0,
+    "color": "yellow",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:a",
+   "value": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌",
+    "start": -1,
+    "color": "yellow",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:a",
+   "value": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化化",
+    "start": 0,
+    "color": "yellow",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:a",
+   "value": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌",
+    "start": 0,
+    "color": "yellow",
+    "updatedAt": "2026-11-26T08:00:00.000Z",
+    "note": 1
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:a",
+   "value": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌",
+    "start": 0,
+    "color": "yellow",
+    "updatedAt": "2026-11-26T08:00:00.000Z",
+    "deleted": false
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:a",
+   "value": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌",
+    "start": 0,
+    "color": "yellow",
+    "updatedAt": "2026-11-26T08:00:00.000Z",
+    "deleted": true
+   },
+   "out": true,
+   "learning": true
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:a",
+   "value": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌",
+    "start": 0,
+    "color": "yellow",
+    "updatedAt": "x"
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:a",
+   "value": {
+    "kind": "circle",
+    "book": "ch7-8",
+    "page": 12,
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:a",
+   "value": [
+    1
+   ],
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "video-note:19:a",
+   "value": {
+    "episode": 19,
+    "seconds": 610,
+    "note": "化忌重點",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": true,
+   "learning": true
+  },
+  {
+   "key": "video-note:19:a",
+   "value": {
+    "episode": 19,
+    "seconds": 610,
+    "note": "  ",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "video-note:19:a",
+   "value": {
+    "episode": 19,
+    "seconds": 610,
+    "updatedAt": "2026-11-26T08:00:00.000Z",
+    "deleted": true
+   },
+   "out": true,
+   "learning": true
+  },
+  {
+   "key": "video-note:19:a",
+   "value": {
+    "episode": 0,
+    "seconds": 610,
+    "note": "x",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "video-note:19:a",
+   "value": {
+    "episode": 19,
+    "seconds": 36001,
+    "note": "x",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "video-note:19:a",
+   "value": {
+    "episode": 19,
+    "seconds": 1.5,
+    "note": "x",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "video-note:19:a",
+   "value": {
+    "episode": 19,
+    "seconds": 10,
+    "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": false,
+   "learning": false
+  },
+  {
+   "key": "section:19:10:10",
+   "value": {
+    "note": "分節筆記",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": null,
+   "learning": null
+  },
+  {
+   "key": "study-card:c1",
+   "value": {
+    "question": "q"
+   },
+   "out": null,
+   "learning": false
+  }
+ ],
+ "order": {
+  "learning": {
+   "lecture-mark:ch9-10:3:bm": {
+    "kind": "bookmark",
+    "book": "ch9-10",
+    "page": 3,
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "lecture-mark:ch7-8:12:z": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "三方有祿可解",
+    "start": 50,
+    "color": "green",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "lecture-mark:ch7-8:12:a": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "忌星不怕",
+    "start": 6,
+    "color": "yellow",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "lecture-mark:ch7-8:12:bm": {
+    "kind": "bookmark",
+    "book": "ch7-8",
+    "page": 12,
+    "note": "化忌",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "lecture-mark:ch7-8:12:gone": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌在命宮",
+    "start": 18,
+    "color": "pink",
+    "updatedAt": "2026-11-26T08:00:00.000Z",
+    "deleted": true
+   },
+   "lecture-mark:ch7-8:2:b": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 2,
+    "quote": "化忌",
+    "start": 0,
+    "color": "pink",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "lecture-mark:ch7-8:12:bad": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌",
+    "start": 0,
+    "color": "blue",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "video-note:20:b": {
+    "episode": 20,
+    "seconds": 5,
+    "note": "感情",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "video-note:19:b": {
+    "episode": 19,
+    "seconds": 900,
+    "note": "後面",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "video-note:19:a": {
+    "episode": 19,
+    "seconds": 610,
+    "note": "前面",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "video-note:19:c": {
+    "episode": 19,
+    "seconds": 610,
+    "note": "刪掉",
+    "updatedAt": "2026-11-26T08:00:00.000Z",
+    "deleted": true
+   },
+   "section:19:10:10": {
+    "note": "分節筆記",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   }
+  },
+  "marksOf": [
+   "lecture-mark:ch7-8:12:bm",
+   "lecture-mark:ch7-8:12:a",
+   "lecture-mark:ch7-8:12:z"
+  ],
+  "allMarks": [
+   "lecture-mark:ch7-8:2:b",
+   "lecture-mark:ch7-8:12:bm",
+   "lecture-mark:ch7-8:12:a",
+   "lecture-mark:ch7-8:12:z",
+   "lecture-mark:ch9-10:3:bm"
+  ],
+  "videoNotes": [
+   "video-note:19:a",
+   "video-note:19:b",
+   "video-note:20:b"
+  ],
+  "videoNotes19": [
+   "video-note:19:a",
+   "video-note:19:b"
+  ]
+ },
+ "merge": {
+  "local": {
+   "lecture-mark:ch7-8:12:a": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "忌星不怕",
+    "start": 6,
+    "color": "yellow",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "lecture-mark:ch7-8:12:b": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "三方四正",
+    "start": 40,
+    "color": "green",
+    "updatedAt": "2026-11-27T08:00:00.000Z"
+   },
+   "lecture-mark:ch7-8:12:c": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌",
+    "start": 0,
+    "color": "pink",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "video-note:19:a": {
+    "episode": 19,
+    "seconds": 610,
+    "note": "本機",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "video-note:19:only-local": {
+    "episode": 19,
+    "seconds": 1,
+    "note": "只有本機",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "section:19:10:10": {
+    "note": "本機分節",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   }
+  },
+  "incoming": {
+   "lecture-mark:ch7-8:12:a": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "忌星不怕",
+    "start": 6,
+    "color": "yellow",
+    "deleted": true,
+    "updatedAt": "2026-11-27T08:00:00.000Z"
+   },
+   "lecture-mark:ch7-8:12:b": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "三方四正",
+    "start": 40,
+    "color": "green",
+    "deleted": true,
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "lecture-mark:ch7-8:12:c": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌",
+    "start": 0,
+    "color": "green",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "video-note:19:a": {
+    "episode": 19,
+    "seconds": 615,
+    "note": "匯入",
+    "updatedAt": "2026-11-27T08:00:00.000Z"
+   },
+   "video-note:19:only-in": {
+    "episode": 19,
+    "seconds": 2,
+    "note": "只有匯入",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "section:19:10:10": {
+    "note": "匯入分節",
+    "updatedAt": "2026-11-27T08:00:00.000Z"
+   }
+  },
+  "keep": {
+   "lecture-mark:ch7-8:12:a": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "忌星不怕",
+    "start": 6,
+    "color": "yellow",
+    "deleted": true,
+    "updatedAt": "2026-11-27T08:00:00.000Z"
+   },
+   "lecture-mark:ch7-8:12:b": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "三方四正",
+    "start": 40,
+    "color": "green",
+    "updatedAt": "2026-11-27T08:00:00.000Z"
+   },
+   "lecture-mark:ch7-8:12:c": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌",
+    "start": 0,
+    "color": "pink",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "video-note:19:a": {
+    "episode": 19,
+    "seconds": 615,
+    "note": "匯入",
+    "updatedAt": "2026-11-27T08:00:00.000Z"
+   },
+   "video-note:19:only-in": {
+    "episode": 19,
+    "seconds": 2,
+    "note": "只有匯入",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "section:19:10:10": {
+    "note": "本機分節",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "video-note:19:only-local": {
+    "episode": 19,
+    "seconds": 1,
+    "note": "只有本機",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   }
+  },
+  "over": {
+   "lecture-mark:ch7-8:12:a": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "忌星不怕",
+    "start": 6,
+    "color": "yellow",
+    "deleted": true,
+    "updatedAt": "2026-11-27T08:00:00.000Z"
+   },
+   "lecture-mark:ch7-8:12:b": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "三方四正",
+    "start": 40,
+    "color": "green",
+    "updatedAt": "2026-11-27T08:00:00.000Z"
+   },
+   "lecture-mark:ch7-8:12:c": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌",
+    "start": 0,
+    "color": "pink",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "video-note:19:a": {
+    "episode": 19,
+    "seconds": 615,
+    "note": "匯入",
+    "updatedAt": "2026-11-27T08:00:00.000Z"
+   },
+   "video-note:19:only-local": {
+    "episode": 19,
+    "seconds": 1,
+    "note": "只有本機",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "section:19:10:10": {
+    "note": "匯入分節",
+    "updatedAt": "2026-11-27T08:00:00.000Z"
+   },
+   "video-note:19:only-in": {
+    "episode": 19,
+    "seconds": 2,
+    "note": "只有匯入",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   }
+  }
+ },
+ "search": [
+  {
+   "key": "lecture-mark:ch9-10:3:bm",
+   "value": {
+    "kind": "bookmark",
+    "book": "ch9-10",
+    "page": 3,
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": {
+    "title": "講義 ch9-10 p3　書籤",
+    "text": "講義 ch9-10 p3",
+    "source": {
+     "book": "ch9-10",
+     "page": 3
+    }
+   }
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:z",
+   "value": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "三方有祿可解",
+    "start": 50,
+    "color": "green",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": {
+    "title": "講義 ch7-8 p12　劃線",
+    "text": "三方有祿可解",
+    "source": {
+     "book": "ch7-8",
+     "page": 12
+    }
+   }
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:a",
+   "value": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "忌星不怕",
+    "start": 6,
+    "color": "yellow",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": {
+    "title": "講義 ch7-8 p12　劃線",
+    "text": "忌星不怕",
+    "source": {
+     "book": "ch7-8",
+     "page": 12
+    }
+   }
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:bm",
+   "value": {
+    "kind": "bookmark",
+    "book": "ch7-8",
+    "page": 12,
+    "note": "化忌",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": {
+    "title": "講義 ch7-8 p12　書籤",
+    "text": "化忌",
+    "source": {
+     "book": "ch7-8",
+     "page": 12
+    }
+   }
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:gone",
+   "value": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌在命宮",
+    "start": 18,
+    "color": "pink",
+    "updatedAt": "2026-11-26T08:00:00.000Z",
+    "deleted": true
+   },
+   "out": null
+  },
+  {
+   "key": "lecture-mark:ch7-8:2:b",
+   "value": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 2,
+    "quote": "化忌",
+    "start": 0,
+    "color": "pink",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": {
+    "title": "講義 ch7-8 p2　劃線",
+    "text": "化忌",
+    "source": {
+     "book": "ch7-8",
+     "page": 2
+    }
+   }
+  },
+  {
+   "key": "lecture-mark:ch7-8:12:bad",
+   "value": {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌",
+    "start": 0,
+    "color": "blue",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": null
+  },
+  {
+   "key": "video-note:20:b",
+   "value": {
+    "episode": 20,
+    "seconds": 5,
+    "note": "感情",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": {
+    "title": "影片 第 20 集 00:05",
+    "text": "感情",
+    "source": {
+     "video": 20,
+     "time": "00:05"
+    }
+   }
+  },
+  {
+   "key": "video-note:19:b",
+   "value": {
+    "episode": 19,
+    "seconds": 900,
+    "note": "後面",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": {
+    "title": "影片 第 19 集 15:00",
+    "text": "後面",
+    "source": {
+     "video": 19,
+     "time": "15:00"
+    }
+   }
+  },
+  {
+   "key": "video-note:19:a",
+   "value": {
+    "episode": 19,
+    "seconds": 610,
+    "note": "前面",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": {
+    "title": "影片 第 19 集 10:10",
+    "text": "前面",
+    "source": {
+     "video": 19,
+     "time": "10:10"
+    }
+   }
+  },
+  {
+   "key": "video-note:19:c",
+   "value": {
+    "episode": 19,
+    "seconds": 610,
+    "note": "刪掉",
+    "updatedAt": "2026-11-26T08:00:00.000Z",
+    "deleted": true
+   },
+   "out": null
+  },
+  {
+   "key": "section:19:10:10",
+   "value": {
+    "note": "分節筆記",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   },
+   "out": null
+  }
+ ],
+ "index": [
+  [
+   "學習筆記",
+   "lecture-mark:ch9-10:3:bm",
+   "講義 ch9-10 p3　書籤",
+   "講義 ch9-10 p3",
+   {
+    "book": "ch9-10",
+    "page": 3
+   }
+  ],
+  [
+   "學習筆記",
+   "lecture-mark:ch7-8:12:z",
+   "講義 ch7-8 p12　劃線",
+   "三方有祿可解",
+   {
+    "book": "ch7-8",
+    "page": 12
+   }
+  ],
+  [
+   "學習筆記",
+   "lecture-mark:ch7-8:12:a",
+   "講義 ch7-8 p12　劃線",
+   "忌星不怕",
+   {
+    "book": "ch7-8",
+    "page": 12
+   }
+  ],
+  [
+   "學習筆記",
+   "lecture-mark:ch7-8:12:bm",
+   "講義 ch7-8 p12　書籤",
+   "化忌",
+   {
+    "book": "ch7-8",
+    "page": 12
+   }
+  ],
+  [
+   "學習筆記",
+   "lecture-mark:ch7-8:2:b",
+   "講義 ch7-8 p2　劃線",
+   "化忌",
+   {
+    "book": "ch7-8",
+    "page": 2
+   }
+  ],
+  [
+   "學習筆記",
+   "video-note:20:b",
+   "影片 第 20 集 00:05",
+   "感情",
+   {
+    "video": 20,
+    "time": "00:05"
+   }
+  ],
+  [
+   "學習筆記",
+   "video-note:19:b",
+   "影片 第 19 集 15:00",
+   "後面",
+   {
+    "video": 19,
+    "time": "15:00"
+   }
+  ],
+  [
+   "學習筆記",
+   "video-note:19:a",
+   "影片 第 19 集 10:10",
+   "前面",
+   {
+    "video": 19,
+    "time": "10:10"
+   }
+  ],
+  [
+   "學習筆記",
+   "section:19:10:10",
+   "第 12 節 10:10",
+   "分節筆記",
+   null
+  ]
+ ],
+ "create": {
+  "bookmark": [
+   "lecture-mark:ch7-8:12:bm",
+   {
+    "kind": "bookmark",
+    "book": "ch7-8",
+    "page": 12,
+    "updatedAt": "2026-11-26T08:00:00.000Z",
+    "note": "重看這頁"
+   }
+  ],
+  "bookmarkEmpty": [
+   "lecture-mark:ch7-8:12:bm",
+   {
+    "kind": "bookmark",
+    "book": "ch7-8",
+    "page": 12,
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   }
+  ],
+  "highlight": [
+   "lecture-mark:ch7-8:12:h1",
+   {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌在命宮",
+    "start": 33,
+    "color": "pink",
+    "updatedAt": "2026-11-26T08:00:00.000Z",
+    "note": "第二處"
+   }
+  ],
+  "highlightNear": [
+   "lecture-mark:ch7-8:12:h2",
+   {
+    "kind": "highlight",
+    "book": "ch7-8",
+    "page": 12,
+    "quote": "化忌在命宮",
+    "start": 18,
+    "color": "yellow",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   }
+  ],
+  "videoNote": [
+   "video-note:19:v1",
+   {
+    "episode": 19,
+    "seconds": 610,
+    "note": "化忌在命",
+    "updatedAt": "2026-11-26T08:00:00.000Z"
+   }
+  ],
+  "removedHighlight": {
+   "kind": "highlight",
+   "book": "ch7-8",
+   "page": 12,
+   "quote": "化忌",
+   "start": 3,
+   "color": "yellow",
+   "deleted": true,
+   "updatedAt": "2026-11-27T08:00:00.000Z"
+  },
+  "removedBookmark": {
+   "kind": "bookmark",
+   "book": "ch7-8",
+   "page": 12,
+   "deleted": true,
+   "updatedAt": "2026-11-27T08:00:00.000Z"
+  },
+  "removedVideo": {
+   "episode": 19,
+   "seconds": 610,
+   "deleted": true,
+   "updatedAt": "2026-11-27T08:00:00.000Z"
+  }
+ },
+ "errors": [
+  "請選取或輸入要劃線的文字",
+  "這一頁找不到這段文字",
+  "劃線文字最多 300 字",
+  "請輸入筆記",
+  "時間格式不正確"
+ ],
+ "asText": "我的書籤與筆記\n・講義 ch7-8 p2　劃線：化忌\n・講義 ch7-8 p12　書籤：化忌\n・講義 ch7-8 p12　劃線：忌星不怕\n・講義 ch7-8 p12　劃線：三方有祿可解\n・講義 ch9-10 p3　書籤：講義 ch9-10 p3\n・影片 第 19 集 10:10：前面\n・影片 第 19 集 15:00：後面\n・影片 第 20 集 00:05：感情"
+}

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'daily_brief.dart' show calendarIcs;
+import 'study_marks.dart';
 
 typedef OrganizerRow = Map<String, dynamic>;
 
@@ -410,7 +411,13 @@ class Organizer {
           s);
     }
     for (final e in (d['learning'] as Map? ?? {}).entries) {
-      if ('${e.value['note'] ?? ''}'.trim().isNotEmpty) {
+      if (StudyMarks.validEntry('${e.key}', e.value) != null) {
+        final mark = StudyMarks.searchEntry('${e.key}', e.value);
+        if (mark != null) {
+          add('學習筆記', '${e.key}', mark.title, mark.text, '',
+              {...(e.value as Map), 'source': mark.source});
+        }
+      } else if ('${e.value['note'] ?? ''}'.trim().isNotEmpty) {
         add('學習筆記', '${e.key}', labels[e.key] ?? e.key, '${e.value['note']}',
             '', e.value as Map);
       }

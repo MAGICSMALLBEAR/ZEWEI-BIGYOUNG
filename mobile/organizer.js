@@ -108,7 +108,12 @@
     }
     for (const e of d.events || []) add('事件', e.id, e.title, [e.year, e.month, e.palace, e.notes, e.note, e.outcome].filter(Boolean).join('\n'), e.profile, e);
     for (const s of d.snapshots || []) add('AI 快照', s.id, s.question, s.answer + '\n' + (s.review?.note || ''), s.profile, s);
-    for (const [key, l] of Object.entries(d.learning || {})) if (l.note?.trim()) add('學習筆記', key, labels[key] || key, l.note, '', l);
+    const SM = root.ZiweiStudyMarks || (typeof require === 'function' ? require('./study_marks.js') : null);
+    for (const [key, l] of Object.entries(d.learning || {})) {
+      const mark = SM && SM.validEntry(key, l) != null ? SM.searchEntry(key, l) : undefined;
+      if (mark !== undefined) { if (mark) add('學習筆記', key, mark.title, mark.text, '', { ...l, source: mark.source }); }
+      else if (l.note?.trim()) add('學習筆記', key, labels[key] || key, l.note, '', l);
+    }
     for (const [i, m] of materials.entries()) add('教材', 'material/' + i, m.title, m.text + '\n' + (m.source || ''), '', m);
     return out;
   }

@@ -1,4 +1,7 @@
 import 'organizer.dart';
+import 'practice.dart';
+import 'quiz.dart';
+import 'study_marks.dart';
 
 class ResearchTools {
   static const cardPrefix = 'study-card:';
@@ -308,13 +311,27 @@ class ResearchTools {
     return next;
   }
 
+  /// 學習資料的單筆格式：複習卡、講義書籤劃線、影片筆記、題庫統計要檢查；其他鍵（課程已讀、收藏、分節筆記）回傳 null
+  static bool? validLearningEntry(String key, Object? value) => key.startsWith(cardPrefix)
+      ? validCard(value)
+      : key.startsWith(Quiz.statPrefix)
+          ? Quiz.validStat(value)
+          : key.startsWith(Practice.prefix)
+              ? Practice.validRecord(value)
+              : StudyMarks.validEntry(key, value);
+
+  /// 複習卡、書籤劃線、影片筆記兩邊都有時較新者勝（同時間比 canonical）；其他鍵依 overwrite 決定哪邊優先
   static Map<String, dynamic> mergeLearning(
       Map local, Map incoming, bool overwrite) {
     final merged = Map<String, dynamic>.from(
         overwrite ? {...local, ...incoming} : {...incoming, ...local});
-    for (final e in cards(incoming).entries) {
+    for (final e in incoming.entries) {
+      if (e.key is! String) continue;
       final previous = local[e.key];
-      if (!validCard(previous)) continue;
+      if (validLearningEntry(e.key as String, e.value) != true ||
+          validLearningEntry(e.key as String, previous) != true) {
+        continue;
+      }
       final before =
           DateTime.parse(previous['updatedAt']).millisecondsSinceEpoch;
       final after = DateTime.parse(e.value['updatedAt']).millisecondsSinceEpoch;

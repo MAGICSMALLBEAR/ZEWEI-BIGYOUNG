@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'organizer.dart';
+import 'practice.dart';
+import 'quiz.dart';
 import 'research_tools.dart';
 
 /// 使用者資料與教材資產分開；備份只包含使用者的命盤、設定與學習紀錄。
@@ -211,6 +213,13 @@ class LibraryData {
           (value['favorite'] != null && value['favorite'] is! bool) ||
           (entry.key.startsWith(ResearchTools.cardPrefix) && !ResearchTools.validCard(value))) {
         throw const FormatException('學習紀錄格式不正確');
+      }
+      if (ResearchTools.validLearningEntry(entry.key, value) == false) {
+        throw FormatException(entry.key.startsWith(Quiz.statPrefix)
+            ? '題庫統計格式不正確'
+            : entry.key.startsWith(Practice.prefix)
+                ? '範例盤練習紀錄格式不正確'
+                : '講義書籤或影片筆記格式不正確');
       }
     }
     final places = _maps(raw['places'], '出生地');
