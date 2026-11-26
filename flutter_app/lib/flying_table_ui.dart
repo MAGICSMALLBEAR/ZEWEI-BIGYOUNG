@@ -89,7 +89,7 @@ class _FlyingTableViewState extends State<FlyingTableView> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: dark ? Colors.white.withOpacity(0.05) : const Color(0xFFFAF7F2),
+          color: dark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFFAF7F2),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: dark ? Colors.white12 : const Color(0xFFE8E0D5)),
         ),
@@ -106,15 +106,15 @@ class _FlyingTableViewState extends State<FlyingTableView> {
         Wrap(spacing: 8, runSpacing: 4, children: [
           Chip(
             label: Text(matrix.archetype, style: const TextStyle(fontWeight: FontWeight.bold)),
-            backgroundColor: dk(const Color(0xFF6C3483)).withOpacity(0.15),
+            backgroundColor: dk(const Color(0xFF6C3483)).withValues(alpha: 0.15),
           ),
           Chip(
             label: Text('淨受益：${matrix.netBenefit >= 0 ? "+" : ""}${matrix.netBenefit}'),
-            backgroundColor: (matrix.netBenefit >= 0 ? dk(const Color(0xFF107C41)) : dk(const Color(0xFFD83B01))).withOpacity(0.15),
+            backgroundColor: (matrix.netBenefit >= 0 ? dk(const Color(0xFF107C41)) : dk(const Color(0xFFD83B01))).withValues(alpha: 0.15),
           ),
           Chip(
             label: Text('外流耗損分：${matrix.lossRisk}'),
-            backgroundColor: dk(Colors.grey).withOpacity(0.15),
+            backgroundColor: dk(Colors.grey).withValues(alpha: 0.15),
           ),
         ]),
         const SizedBox(height: 4),
@@ -166,7 +166,7 @@ class _FlyingTableViewState extends State<FlyingTableView> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                     decoration: BoxDecoration(
-                      color: dk(Colors.purple).withOpacity(0.12),
+                      color: dk(Colors.purple).withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(fx.relationType, style: TextStyle(fontSize: 10.5, color: dk(Colors.purple), fontWeight: FontWeight.w600)),
