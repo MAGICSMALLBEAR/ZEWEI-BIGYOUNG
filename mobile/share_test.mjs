@@ -140,6 +140,33 @@ annotated.ops.filter((o) => o.t === 'polyline' || o.t === 'poly').forEach((o) =>
   o.points.forEach(([x, y]) => check(x >= 0 && x <= 1080 && y >= 0 && y <= 1080, '筆跡點超出畫布'));
 });
 
+// 8. 經典全盤跟著顯示設定：每宮歲數、外圍方位、自化邊緣箭頭（同 App 擷取盤面）
+{
+  global.ZiweiFlying = require('./flying.js');
+  const T = require('./tools.js');
+  const DIRS = ['正北方', '北偏東', '東偏北', '正東方', '東偏南', '南偏東', '正南方', '南偏西', '西偏南', '正西方', '西偏北', '北偏西'];
+  const sh = T.selfHuaOf(chart);
+  const extra = Share.buildOps(chart, Z.overlay(chart, 2026), 1080, Z.ZHI, {
+    ages: [Z.annualAgesByPalace(chart), Z.xiaoxianAgesByPalace(chart)],
+    directions: DIRS,
+    selfHua: sh,
+    huaColors: { '祿': '#00aa00', '權': '#aa00aa', '科': '#0000aa', '忌': '#ff0000' },
+  });
+  const et = extra.ops.filter((o) => o.t === 'text');
+  check(et.filter((o) => o.text.startsWith('流年 ') && /\d/.test(o.text)).length === 12, '每宮應有流年歲數');
+  check(et.filter((o) => o.text.startsWith('小限 ') && /\d/.test(o.text)).length === 12, '每宮應有小限歲數');
+  const y0 = Z.annualAgesByPalace(chart)[chart.yearZhi];
+  check(et.some((o) => o.text === '流年 ' + y0.join(',')), '生年宮流年歲數應從 1 歲起');
+  ['正南方', '正北方'].forEach((d) => check(et.some((o) => o.text === d), '上下應橫書方位：' + d));
+  check(et.filter((o) => o.text === '東').length >= 1 && et.filter((o) => o.text === '西').length >= 1, '左右方位應直書');
+  et.forEach((o) => check(o.x >= 0 && o.x <= 1080 && o.y >= 0 && o.y <= 1080, '文字超出畫布：' + o.text));
+  const arrowLines = extra.ops.filter((o) => o.t === 'polyline' && Object.values({ a: '#00aa00', b: '#aa00aa', c: '#0000aa', d: '#ff0000' }).includes(o.color));
+  check(sh.length > 0 && arrowLines.length === sh.length, `自化箭頭數應等於自化數：${arrowLines.length}/${sh.length}`);
+  arrowLines.forEach((o) => o.points.forEach(([x, y]) => check(x >= 0 && x <= 1080 && y >= 0 && y <= 1080, '自化箭頭超出畫布')));
+  const off = Share.buildOps(chart, null, 1080, Z.ZHI);
+  check(!off.ops.some((o) => o.t === 'text' && (o.text === '正南方' || o.text.startsWith('小限 '))), '沒開設定時不畫歲數與方位');
+}
+
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +
             `${texts.length} text ops`);
 fails.slice(0, 10).forEach((f) => console.log(' -', f));

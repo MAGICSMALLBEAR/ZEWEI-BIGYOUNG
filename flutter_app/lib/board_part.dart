@@ -132,8 +132,13 @@ extension _BoardUi on _ChartPageState {
           Positioned(
             right: 2,
             bottom: 2,
-            child: Opacity(
-              opacity: 0.85,
+            // 半透明底板：按鈕不再和宮格裡的星曜字混在一起
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.88),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 4)],
+              ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (_annot.strokes.isNotEmpty && !_annot.editing)
                   IconButton(
@@ -143,12 +148,21 @@ extension _BoardUi on _ChartPageState {
                     icon: Icon(_annot.visible ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18),
                     onPressed: () => _refresh(() => _annot.set(visible: !_annot.visible)),
                   ),
-                IconButton(
-                  key: const ValueKey('board-draw-btn'),
-                  visualDensity: VisualDensity.compact,
-                  tooltip: _annot.editing ? '結束畫筆' : '畫筆標註',
-                  icon: Icon(_annot.editing ? Icons.edit_off_outlined : Icons.draw_outlined, size: 18),
-                  onPressed: () => _refresh(() => _annot.set(editing: !_annot.editing)),
+                // 畫筆鍵帶文字與底色，畫筆模式中改實心，壓在宮格文字上也看得到（同 PWA「✎ 畫筆」）
+                Tooltip(
+                  message: _annot.editing ? '結束畫筆' : '畫筆標註',
+                  child: (_annot.editing ? FilledButton.icon : FilledButton.tonalIcon)(
+                    key: const ValueKey('board-draw-btn'),
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: const Size(0, 32),
+                      textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                    icon: Icon(_annot.editing ? Icons.edit_off : Icons.draw, size: 20),
+                    label: Text(_annot.editing ? '結束畫筆' : '畫筆'),
+                    onPressed: () => _refresh(() => _annot.set(editing: !_annot.editing)),
+                  ),
                 ),
                 IconButton(
                   key: const ValueKey('board-fullscreen-btn'),

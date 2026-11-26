@@ -153,6 +153,19 @@ check(sheet.includes('本宮全部星曜') && sheet.includes('<b>神煞雜曜</b
 check(sheet.includes('三方四正・夾宮・暗合') && sheet.includes('加權：祿') && sheet.includes('<b>夾宮 ') && sheet.includes('<b>暗合 '),
   '宮位面板應列出三方四正・夾宮・暗合');
 check(/對宮 [子丑寅卯辰巳午未申酉戌亥]・/.test(sheet) && sheet.includes('（50%）'), '三方四正逐宮與權重');
+// 欽天自化法象生年、飛星特殊忌格（同 App 宮位面板）：本盤有的宮都要列出
+{
+  const T = window.ZiweiTools;
+  const c0 = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '本月' });
+  const fxP = new Set(T.faxiangOf(c0).map((f) => f.palace));
+  const sjP = new Set(T.scanSpecialJiPatterns(c0).flatMap((x) => [x.sourcePalace, x.targetPalace]));
+  const byIdx = cells.map((c) => { press(c); return store.sheetContent.innerHTML; });
+  check(fxP.size > 0, '測試盤應有法象生年');
+  const fxSheets = byIdx.filter((h) => h.includes('欽天自化法象生年（因果溯源）'));
+  check(fxSheets.length === fxP.size, `法象生年應出現在 ${fxP.size} 宮：${fxSheets.length}`);
+  const sjSheets = byIdx.filter((h) => h.includes('>飛星特殊忌格<'));
+  check(sjSheets.length === sjP.size, `特殊忌格應出現在 ${sjP.size} 宮：${sjSheets.length}`);
+}
 // 進階班疊宮：逐格長按，應有宮位顯示疊宮區塊；命中的規則要附講義解讀與進階班頁碼
 const ovrSheets = cells.map((c) => { press(c); return store.sheetContent.innerHTML; }).filter((h) => h.includes('疊宮（大耕進階班）'));
 check(ovrSheets.length > 0, '應有宮位顯示進階班疊宮區塊');
@@ -774,6 +787,14 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   check(ft.includes('十二宮飛化總表') && ft.includes('忌入最多') && (ft.match(/data-act="ftGo"/g) || []).length === 12, '飛化總表應列 12 宮');
   act({ act: 'ftMode', v: 'out' });
   check(store.sheetContent.innerHTML.includes('class="pchip on" data-act="ftMode" data-v="out"'), '切到飛出去向');
+  act({ act: 'ftMode', v: 'karma' });
+  {
+    const kh = store.sheetContent.innerHTML;
+    const arch = window.ZiweiTools.evaluateInternalExternalMatrix(Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '本月' })).archetype;
+    check(kh.includes('class="pchip on" data-act="ftMode" data-v="karma"') && kh.includes('六內（我宮）vs 六外（他宮）體用得失') &&
+      kh.includes('飛星特殊忌格（十二忌論）') && kh.includes('欽天自化法象生年') && kh.includes(arch), '因果忌格分頁應有三張卡與體用類型');
+    check(!kh.includes('class="ftable"'), '因果忌格分頁不顯示飛入飛出表');
+  }
   act({ act: 'ftGo', v: '0' });
   check(store.flyBar.innerHTML.includes('飛星：' + Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { leap: '本月' }).palaces[0].name), '點宮名應在盤上顯示該宮飛星');
   store.flyBar.onclick({ target: { closest: () => ({ dataset: { fly: 'clear' } }) } });

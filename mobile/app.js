@@ -990,7 +990,7 @@
   function openFlyTable(mode) {
     const { chart } = state;
     if (!chart || !window.ZiweiTools) return;
-    mode = mode === 'out' ? 'out' : 'in';
+    mode = mode === 'out' || mode === 'karma' ? mode : 'in';
     const t = PR.flyingTable(chart, window.ZiweiTools.flyingFrom);
     const st = boardArrowStyle();
     const col = (h) => PR.cssColor(st.colors[h]);
@@ -1013,13 +1013,14 @@
       ? '<b data-nodk style="color:' + col(m.hua) + '">自化</b>' : pn(chart.palaces[m.target].name)) + '<small>' + m.star + '</small></td>').join('') + '</tr>';
     const ji = t.mostHit('忌'), lu = t.mostHit('祿'), clash = t.mostClashed();
     const html = '<h2>十二宮飛化總表</h2><p class="meta">各宮以宮干起四化（庚干：' + chart.geng + '）。點宮名在盤上看該宮飛星。</p>' +
-      '<div class="dsrow">' + chip('in', '飛入統計') + chip('out', '飛出去向') + '</div>' +
+      '<div class="dsrow">' + chip('in', '飛入統計') + chip('out', '飛出去向') + chip('karma', '因果忌格') + '</div>' +
+      (mode === 'karma' ? flyKarmaHtml(chart) :
       (mode === 'in' ? (ji.length ? '<p data-nodk style="color:' + col('忌') + '">忌入最多：' + names(ji) + '（' + t.count(ji[0], '忌') + ' 次）</p>' : '') +
         (clash.length ? '<p data-nodk style="color:' + col('忌') + '">被忌沖最多：' + names(clash) + '（' + t.clashCount(clash[0]) + ' 次）</p>' : '') +
         (lu.length ? '<p data-nodk style="color:' + col('祿') + '">祿入最多：' + names(lu) + '（' + t.count(lu[0], '祿') + ' 次）</p>' : '') : '') +
       '<table class="ftable">' + head + t.order.map(mode === 'in' ? rowIn : rowOut).join('') + '</table>' +
       '<p class="meta">' + (mode === 'in' ? '數字＝12 個宮干的該化飛入本宮幾次（含本宮自化）；「忌沖」＝他宮化忌入對宮而直沖本宮次數。2 次以上標紅／標綠；長按或滑過數字看明細。'
-        : '格內為化入的宮位與星曜；「自化」＝本宮宮干化本宮的星。') + '</p>';
+        : '格內為化入的宮位與星曜；「自化」＝本宮宮干化本宮的星。') + '</p>');
     showSheet(html);
     state.sheetAct = (d) => {
       if (d.act === 'ftMode') openFlyTable(d.v);
@@ -1031,6 +1032,42 @@
         drawFlying();
       }
     };
+  }
+
+  // 飛化總表第三分頁（同 App flying_table_ui.dart _buildKarmaAndMatrix）：六內六外體用得失、特殊忌格、自化法象生年
+  function flyKarmaHtml(chart) {
+    const T = window.ZiweiTools;
+    const mx = T.evaluateInternalExternalMatrix(chart);
+    const sj = T.scanSpecialJiPatterns(chart);
+    const fx = T.faxiangOf(chart);
+    const card = (title, color, body) => '<div style="margin:0 0 12px;padding:12px;background:#faf7f2;border:1px solid #e8e0d5;border-radius:8px;">' +
+      '<div style="font-weight:700;margin-bottom:6px;color:' + color + '">' + title + '</div>' + body + '</div>';
+    const tag = (text, bg, fg) => '<span style="display:inline-block;padding:2px 8px;margin:0 6px 4px 0;border-radius:12px;background:' + bg + ';color:' + fg + ';font-size:calc(12px * var(--fs, 1));font-weight:600;">' + text + '</span>';
+    const g = (o) => o.total + '（祿' + o.lu + ' 權' + o.quan + ' 科' + o.ke + ' 忌' + o.ji + '）';
+    const line = (s) => '<div style="font-size:calc(12px * var(--fs, 1));line-height:1.6;">' + s + '</div>';
+    const small = 'font-size:calc(12.5px * var(--fs, 1));line-height:1.5;';
+    return card('六內（我宮）vs 六外（他宮）體用得失', '#6c3483',
+        '<div>' + tag(escHtml(mx.archetype), '#ecdff2', '#6c3483') +
+        tag('淨受益：' + (mx.netBenefit >= 0 ? '+' : '') + mx.netBenefit, mx.netBenefit >= 0 ? '#dcefe3' : '#fbe3d9', mx.netBenefit >= 0 ? '#107c41' : '#d83b01') +
+        tag('外流耗損分：' + mx.lossRisk, '#ececec', '#555555') + '</div>' +
+        '<div style="' + small + 'margin:2px 0 8px;">' + escHtml(mx.archetypeDesc) + '</div>' +
+        line('・我宮化入我宮（內飛內）：' + g(mx.inToIn) + ' · 自得自受、能力累積') +
+        line('・我宮化入他宮（內飛外）：' + g(mx.inToOut) + ' · 資源外溢、布施牽掛') +
+        line('・他宮化入我宮（外飛內）：' + g(mx.outToIn) + ' · 外界滋養、貴人利益') +
+        line('・他宮化入他宮（外飛外）：' + g(mx.outToOut) + ' · 外事自轉、隨緣隨境')) +
+      card('飛星特殊忌格（十二忌論）', '#b3121b', sj.length
+        ? sj.map((x) => '<div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:6px;">' +
+            '<span style="flex:0 0 auto;padding:2px 6px;margin-top:2px;border-radius:4px;background:' + (x.isAuspicious ? '#107c41' : '#d83b01') + ';color:#ffffff;font-size:calc(10px * var(--fs, 1));font-weight:700;">' +
+            (x.isAuspicious ? '反發吉格' : '凶格警報') + '</span><span style="' + small + '">' + escHtml(x.summary) + '</span></div>').join('')
+        : '<div class="meta" style="' + small + '">全盤無逆水忌、順水忌、拆馬忌、絕命忌等極端凶忌格，氣機流轉平和。</div>') +
+      card('欽天自化法象生年（自化尋根·體用因果）', '#14508c',
+        '<div class="meta" style="font-size:calc(12px * var(--fs, 1));margin-bottom:6px;">「自化為用，生年為體；自化必法象生年」。透過後天自化回溯先天定業因由：</div>' +
+        (fx.length
+          ? fx.map((f) => '<div style="margin-bottom:6px;"><div style="display:flex;gap:6px;align-items:center;' + small + 'font-weight:700;">' +
+              '<span style="flex:1">【' + pn(f.palaceName) + '】' + (f.selfHua[3] ? '向心' : '離心') + '自化' + f.selfHua[1] + ' ➔ 法象生年' + f.selfHua[1] + '【' + pn(f.birthPalaceName) + '】</span>' +
+              '<span style="flex:0 0 auto;padding:1px 5px;border-radius:4px;background:#f1e4f5;color:#7b1fa2;font-size:calc(10.5px * var(--fs, 1));font-weight:600;">' + f.relationType + '</span></div>' +
+              '<div class="meta" style="font-size:calc(11.5px * var(--fs, 1));line-height:1.4;">' + escHtml(f.summary) + '</div></div>').join('')
+          : '<div class="meta" style="' + small + '">本盤無向心或離心自化，無須法象生年。</div>'));
   }
 
 
@@ -2324,6 +2361,16 @@
           reactions.map((r) => '<span class="v" style="color:#b3121b">・' + r.kind + '：' + r.summary + '</span>').join('') +
           chains.map((c) => '<span class="v" style="color:#6c3483">・' + c.group + '：' + c.summary + '</span>').join('') + '</div>';
       }
+      const fxList = T.faxiangOf(chart).filter((f) => f.palace === idx);
+      if (fxList.length) {
+        html += '<div class="item"><span class="k" style="color:#14508c">欽天自化法象生年（因果溯源）</span>' + fxList.map((f) =>
+          '<span class="v" style="color:#14508c">・法象生年' + f.selfHua[1] + '【' + pn(f.birthPalaceName) + '】（' + f.birthStar + '）：' + escHtml(f.summary) + '</span>').join('') + '</div>';
+      }
+      const sjList = T.scanSpecialJiPatterns(chart).filter((x) => x.sourcePalace === idx || x.targetPalace === idx);
+      if (sjList.length) {
+        html += '<div class="item"><span class="k" style="color:#b3121b">飛星特殊忌格</span>' + sjList.map((x) =>
+          '<span class="v" style="color:' + (x.isAuspicious ? '#107c41' : '#b3121b') + '">・' + x.name + '：' + escHtml(x.summary) + '</span>').join('') + '</div>';
+      }
       if (rel.heluoLinks.length || rel.anheLinks.length || rel.sharedTargets.length) {
         html += '<div class="item"><span class="k">河洛共宗與暗合互照</span>' +
           (rel.heluoLabel && rel.heluoLinks.length ? '<span class="v">' + rel.heluoLabel + '：' + fmtLinks(rel.heluoLinks) + '</span>' : '') +
@@ -2551,7 +2598,7 @@
       const an = state.anno;
       $('zoomBar').innerHTML = (an && an.strokes.length && !an.editing ? '<button type="button" data-z="annoVis" title="' + (an.visible ? '隱藏筆跡（分享圖也不帶）' : '顯示筆跡') + '">' +
           (an.visible ? '🙈 隱藏筆跡' : '👁 顯示筆跡') + '</button>' : '') +
-        '<button type="button" data-z="draw" title="畫筆標註">' + (an && an.editing ? '✎ 結束畫筆' : '✎ 畫筆') + '</button>' +
+        '<button type="button" data-z="draw" class="zdraw' + (an && an.editing ? ' on' : '') + '" title="畫筆標註">' + (an && an.editing ? '✎ 結束畫筆' : '✎ 畫筆') + '</button>' +
         '<button type="button" data-z="full" title="全螢幕看盤">⛶ 全螢幕</button>' + (s > 1.001 ? '<button type="button" data-z="0" title="還原大小">⟲ ' + Math.round(s * 100) + '%</button>' : '') +
         '<button type="button" data-z="-" title="縮小"' + (s > 1.001 ? '' : ' disabled') + '>－</button>' +
         '<button type="button" data-z="+" title="放大"' + (s < 2.999 ? '' : ' disabled') + '>＋</button>';
@@ -5505,16 +5552,31 @@
       bg: c.tile, grid: c.border, title: c.text, sub: c.muted, key: c.muted, val: c.text, name: c.palaceName,
       faint: c.muted, main: st.major || c.main, bright: c.muted, minor: st.auxiliary || c.minor,
       annual: h['label.流年'] || h['layer.流年'], decade: h['label.大限'] || h['layer.大限'],
-      gz: c.ganZhi, foot: c.muted, onBadge: h.onBadge,
+      gz: c.ganZhi, foot: c.muted, onBadge: h.onBadge, xiaoxian: h['label.小限'],
       layer: { '本命': h['layer.本命'], '大限': h['layer.大限'], '流年': h['layer.流年'] },
     };
+  }
+
+  /** 經典分享圖跟著顯示設定補畫：每宮歲數、外圍方位、自化邊緣箭頭（App 分享圖是擷取盤面，本來就有） */
+  function shareBoardExtras() {
+    const p = prefs(), chart = state.chart;
+    const st = boardArrowStyle();
+    const out = {};
+    if (p.showPalaceAges) out.ages = [Z.annualAgesByPalace(chart), Z.xiaoxianAgesByPalace(chart)];
+    if (p.showDirections) out.directions = PALACE_DIRECTIONS.slice();
+    if (PR.selfHuaDisplayOf(p) === 'arrow' && window.ZiweiTools) {
+      out.selfHua = window.ZiweiTools.selfHuaOf(chart);
+      out.huaColors = {};
+      PR.HUA_ORDER.forEach((h) => { out.huaColors[h] = PR.cssColor(st.colors[h]); });
+    }
+    return out;
   }
 
   function makeShareCanvas(template, privacy) {
     const tpl = template || 'classic';
     const W = tpl === 'classic' ? 1080 : 600;
     const cv = document.createElement('canvas');
-    const built = window.ShareImage.buildOps(state.chart, state.ov, W, Z.ZHI, { template: tpl, privacy: !!privacy, notes: palaceNotes(), palette: sharePalette() });
+    const built = window.ShareImage.buildOps(state.chart, state.ov, W, Z.ZHI, Object.assign({ template: tpl, privacy: !!privacy, notes: palaceNotes(), palette: sharePalette() }, tpl === 'classic' ? shareBoardExtras() : {}));
     cv.width = built.size.width;
     cv.height = built.size.height;
     const ctx = cv.getContext('2d');
@@ -5571,6 +5633,7 @@
           notes: palaceNotes(),
           palette: sharePalette(),
           annotations: (template === 'classic' && withAnno) ? state.anno.strokes : [],
+          ...(template === 'classic' ? shareBoardExtras() : {}),
         });
         cv.width = built.size.width;
         cv.height = built.size.height;

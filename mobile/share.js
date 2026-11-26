@@ -15,8 +15,10 @@
   const CLASSIC_PALETTE = {
     bg: '#ffffff', grid: '#333', title: '#111', sub: '#555', key: '#999', val: '#222', name: '#111',
     faint: '#aaa', main: '#111', bright: '#8a8378', minor: '#444', annual: '#b3121b', decade: '#14508c',
-    gz: '#999', foot: '#c9c3b8', onBadge: '#ffffff',
+    xiaoxian: '#c2185b', dir: '#8a8378', gz: '#999', foot: '#c9c3b8', onBadge: '#ffffff',
   };
+  // 自化箭頭預設四化色（opts.huaColors 可覆寫，PWA 傳目前盤面的箭頭配色）
+  const HUA_COLOR = { '祿': '#1e8449', '權': '#8e44ad', '科': '#1f5fa8', '忌': '#c0392b' };
   const MAIN = new Set(['紫微', '天機', '太陽', '武曲', '天同', '廉貞',
                         '天府', '太陰', '貪狼', '巨門', '天相', '天梁', '七殺', '破軍']);
 
@@ -38,6 +40,8 @@
     if (opts.template === 'four') return buildFourOps(chart, ov, W, opts);
 
     const isPrivacy = !!opts.privacy;
+    // 每宮歲數：[流年虛歲[12], 小限虛歲[12]]（PWA 依顯示設定傳入）
+    const ages = Array.isArray(opts.ages) && opts.ages.length === 2 ? opts.ages : null;
     // 配色：沒給就用原本的白底黑字；PWA 依目前盤面主題與四化配色傳入（sharePalette）
     const P = Object.assign({}, CLASSIC_PALETTE, opts.palette || {});
     P.layer = Object.assign({}, LAYER_COLOR, (opts.palette && opts.palette.layer) || {});
@@ -46,7 +50,9 @@
     const GAN = (root.Ziwei && root.Ziwei.GAN) || '甲乙丙丁戊己庚辛壬癸'.split('');
     const gz = chart.yearGz || (GAN[chart.yearGan] + ZHI[chart.yearZhi]);
     const H = W;                                  // 正方形
-    const M = Math.round(W * 0.025);
+    // 外圍標方位時留寬一點的邊（同 PWA 盤面 .dir 標在格外）
+    const dirs = Array.isArray(opts.directions) && opts.directions.length === 12 ? opts.directions : null;
+    const M = Math.round(W * (dirs ? 0.05 : 0.025));
     const cell = (W - 2 * M) / 4;
     const ops = [];
     const line = (x1, y1, x2, y2, color, width) =>
@@ -198,7 +204,49 @@
           W * 0.017, P.decade, 'normal', 'left', 'middle');
       }
       text(x1 - W * 0.010, y1 - cell * 0.09, p.gan + p.zhi, W * 0.016, P.gz, 'normal', 'right', 'middle');
+
+      // 每宮流年／小限虛歲（顯示設定「每宮歲數」；有運限時放在流年、大限宮名上方）
+      if (ages && ages[0][i] && ages[1][i]) {
+        const ay0 = ov ? 0.655 : 0.79, ay1 = ov ? 0.725 : 0.91;
+        text(x0 + W * 0.010, y0 + cell * ay0, '流年 ' + ages[0][i].join(','), W * 0.012, P.annual, 'normal', 'left', 'middle');
+        text(x0 + W * 0.010, y0 + cell * ay1, '小限 ' + ages[1][i].join(','), W * 0.012, P.xiaoxian, 'normal', 'left', 'middle');
+      }
+      // 外圍方位：上南下北、左東右西；左右兩側直書
+      if (dirs && dirs[i]) {
+        const d = dirs[i];
+        const side = { '南': 'top', '北': 'bottom', '東': 'left', '西': 'right' }[d[0] === '正' ? d[1] : d[0]];
+        const fs = W * 0.018;
+        if (side === 'top') text(x0 + cell / 2, M / 2, d, fs, P.dir, 'normal', 'center', 'middle');
+        else if (side === 'bottom') text(x0 + cell / 2, H - M / 2, d, fs, P.dir, 'normal', 'center', 'middle');
+        else {
+          const tx = side === 'left' ? M / 2 : W - M / 2;
+          const chars = Array.from(d);
+          chars.forEach((ch, k) => text(tx, y0 + cell / 2 + (k - (chars.length - 1) / 2) * fs * 1.15, ch, fs, P.dir, 'normal', 'center', 'middle'));
+        }
+      }
     });
+
+    // 自化邊緣箭頭（顯示設定「自化與箭頭」選箭頭時；幾何同盤面 flying.js selfHuaArrows，以 100 為一格再放大）
+    const F = root.ZiweiFlying;
+    if (Array.isArray(opts.selfHua) && opts.selfHua.length && F && F.selfHuaArrows) {
+      const unit = {};
+      Object.keys(GRID).forEach((k) => { const [c, r] = GRID[k]; unit[k] = { x: c * 100, y: r * 100, w: 100, h: 100 }; });
+      const k = cell / 100;
+      const pt = (q) => [M + q[0] * k, M + q[1] * k];
+      const HC = Object.assign({}, HUA_COLOR, opts.huaColors || {});
+      F.selfHuaArrows(opts.selfHua, unit, GRID).forEach((a) => {
+        const [x1, y1] = pt(a.from), [x2, y2] = pt(a.to);
+        const d = Math.hypot(x2 - x1, y2 - y1);
+        if (d < 0.5) return;
+        const ux = (x2 - x1) / d, uy = (y2 - y1) / d, nx = -uy, ny = ux, c = HC[a.hua] || P.main;
+        ops.push({ t: 'polyline', points: [[x1, y1], [x2, y2]], color: c, width: 1.8 * k, alpha: 1 });
+        ops.push({ t: 'poly', color: c, alpha: 1, points: [
+          [x2 + ux * 2 * k, y2 + uy * 2 * k],
+          [x2 - ux * 4 * k + nx * 3.2 * k, y2 - uy * 4 * k + ny * 3.2 * k],
+          [x2 - ux * 4 * k - nx * 3.2 * k, y2 - uy * 4 * k - ny * 3.2 * k],
+        ] });
+      });
+    }
 
     text(W - M, H - W * 0.024, '紫微斗數　排盤／解讀', W * 0.015, P.foot, 'normal', 'right', 'middle');
 
