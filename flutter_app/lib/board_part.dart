@@ -14,9 +14,11 @@ extension _BoardUi on _ChartPageState {
         // 寬螢幕中欄高度有限時，改以高度為準讓整盤放得進視窗
         // 外圍標方位時留寬一點的邊，方位字放在邊上
         final pad = _showDirections ? 18.0 : 12.0;
+        // 畫筆／縮放列放在盤面下方（不壓在宮格上），高度先扣掉
+        const barH = 44.0;
         var cw = (constraints.maxWidth - pad * 2) / 4;
         if (constraints.hasBoundedHeight) {
-          cw = math.min(cw, (constraints.maxHeight - pad * 2) / 5);
+          cw = math.min(cw, (constraints.maxHeight - pad * 2 - barH) / 5);
         }
         final ch = cw * 1.25;
         final pal = _palette;
@@ -31,8 +33,11 @@ extension _BoardUi on _ChartPageState {
         }
 
         final scale = _zoomCtrl.value.getMaxScaleOnAxis();
-        return Stack(children: [
-          InteractiveViewer(
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+            width: boardW,
+            height: boardH,
+            child: InteractiveViewer(
             key: const ValueKey('board-zoom'),
             transformationController: _zoomCtrl,
             minScale: 1,
@@ -128,11 +133,16 @@ extension _BoardUi on _ChartPageState {
               ),
             ),
           ),
-          // 縮放鈕（不在分享圖範圍內）
-          Positioned(
-            right: 2,
-            bottom: 2,
-            // 半透明底板：按鈕不再和宮格裡的星曜字混在一起
+          ),
+          // 畫筆／縮放鈕（不在分享圖範圍內）：放在盤面正下方靠右，不遮宮格文字
+          SizedBox(
+            key: const ValueKey('board-tool-row'),
+            width: boardW,
+            height: barH,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+            fit: BoxFit.scaleDown,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.88),
@@ -196,6 +206,8 @@ extension _BoardUi on _ChartPageState {
                   onPressed: scale < 2.99 ? () => zoomTo(scale * 1.25) : null,
                 ),
               ]),
+            ),
+              ),
             ),
           ),
         ]);

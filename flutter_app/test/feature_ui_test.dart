@@ -562,6 +562,11 @@ void main() {
         ((memoryData.records.firstOrNull?['annotations'] as Map?)?['strokes'] as List?) ?? const [];
     final layer = find.byKey(const ValueKey('annotation-input'));
     expect(layer, findsNothing);
+    // 畫筆／縮放列在盤面下方，不壓在宮格上
+    final boardRect = tester.getRect(find.byKey(const ValueKey('board-zoom')));
+    for (final k in ['board-draw-btn', 'zoom-in', 'zoom-out', 'board-fullscreen-btn']) {
+      expect(tester.getRect(find.byKey(ValueKey(k))).top, greaterThanOrEqualTo(boardRect.bottom), reason: '$k 不應壓在宮格上');
+    }
     await tap(tester, find.byKey(const ValueKey('board-draw-btn')));
     expect(find.byKey(const ValueKey('annotation-toolbar')), findsOneWidget);
     expect(find.textContaining('這張盤還沒儲存'), findsOneWidget);
