@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'ui_helpers.dart';
 import 'package:ziwei/companion.dart';
 import 'package:ziwei/main.dart';
+import 'package:ziwei/study_marks.dart';
 
 final _screenKey = GlobalKey();
 
@@ -78,6 +79,64 @@ void main() {
     await tester.tap(last);
     await tester.pumpAndSettle();
     expect(find.textContaining('整理課程中的紫微風水取位方法'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('課程分節「記一筆」存影片時間筆記，我的書籤與筆記列得到', (tester) async {
+    await loadApp(tester);
+    await openTool(tester, '課程');
+    final first = find.textContaining('第 12 節');
+    await tester.ensureVisible(first);
+    await tester.tap(first);
+    await tester.pumpAndSettle();
+    final add = find.byWidgetPredicate((w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('video-note-add-')).first;
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    final start = tester.widget<TextField>(find.byKey(const ValueKey('video-note-time'))).controller!.text;
+    await tester.tap(find.byKey(const ValueKey('video-note-shift10')));
+    await tester.enterText(find.byKey(const ValueKey('video-note-text')), '這段要重看');
+    await tester.tap(find.byKey(const ValueKey('video-note-save')));
+    await tester.pumpAndSettle();
+    final at = StudyMarks.formatTime(StudyMarks.parseTime(start)! + 10);
+    expect(find.text('▶ $at'), findsOneWidget);
+    expect(find.text('這段要重看'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 20));
+    await tester.pumpAndSettle();
+    await openTool(tester, '我的書籤與筆記');
+    expect(find.textContaining('影片筆記 1'), findsOneWidget);
+    expect(find.text('這段要重看'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('看盤題庫：從選單開啟，用目前命盤出題、作答看依據（手機寬度不溢位）', (tester) async {
+    await loadApp(tester);
+    await openTool(tester, '看盤題庫');
+    expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('quiz-source-目前命盤'))).selected, isTrue);
+    await tester.tap(find.byKey(const ValueKey('quiz-next')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('quiz-board')), findsOneWidget);
+    final opt = find.byKey(const ValueKey('quiz-opt-0'));
+    await tester.scrollUntilVisible(opt, 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(opt);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('quiz-result')), findsOneWidget);
+    expect(find.byKey(const ValueKey('quiz-basis')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('講義範例盤練習：從選單開啟清單、進到一張範例盤（手機寬度不溢位）', (tester) async {
+    await loadApp(tester);
+    await openTool(tester, '講義範例盤練習');
+    for (var i = 0; i < 20 && find.byKey(const ValueKey('pr-ex-ch1-6-22')).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    expect(find.textContaining('講義 60 張範例盤'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pr-ex-ch1-6-22')));
+    await tester.pumpAndSettle();
+    expect(find.text('流年大限的用途：找出容易出問題的時間點'), findsOneWidget);
+    expect(find.byKey(const ValueKey('quiz-board')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

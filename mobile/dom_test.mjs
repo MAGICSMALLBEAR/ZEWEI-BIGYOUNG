@@ -74,9 +74,14 @@ global.ZiweiExtra = require('./extra.js')(Z);
 global.ZiweiBoardThemes = require('./board_themes.js');
 global.ZiweiTools = require('./tools.js');
 global.ZiweiRelations = require('./relations.js');
+global.ZiweiStarSystem = global.ZiweiStarSystem || require('./star_system.js');
+global.ZiweiQuiz = require('./quiz.js');
+global.ZiweiPractice = require('./practice.js');
+global.ZiweiJianExamples = JSON.parse(require('node:fs').readFileSync(new URL('./jian_examples.json', import.meta.url), 'utf8'));
 global.ZiweiTimeStack = require('./time_stack.js');
 global.ZiweiFlying = require('./flying.js');
 global.ZiweiAnnotate = require('./annotate.js');
+global.ZiweiStudyMarks = require('./study_marks.js');
 global.ZiweiBackupCrypto = require('./backup_crypto.js');
 global.ZiweiCards = require('./cards.js');
 global.HealthMap = require('./health.js');
@@ -859,6 +864,45 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   lp('close');
   check(!store.modal._class.has('open'), '關閉講義');
 
+  // 講義書籤與劃線（鍵與 App 相同）
+  const lm = (ds) => store.modal.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-lm]' ? { dataset: ds } : null) } });
+  const learned = () => JSON.parse(localStorage.getItem('ziwei.learning') || '{}');
+  link({ lec: 'ch9-10|104' });
+  await wait(5);
+  check(store.modalBody.innerHTML.includes('data-lm="bm"') && store.modalBody.innerHTML.includes('data-lm="hl"'), '講義頁應有書籤與劃線鈕');
+  lm({ lm: 'bm' });
+  await wait(5);
+  check(learned()['lecture-mark:ch9-10:104:bm']?.kind === 'bookmark' && store.modalBody.innerHTML.includes('🔖 移除書籤'), '加書籤');
+  lm({ lm: 'hl' });
+  check(store.modalBody.innerHTML.includes('id="lhQuote"'), '劃線表單');
+  document.getElementById('lhQuote').value = '不在這一頁的字';
+  document.getElementById('lhNote').value = '';
+  lm({ lm: 'save' });
+  check(document.getElementById('lhErr').textContent === '這一頁找不到這段文字', '劃線文字不在本頁要擋下');
+  document.getElementById('lhQuote').value = '田宅宮代表家運變動';
+  document.getElementById('lhNote').value = '家運';
+  lm({ lm: 'color', v: 'green' });
+  check(store.modalBody.innerHTML.includes('data-lm="color" data-v="green"') && /pchip on" data-lm="color" data-v="green"/.test(store.modalBody.innerHTML), '選綠色');
+  document.getElementById('lhQuote').value = '田宅宮代表家運變動';
+  document.getElementById('lhNote').value = '家運';
+  lm({ lm: 'save' });
+  await wait(5);
+  const hlKey = Object.keys(learned()).find((k) => k.startsWith('lecture-mark:ch9-10:104:') && !k.endsWith(':bm'));
+  check(hlKey && learned()[hlKey].color === 'green' && learned()[hlKey].note === '家運' && learned()[hlKey].quote === '田宅宮代表家運變動', '劃線存檔');
+  check(store.modalBody.innerHTML.includes('<mark class="hl-green">田宅宮代表家運變動</mark>') && store.modalBody.innerHTML.includes('本頁書籤與劃線'), '講義上畫出劃線與本頁清單');
+  lm({ lm: 'edit', k: hlKey });
+  check(store.modalBody.innerHTML.includes('劃線附註') && store.modalBody.innerHTML.includes('readonly'), '改附註時不能改劃線文字');
+  document.getElementById('lhNote').value = '家運變動要看田宅';
+  lm({ lm: 'color', v: 'pink' });
+  document.getElementById('lhNote').value = '家運變動要看田宅';
+  lm({ lm: 'save' });
+  await wait(5);
+  check(learned()[hlKey].color === 'pink' && learned()[hlKey].note === '家運變動要看田宅', '改顏色與附註');
+  lm({ lm: 'del', k: hlKey });
+  await wait(5);
+  check(learned()[hlKey].deleted === true && !store.modalBody.innerHTML.includes('<mark'), '刪除劃線留下墓碑、不再畫');
+  lp('close');
+
   // 影片：沒選過檔案先請使用者選；選到對的集數就播放並跳秒
   link({ vid: '6|07:36' });
   check(store.modalBody.innerHTML.includes('選取影片') && store.modalBody.innerHTML.includes('id="vidPick"'), '未選影片時應請使用者選檔');
@@ -888,6 +932,118 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   act({ act: 'lcFilter', v: '收藏' });
   check((store.sheetContent.innerHTML.match(/<details class="notes"/g) || []).length === 1, '收藏篩選只剩一集');
   act({ act: 'lcFilter', v: '全部' });
+
+  // 影片時間筆記：預設帶本節起點、快速調整、存檔後在本節下方，點了從該秒播放
+  check(store.sheetContent.innerHTML.includes('data-act="vnAdd"'), '分節應有「記一筆」');
+  act({ act: 'vnAdd', ep: String(ep.video), t: sec.time });
+  check(store.modalBody.innerHTML.includes('第 ' + ep.video + ' 集　記一筆') && store.modalBody.innerHTML.includes('value="' + sec.time + '"'), '記一筆預設帶入本節起點');
+  document.getElementById('vnTime').value = '00:10';
+  document.getElementById('vnNote').value = '';
+  lm({ lm: 'vnShift', v: '10' });
+  check(store.modalBody.innerHTML.includes('value="00:20"'), '+10 秒');
+  document.getElementById('vnTime').value = 'abc';
+  document.getElementById('vnNote').value = '重點';
+  lm({ lm: 'vnSave' });
+  check(document.getElementById('vnErr').textContent.includes('時間格式不正確'), '時間打錯要擋下');
+  document.getElementById('vnTime').value = '00:20';
+  lm({ lm: 'vnSave' });
+  const vnKey = Object.keys(learned()).find((k) => k.startsWith('video-note:' + ep.video + ':'));
+  check(vnKey && learned()[vnKey].seconds === 20 && learned()[vnKey].note === '重點' && !store.modal._class.has('open'), '影片筆記存檔');
+  check(store.sheetContent.innerHTML.includes('data-vid="' + ep.video + '|00:20">▶ 00:20</a> 重點'), '筆記顯示在本節下方、可從該秒播放');
+
+  // 我的書籤與筆記
+  tool('studyMarksBtn');
+  check(store.sheetContent.innerHTML.includes('我的書籤與筆記') && store.sheetContent.innerHTML.includes('講義書籤 1、劃線 0、影片筆記 1'), '整理頁計數');
+  act({ act: 'smFilter', v: '影片' });
+  check(store.sheetContent.innerHTML.includes('影片 第 ' + ep.video + ' 集 00:20') && !store.sheetContent.innerHTML.includes('講義 ch9-10 p104'), '只看影片');
+  act({ act: 'smFilter', v: '全部' });
+  check(store.sheetContent.innerHTML.includes('講義 ch9-10 p104　書籤'), '全部含書籤');
+  act({ act: 'smOpen', k: 'lecture-mark:ch9-10:104:bm' });
+  await wait(5);
+  check(store.modalBody.innerHTML.includes('第 104 頁'), '點書籤開講義頁');
+  lp('close');
+  act({ act: 'smDel', k: vnKey });
+  check(learned()[vnKey].deleted === true && store.sheetContent.innerHTML.includes('影片筆記 0'), '整理頁刪除');
+  act({ act: 'smFilter', v: '全部' });
+
+  // 看盤題庫（同 App quiz_ui_test）：固定種子，隨機生辰出題 → 答錯進複習卡與統計 → 答對；目前命盤也出得了題
+  {
+    const Q = window.ZiweiQuiz;
+    const escHtmlT = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    window.__quizSeed = 300;
+    tool('quizBtn');
+    const html = () => store.sheetContent.innerHTML;
+    check(html().includes('看盤題庫') && html().includes('開始出題') && html().includes('pchip on" data-act="qzSource" data-v="目前命盤"'), '題庫頁：有目前命盤時預設用它');
+    act({ act: 'qzSource', v: '隨機生辰' });
+    act({ act: 'qzNext' });
+    const allTypes = Q.TYPES.map((t) => t.id), year = new Date().getFullYear();
+    const qOf = (seed) => { const b = Q.randomBirth(seed); return Q.next(Z.chartFromSolar({ y: b.y, m: b.m, d: b.d, h: b.h, mi: b.mi }, b.gender), allTypes, seed, { year }); };
+    const q1 = qOf(301);
+    check(html().includes(escHtmlT(q1.prompt)) && html().includes('id="quizBoard"') && html().includes('隨機生辰<br>'), '出第一題（隨機生辰）');
+    const wrong = (q1.answer + 1) % 4;
+    act({ act: 'qzPick', v: String(wrong) });
+    check(html().includes('答錯了，正解是 ' + 'ABCD'[q1.answer]) && html().includes('依據：' + escHtmlT(q1.basis)), '答錯顯示正解與依據');
+    const card = learned()['study-card:quiz-' + q1.type + '-' + q1.seed];
+    check(card && require('./research.js').validCard(card) && card.question.startsWith('【隨機生辰】'), '答錯進複習卡（鍵與 App 相同）');
+    check(learned()['quiz-stat:' + q1.type].attempts === 1 && learned()['quiz-stat:' + q1.type].correct === 0, '記答題統計');
+    act({ act: 'qzPick', v: String(q1.answer) });
+    check(learned()['quiz-stat:' + q1.type].attempts === 1, '答過的題不能再答');
+    act({ act: 'qzNext' });
+    const q2 = qOf(302);
+    check(html().includes(escHtmlT(q2.prompt)), '下一題');
+    act({ act: 'qzPick', v: String(q2.answer) });
+    check(html().includes('答對了') && !learned()['study-card:quiz-' + q2.type + '-' + q2.seed], '答對不加卡');
+    // 小盤四化：預設隱藏，打開後化忌的星帶「忌」
+    const b2 = Q.randomBirth(302), c2 = Z.chartFromSolar({ y: b2.y, m: b2.m, d: b2.d, h: b2.h, mi: b2.mi }, b2.gender);
+    const ji = c2.palaces.flatMap((p) => Object.entries(p.sihua)).find(([, h]) => h === '忌')[0];
+    check(!html().includes(ji + '忌</span>'), '小盤預設隱藏四化');
+    act({ act: 'qzHide' });
+    check(html().includes(ji + '忌</span>'), '打開四化');
+    // 只留一種題型；目前命盤
+    Q.TYPES.filter((t) => t.id !== 'flank').forEach((t) => act({ act: 'qzType', v: t.id }));
+    check((html().match(/pchip on" data-act="qzType"/g) || []).length === 1, '只剩夾宮題');
+    act({ act: 'qzType', v: 'flank' });
+    check((html().match(/pchip on" data-act="qzType"/g) || []).length === 1, '至少留一種題型');
+    act({ act: 'qzSource', v: '目前命盤' });
+    act({ act: 'qzNext' });
+    check(html().includes('宮被哪些星成對相夾？') || html().includes('出不了'), '目前命盤出夾宮題');
+    check(/最常錯|還沒答過/.test(html()) && html().includes('各題型答對率'), '答對率統計');
+    delete window.__quizSeed;
+  }
+
+  // 講義範例盤練習（同 App practice_ui_test）
+  {
+    const PR = window.ZiweiPractice;
+    const html = () => store.sheetContent.innerHTML;
+    const EXS = window.ZiweiJianExamples.examples;
+    tool('practiceBtn');
+    await wait(5);
+    check(html().includes('講義範例盤練習') && html().includes('60 張範例盤（已做 0 張）') && html().includes('（題目待確認）'), '範例盤清單');
+    act({ act: 'prCh', v: 'Ch12 愛情實戰' });
+    await wait(5);
+    check((html().match(/data-act="prOpen"/g) || []).length === EXS.filter((e) => e.chapter === 'Ch12 愛情實戰').length, '依章節篩選');
+    act({ act: 'prOpen', v: 'ch11-26-36' });
+    const ex = EXS.find((e) => e.id === 'ch11-26-36'), chart = PR.chartOf(ex), checks = PR.checkpoints(chart, ex);
+    check(html().includes('正桃花何時來？') && html().includes('id="quizBoard"') && html().includes('講義 ch11-26 p36'), '開範例盤');
+    act({ act: 'prPick', k: '0', v: String((checks[0].answer + 1) % 4) });
+    act({ act: 'prPick', k: '1', v: String(checks[1].answer) });
+    check(html().includes('✗ ' + checks[0].basis) && html().includes('✓ ' + checks[1].basis), '檢核題馬上看對錯');
+    document.getElementById('prConclusion').value = '夫妻宮借紫微、貪狼，宮干化忌入官祿';
+    act({ act: 'prReveal' });
+    const rec = learned()[PR.keyOf(ex)];
+    check(PR.validRecord(rec) && rec.attempts === 1 && rec.score === 1 && rec.answers.join() === [(checks[0].answer + 1) % 4, checks[1].answer, -1, -1, -1].join(), '翻開對照記一次');
+    check(html().includes('檢核題 1/5') && html().includes('・夫妻宮主星：紫微、貪狼（借對宮）') && html().includes('可以再看看') &&
+      html().includes('data-lec="ch11-26|36"') && html().includes('如何從「夫妻宮」看明年愛情運（p35）'), '結論提示、講義原文、實戰提示');
+    act({ act: 'prSelf', v: '不會' });
+    document.getElementById('prAfter').value = '課程：先看流年夫妻宮';
+    act({ act: 'prSave' });
+    const rec2 = learned()[PR.keyOf(ex)], card = learned()[PR.cardKey(ex)];
+    check(rec2.attempts === 1 && rec2.self === '不會' && rec2.after === '課程：先看流年夫妻宮', '自評與看完課程後的正解');
+    check(card && require('./research.js').validCard(card) && card.answer.includes('看完課程後的正解：課程：先看流年夫妻宮') && html().includes('已存檔，並加入複習卡'), '自評不會進複習卡（鍵與 App 相同）');
+    act({ act: 'prBack' });
+    await wait(5);
+    check(html().includes('做過 1 次・檢核 1/5・自評 不會'), '清單顯示做過的狀態');
+  }
 
   // 全文搜尋
   tool('kbSearchBtn');

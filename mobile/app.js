@@ -1121,19 +1121,359 @@
     const i = pages.indexOf(+page);
     const text = b && b.pages[String(page)];
     state.modalBook = book;
-    showModal('<h2>' + escHtml((b ? b.teacher : '') + '講義 ' + book + '　第 ' + page + ' 頁') + '</h2>' +
-      '<pre class="lectext">' + escHtml(text || '這一頁沒有可辨識的文字（可能是範例盤或插圖）。') + '</pre>' +
-      '<p class="meta">OCR 辨識文字：圖表、命盤與排版可能錯亂，以原講義為準。</p><div class="lecbtns">' +
+    // 書籤與劃線（ziwei.learning，鍵與 App 相同）
+    const SM = window.ZiweiStudyMarks;
+    const marks = SM ? SM.marksOf(learning(), book, +page) : [];
+    const bm = marks.find(([, v]) => v.kind === 'bookmark');
+    state.lecCur = { book, page: +page, text: text || '' };
+    state.lecSel = null;
+    const body = !text ? escHtml('這一頁沒有可辨識的文字（可能是範例盤或插圖）。') : !SM ? escHtml(text)
+      : SM.segments(text, marks.map(([, v]) => v)).map((s) => s.color ? '<mark class="hl-' + s.color + '">' + escHtml(s.text) + '</mark>' : escHtml(s.text)).join('');
+    const markList = !marks.length ? '' : '<div class="lecmarks"><b>本頁書籤與劃線</b>' + marks.map(([k, v]) => '<div class="lecmark">' +
+      (v.kind === 'bookmark' ? '🔖 書籤' : '<span class="dot hl-' + v.color + '"></span>「' + escHtml(v.quote) + '」' +
+        (SM.locate(text || '', v.quote, v.start).status === 'changed' ? '<span class="warn">（原文已變動，找不到這段）</span>' : '')) +
+      (v.note ? '<br><span class="mynote">' + escHtml(v.note) + '</span>' : '') +
+      ' <button type="button" class="mini" data-lm="edit" data-k="' + escHtml(k) + '">附註</button>' +
+      '<button type="button" class="mini" data-lm="del" data-k="' + escHtml(k) + '">刪除</button></div>').join('') + '</div>';
+    showModal('<h2>' + escHtml((b ? b.teacher : '') + '講義 ' + book + '　第 ' + page + ' 頁') +
+      (SM ? ' <button type="button" class="mini" data-lm="bm">' + (bm ? '🔖 移除書籤' : '🔖 加書籤') + '</button>' : '') + '</h2>' +
+      '<pre class="lectext" id="lecText">' + body + '</pre>' +
+      '<p class="meta">OCR 辨識文字：圖表、命盤與排版可能錯亂，以原講義為準。' + (SM && text ? '要劃線：先選取一段文字再按「劃線」。' : '') + '</p>' + markList + '<div class="lecbtns">' +
+      (SM && text ? '<button type="button" data-lm="hl">劃線</button>' : '') +
       '<button type="button" data-lp="' + (i > 0 ? pages[i - 1] : '') + '"' + (i > 0 ? '' : ' disabled') + '>上一頁</button>' +
       '<button type="button" data-lp="' + (i >= 0 && i < pages.length - 1 ? pages[i + 1] : '') + '"' + (i >= 0 && i < pages.length - 1 ? '' : ' disabled') + '>下一頁</button>' +
       '<button type="button" class="go" data-lp="close">關閉</button></div>');
   }
 
+  function putLearning(key, value) {
+    const all = learning();
+    all[key] = value;
+    store('ziwei.learning', JSON.stringify(all));
+  }
+  /** 目前在講義文字裡選取的一段：{quote, hint}（hint 是在本頁文字裡的位置） */
+  function lectureSelection() {
+    const pre = $('lecText');
+    const sel = typeof window.getSelection === 'function' ? window.getSelection() : null;
+    if (!pre || !sel || !sel.rangeCount || sel.isCollapsed) return null;
+    const r = sel.getRangeAt(0);
+    if (!pre.contains || !pre.contains(r.startContainer) || typeof document.createTreeWalker !== 'function') return null;
+    let hint = 0;
+    const w = document.createTreeWalker(pre, 4 /* NodeFilter.SHOW_TEXT */);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (n === r.startContainer) { hint += r.startOffset; break; }
+      hint += n.nodeValue.length;
+    }
+    return { quote: String(sel.toString()), hint };
+  }
+  function lectureMarkForm(f) {
+    const SM = window.ZiweiStudyMarks;
+    state.lecForm = f;
+    const chips = f.bookmark ? '' : SM.colors.map((c) => '<button type="button" class="pchip' + (c === f.color ? ' on' : '') +
+      '" data-lm="color" data-v="' + c + '"><span class="dot hl-' + c + '"></span>' + SM.colorNames[c] + '</button>').join('');
+    showModal('<h2>' + (f.bookmark ? '書籤附註' : f.key ? '劃線附註' : '劃線') + '</h2>' +
+      (f.bookmark ? '' : '<p class="meta">劃線文字（先在講義上選取，或輸入本頁的一段字）</p><textarea id="lhQuote" rows="3" maxlength="' + SM.MAX_QUOTE + '"' +
+        (f.key ? ' readonly' : '') + ' style="width:100%">' + escHtml(f.quote || '') + '</textarea><div class="dsrow">' + chips + '</div>') +
+      '<p class="meta">' + (f.bookmark ? '為什麼要回來看這頁（可留空）' : '附註（可留空）') + '</p><textarea id="lhNote" rows="3" maxlength="' + SM.MAX_NOTE + '" style="width:100%">' + escHtml(f.note || '') + '</textarea>' +
+      '<p class="meta warn" id="lhErr"></p><div class="lecbtns"><button type="button" data-lm="cancel">取消</button><button type="button" class="go" data-lm="save">儲存</button></div>');
+  }
+  /** 影片筆記：時間預設帶入該節起點，±10 秒、±1 分快速調整（同 App） */
+  function videoNoteForm(episode, seconds, note, error) {
+    const SM = window.ZiweiStudyMarks;
+    state.vnForm = { episode };
+    showModal('<h2>第 ' + episode + ' 集　記一筆</h2><p class="meta">影片時間（分:秒，超過一小時寫 時:分:秒）</p>' +
+      '<input id="vnTime" value="' + escHtml(SM.formatTime(seconds)) + '" inputmode="numeric" style="width:100%">' +
+      '<div class="dsrow">' + [[-60, '−1 分'], [-10, '−10 秒'], [10, '+10 秒'], [60, '+1 分']].map(([d, label]) =>
+        '<button type="button" class="mini" data-lm="vnShift" data-v="' + d + '">' + label + '</button>').join('') + '</div>' +
+      '<p class="meta">筆記</p><textarea id="vnNote" rows="3" maxlength="' + SM.MAX_NOTE + '" style="width:100%">' + escHtml(note || '') + '</textarea>' +
+      '<p class="meta warn" id="vnErr">' + escHtml(error || '') + '</p>' +
+      '<div class="lecbtns"><button type="button" data-lp="close">取消</button><button type="button" class="go" data-lm="vnSave">儲存</button></div>');
+  }
+  function videoNoteAct(d) {
+    const SM = window.ZiweiStudyMarks, f = state.vnForm;
+    if (!SM || !f) return;
+    const typed = SM.parseTime($('vnTime').value), note = String($('vnNote').value || '');
+    if (d.lm === 'vnShift') {
+      videoNoteForm(f.episode, Math.min(Math.max((typed == null ? 0 : typed) + Number(d.v), 0), 36000), note, '');
+    } else if (d.lm === 'vnSave') {
+      if (typed == null) { $('vnErr').textContent = '時間格式不正確，例如 12:34 或 1:02:03'; return; }
+      if (!note.trim()) { $('vnErr').textContent = '請輸入筆記'; return; }
+      putLearning(...SM.videoNote(f.episode, typed, note));
+      closeModal();
+      state.lecOpen = f.episode;
+      openLectures();
+    }
+  }
+
+  /** 我的書籤與筆記：講義書籤、劃線與影片時間筆記（同 App StudyMarksPage） */
+  function openStudyMarks(filter) {
+    const SM = window.ZiweiStudyMarks;
+    if (!SM) return;
+    filter = filter || state.smFilter || '全部';
+    state.smFilter = filter;
+    const L = learning(), marks = SM.allMarks(L), videos = SM.videoNotes(L);
+    const rows = filter === '書籤' ? marks.filter(([, v]) => v.kind === 'bookmark') : filter === '劃線' ? marks.filter(([, v]) => v.kind === 'highlight')
+      : filter === '影片' ? videos : [...marks, ...videos];
+    const count = (kind) => marks.filter(([, v]) => v.kind === kind).length;
+    showSheet('<h2>我的書籤與筆記</h2><p class="meta">講義書籤 ' + count('bookmark') + '、劃線 ' + count('highlight') + '、影片筆記 ' + videos.length +
+      '。在講義頁按「劃線」或「加書籤」，在課程分節按「記一筆」新增；會包含在完整備份與 WebDAV 同步。</p>' +
+      '<div class="dsrow">' + ['全部', '書籤', '劃線', '影片'].map((f) => '<button type="button" class="pchip' + (f === filter ? ' on' : '') + '" data-act="smFilter" data-v="' + f + '">' + f + '</button>').join('') +
+      (marks.length || videos.length ? '<button type="button" class="mini" data-act="smCopy">複製成文字</button>' : '') + '</div><p class="meta" id="smMsg"></p>' +
+      (rows.length ? rows.map(([k, v]) => {
+        const s = SM.searchEntry(k, v);
+        const lead = v.kind === 'bookmark' ? '🔖 ' : v.kind === 'highlight' ? '<span class="dot hl-' + v.color + '"></span>' : '▶ ';
+        return '<div class="smrow"><button type="button" class="cand" data-act="smOpen" data-k="' + escHtml(k) + '"><b>' + lead + escHtml(s.title) + '</b><br><span class="mynote">' +
+          escHtml(s.text) + '</span></button><button type="button" class="mini" data-act="smDel" data-k="' + escHtml(k) + '">刪除</button></div>';
+      }).join('') : '<p class="mean">還沒有符合的書籤或筆記。</p>'));
+    state.sheetAct = (d) => {
+      if (d.act === 'smFilter') { openStudyMarks(d.v); return; }
+      if (d.act === 'smCopy') {
+        const txt = SM.asText(learning());
+        const say = (m) => { if ($('smMsg')) $('smMsg').textContent = m; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => say('已複製書籤與筆記'), () => say('無法存取剪貼簿'));
+        else say('這個瀏覽器不支援複製');
+        return;
+      }
+      const v = learning()[d.k];
+      if (!v || SM.validEntry(d.k, v) !== true) { openStudyMarks(); return; }
+      if (d.act === 'smDel') { putLearning(d.k, SM.removed(v)); openStudyMarks(); return; }
+      if (d.act === 'smOpen') {
+        if (v.kind) openLecture(v.book, v.page);
+        else playVideo(v.episode, SM.formatTime(v.seconds));
+      }
+    };
+  }
+
+  /** 看盤題庫小盤：地支位置排 12 宮，只列答題用得到的星（同 App QuizBoard） */
+  function quizBoardHtml(chart, showHua, label) {
+    const Q = window.ZiweiQuiz, p2 = (n) => String(n).padStart(2, '0'), b = chart.birthSolar;
+    const cells = chart.palaces.map((p) => {
+      const [row, col] = Q.CELL[p.index];
+      const stars = p.stars.filter((s) => Q.BOARD_STARS.includes(s)).map((s) => {
+        const mk = showHua && p.sihua[s] ? p.sihua[s] : '';
+        return '<span class="' + (Z.MAIN_STARS.includes(s) ? 'qzmain' : '') + (mk === '忌' ? ' qzji' : '') + '">' + escHtml(s + mk) + '</span>';
+      }).join(' ');
+      return '<div class="qzcell' + (p.index === chart.mingIndex ? ' qzming' : '') + '" style="grid-row:' + (row + 1) + ';grid-column:' + (col + 1) + '">' +
+        '<b>' + escHtml(p.name + '　' + p.gan + p.zhi) + '</b><div class="qzstars">' + stars + '</div>' +
+        (p.decade ? '<small>' + p.decade[0] + '-' + p.decade[1] + '</small>' : '') + '</div>';
+    }).join('');
+    return '<div class="qzboard" id="quizBoard">' + cells + '<div class="qzcenter">' + (label ? escHtml(label) + '<br>' : '') +
+      b.y + '-' + p2(b.m) + '-' + p2(b.d) + ' ' + p2(b.h) + ':' + p2(b.mi) + '<br>' + Z.GAN[chart.yearGan] + Z.ZHI[chart.yearZhi] + '年生　' + escHtml(chart.gender) +
+      '<br>' + escHtml(chart.bureau) + '</div></div>';
+  }
+
+  /** 看盤題庫：選題目來源與題型 → 看小盤作答 → 對答案看依據；答錯進複習卡、各題型答對率（同 App QuizPage） */
+  function openQuiz() {
+    const Q = window.ZiweiQuiz;
+    if (!Q) return;
+    const recs = history();
+    const avail = (s) => s === '隨機生辰' || (s === '目前命盤' && !!state.chart) || (s === '命盤庫隨機' && recs.length > 0);
+    if (!state.qz) {
+      state.qz = { source: state.chart ? '目前命盤' : recs.length ? '命盤庫隨機' : '隨機生辰', types: Q.TYPES.map((t) => t.id),
+        hideHua: true, autoCard: true, seed: typeof window.__quizSeed === 'number' ? window.__quizSeed : (Date.now() & 0x7FFFFFFF), q: null }; // __quizSeed：測試固定種子
+    }
+    const z = state.qz;
+    if (!avail(z.source)) z.source = '隨機生辰';
+    const L = learning(), stats = Q.stats(L), weak = Q.weakest(L), q = z.q;
+    const sw = (act, on, text) => '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-act="' + act + '">' + (on ? '☑ ' : '☐ ') + text + '</button>';
+    showSheet('<h2>看盤題庫</h2><p class="meta">從命盤自動出選擇題，答案由排盤程式算出並附依據；定義以宮位四面（簡少年 ch11-1）為準。</p>' +
+      '<div class="dsrow">' + ['目前命盤', '命盤庫隨機', '隨機生辰'].map((s) => '<button type="button" class="pchip' + (s === z.source ? ' on' : '') + '" data-act="qzSource" data-v="' + s + '"' +
+        (avail(s) ? '' : ' disabled') + '>' + s + '</button>').join('') + '</div>' +
+      '<div class="dsrow">' + Q.TYPES.map((t) => '<button type="button" class="pchip' + (z.types.includes(t.id) ? ' on' : '') + '" data-act="qzType" data-v="' + t.id + '">' +
+        escHtml(t.name + '（' + t.level + '）') + '</button>').join('') + '</div>' +
+      '<div class="dsrow">' + sw('qzHide', z.hideHua, '小盤隱藏四化') + sw('qzAuto', z.autoCard, '答錯加入複習卡') + '</div>' +
+      '<button type="button" class="go" data-act="qzNext">' + (q ? '下一題' : '開始出題') + '</button>' +
+      (z.msg ? '<p class="meta" id="qzMsg">' + escHtml(z.msg) + '</p>' : '') +
+      (q && z.chart ? quizBoardHtml(z.chart, !z.hideHua, z.label) +
+        '<p class="meta">' + escHtml(q.typeName + '（' + q.level + '）') + '</p><p class="qzprompt">' + escHtml(q.prompt) + '</p>' +
+        q.options.map((o, i) => '<button type="button" class="cand qzopt' + (z.picked == null ? '' : i === q.answer ? ' qzok' : i === z.picked ? ' qzbad' : '') + '" data-act="qzPick" data-v="' + i + '"' +
+          (z.picked == null ? '' : ' disabled') + '>' + 'ABCD'[i] + '. ' + escHtml(o) + '</button>').join('') +
+        (z.picked == null ? '' : '<p class="qzresult ' + (z.picked === q.answer ? 'qzok' : 'warn') + '">' + (z.picked === q.answer ? '答對了' : '答錯了，正解是 ' + 'ABCD'[q.answer]) + '</p>' +
+          '<p>依據：' + escHtml(q.basis) + '</p><p class="meta">出處：' + escHtml(q.source) + '</p>') : '') +
+      '<hr><b>各題型答對率</b>' + (weak ? '<p class="warn">最常錯：' + escHtml(weak.name) + '（' + weak.rate + '%，' + weak.attempts + ' 題）</p>' : '') +
+      stats.map((s) => '<div class="meta">' + escHtml(s.name) + '：' + (s.attempts ? s.correct + '/' + s.attempts + '（' + s.rate + '%）' : '還沒答過') + '</div>').join(''));
+    state.sheetAct = (d) => {
+      if (d.act === 'qzSource') { if (avail(d.v)) z.source = d.v; }
+      else if (d.act === 'qzType') {
+        if (z.types.includes(d.v)) { if (z.types.length > 1) z.types = z.types.filter((t) => t !== d.v); } else z.types = Q.TYPES.map((t) => t.id).filter((t) => t === d.v || z.types.includes(t));
+      } else if (d.act === 'qzHide') z.hideHua = !z.hideHua;
+      else if (d.act === 'qzAuto') z.autoCard = !z.autoCard;
+      else if (d.act === 'qzNext') quizNext(recs);
+      else if (d.act === 'qzPick' && z.q && z.picked == null) {
+        const i = +d.v, ok = i === z.q.answer, key = Q.statPrefix + z.q.type;
+        putLearning(key, Q.recorded(learning()[key], ok));
+        z.picked = i;
+        z.msg = null;
+        if (!ok && z.autoCard) {
+          putLearning('study-card:quiz-' + z.q.type + '-' + z.q.seed, Q.cardOf(z.q, z.label));
+          z.msg = '已加入複習卡（教材複習卡與錯題本）';
+        }
+      } else return;
+      openQuiz();
+    };
+  }
+  function quizNext(recs) {
+    const Q = window.ZiweiQuiz, z = state.qz;
+    z.msg = null;
+    for (let tries = 0; tries < 8; tries++) {
+      z.seed = (z.seed + 1) & 0x7FFFFFFF;
+      let chart = null, label = null;
+      try {
+        if (z.source === '目前命盤') chart = state.chart;
+        else if (z.source === '命盤庫隨機') {
+          const r = recs[Math.floor(Q.rng(z.seed)() * recs.length)];
+          chart = chartOfInput(r);
+          label = r.name || '';
+        } else {
+          const b = Q.randomBirth(z.seed);
+          chart = Z.chartFromSolar({ y: b.y, m: b.m, d: b.d, h: b.h, mi: b.mi }, b.gender, schoolOpts());
+          label = '隨機生辰';
+        }
+      } catch (e) { chart = null; }
+      if (!chart) continue;
+      const next = Q.next(chart, Q.TYPES.map((t) => t.id).filter((t) => z.types.includes(t)), z.seed, { year: new Date().getFullYear() });
+      if (!next) continue;
+      Object.assign(z, { q: next, chart, label, picked: null });
+      return;
+    }
+    z.msg = '這個來源出不了選到的題型，換個來源或多選幾種題型。';
+  }
+
+  // ---------------------------------------------------------- 講義範例盤練習（同 App PracticeListPage／PracticePage）
+  function practiceExamples() {
+    if (!state.prData) {
+      state.prData = window.ZiweiJianExamples ? Promise.resolve(window.ZiweiJianExamples)
+        : fetch('jian_examples.json').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    }
+    return state.prData;
+  }
+  function practiceStatusText(s) {
+    return !s.done ? '還沒做' : '做過 ' + s.attempts + ' 次・檢核 ' + s.score + '/' + s.total + (s.self ? '・自評 ' + s.self : '');
+  }
+  async function openPractice(chapter) {
+    const PR = window.ZiweiPractice;
+    if (!PR) return;
+    let data;
+    try { data = await practiceExamples(); } catch (e) {
+      state.prData = null;
+      showSheet('<h2>講義範例盤練習</h2><p class="meta">範例盤載入失敗（第一次需連網）：' + escHtml(e && e.message ? e.message : e) + '</p>');
+      return;
+    }
+    const list = data.examples, L = learning();
+    state.prChapter = chapter || state.prChapter || '全部';
+    const chapters = ['全部', ...new Set(list.map((e) => e.chapter))];
+    const rows = list.filter((e) => state.prChapter === '全部' || e.chapter === state.prChapter);
+    const done = list.filter((e) => PR.status(L, e).done).length;
+    showSheet('<h2>講義範例盤練習</h2><p class="meta">簡少年講義 ' + list.length + ' 張範例盤（已做 ' + done + ' 張）。講義只有題目與命盤、完整解法在課程影音，' +
+      '這裡對照的是排盤事實、講義原字與同章節實戰提示，不是老師的解答。</p>' +
+      '<div class="dsrow">' + chapters.map((c) => '<button type="button" class="pchip' + (c === state.prChapter ? ' on' : '') + '" data-act="prCh" data-v="' + escHtml(c) + '">' + escHtml(c) + '</button>').join('') + '</div>' +
+      rows.map((e) => '<button type="button" class="cand" data-act="prOpen" data-v="' + escHtml(e.id) + '"><b>' + escHtml(e.book + ' p' + e.page + '　' + e.title + (e.check ? '（題目待確認）' : '')) +
+        '</b><br><small>' + escHtml(e.chapter + '・重點看' + e.focus + '・' + practiceStatusText(PR.status(L, e))) + '</small></button>').join(''));
+    state.sheetAct = (d) => {
+      if (d.act === 'prCh') openPractice(d.v);
+      else if (d.act === 'prOpen') { const ex = list.find((e) => e.id === d.v); if (ex) openPracticeExample(ex); }
+    };
+  }
+  function openPracticeExample(ex) {
+    const PR = window.ZiweiPractice;
+    if (!state.pr || state.pr.ex.id !== ex.id) {
+      const chart = PR.chartOf(ex), prev = learning()[PR.keyOf(ex)], ok = PR.validRecord(prev);
+      const checks = PR.checkpoints(chart, ex);
+      state.pr = { ex, chart, checks, points: PR.keyPoints(chart, PR.focusIndex(chart, ex)), answers: checks.map(() => null), revealed: false, hideHua: true,
+        conclusion: ok ? prev.conclusion : '', after: ok ? (prev.after || '') : '', self: ok ? (prev.self || null) : null, msg: null };
+    }
+    const s = state.pr, diffs = PR.diffs(s.chart);
+    const score = s.checks.filter((q, k) => s.answers[k] === q.answer).length;
+    const m = PR.match(s.points, s.conclusion);
+    showSheet('<h2>' + escHtml(ex.title) + '</h2><p class="meta">' + escHtml(ex.book + ' p' + ex.page + '・' + ex.chapter + '・重點看' + ex.focus + (ex.check ? '・題目待對照原講義確認' : '')) + '</p>' +
+      (diffs.length ? '<p class="meta warn">與講義不同：' + escHtml(diffs.join('；')) + '。</p>' : '') +
+      '<div class="dsrow"><button type="button" class="pchip' + (s.hideHua ? ' on' : '') + '" data-act="prHide">' + (s.hideHua ? '☑ ' : '☐ ') + '小盤隱藏四化</button>' +
+      '<button type="button" class="mini" data-act="prBack">← 回清單</button></div>' +
+      quizBoardHtml(s.chart, !s.hideHua, '講義 ' + ex.book + ' p' + ex.page) +
+      '<b>檢核題（答了馬上看對錯）</b>' + s.checks.map((q, k) => '<p class="qzprompt">' + (k + 1) + '. ' + escHtml(q.prompt) + '</p><div class="dsrow">' +
+        q.options.map((o, i) => '<button type="button" class="mini' + (s.answers[k] == null ? '' : i === q.answer ? ' qzok' : i === s.answers[k] ? ' qzbad' : '') + '" data-act="prPick" data-k="' + k + '" data-v="' + i + '"' +
+          (s.answers[k] == null ? '' : ' disabled') + '>' + 'ABCD'[i] + '. ' + escHtml(o) + '</button>').join('') + '</div>' +
+        (s.answers[k] == null ? '' : '<p class="meta">' + (s.answers[k] === q.answer ? '✓ ' : '✗ ') + escHtml(q.basis) + '</p>')).join('') +
+      '<p class="meta">我的結論（寫下怎麼判斷這一題）</p><textarea id="prConclusion" rows="4" maxlength="5000" style="width:100%">' + escHtml(s.conclusion) + '</textarea>' +
+      '<button type="button" class="go" data-act="prReveal"' + (s.revealed ? ' disabled' : '') + '>翻開對照</button>' +
+      (!s.revealed ? '' : '<hr><b id="prScore">檢核題 ' + score + '/' + s.checks.length + '</b>' +
+        '<p><b>結論提示</b>（比對你寫的字，只當提示、不計分）</p>' +
+        (m.hit.length ? '<p class="qzok" style="white-space:pre-wrap">你有提到：\n' + escHtml(m.hit.map((x) => '・' + x).join('\n')) + '</p>' : '') +
+        (m.miss.length ? '<p class="warn" style="white-space:pre-wrap">可以再看看：\n' + escHtml(m.miss.map((x) => '・' + x).join('\n')) + '</p>' : '') +
+        '<p><a class="lec" data-lec="' + escHtml(ex.book) + '|' + ex.page + '">📖 看講義原文 ' + escHtml(ex.book + ' p' + ex.page) + '</a></p>' +
+        (ex.hints.length ? '<b>同章節實戰提示（簡少年講義）</b>' + ex.hints.map((h) => '<p class="meta" style="white-space:pre-wrap">' +
+          escHtml(h.title + '（p' + h.pages.join('、p') + '）\n' + h.text.join('\n')) + '</p>').join('') : '') +
+        '<p><b>自評</b>（「不會」會加入複習卡）</p><div class="dsrow">' + PR.SELF.map((x) => '<button type="button" class="pchip' + (s.self === x ? ' on' : '') + '" data-act="prSelf" data-v="' + x + '">' + x + '</button>').join('') + '</div>' +
+        '<p class="meta">看完課程後的正解（可留空，之後再補）</p><textarea id="prAfter" rows="3" maxlength="3000" style="width:100%">' + escHtml(s.after) + '</textarea>' +
+        '<button type="button" class="go" data-act="prSave">儲存</button>' + (s.msg ? '<p class="meta" id="prMsg">' + escHtml(s.msg) + '</p>' : '') +
+        '<p class="meta">排盤用講義的庚干四化「陽武陰同」。</p>'));
+    state.sheetAct = (d) => {
+      if ($('prConclusion')) s.conclusion = String($('prConclusion').value || '');
+      if ($('prAfter')) s.after = String($('prAfter').value || '');
+      const save = (newAttempt) => {
+        const rec = PR.record(learning()[PR.keyOf(ex)], { conclusion: s.conclusion, answers: s.answers, score: s.checks.filter((q, k) => s.answers[k] === q.answer).length,
+          total: s.checks.length, self: s.self, after: s.after }, new Date(), newAttempt);
+        putLearning(PR.keyOf(ex), rec);
+        if (!newAttempt && s.self === '不會') { putLearning(PR.cardKey(ex), PR.cardOf(ex, s.points, rec)); s.msg = '已存檔，並加入複習卡（教材複習卡與錯題本）'; } else if (!newAttempt) s.msg = '已存檔';
+      };
+      if (d.act === 'prBack') { state.pr = null; openPractice(); return; }
+      if (d.act === 'prHide') s.hideHua = !s.hideHua;
+      else if (d.act === 'prPick') { if (s.answers[+d.k] == null) s.answers[+d.k] = +d.v; }
+      else if (d.act === 'prReveal') { if (!s.revealed) { s.revealed = true; save(true); } }
+      else if (d.act === 'prSelf') s.self = d.v;
+      else if (d.act === 'prSave') save(false);
+      else return;
+      openPracticeExample(ex);
+    };
+  }
+
+  /** 講義視窗裡的書籤、劃線操作（data-lm） */
+  function lectureMarkAct(d) {
+    const SM = window.ZiweiStudyMarks, cur = state.lecCur;
+    if (!SM || !cur) return;
+    const reopen = () => openLecture(cur.book, cur.page);
+    if (d.lm === 'bm') {
+      const k = SM.bookmarkKey(cur.book, cur.page), old = learning()[k];
+      if (old && SM.validMark(old) && !old.deleted) putLearning(k, SM.removed(old));
+      else putLearning(...SM.bookmark(cur.book, cur.page, ''));
+      reopen();
+    } else if (d.lm === 'del') {
+      const old = learning()[d.k];
+      if (old && SM.validMark(old)) putLearning(d.k, SM.removed(old));
+      reopen();
+    } else if (d.lm === 'edit') {
+      const v = learning()[d.k];
+      if (!v || !SM.validMark(v)) { reopen(); return; }
+      lectureMarkForm(v.kind === 'bookmark' ? { bookmark: true, key: d.k, note: v.note || '' } : { key: d.k, quote: v.quote, color: v.color, note: v.note || '' });
+    } else if (d.lm === 'hl') {
+      const sel = lectureSelection() || state.lecSel;
+      lectureMarkForm({ quote: sel ? sel.quote : '', hint: sel ? sel.hint : 0, color: 'yellow', note: '' });
+    } else if (d.lm === 'color') {
+      const f = state.lecForm;
+      lectureMarkForm({ ...f, color: d.v, quote: $('lhQuote') ? $('lhQuote').value : f.quote, note: $('lhNote').value });
+    } else if (d.lm === 'cancel') {
+      reopen();
+    } else if (d.lm === 'save') {
+      const f = state.lecForm, note = String($('lhNote').value || '');
+      try {
+        if (f.bookmark) putLearning(...SM.bookmark(cur.book, cur.page, note));
+        else if (f.key) {
+          const next = { ...learning()[f.key], color: f.color, updatedAt: new Date().toISOString() };
+          delete next.note;
+          if (note.trim()) next.note = note.trim().slice(0, SM.MAX_NOTE);
+          putLearning(f.key, next);
+        } else putLearning(...SM.highlight(cur.text, cur.book, cur.page, $('lhQuote').value, f.hint || 0, f.color, note));
+      } catch (err) {
+        $('lhErr').textContent = err && err.message ? err.message : String(err);
+        return;
+      }
+      reopen();
+    }
+  }
+
   /** 本機課程影片：檔名以集數開頭（06_第6节…mp4）；瀏覽器只在這次開啟期間記得選過的檔案 */
   const videoMatch = (ep, name) => new RegExp('^0?' + ep + '[_\\s-].*\\.(mp4|m4v|mov|mkv|webm)$', 'i').test(name);
   function playVideo(video, time) {
-    const [mm, ss] = String(time).split(':').map(Number);
-    const sec = (mm || 0) * 60 + (ss || 0);
+    const sec = (window.ZiweiStudyMarks && window.ZiweiStudyMarks.parseTime(time)) || 0;
     const f = (state.videoFiles || []).find((x) => videoMatch(video, x.name));
     if (!f) {
       showModal('<h2>播放 第 ' + video + ' 集 ' + time + '</h2><p class="meta">選取本機的課程影片（可一次選多部；檔名要以集數開頭，例如 06_第6节…mp4）。' +
@@ -1180,14 +1520,25 @@
       (filter === '未讀' && e.sections.some((s) => !get(secKey(e, s)).read)));
     const chips = ['全部', '收藏', '未讀'].map((f) => '<button type="button" class="pchip' + (f === filter ? ' on' : '') + '" data-act="lcFilter" data-v="' + f + '">' + f + '</button>').join('');
     const btn = (act, k, ep, label) => '<button type="button" class="mini" data-act="' + act + '" data-k="' + k + '" data-ep="' + ep + '">' + label + '</button>';
+    const SM = window.ZiweiStudyMarks;
+    // 這一節的影片筆記：從本節起點到下一節起點（第一節從 0 秒起），同 App
+    const secNotes = (e, n) => {
+      if (!SM) return '';
+      const from = n <= 0 ? 0 : SM.parseTime(e.sections[n].time) || 0;
+      const to = n + 1 < e.sections.length ? SM.parseTime(e.sections[n + 1].time) ?? Infinity : Infinity;
+      return SM.videoNotes(L, e.video).filter(([, v]) => v.seconds >= from && v.seconds < to).map(([k, v]) =>
+        '<div class="vnote"><a class="lec" data-vid="' + e.video + '|' + SM.formatTime(v.seconds) + '">▶ ' + SM.formatTime(v.seconds) + '</a> ' +
+        escHtml(v.note) + ' <button type="button" class="mini" data-act="vnDel" data-k="' + escHtml(k) + '" data-ep="' + e.video + '">刪除</button></div>').join('');
+    };
     const sec = (e, s, n) => {
       const k = secKey(e, s), st = get(k), id = 'note-' + e.video + '-' + n;
       const focused = focus && focus.video === e.video && focus.time === s.time;
       return '<div class="lsec' + (focused ? ' focus' : '') + '"><b>' + escHtml(s.time) + '　' + escHtml(s.title) + '</b>' +
         (s.points.length ? '<br>' + s.points.map(escHtml).join('<br>') : '') +
         '<div class="dsrow"><a class="lec" data-vid="' + e.video + '|' + s.time + '">▶ 播放 ' + s.time + '</a>' +
-        btn('lcRead', k, e.video, st.read ? '✓ 已讀' : '○ 標記已讀') + btn('lcFav', k, e.video, st.favorite ? '🔖 已收藏' : '收藏分節') + '</div>' +
-        (st.note ? '<p class="mynote">我的筆記：' + escHtml(st.note) + '</p>' : '') +
+        btn('lcRead', k, e.video, st.read ? '✓ 已讀' : '○ 標記已讀') + btn('lcFav', k, e.video, st.favorite ? '🔖 已收藏' : '收藏分節') +
+        (SM ? '<button type="button" class="mini" data-act="vnAdd" data-ep="' + e.video + '" data-t="' + escHtml(s.time) + '">⏱ 記一筆</button>' : '') + '</div>' +
+        (st.note ? '<p class="mynote">我的筆記：' + escHtml(st.note) + '</p>' : '') + secNotes(e, n) +
         '<div class="synform"><textarea id="' + id + '" rows="2" placeholder="我的筆記" style="flex:1;padding:6px;">' + escHtml(st.note || '') + '</textarea></div>' +
         '<button type="button" class="mini" data-act="lcNote" data-k="' + k + '" data-ep="' + e.video + '" data-id="' + id + '">儲存筆記</button></div>';
     };
@@ -1211,6 +1562,8 @@
       if (d.act === 'lcRead') setLearning(d.k, { read: !cur.read });
       else if (d.act === 'lcFav' || d.act === 'lcCourseFav') setLearning(d.k, { favorite: !cur.favorite });
       else if (d.act === 'lcNote') setLearning(d.k, { note: String($(d.id).value || '').trim() });
+      else if (d.act === 'vnAdd') { videoNoteForm(+d.ep, SM.parseTime(d.t) || 0, '', ''); return; }
+      else if (d.act === 'vnDel') { const v = learning()[d.k]; if (v && SM.validVideoNote(v)) putLearning(d.k, SM.removed(v)); }
       else return;
       state.lecOpen = +d.ep;
       openLectures();
@@ -1747,6 +2100,9 @@
       ['lecBtn', '課程', '吳明光課程大綱、收藏、已讀、筆記與影片跳播', '📚 教材與學習'],
       ['kbSearchBtn', '教材全文搜尋', '搜尋星曜、宮位、課程或逐字稿', '📚 教材與學習'],
       ['studyCardsBtn', '教材複習卡與錯題本', '從教材確認問答卡，安排到期複習', '📚 教材與學習'],
+      ['quizBtn', '看盤題庫', '從命盤自動出題練看盤，答案附依據', '📚 教材與學習'],
+      ['practiceBtn', '講義範例盤練習', '60 張講義範例盤：答檢核題、寫結論、翻開對照', '📚 教材與學習'],
+      ['studyMarksBtn', '我的書籤與筆記', '講義書籤、劃線與影片時間筆記', '📚 教材與學習'],
       ['aiBtn', 'AI 助教', '三師本地論斷與 Gemini 問答', '🤖 AI 智能解讀'],
       ['copyChartTextBtn', '複製命盤給 AI', '整張盤與目前運限轉成文字，貼到 ChatGPT、Claude 等提問', '🤖 AI 智能解讀']]],
     ['我的', '👤', [
@@ -1812,6 +2168,9 @@
     '課程': '影片 講義 老師',
     '教材全文搜尋': '搜尋 講義 逐字稿',
     '教材複習卡與錯題本': '複習 問答 錯題',
+    '看盤題庫': '練習 題目 測驗 考試',
+    '講義範例盤練習': '範例盤 練習 簡少年 實戰',
+    '我的書籤與筆記': '書籤 劃線 重點 影片筆記',
     'AI 助教': '問問題 人工智慧 Gemini',
     '複製命盤給 AI': 'ChatGPT Claude 文字',
     '儲存命盤': '存檔 存盤',
@@ -1855,6 +2214,9 @@
     if (id === 'researchTimelineBtn') { research().timeline(); return; }
     if (id === 'integratedReportBtn') { research().report(); return; }
     if (id === 'studyCardsBtn') { research().study(); return; }
+    if (id === 'quizBtn') { openQuiz(); return; }
+    if (id === 'practiceBtn') { state.pr = null; openPractice(); return; }
+    if (id === 'studyMarksBtn') { openStudyMarks(); return; }
     if (id === 'chartDataToolsBtn') { research().dataTools(); return; }
     if (id === 'exportEncryptedBtn') { openEncryptedBackupSheet(); return; }
     if(id==='recoveryBtn') {organizer().recovery();return;}
@@ -5442,8 +5804,14 @@
       if (b) openGroup(+b.dataset.g);
     };
     $('close').onclick = closeSheet;
+    // 手機點「劃線」鈕時選取可能先被取消：選取改變時先記下講義裡選到的那段
+    if (typeof document.addEventListener === 'function') {
+      document.addEventListener('selectionchange', () => { const s = lectureSelection(); if (s && s.quote.trim()) state.lecSel = s; });
+    }
     $('modal').addEventListener('click', (e) => {
       if (e.target && e.target.id === 'modal') { closeModal(); return; }
+      const m = e.target && e.target.closest ? e.target.closest('[data-lm]') : null;
+      if (m) { if (m.dataset.lm.startsWith('vn')) videoNoteAct(m.dataset); else lectureMarkAct(m.dataset); return; }
       const b = e.target && e.target.closest ? e.target.closest('[data-lp]') : null;
       if (!b || b.disabled) return;
       if (b.dataset.lp === 'close') closeModal();

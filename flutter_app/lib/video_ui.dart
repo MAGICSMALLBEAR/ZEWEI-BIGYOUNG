@@ -2,10 +2,7 @@ part of 'main.dart';
 
 extension _VideoFeatures on _ChartPageState {
   Future<void> _playCourseVideo(int episode, String time) async {
-    final parts = time.split(':').map(int.tryParse).toList();
-    final seconds = parts.length == 2 && parts.every((v) => v != null)
-        ? parts[0]! * 60 + parts[1]!
-        : 0;
+    final seconds = StudyMarks.parseTime(time) ?? 0;
     try {
       if (await DeviceServices.playVideo(episode, seconds)) return;
     } on MissingPluginException {

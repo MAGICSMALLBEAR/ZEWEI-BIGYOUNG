@@ -54,7 +54,7 @@
     function detail(hit) {
       if (hit.kind === 'AI 快照' || hit.kind === '事件') { openTarget(hit.kind === '事件' ? 'events':'snapshots',hit.id); return; }
       const note = hit.kind === '學習筆記' ? /^(?:section|course):(\d+)(?::(.*))?$/.exec(hit.id) : null;
-      const source = hit.kind === '教材' ? hit.row.raw?.source || hit.row.raw : null;
+      const source = hit.kind === '教材' ? hit.row.raw?.source || hit.row.raw : hit.kind === '學習筆記' && hit.row.source ? hit.row.source : null;
       const video = note ? +note[1] : hit.kind === '教材' ? hit.row.video ?? source?.video : null;
       const time = note?.[2] ?? hit.row.time ?? source?.time;
       const hasCourse = video != null && labels['course:' + video];

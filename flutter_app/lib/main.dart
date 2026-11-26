@@ -22,6 +22,10 @@ import 'center_settings_ui.dart';
 import 'extra.dart' as ex;
 import 'kb.dart';
 import 'lecture_pages.dart';
+import 'study_marks.dart';
+import 'study_marks_ui.dart';
+import 'quiz_ui.dart';
+import 'practice_ui.dart';
 import 'patterns.dart' as pt;
 import 'pattern_overview.dart';
 import 'dual_chart_ui.dart';
@@ -258,6 +262,9 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
     write: widget.saveLibrary ?? (data) async => (await _repository).save(data),
   );
   LibraryData get _library => _libraryController.data;
+  // 講義書籤與劃線寫進學習資料（隨備份與 WebDAV）
+  late final _lectureMarkHost =
+      LectureMarkHost(learning: () => _library.learning, save: () async => _persistLibrary());
   set _library(LibraryData data) => _libraryController.adopt(data);
   bool _userDataReady = false;
   ValueNotifier<int> get _libraryRevision => _libraryController;
@@ -358,6 +365,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    LectureMarkHost.current = _lectureMarkHost;
     _yearCtrl = TextEditingController(text: _year?.toString() ?? '');
     _annot.onChanged = _saveAnnotations;
     // 進出畫筆模式時重建盤面（停用縮放手勢、宮格點選）
@@ -841,6 +849,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (identical(LectureMarkHost.current, _lectureMarkHost)) LectureMarkHost.current = null;
     if (identical(CompanionController.instance.onPersist, _companionPersistCb)) {
       CompanionController.instance.onPersist = null;
     }

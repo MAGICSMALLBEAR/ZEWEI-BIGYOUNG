@@ -12,6 +12,31 @@ extension _LearningFeatures on _ChartPageState {
     await _persistLibrary();
   }
 
+  void _openQuiz() => Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+          builder: (_) => QuizPage(
+              current: _chart,
+              records: _history,
+              chartOf: _recordChart,
+              school: _school,
+              learning: () => _library.learning,
+              save: () async => _persistLibrary(),
+              year: DateTime.now().year)));
+
+  void _openPractice() => Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+          builder: (_) => PracticeListPage(learning: () => _library.learning, save: () async => _persistLibrary())));
+
+  void _openStudyMarks() => Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+          builder: (_) => StudyMarksPage(
+              learning: () => _library.learning,
+              save: () async => _persistLibrary(),
+              playVideo: _playCourseVideo)));
+
   Future<void> _openSearch() async {
     final items = await buildSearchIndex();
     if (!mounted) return;
@@ -60,6 +85,17 @@ extension _LearningFeatures on _ChartPageState {
       StateSetter update) {
     final key = 'section:${course['video']}:${section['time']}';
     final state = _learn(key);
+    final video = course['video'] as int;
+    // 這一節的影片筆記：從本節起點到下一節起點（第一節從 0 秒起）
+    final sections = (course['sections'] as List).cast<Map>();
+    final at = sections.indexWhere((s) => s['time'] == section['time']);
+    final from = at <= 0 ? 0 : StudyMarks.parseTime(section['time'] as String) ?? 0;
+    final to = at >= 0 && at + 1 < sections.length
+        ? StudyMarks.parseTime(sections[at + 1]['time'] as String) ?? StudyMarks.maxSeconds + 1
+        : StudyMarks.maxSeconds + 1;
+    final notes = StudyMarks.videoNotes(_library.learning, video)
+        .where((e) => (e.value['seconds'] as int) >= from && (e.value['seconds'] as int) < to)
+        .toList();
     return Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -110,10 +146,44 @@ extension _LearningFeatures on _ChartPageState {
                   }
                 },
                 child: const Text('筆記')),
+            TextButton.icon(
+                key: ValueKey('video-note-add-$video-${section['time']}'),
+                onPressed: () async {
+                  final start = StudyMarks.parseTime(section['time'] as String) ?? 0;
+                  final r = await showVideoNoteDialog(context, video, start);
+                  if (r == null) return;
+                  final e = StudyMarks.videoNote(video, r.seconds, r.note);
+                  _library.learning[e.key] = e.value;
+                  await _persistLibrary();
+                  if (mounted) update(() {});
+                },
+                icon: const Icon(Icons.more_time, size: 18),
+                label: const Text('記一筆')),
           ]),
           if ((state['note'] ?? '') != '')
             Text('我的筆記：${state['note']}',
                 style: TextStyle(color: dk(const Color(0xFF14508C)), height: 1.5)),
+          for (final e in notes)
+            Row(key: ValueKey('video-note-${e.key}'), children: [
+              TextButton(
+                  key: ValueKey('video-note-play-${e.key}'),
+                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                  onPressed: () => _playCourseVideo(video, StudyMarks.formatTime(e.value['seconds'] as int)),
+                  child: Text('▶ ${StudyMarks.formatTime(e.value['seconds'] as int)}')),
+              Expanded(
+                  child: Text('${e.value['note']}',
+                      style: TextStyle(fontSize: 12, height: 1.5, color: dk(const Color(0xFF14508C))))),
+              IconButton(
+                  key: ValueKey('video-note-del-${e.key}'),
+                  tooltip: '刪除這筆',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  onPressed: () async {
+                    _library.learning[e.key] = StudyMarks.removed(e.value);
+                    await _persistLibrary();
+                    if (mounted) update(() {});
+                  }),
+            ]),
         ]));
   }
 
