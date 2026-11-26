@@ -10,7 +10,8 @@ const RS = require('./research.js');
 
 const FX = new URL('../app/fixtures/practice.json', import.meta.url);
 const EX = JSON.parse(fs.readFileSync(new URL('./jian_examples.json', import.meta.url), 'utf8')).examples;
-const now = new Date(2026, 10, 26, 21, 0);
+// UTC 03:00：台灣（UTC+8）與 CI（UTC）都是同一天，到期日與時間字串兩邊一致
+const now = new Date(Date.UTC(2026, 10, 26, 3, 0));
 
 const examples = EX.map((ex) => {
   const chart = P.chartOf(ex);

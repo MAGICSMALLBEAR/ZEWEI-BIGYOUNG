@@ -1,5 +1,5 @@
 {
- "now": "2026-11-26T13:00:00.000Z",
+ "now": "2026-11-26T03:00:00.000Z",
  "examples": [
   {
    "id": "ch1-6-22",
@@ -8434,7 +8434,7 @@
   "score": 3,
   "total": 5,
   "attempts": 1,
-  "updatedAt": "2026-11-26T13:00:00.000Z"
+  "updatedAt": "2026-11-26T03:00:00.000Z"
  },
  "rec2": {
   "conclusion": "夫妻宮有忌",
@@ -8448,7 +8448,7 @@
   "score": 3,
   "total": 5,
   "attempts": 1,
-  "updatedAt": "2026-11-26T13:00:00.000Z",
+  "updatedAt": "2026-11-26T03:00:00.000Z",
   "self": "不會",
   "after": "課程說要看流年夫妻"
  },
@@ -8464,7 +8464,7 @@
   "score": 5,
   "total": 5,
   "attempts": 2,
-  "updatedAt": "2026-11-26T13:00:00.000Z",
+  "updatedAt": "2026-11-26T03:00:00.000Z",
   "self": "會"
  },
  "card": {
@@ -8476,7 +8476,7 @@
   "mistakes": 1,
   "attempts": 1,
   "lastResult": "wrong",
-  "updatedAt": "2026-11-26T13:00:00.000Z"
+  "updatedAt": "2026-11-26T03:00:00.000Z"
  },
  "valid": [
   true,

@@ -38,7 +38,7 @@ void main() {
     final births = fx['births'] as List;
     final c2 = (fx['cases'] as List)[2];
     final q = Quiz.question(chartOf(births[c2['birth']] as Map), c2['type'], c2['seed'], year: 2026)!;
-    final now = DateTime(2026, 11, 26, 9, 30);
+    final now = DateTime.utc(2026, 11, 26, 2).toLocal(); // 同 quiz_test.mjs：台灣與 CI 都是同一天
     final card = Quiz.cardOf(q, '陳一號', now: now);
     expect(card, fx['card']);
     expect(ResearchTools.validCard(card), isTrue);

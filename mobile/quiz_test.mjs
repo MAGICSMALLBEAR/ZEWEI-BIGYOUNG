@@ -29,7 +29,8 @@ births.forEach((b, n) => {
 });
 const nexts = births.slice(0, 12).map((b, n) => ({ birth: n, seed: 500 + n, q: Q.next(chartOf(b), ['flyJi', 'selfHua', 'flank', 'decadeJi'], 500 + n, { year: 2030 }) }));
 
-const now = new Date(2026, 10, 26, 9, 30);
+// UTC 02:00：台灣（UTC+8）與 CI（UTC）都是同一天，到期日與時間字串兩邊一致
+const now = new Date(Date.UTC(2026, 10, 26, 2, 0));
 const card = Q.cardOf(cases[2].q, '陳一號', now);
 let stat = null;
 [true, false, false, true].forEach((ok) => { stat = Q.recorded(stat, ok, now); });
