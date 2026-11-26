@@ -113,7 +113,7 @@ void main() {
         if (req.method == 'PROPFIND') {
           if (!allowPropfind) {
             req.response.statusCode = 405;
-            await req.response.close();
+            await req.response.close().catchError((Object _) {});
             return;
           }
           final items = files.entries.map((e) {
@@ -126,7 +126,7 @@ void main() {
           req.response.statusCode = 207;
           req.response.write(
               '<?xml version="1.0" encoding="utf-8"?><d:multistatus xmlns:d="DAV:">$items</d:multistatus>');
-          await req.response.close();
+          await req.response.close().catchError((Object _) {});
           return;
         }
         final name = path.split('/').last;
@@ -137,18 +137,18 @@ void main() {
             req.response.statusCode = 200;
             req.response.write(files[name]);
           }
-          await req.response.close();
+          await req.response.close().catchError((Object _) {});
           return;
         }
         if (req.method == 'PUT') {
           final body = await utf8.decoder.bind(req).join();
           files[name] = body;
           req.response.statusCode = 201;
-          await req.response.close();
+          await req.response.close().catchError((Object _) {});
           return;
         }
         req.response.statusCode = 405;
-        await req.response.close();
+        await req.response.close().catchError((Object _) {});
       });
 
       final client = WebDavClient(

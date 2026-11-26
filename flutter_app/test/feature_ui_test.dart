@@ -635,6 +635,20 @@ void main() {
 
     await openTool(tester, '分享命盤圖');
     expect(find.byKey(const ValueKey('share-with-annotations')), findsOneWidget);
+    expect(find.byKey(const ValueKey('share-anno-privacy-hint')), findsNothing);
+    // 隱私遮罩＋附上筆跡：提示手寫內容不會被遮住
+    await tap(tester, find.text('隱私遮罩模式'));
+    expect(find.byKey(const ValueKey('share-anno-privacy-hint')), findsOneWidget);
+    // 高解析長圖：也可帶筆跡；隱私遮罩時浮水印停用
+    await tap(tester, find.text('高解析長圖'));
+    expect(find.byKey(const ValueKey('share-with-annotations')), findsOneWidget);
+    expect(find.byKey(const ValueKey('share-anno-privacy-hint')), findsOneWidget);
+    expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('share-watermark'))).onChanged, isNull);
+    await tap(tester, find.text('隱私遮罩模式'));
+    expect(find.byKey(const ValueKey('share-anno-privacy-hint')), findsNothing);
+    expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('share-watermark'))).onChanged, isNotNull);
+    await tap(tester, find.byKey(const ValueKey('share-with-annotations')));
+    expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('share-with-annotations'))).value, isFalse);
     await tap(tester, find.text('取消'));
 
     await openTool(tester, '命盤庫（');

@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
   workflow_call:
   push:
+    branches: ['**']   # 推版本標籤不另跑
     paths:
       - 'app/**'
       - 'mobile/**'

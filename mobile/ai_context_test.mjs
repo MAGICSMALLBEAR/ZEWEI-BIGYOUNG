@@ -70,6 +70,19 @@ for (const cs of DATA.cases) {
   const RF = new URL('../app/fixtures/ai_relation_lines.json', import.meta.url);
   if (process.argv.includes('--write')) writeFileSync(RF, JSON.stringify(relGot, null, 1) + '\n');
   check(eq(relGot, JSON.parse(readFileSync(RF, 'utf8'))), '宮位四面與時間疊盤摘要與基準檔不同（改了請 --write 並確認）');
+  // 命宮星系原型與運限碰撞（60 星系＋本命／大限／流年碰撞雷達）；App 的 archetypeCollisionLines 對同一份基準逐字比對
+  check(insights.includes('【命宮星系原型與2026年運限碰撞】') && insights.includes('- 命宮星系：') && insights.includes('- 運限碰撞（本命＋大限＋流年'),
+    'buildInsights 應含命宮星系原型與運限碰撞');
+  const acCases = [[[1990, 7, 12, 4, 56], '男', 2026], [[1960, 1, 15, 13, 0], '男', 2028], [[1983, 6, 14, 16, 19], '女', 2031],
+    [[1975, 11, 13, 23, 20], '男', 2030], [[2001, 2, 3, 8, 30], '女', null]];
+  const acGot = acCases.map(([b, g, y]) => {
+    const c = Z.chartFromSolar({ y: b[0], m: b[1], d: b[2], h: b[3], mi: b[4] }, g);
+    return { input: { birth: b, gender: g, year: y }, lines: A.archetypeCollisionLines(c, y == null ? null : Z.overlay(c, y)) };
+  });
+  const AF = new URL('../app/fixtures/ai_archetype_lines.json', import.meta.url);
+  if (process.argv.includes('--write')) writeFileSync(AF, JSON.stringify(acGot, null, 1) + '\n');
+  check(eq(acGot, JSON.parse(readFileSync(AF, 'utf8'))), '命宮星系原型與運限碰撞摘要與基準檔不同（改了請 --write 並確認）');
+  check(acGot.some((x) => x.lines.some((l) => l.startsWith('  ⚠ '))), '測試盤中應至少有一則凶的碰撞警訊');
   const syn = X.synastry(me, me.birthSolar, other, other.birthSolar);
   const deep = X.synastryDeep(me, other, 2026);
   const synDoc = A.buildSynastryDoc({ me, other, synastry: syn, deep, meName: '甲方', otherName: '乙方' });

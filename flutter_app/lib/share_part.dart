@@ -3,11 +3,21 @@ part of 'main.dart';
 // 分享命盤：風格選擇與長圖輸出（自 main.dart 拆出；與 _ChartPageState 共用狀態）
 
 extension _ShareUi on _ChartPageState {
+  /// 高解析長圖浮水印：姓名（有存檔且有名字時）與公曆生辰
+  String _shareWatermark() {
+    final c = _chart!;
+    final name = (_activeRecord['name'] as String? ?? '').trim();
+    String p2(int n) => n.toString().padLeft(2, '0');
+    return '${name.isEmpty ? '' : '$name　'}${c.birthY}-${p2(c.birthM)}-${p2(c.birthD)} ${c.birthTime} ${c.gender}';
+  }
+
   Future<void> _share() async {
     var selectedTemplate = 'classic';
     final notes = _palaceNotes;
     var withNotes = notes.isNotEmpty;
     var withAnnotations = _annot.visible;
+    var withWatermark = false;
+    bool boardTpl(String t) => t == 'classic' || t == 'hires';
     final templateBoundaryKey = GlobalKey();
     var capturing = false;
 
@@ -36,6 +46,7 @@ extension _ShareUi on _ChartPageState {
                         ('bamboo', '青竹幽蘭'),
                         ('obsidian', '硃砂曜石'),
                         ('four_palaces', '四宮長圖'),
+                        ('hires', '高解析長圖'),
                       ])
                         ChoiceChip(
                           label: Text(t.$2, style: const TextStyle(fontSize: 12)),
@@ -58,17 +69,43 @@ extension _ShareUi on _ChartPageState {
                             _refresh(() => _privacyMode = val);
                           },
                   ),
-                  if (_annot.strokes.isNotEmpty && selectedTemplate == 'classic')
+                  if (selectedTemplate == 'hires')
+                    SwitchListTile(
+                      key: const ValueKey('share-watermark'),
+                      title: const Text('加上姓名與生辰浮水印'),
+                      subtitle: Text(_privacyMode ? '隱私遮罩時不加' : '斜放淡字鋪滿全圖，看得出是誰的盤'),
+                      value: withWatermark && !_privacyMode,
+                      onChanged: capturing || _privacyMode
+                          ? null
+                          : (val) => setDialogState(() => withWatermark = val),
+                    ),
+                  if (_annot.strokes.isNotEmpty && boardTpl(selectedTemplate))
                     SwitchListTile(
                       key: const ValueKey('share-with-annotations'),
                       title: const Text('附上畫筆標註'),
-                      subtitle: Text('在經典全盤分享圖顯示目前的 ${_annot.strokes.length} 筆標註'),
+                      subtitle: Text('在${selectedTemplate == 'hires' ? '高解析長圖' : '經典全盤分享圖'}顯示目前的 ${_annot.strokes.length} 筆標註'),
                       value: withAnnotations,
                       onChanged: capturing
                           ? null
                           : (val) => setDialogState(() => withAnnotations = val),
                     ),
-                  if (notes.isNotEmpty && selectedTemplate != 'classic')
+                  // 隱私遮罩只處理姓名與生日，手寫筆跡原樣帶出去
+                  if (_privacyMode && withAnnotations && _annot.strokes.isNotEmpty && boardTpl(selectedTemplate))
+                    Padding(
+                      key: const ValueKey('share-anno-privacy-hint'),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                      child: Text(
+                        '⚠ 隱私遮罩不會遮住手寫筆跡。筆跡裡如果寫了姓名、生日或其他私人資訊，請關掉「附上畫筆標註」。',
+                        style: TextStyle(fontSize: 12, height: 1.4, color: dk(const Color(0xFFB35900))),
+                      ),
+                    ),
+                  if (selectedTemplate == 'hires')
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                      child: Text('上半是高解析全盤（照目前的顯示設定），下半接整盤文字（含目前的運限）。',
+                          style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),
+                    ),
+                  if (notes.isNotEmpty && !boardTpl(selectedTemplate))
                     SwitchListTile(
                       title: const Text('附上宮位筆記'),
                       subtitle: Text('海報放命宮筆記，四宮長圖逐宮附上（共 ${notes.length} 則）'),
@@ -77,7 +114,7 @@ extension _ShareUi on _ChartPageState {
                           ? null
                           : (val) => setDialogState(() => withNotes = val),
                     ),
-                  if (selectedTemplate != 'classic' && _chart != null) ...[
+                  if (!boardTpl(selectedTemplate) && _chart != null) ...[
                     const SizedBox(height: 8),
                     Container(
                       constraints: const BoxConstraints(maxHeight: 280),
@@ -119,8 +156,8 @@ extension _ShareUi on _ChartPageState {
               onPressed: capturing
                   ? null
                   : () async {
-                      if (selectedTemplate == 'classic') {
-                        Navigator.pop(ctx, 'classic');
+                      if (boardTpl(selectedTemplate)) {
+                        Navigator.pop(ctx, selectedTemplate);
                         return;
                       }
                       setDialogState(() => capturing = true);
@@ -161,7 +198,7 @@ extension _ShareUi on _ChartPageState {
     if (result == null) return;
 
     final Uint8List bytes;
-    if (result == 'classic') {
+    if (result == 'classic' || result == 'hires') {
       final prevVisible = _annot.visible;
       if (withAnnotations != prevVisible) {
         _annot.set(visible: withAnnotations);
@@ -171,11 +208,24 @@ extension _ShareUi on _ChartPageState {
         final boundary =
             _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
         if (boundary == null) return;
-        final image = await boundary.toImage(pixelRatio: 3);
+        // 高解析長圖：盤面寬約 1800 像素，再接整盤文字
+        final ratio = result == 'hires' ? math.max(3.0, 1800 / math.max(1.0, boundary.size.width)) : 3.0;
+        final image = await boundary.toImage(pixelRatio: ratio);
         try {
-          final data = await image.toByteData(format: ui.ImageByteFormat.png);
-          if (data == null) return;
-          bytes = data.buffer.asUint8List();
+          if (result == 'hires') {
+            final pal = _palette;
+            bytes = await composeLongImage(
+              image,
+              ctext.longImageLines(_currentChartText(footer: false), privacy: _privacyMode),
+              colors: LongImageColors(
+                  background: pal.board, text: pal.text, heading: pal.palaceName, line: pal.border, muted: pal.muted),
+              watermark: withWatermark && !_privacyMode ? _shareWatermark() : null,
+            );
+          } else {
+            final data = await image.toByteData(format: ui.ImageByteFormat.png);
+            if (data == null) return;
+            bytes = data.buffer.asUint8List();
+          }
         } finally {
           image.dispose();
         }

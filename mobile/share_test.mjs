@@ -167,6 +167,36 @@ annotated.ops.filter((o) => o.t === 'polyline' || o.t === 'poly').forEach((o) =>
   check(!off.ops.some((o) => o.t === 'text' && (o.text === '正南方' || o.text.startsWith('小限 '))), '沒開設定時不畫歲數與方位');
 }
 
+// 9. 高解析長圖：上半全盤、下半整盤文字；浮水印只在非隱私時出現；隱私時去掉生辰三行
+{
+  global.ZiweiPrefs = require('./prefs.js');
+  const CT = require('./chart_text.js');
+  const ov = Z.overlay(chart, 2026);
+  const text = CT.chartText(chart, { periods: [ov.decade, ov.annual, ov.small], year: 2026, age: ov.age, footer: false });
+  const full = CT.longImageLines(text, false), priv = CT.longImageLines(text, true);
+  check(full.some((l) => l.startsWith('公曆：')) && full.some((l) => l.startsWith('八字：')), '一般長圖文字含生辰');
+  check(!priv.some((l) => /^(公曆|農曆|八字)：/.test(l)) && priv.length === full.length - 3, '隱私長圖文字去掉公曆、農曆、八字');
+  const long = Share.buildOps(chart, ov, 1800, Z.ZHI, { template: 'hires', lines: full, watermark: '測試君　1990-07-12 04:56 男',
+    annotations: [{ k: 'pen', c: '#d32f2f', w: 0.007, p: [[0.1, 0.1], [0.2, 0.2]] }] });
+  check(long.size.width === 1800 && long.size.height > 1800 * 1.8, '長圖應比正方形高很多：' + long.size.height);
+  const lt = long.ops.filter((o) => o.t === 'text');
+  check(lt.some((o) => o.text === '【十二宮】（星曜後括號為亮度；化祿權科忌為生年四化）' && o.weight === 'bold' && o.y > 1800), '整盤文字畫在盤面下方');
+  check(lt.filter((o) => o.text === '紫微斗數　排盤／解讀').length === 1 && lt.find((o) => o.text === '紫微斗數　排盤／解讀').y > 1800, '頁尾只在最下方一次');
+  const marks = lt.filter((o) => o.text === '測試君　1990-07-12 04:56 男');
+  check(marks.length >= 8 && marks.every((o) => o.alpha === 0.08 && o.rotate), '浮水印斜放淡字鋪滿：' + marks.length);
+  check(marks.some((o) => o.y > long.size.height * 0.8), '浮水印鋪到圖下方');
+  check(long.ops.some((o) => o.t === 'polyline' && o.color === '#d32f2f'), '長圖帶筆跡');
+  lt.filter((o) => !o.rotate && o.y > 1800).forEach((o) => {
+    const em = Array.from(o.text).reduce((n, ch) => n + (ch.codePointAt(0) >= 0x2E80 ? 1 : 0.56), 0);
+    check(o.align === 'right' || o.x + em * o.size <= 1800 - 1800 * 0.045 + 1, '文字超出右邊界：' + o.text.slice(0, 20));
+    check(o.y + o.size <= long.size.height, '文字超出下邊界');
+  });
+  const pv = Share.buildOps(chart, ov, 1800, Z.ZHI, { template: 'hires', lines: priv, watermark: 'X', privacy: true });
+  check(!pv.ops.some((o) => o.text === 'X'), '隱私遮罩時不畫浮水印');
+  const w = Share.wrapLine('　' + '甲'.repeat(30), 10);
+  check(w.length === 4 && w.every((x) => Array.from(x).length <= 10) && w.slice(1).every((x) => x.startsWith('　　')), '折行保留縮排：' + JSON.stringify(w));
+}
+
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +
             `${texts.length} text ops`);
 fails.slice(0, 10).forEach((f) => console.log(' -', f));

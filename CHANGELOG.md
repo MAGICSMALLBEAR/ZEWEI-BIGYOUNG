@@ -2,6 +2,20 @@
 
 每版細節見 `docs/工作日誌_*.md` 與 [功能實作追蹤](docs/功能實作追蹤.md)。日期為完成日。
 
+## 0.53.0+57（2026-11-26）
+
+- **高解析長圖**（App／PWA）：分享命盤新增「高解析長圖」。上半是高解析全盤（約 1800 像素寬，照目前的顯示設定，可附筆跡、每宮歲數、方位、自化箭頭），下半接整盤文字（含目前的運限，與「複製命盤給 AI」同一套文字）；可勾選「加上姓名與生辰浮水印」（斜放淡字鋪滿全圖）。隱私遮罩時文字去掉公曆、農曆、八字三行，也不加浮水印。App `share_long.dart` `composeLongImage`、PWA `share.js` `buildLongOps`；兩端共用 `longImageLines` 規則。
+- **PWA 畫筆文字輸入面板**：文字工具改用與 App 相同的「加入文字」面板（字數計數、Enter 送出、取消），不再用瀏覽器內建 `prompt`。App／PWA 畫筆功能至此一致。
+- **分享筆跡隱私提示**：開隱私遮罩又附上畫筆標註時，分享視窗提醒「隱私遮罩不會遮住手寫筆跡」。
+- **筆跡總量上限與抽稀**：每張盤除了 400 筆，再加總點數上限 20,000（約 300 KB）；筆與螢光筆收筆時以 Douglas–Peucker 抽稀（容差盤寬 0.08%）。到上限時不加並在工具列提示。兩端同一套演算法，以同一組資料對跑（`annotate_test.mjs`／`annotation_test.dart`）。既有筆跡讀取不受影響。
+- **AI 助教**：進階上下文新增「【命宮星系原型與運限碰撞】」：命宮的中州派 60 星系原型（本質、吉化條件、忌煞風險）、身宮與流年命宮星系，以及本命＋大限＋流年的立體碰撞警訊（凶的在前，最多 6 則）。App `archetypeCollisionLines` 與 PWA 同名函式逐字一致（`app/fixtures/ai_archetype_lines.json` 5 例），`priority.json` 重新匯出，PWA 36 組進階分析全數一致。
+- **其他**：PWA 經典分享圖同時開方位與自化箭頭時邊界加寬，方位字放在箭頭外側不重疊。
+- **打包腳本進版控**：`tools/build_apk.py`（取代本機 `.local-tools/build_apk.py`）。flutter、Android SDK、java 自動尋找或以參數指定；可選建置副本位置、直接在原地建置、略過上一版憑證比對、無正式簽章時測試打包。子程序輸出以 UTF-8 讀取，修正 0.52.1 打包時 cp950 主控台的 `UnicodeDecodeError`。紀錄仍寫到 `.local-tools/`。
+- **CI**：`mobile.yml`、`test.yml` 的 push 只看分支（`branches: ['**']`），推版本標籤不再另跑一組。
+- **大量資料回歸**：新增 `mobile/bulk_regression_test.mjs` 與 `flutter_app/test/bulk_regression_test.dart`，共用 `app/fixtures/bulk_regression.json`：CSV 兩批（第一批剛好 1,000 列上限、1,001 列擋下；第二批 400 列對照已匯入的命盤庫；引號、換行、各種日期寫法與錯誤列、同列重複、同名同生日不同時間、同生辰不同名），兩端逐列結果、28 個重複群組、第二批結果相同；1,000 張複習卡進度衝突（較新者勝、同時間比 canonical、壞卡、雙方各缺一部分）兩種合併方式兩端相同；60 章約 12.5 萬字的整合報告兩端逐字相同（校驗碼），預覽畫面可顯示且匯出與預覽相同；PWA 端另測 873 筆（含筆跡）的完整備份往返與三種合併。各步驟都有時間上限。
+- **WebDAV 偶發失敗**：以單一情境並行 640 次、同檔 16 份並行三輪、整套加 16 份複本跑兩輪都未重現。找到的弱點是測試用假伺服器的 `response.close()` 未接住錯誤（用戶端讀完回應即 `close(force: true)`，伺服器晚一步關閉時會拋連線錯誤而成為測試失敗），已在 `reliability_test.dart`、`webdav_history_test.dart` 的假伺服器全部接住；產品程式不受影響。
+- **驗證**：Flutter 全部通過（新增 `share_long_test.dart` 2 項、`bulk_regression_test.dart` 6 項、抽稀與上限 1 項、AI 星系碰撞對跑 1 項，擴充分享視窗測試）、`python tools/run_tests.py` 全部通過、`dart run tool/parity.dart` 105 盤一致，`flutter analyze` 無問題（共 338 項 Flutter）。PWA 快取升至 `v59`。Android Release APK `ziwei-0.53.0.apk`（49,274,741 bytes，SHA-256 `51F9B3C9E61878F149DF895F41A07F0D115A373BCE4E8B896CAFB83034CACD47`）以 `tools/build_apk.py` 建置，簽章與上一版相同，可直接覆蓋安裝。
+
 ## 0.52.1+56（2026-11-26）
 
 - **PWA 與 App 齊平**：PWA 飛化總表加第三分頁「因果忌格」（六內六外體用得失、飛星特殊忌格、欽天自化法象生年，與 App 同版面）；PWA 宮位面板補「欽天自化法象生年（因果溯源）」與「飛星特殊忌格」兩段（只列和本宮有關的）；PWA 經典分享圖跟著顯示設定補畫每宮流年／小限歲數、外圍方位（左右直書）與自化邊緣箭頭（四化色同盤面箭頭）。

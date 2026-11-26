@@ -152,6 +152,36 @@
     return out;
   }
 
+  const SS = () => (isNode ? require('./star_system.js') : root.ZiweiStarSystem);
+  /** 命宮（身宮、流年命宮）的中州派 60 星系原型，與本命＋大限＋流年的立體碰撞警訊（同 ai_context.dart archetypeCollisionLines） */
+  function archetypeCollisionLines(chart, ov) {
+    const ss = SS(), tools = T();
+    if (!ss || !tools || !tools.scanCollisionRadar) return [];
+    const out = [];
+    const sys = (i) => ss.identifyStarSystem(chart, i);
+    const m = sys(chart.mingIndex);
+    out.push('- 命宮星系：' + m.systemName + '（' + m.archetype + '）：' + m.essence);
+    out.push('  吉化條件：' + m.auspiciousTraits);
+    out.push('  忌煞風險：' + m.inauspiciousTraits);
+    if (chart.shenIndex !== chart.mingIndex) {
+      const s = sys(chart.shenIndex);
+      out.push('- 身宮星系（' + full(pn(chart.palaces[chart.shenIndex].name)) + '）：' + s.systemName + '（' + s.archetype + '）');
+    }
+    if (ov) {
+      const a = sys(ov.annual.mingIndex);
+      out.push('- 流年命宮星系（本命' + full(pn(chart.palaces[ov.annual.mingIndex].name)) + '）：' + a.systemName + '（' + a.archetype + '）');
+    }
+    const r = tools.scanCollisionRadar(chart, ov ? ov.decade : null, ov ? ov.annual : null, null);
+    const items = r.items.filter((x) => x.isDanger).concat(r.items.filter((x) => !x.isDanger));
+    const scope = ov ? '本命＋大限＋流年' : '本命';
+    if (!items.length) out.push('- 運限碰撞（' + scope + '）：無雙忌、疊祿、羊陀重逢等重疊碰撞');
+    else {
+      out.push('- 運限碰撞（' + scope + '，凶 ' + r.dangerCount + '・吉 ' + r.auspiciousCount + '）：');
+      items.slice(0, 6).forEach((x) => out.push('  ' + (x.isDanger ? '⚠ ' : '✓ ') + x.summary));
+    }
+    return out;
+  }
+
   /** 整理來因體用、自化交感、飛化忌沖、疊宮與個人筆記／事件（同 ai_context.dart 的 buildAiInsights） */
   function buildInsights(chart, opts) {
     opts = opts || {};
@@ -198,6 +228,8 @@
       const rel = relationStackLines(chart, ov, opts.question);
       if (rel.length) lines.push('', '【' + ov.year + '年宮位四面與時間疊盤】', ...rel);
     }
+    const ac = archetypeCollisionLines(chart, ov);
+    if (ac.length) lines.push('', '【命宮星系原型與' + (ov ? ov.year + '年' : '') + '運限碰撞】', ...ac);
 
     const userLines = [];
     const notes = opts.palaceNotes;
@@ -248,7 +280,7 @@
     return palaceText(lines.join('\n'));
   }
 
-  const api = { FOCUS_RULES, focusPalaces, build, cited, refLine, buildInsights, buildSynastryDoc, relationStackLines };
+  const api = { archetypeCollisionLines, FOCUS_RULES, focusPalaces, build, cited, refLine, buildInsights, buildSynastryDoc, relationStackLines };
   if (isNode) module.exports = api;
   else root.ZiweiAiContext = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

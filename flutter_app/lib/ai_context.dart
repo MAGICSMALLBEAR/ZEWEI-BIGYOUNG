@@ -13,6 +13,7 @@ import 'overlay_rules.dart' as orl;
 import 'palace_tools.dart' as pt_tools;
 import 'patterns.dart' as pt;
 import 'relations.dart' as rl;
+import 'star_system.dart' as ss;
 import 'report_export.dart' show sourceText;
 import 'time_stack.dart' as tst;
 import 'yindong.dart' as yd;
@@ -203,6 +204,37 @@ List<String> relationStackLines(zw.Chart chart, zw.Overlay ov, String? question)
   return out;
 }
 
+/// 命宮（身宮、流年命宮）的中州派 60 星系原型，與本命＋大限＋流年的立體碰撞警訊；
+/// 同 mobile/ai_context.js archetypeCollisionLines（app/fixtures/ai_archetype_lines.json 對跑）
+List<String> archetypeCollisionLines(zw.Chart chart, zw.Overlay? ov) {
+  final out = <String>[];
+  final m = ss.identifyStarSystem(chart, chart.mingIndex);
+  out.add('- 命宮星系：${m.systemName}（${m.archetype}）：${m.essence}');
+  out.add('  吉化條件：${m.auspiciousTraits}');
+  out.add('  忌煞風險：${m.inauspiciousTraits}');
+  if (chart.shenIndex != chart.mingIndex) {
+    final s = ss.identifyStarSystem(chart, chart.shenIndex);
+    out.add('- 身宮星系（${_full(zw.pn(chart.palaces[chart.shenIndex].name))}）：${s.systemName}（${s.archetype}）');
+  }
+  if (ov != null) {
+    final i = ov.annual.mingIndex;
+    final a = ss.identifyStarSystem(chart, i);
+    out.add('- 流年命宮星系（本命${_full(zw.pn(chart.palaces[i].name))}）：${a.systemName}（${a.archetype}）');
+  }
+  final r = pt_tools.scanCollisionRadar(chart, decade: ov?.decade, annual: ov?.annual);
+  final items = [...r.items.where((x) => x.isDanger), ...r.items.where((x) => !x.isDanger)];
+  final scope = ov != null ? '本命＋大限＋流年' : '本命';
+  if (items.isEmpty) {
+    out.add('- 運限碰撞（$scope）：無雙忌、疊祿、羊陀重逢等重疊碰撞');
+  } else {
+    out.add('- 運限碰撞（$scope，凶 ${r.dangerCount}・吉 ${r.auspiciousCount}）：');
+    for (final x in items.take(6)) {
+      out.add('  ${x.isDanger ? '⚠ ' : '✓ '}${x.summary}');
+    }
+  }
+  return out;
+}
+
 String _palaceListText(zw.Chart chart, List<int> indices) =>
     indices.isEmpty ? '無' : indices.map((i) => zw.pn(chart.palaces[i].name)).join('、');
 
@@ -264,6 +296,12 @@ String buildAiInsights(
       lines.add('【${overlay.year}年宮位四面與時間疊盤】');
       lines.addAll(rel);
     }
+  }
+  final ac = archetypeCollisionLines(chart, overlay);
+  if (ac.isNotEmpty) {
+    lines.add('');
+    lines.add('【命宮星系原型與${overlay != null ? '${overlay.year}年' : ''}運限碰撞】');
+    lines.addAll(ac);
   }
 
   // 3. 使用者宮位筆記與歷史事件紀錄

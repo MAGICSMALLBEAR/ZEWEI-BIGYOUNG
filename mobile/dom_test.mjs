@@ -1192,6 +1192,29 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     draw({ draw: 'tool', v: 'erase' });
     drag(40, 40, 41, 41);
     check(histAnno().strokes.map((s) => s.k).join() === 'pen', '橡皮擦擦掉方框');
+    // 文字工具：自訂輸入面板（不再用瀏覽器 prompt）
+    {
+      const prevPrompt = globalThis.prompt;
+      globalThis.prompt = () => { throw new Error('不應呼叫 window.prompt'); };
+      draw({ draw: 'tool', v: 'text' });
+      drag(200, 200, 200, 200);
+      check(store.sheetContent.innerHTML.includes('<h2>加入文字</h2>') && store.sheetContent.innerHTML.includes('id="annoTextIn"') &&
+        store.sheetContent.innerHTML.includes('maxlength="200"'), '文字工具應開自訂輸入面板');
+      document.getElementById('annoTextIn').value = '  ';
+      act({ act: 'atOk' });
+      check(histAnno().strokes.map((s) => s.k).join() === 'pen', '空白文字不加入');
+      drag(200, 200, 200, 200);
+      document.getElementById('annoTextIn').value = ' 這一年換工作 ';
+      act({ act: 'atOk' });
+      const last = histAnno().strokes[histAnno().strokes.length - 1];
+      check(last.k === 'text' && last.t === '這一年換工作', '輸入面板加入文字並存檔：' + JSON.stringify(last));
+      drag(200, 200, 200, 200);
+      act({ act: 'atCancel' });
+      check(histAnno().strokes.length === 2, '取消不加入');
+      draw({ draw: 'undo' });
+      check(histAnno().strokes.map((s) => s.k).join() === 'pen', '復原文字');
+      globalThis.prompt = prevPrompt;
+    }
     draw({ draw: 'done' });
     check(store.drawBar.innerHTML === '' && store.zoomBar.innerHTML.includes('data-z="annoVis"'), '完成後可隱藏筆跡');
     zb('annoVis');
@@ -1203,9 +1226,28 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     // 經典全盤分享彈窗可選附上畫筆標註
     store.share.onclick();
     check(!!document.getElementById('shareAnnoCheck') && document.getElementById('shareAnnoCheck').checked === true, '分享視窗應有附上畫筆標註開關');
+    check(!store.sheetContent.innerHTML.includes('shareAnnoPrivacyHint'), '沒開隱私遮罩不提示筆跡');
+    document.getElementById('sharePrivacyCheck').checked = true;
+    document.getElementById('sharePrivacyCheck').onchange();
+    check(store.sheetContent.innerHTML.includes('id="shareAnnoPrivacyHint"') && store.sheetContent.innerHTML.includes('隱私遮罩不會遮住手寫筆跡'),
+      '隱私遮罩＋附上筆跡應提示手寫內容不會遮住');
     document.getElementById('shareAnnoCheck').checked = false;
     document.getElementById('shareAnnoCheck').onchange();
     check(document.getElementById('shareAnnoCheck').checked === false, '分享視窗可取消附上畫筆標註');
+    check(!store.sheetContent.innerHTML.includes('shareAnnoPrivacyHint'), '不附筆跡就不提示');
+    // 高解析長圖：浮水印開關（隱私遮罩時停用）、也可附筆跡
+    document.getElementById('tplHires').onclick();
+    {
+      const h = store.sheetContent.innerHTML;
+      check(h.includes('id="tplHires"') && h.includes('class="cand cur" id="tplHires"') && h.includes('id="shareMarkCheck"') && h.includes(' disabled>') &&
+        h.includes('id="shareAnnoCheck"'), '高解析長圖應有浮水印與筆跡開關，隱私遮罩時浮水印停用');
+    }
+    document.getElementById('sharePrivacyCheck').checked = false;
+    document.getElementById('sharePrivacyCheck').onchange();
+    check(!/id="shareMarkCheck"[^>]*disabled/.test(store.sheetContent.innerHTML), '關掉隱私遮罩後可加浮水印');
+    document.getElementById('shareMarkCheck').checked = true;
+    document.getElementById('shareMarkCheck').onchange();
+    check(/id="shareMarkCheck" checked/.test(store.sheetContent.innerHTML), '浮水印開關記住勾選');
     document.getElementById('shareDismissBtn').onclick();
     // 未存檔畫筆切到不同已存命盤時，不可外洩到別人的紀錄
     const origDate = store.date.value, origTime = store.time.value, origGender = store.gender.value;

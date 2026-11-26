@@ -200,6 +200,8 @@ void main() {
       await expectLater(request, throwsA(isA<RequestCancelled>()));
     }, RealHttp());
   });
+  // 假伺服器關閉回應時一律接住錯誤：用戶端讀完回應就 close(force: true)，伺服器端 response.close()
+  // 若晚一步完成會拋「連線已關閉」，在全套並行、機器忙時才會遇到，未接住就變成偶發失敗。
   test('WebDAV 條件寫入拒絕過期版本，無 ETag 時只另存版本檔', () async {
     await HttpOverrides.runWithHttpOverrides(() async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -230,7 +232,7 @@ void main() {
             if (path == '/ziwei-backup.json') etag = '"updated"';
           }
         }
-        await request.response.close();
+        await request.response.close().catchError((Object _) {});
       });
       final client = WebDavClient(
           url: 'http://127.0.0.1:${server.port}',

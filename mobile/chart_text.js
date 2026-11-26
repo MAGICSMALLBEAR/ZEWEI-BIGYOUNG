@@ -90,7 +90,13 @@
     return palaceText(lines.join('\n'));
   }
 
-  const api = { chartText, periodLines };
+  /** 高解析長圖下半的文字：整盤文字逐行；隱私遮罩時去掉公曆、農曆、八字三行（同 chart_text.dart longImageLines） */
+  function longImageLines(text, privacy) {
+    const ls = String(text || '').split('\n');
+    return privacy ? ls.filter((l) => !/^(公曆|農曆|八字)：/.test(l)) : ls;
+  }
+
+  const api = { chartText, periodLines, longImageLines };
   if (isNode) module.exports = api;
   else root.ZiweiChartText = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

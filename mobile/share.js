@@ -38,6 +38,7 @@
     if (opts.template === 'bamboo') return buildBambooOps(chart, ov, W, opts);
     if (opts.template === 'obsidian') return buildObsidianOps(chart, ov, W, opts);
     if (opts.template === 'four') return buildFourOps(chart, ov, W, opts);
+    if (opts.template === 'hires') return buildLongOps(chart, ov, W, zhiArg, opts);
 
     const isPrivacy = !!opts.privacy;
     // 每宮歲數：[流年虛歲[12], 小限虛歲[12]]（PWA 依顯示設定傳入）
@@ -52,7 +53,10 @@
     const H = W;                                  // 正方形
     // 外圍標方位時留寬一點的邊（同 PWA 盤面 .dir 標在格外）
     const dirs = Array.isArray(opts.directions) && opts.directions.length === 12 ? opts.directions : null;
-    const M = Math.round(W * (dirs ? 0.05 : 0.025));
+    // 方位與自化箭頭同時開：邊再寬一點，方位字放在箭頭外側
+    const shArrows = Array.isArray(opts.selfHua) && opts.selfHua.length > 0;
+    const M = Math.round(W * (dirs ? (shArrows ? 0.065 : 0.05) : 0.025));
+    const dirAt = shArrows ? M * 0.3 : M / 2;
     const cell = (W - 2 * M) / 4;
     const ops = [];
     const line = (x1, y1, x2, y2, color, width) =>
@@ -216,10 +220,10 @@
         const d = dirs[i];
         const side = { '南': 'top', '北': 'bottom', '東': 'left', '西': 'right' }[d[0] === '正' ? d[1] : d[0]];
         const fs = W * 0.018;
-        if (side === 'top') text(x0 + cell / 2, M / 2, d, fs, P.dir, 'normal', 'center', 'middle');
-        else if (side === 'bottom') text(x0 + cell / 2, H - M / 2, d, fs, P.dir, 'normal', 'center', 'middle');
+        if (side === 'top') text(x0 + cell / 2, dirAt, d, fs, P.dir, 'normal', 'center', 'middle');
+        else if (side === 'bottom') text(x0 + cell / 2, H - dirAt, d, fs, P.dir, 'normal', 'center', 'middle');
         else {
-          const tx = side === 'left' ? M / 2 : W - M / 2;
+          const tx = side === 'left' ? dirAt : W - dirAt;
           const chars = Array.from(d);
           chars.forEach((ch, k) => text(tx, y0 + cell / 2 + (k - (chars.length - 1) / 2) * fs * 1.15, ch, fs, P.dir, 'normal', 'center', 'middle'));
         }
@@ -299,6 +303,65 @@
       });
     }
 
+    return { ops, size: { width: W, height: H } };
+  }
+
+  // 估字寬（不依賴 canvas）：中日韓與全形字 1 個字寬，其他 0.56
+  const charW = (ch) => {
+    const c = ch.codePointAt(0);
+    return c >= 0x2E80 || (c >= 0xFF00 && c <= 0xFFEF) ? 1 : 0.56;
+  };
+  /** 依字寬把一行切成多行（寬度以字級為單位） */
+  function wrapLine(line, maxEm) {
+    const out = [];
+    let cur = '', w = 0;
+    const indent = /^[　 ]+/.exec(line);
+    const ind = indent ? indent[0] : '';
+    for (const ch of Array.from(line)) {
+      const cw = charW(ch);
+      if (w + cw > maxEm && cur.trim()) { out.push(cur); cur = ind + '　'; w = Array.from(cur).reduce((n, x) => n + charW(x), 0); }
+      cur += ch; w += cw;
+    }
+    out.push(cur);
+    return out;
+  }
+
+  /** 高解析長圖：上半經典全盤（可附筆跡、歲數、方位、自化箭頭），下半整盤文字（opts.lines），可加姓名生辰浮水印（opts.watermark） */
+  function buildLongOps(chart, ov, W, zhiArg, options) {
+    const opts = options || {};
+    const P = Object.assign({}, CLASSIC_PALETTE, opts.palette || {});
+    const board = buildOps(chart, ov, W, zhiArg, Object.assign({}, opts, { template: 'classic' }));
+    const FOOT = '紫微斗數　排盤／解讀';
+    const ops = board.ops.filter((o) => !(o.t === 'text' && o.text === FOOT));
+    const pad = W * 0.045, fs = W * 0.019, lh = fs * 1.62;
+    const maxEm = (W - 2 * pad) / fs;
+    let y = W + pad * 0.4;
+    ops.push({ t: 'line', x1: pad, y1: y, x2: W - pad, y2: y, color: P.grid, width: Math.max(1, W / 900) });
+    y += pad * 0.7;
+    const lines = Array.isArray(opts.lines) ? opts.lines : [];
+    lines.forEach((raw) => {
+      const line = String(raw);
+      if (!line.trim()) { y += lh * 0.5; return; }
+      const head = line.startsWith('【');
+      wrapLine(line, maxEm).forEach((part) => {
+        ops.push({ t: 'text', x: pad, y, text: part, size: head ? fs * 1.12 : fs, color: head ? P.title : P.val,
+          weight: head ? 'bold' : 'normal', align: 'left', baseline: 'top' });
+        y += head ? lh * 1.12 : lh;
+      });
+    });
+    y += pad * 0.6;
+    ops.push({ t: 'text', x: W - pad, y, text: FOOT, size: W * 0.015, color: P.foot, weight: 'normal', align: 'right', baseline: 'top' });
+    const H = Math.ceil(y + pad);
+    // 浮水印：斜放的姓名與生辰，鋪滿全圖（隱私遮罩時由呼叫端不傳）
+    if (opts.watermark && !opts.privacy) {
+      const ws = W * 0.03;
+      for (let wy = W * 0.12, row = 0; wy < H; wy += W * 0.32, row++) {
+        for (let wx = (row % 2) * W * 0.27 + W * 0.1; wx < W; wx += W * 0.55) {
+          ops.push({ t: 'text', x: wx, y: wy, text: String(opts.watermark), size: ws, color: P.title, weight: 'bold',
+            align: 'center', baseline: 'middle', rotate: -Math.PI / 7, alpha: 0.08 });
+        }
+      }
+    }
     return { ops, size: { width: W, height: H } };
   }
 
@@ -936,10 +999,18 @@
         ctx.fillStyle = o.color;
         ctx.fillRect(o.x, o.y, o.w, o.h);
       } else if (o.t === 'text') {
+        const tr = o.rotate || o.alpha != null;
+        if (tr) {
+          ctx.save();
+          if (o.alpha != null) ctx.globalAlpha = o.alpha;
+          ctx.translate(o.x, o.y);
+          if (o.rotate) ctx.rotate(o.rotate);
+        }
         ctx.fillStyle = o.color;
         ctx.font = (o.weight === 'bold' ? '700 ' : '400 ') + o.size + 'px "PingFang TC","Microsoft JhengHei",sans-serif';
         ctx.textAlign = o.align; ctx.textBaseline = o.baseline;
-        ctx.fillText(o.text, o.x, o.y);
+        ctx.fillText(o.text, tr ? 0 : o.x, tr ? 0 : o.y);
+        if (tr) ctx.restore();
       } else if (o.t === 'polyline') {
         if (!o.points || !o.points.length) return;
         ctx.save();
@@ -999,6 +1070,8 @@
     buildBambooOps,
     buildObsidianOps,
     buildFourOps,
+    buildLongOps,
+    wrapLine,
     drawTo,
     GRID,
   };

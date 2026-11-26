@@ -34,6 +34,20 @@ const ok = A.strokesOf(bad);
 check(ok.length === 1 && ok[0].p[1][0] === 1.2, '壞筆略過、座標夾在 -0.2–1.2：' + JSON.stringify(ok));
 check(A.strokesOf(null).length === 0 && A.strokesOf({ annotations: { strokes: 'x' } }).length === 0, '沒有筆跡');
 
+// 抽稀與總點數上限（Dart 端 annotation_test.dart 同值）
+{
+  const pts = [];
+  for (let i = 0; i < 40; i++) pts.push([0.1 + i * 0.01, 0.5 + ((i * i * 7) % 13 - 6) * 0.0003 + (i >= 20 ? (i - 20) * 0.004 : 0)]);
+  const kept = A.simplify(pts).map((q) => pts.indexOf(q));
+  check(JSON.stringify(kept) === '[0,1,2,3,6,10,11,12,13,14,15,16,20,23,24,25,26,27,28,29,32,36,37,38,39]', '抽稀保留點 ' + JSON.stringify(kept));
+  check(A.simplify([[0, 0], [0.5, 0.0005], [1, 0]]).length === 2 && A.simplify([[0, 0], [0.5, 0.01], [1, 0]]).length === 3, '抽稀門檻');
+  const line = { k: 'pen', c: '#d32f2f', w: 0.007, p: [...Array(100).keys()].map((i) => [i / 100, 0.3]) };
+  check(A.finish(line).p.length === 2 && A.finish({ ...line, k: 'line' }).p.length === 100, '收筆只抽稀筆與螢光筆');
+  const big = [...Array(10)].map(() => ({ k: 'pen', c: '#d32f2f', w: 0.007, p: [...Array(2000)].map(() => [0.5, 0.5]) }));
+  check(A.totalPoints(big) === 20000 && !A.canAdd(big, { k: 'text', c: '#000000', w: 0.007, p: [[0, 0]], t: 'x' }), '總點數到上限不能再加');
+  check(A.canAdd(big.slice(0, 9), line) && !A.canAdd([...Array(400)].map(() => line), line), '筆數上限 400');
+}
+
 // SVG：各工具都畫得出來，文字有跳脫
 const svg = A.toSvg(strokes.concat([{ k: 'hl', c: '#6a1b9a', w: 0.007, p: [[0, 0], [1, 1]] }, { k: 'text', c: '#000000', w: 0.007, p: [[0, 0]], t: '<b>&' }]), 400, 500);
 ['<polyline', '<rect', '<ellipse', '<text', '<line', '<path', 'stroke-opacity="0.35"', '&lt;b&gt;&amp;'].forEach((k) => check(svg.includes(k), 'SVG 缺 ' + k));

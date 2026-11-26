@@ -69,6 +69,7 @@ import 'calendar_ui.dart';
 import 'ai_assistant_ui.dart';
 import 'ai_context.dart';
 import 'share_templates.dart';
+import 'share_long.dart';
 import 'health_map_ui.dart';
 import 'custom_patterns_ui.dart';
 import 'event_log_ui.dart';

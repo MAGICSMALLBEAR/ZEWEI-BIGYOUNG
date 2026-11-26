@@ -22,6 +22,9 @@ const annotationWidths = <(String, double)>[('細', 0.004), ('中', 0.007), ('�
 /// 上限：一張盤 400 筆、每筆 2000 點、文字 200 字
 const maxStrokes = 400, maxPoints = 2000, maxTextLength = 200;
 
+/// 一張盤的總點數上限（約 300 KB），避免備份與 WebDAV 變大；筆與螢光筆收筆時先抽稀（同 PWA annotate.js）
+const maxTotalPoints = 20000, simplifyEps = 0.0008;
+
 double _r4(double v) => (v * 10000).roundToDouble() / 10000;
 
 class Stroke {
@@ -101,6 +104,46 @@ double _segDist(Offset p, Offset a, Offset b) {
   if (len2 == 0) return (p - a).distance;
   final t = (((p - a).dx * ab.dx + (p - a).dy * ab.dy) / len2).clamp(0.0, 1.0);
   return (p - (a + ab * t)).distance;
+}
+
+/// Douglas–Peucker 抽稀：離首尾連線不到 [eps]（盤面比例）的點去掉，保留首尾（同 annotate.js simplify）
+List<Offset> simplifyPoints(List<Offset> p, [double eps = simplifyEps]) {
+  if (p.length <= 2) return List.of(p);
+  final keep = List<bool>.filled(p.length, false);
+  keep[0] = keep[p.length - 1] = true;
+  final stack = <(int, int)>[(0, p.length - 1)];
+  while (stack.isNotEmpty) {
+    final (a, b) = stack.removeLast();
+    var far = -1;
+    var dmax = 0.0;
+    for (var i = a + 1; i < b; i++) {
+      final d = _segDist(p[i], p[a], p[b]);
+      if (d > dmax) {
+        dmax = d;
+        far = i;
+      }
+    }
+    if (far >= 0 && dmax > eps) {
+      keep[far] = true;
+      stack
+        ..add((a, far))
+        ..add((far, b));
+    }
+  }
+  return [for (var i = 0; i < p.length; i++) if (keep[i]) p[i]];
+}
+
+int totalPoints(List<Stroke> strokes) => strokes.fold(0, (n, s) => n + s.points.length);
+
+/// 還能不能加這一筆（筆數與總點數上限）
+bool canAddStroke(List<Stroke> strokes, Stroke s) =>
+    strokes.length < maxStrokes && totalPoints(strokes) + s.points.length <= maxTotalPoints;
+
+/// 收筆：筆與螢光筆抽稀，其他工具原樣（沒有點被去掉時回傳同一筆）
+Stroke finishStroke(Stroke s) {
+  if (s.kind != 'pen' && s.kind != 'hl') return s;
+  final p = simplifyPoints(s.points);
+  return p.length == s.points.length ? s : Stroke(s.kind, s.color, s.width, p, s.text);
 }
 
 /// 橡皮擦：點 [p]（盤面比例）最上層碰到的筆；[aspect]＝高／寬（換算成同一尺度量距離）
@@ -236,18 +279,28 @@ class AnnotationController extends ChangeNotifier {
   bool get canUndo => _undo.isNotEmpty;
   bool get canRedo => _redo.isNotEmpty;
 
+  /// 上一筆因筆數或總點數上限沒加上（工具列顯示提示；之後有任何變動就清掉）
+  bool limitHit = false;
+
   void _commit(List<Stroke> next) {
     _undo.add(strokes);
     _redo.clear();
     strokes = next;
     preview = null;
+    limitHit = false;
     notifyListeners();
     onChanged?.call(strokes);
   }
 
   void add(Stroke s) {
-    if (strokes.length >= maxStrokes) return;
-    _commit([...strokes, s]);
+    final f = finishStroke(s);
+    if (!canAddStroke(strokes, f)) {
+      limitHit = true;
+      preview = null;
+      notifyListeners();
+      return;
+    }
+    _commit([...strokes, f]);
   }
 
   void removeAt(int i) => _commit([...strokes]..removeAt(i));
@@ -259,6 +312,7 @@ class AnnotationController extends ChangeNotifier {
     if (_undo.isEmpty) return;
     _redo.add(strokes);
     strokes = _undo.removeLast();
+    limitHit = false;
     notifyListeners();
     onChanged?.call(strokes);
   }
@@ -267,6 +321,7 @@ class AnnotationController extends ChangeNotifier {
     if (_redo.isEmpty) return;
     _undo.add(strokes);
     strokes = _redo.removeLast();
+    limitHit = false;
     notifyListeners();
     onChanged?.call(strokes);
   }
@@ -480,6 +535,13 @@ class AnnotationToolbar extends StatelessWidget {
               child: const Text('完成'),
             ),
           ]),
+          if (c.limitHit)
+            Padding(
+              key: const ValueKey('anno-limit-hint'),
+              padding: const EdgeInsets.only(top: 2),
+              child: Text('已達筆跡上限（每張盤 $maxStrokes 筆、${_thousands(maxTotalPoints)} 點），請擦掉部分筆跡再畫',
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFFB3121B))),
+            ),
           if (hint != null)
             Padding(
               padding: const EdgeInsets.only(top: 2),
@@ -490,3 +552,5 @@ class AnnotationToolbar extends StatelessWidget {
     );
   }
 }
+
+String _thousands(int n) => n.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');

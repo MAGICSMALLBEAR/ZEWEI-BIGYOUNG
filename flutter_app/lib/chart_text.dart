@@ -104,3 +104,9 @@ String chartText(zw.Chart c,
   }
   return zw.PalaceNaming.text(lines.join('\n'));
 }
+
+/// 高解析長圖下半的文字：整盤文字逐行；隱私遮罩時去掉公曆、農曆、八字三行（同 chart_text.js longImageLines）
+List<String> longImageLines(String text, {bool privacy = false}) {
+  final ls = text.split('\n');
+  return privacy ? [for (final l in ls) if (!RegExp(r'^(公曆|農曆|八字)：').hasMatch(l)) l] : ls;
+}

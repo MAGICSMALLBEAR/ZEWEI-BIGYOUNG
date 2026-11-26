@@ -2787,8 +2787,38 @@
   }
   function annoCommit(next) {
     const a = state.anno;
-    a.undo.push(a.strokes); a.redo = []; a.strokes = next; a.preview = null;
+    a.undo.push(a.strokes); a.redo = []; a.strokes = next; a.preview = null; a.limitHit = false;
     saveAnno(); drawAnno(); renderDrawBar();
+  }
+  /** 加一筆：筆與螢光筆先抽稀；超過筆數或總點數上限就不加，工具列顯示提示（同 AnnotationController.add） */
+  function annoAdd(stroke) {
+    const a = state.anno, f = AN.finish(stroke);
+    if (!AN.canAdd(a.strokes, f)) { a.limitHit = true; a.preview = null; drawAnno(); renderDrawBar(); return; }
+    annoCommit(a.strokes.concat([f]));
+  }
+  /** 文字工具的輸入面板（同 App 的「加入文字」對話框；取代瀏覽器內建 prompt） */
+  function annoAskText(at) {
+    const a = state.anno;
+    showSheet('<h2>加入文字</h2>' +
+      '<input type="text" id="annoTextIn" maxlength="' + AN.MAX_TEXT + '" placeholder="例如：這一年換工作" style="width:100%;font-size:calc(15px * var(--fs, 1));padding:8px;" autocomplete="off">' +
+      '<p class="meta" id="annoTextCount">0 / ' + AN.MAX_TEXT + '</p>' +
+      '<div class="dsrow" style="justify-content:flex-end;gap:8px;"><button type="button" class="cand" data-act="atCancel">取消</button>' +
+      '<button type="button" class="go" data-act="atOk">加入</button></div>');
+    const inp = $('annoTextIn');
+    const ok = () => {
+      const t = String((inp && inp.value) || '').trim().slice(0, AN.MAX_TEXT);
+      closeSheet();
+      if (t) annoAdd({ k: 'text', c: a.color, w: a.width, p: [at], t });
+    };
+    if (inp) {
+      inp.oninput = () => { const c = $('annoTextCount'); if (c) c.textContent = inp.value.length + ' / ' + AN.MAX_TEXT; };
+      inp.onkeydown = (e) => { if (e && e.key === 'Enter') { if (e.preventDefault) e.preventDefault(); ok(); } };
+      if (inp.focus) setTimeout(() => { try { inp.focus(); } catch (err) { /* 忽略 */ } }, 50);
+    }
+    state.sheetAct = (d) => {
+      if (d.act === 'atOk') ok();
+      else if (d.act === 'atCancel') closeSheet();
+    };
   }
   function gridSize() {
     const g = $('grid');
@@ -2833,15 +2863,10 @@
       start = null;
       const { w, h } = gridSize();
       if (a.tool === 'erase') { const i = AN.hitStroke(a.strokes, p, h / w); if (i != null) annoCommit(a.strokes.filter((_, k) => k !== i)); return; }
-      if (a.tool === 'text') {
-        const t = typeof window.prompt === 'function' ? String(window.prompt('加入文字（例如：這一年換工作）') || '').trim() : '';
-        if (t) annoCommit(a.strokes.concat([{ k: 'text', c: a.color, w: a.width, p: [s0], t: t.slice(0, AN.MAX_TEXT) }]));
-        return;
-      }
+      if (a.tool === 'text') { annoAskText(s0); return; }
       if (!moved && a.tool !== 'pen' && a.tool !== 'hl') { a.preview = null; drawAnno(); return; }
-      if (a.strokes.length >= AN.MAX_STROKES) return;
       if ((a.tool === 'pen' || a.tool === 'hl') && pts.length < AN.MAX_POINTS) pts.push(p);
-      annoCommit(a.strokes.concat([make(s0, p)]));
+      annoAdd(make(s0, p));
     };
     layer.onpointercancel = () => { start = null; a.preview = null; drawAnno(); };
   }
@@ -2865,6 +2890,7 @@
       '<button type="button" class="mini" data-draw="redo"' + (a.redo.length ? '' : ' disabled') + '>↷ 重做</button>' +
       '<button type="button" class="mini" data-draw="clear"' + (a.strokes.length ? '' : ' disabled') + '>清除</button>' +
       '<button type="button" class="go" data-draw="done">完成</button></div>' +
+      (a.limitHit ? '<p class="meta" style="color:#b3121b;font-weight:600;">已達筆跡上限（每張盤 ' + AN.MAX_STROKES + ' 筆、' + AN.MAX_TOTAL_POINTS.toLocaleString('en-US') + ' 點），請擦掉部分筆跡再畫</p>' : '') +
       '<p class="meta">' + (savedEntry() ? '筆跡自動存在這張命盤，隨備份帶走；畫筆模式時暫停點宮位' : '這張盤還沒儲存：筆跡先留在畫面上，儲存命盤後才會保存') + '</p>';
   }
   function onDrawBarClick(e) {
@@ -2876,8 +2902,8 @@
       case 'tool': a.tool = v; break;
       case 'color': a.color = v; break;
       case 'width': a.width = +v; break;
-      case 'undo': if (a.undo.length) { a.redo.push(a.strokes); a.strokes = a.undo.pop(); saveAnno(); drawAnno(); } break;
-      case 'redo': if (a.redo.length) { a.undo.push(a.strokes); a.strokes = a.redo.pop(); saveAnno(); drawAnno(); } break;
+      case 'undo': if (a.undo.length) { a.redo.push(a.strokes); a.strokes = a.undo.pop(); a.limitHit = false; saveAnno(); drawAnno(); } break;
+      case 'redo': if (a.redo.length) { a.undo.push(a.strokes); a.strokes = a.redo.pop(); a.limitHit = false; saveAnno(); drawAnno(); } break;
       case 'clear':
         if (a.strokes.length && (typeof window.confirm !== 'function' || window.confirm('清除這張盤的全部筆跡？（清除後仍可按「復原」找回）'))) annoCommit([]);
         return;
@@ -5572,6 +5598,14 @@
     return out;
   }
 
+  /** 高解析長圖浮水印：姓名（有存檔且有名字時）與公曆生辰 */
+  function shareWatermark() {
+    const c = state.chart, s = savedEntry(), b = c.birthSolar;
+    const p2 = (n) => String(n).padStart(2, '0');
+    const name = s && String(s.name || '').trim();
+    return (name ? name + '　' : '') + b.y + '-' + p2(b.m) + '-' + p2(b.d) + ' ' + p2(b.h) + ':' + p2(b.mi) + ' ' + c.gender;
+  }
+
   function makeShareCanvas(template, privacy) {
     const tpl = template || 'classic';
     const W = tpl === 'classic' ? 1080 : 600;
@@ -5593,11 +5627,13 @@
     let template = 'classic';
     let privacy = false;
     let withAnno = !!(state.anno && state.anno.visible && state.anno.strokes.length);
+    let withMark = false;
+    const boardTpl = (t) => t === 'classic' || t === 'hires';
 
     function renderModal() {
       const annoCount = state.anno && state.anno.strokes ? state.anno.strokes.length : 0;
       const html = '<h2>📸 分享命盤圖片</h2>' +
-        '<p class="meta">支援 6 款專屬海報版型（古典水墨、現代高雅、科技星空、紫微帝闕、青竹幽蘭、硃砂曜石）、經典全盤與四宮長圖，支援隱私遮罩。</p>' +
+        '<p class="meta">支援 6 款專屬海報版型（古典水墨、現代高雅、科技星空、紫微帝闕、青竹幽蘭、硃砂曜石）、經典全盤、四宮長圖與高解析長圖（全盤加整盤文字），支援隱私遮罩。</p>' +
         '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' +
         '  <button type="button" class="cand' + (template === 'classic' ? ' cur' : '') + '" id="tplClassic" style="flex:1 1 22%;padding:6px;font-size:calc(11px * var(--fs, 1));">經典全盤</button>' +
         '  <button type="button" class="cand' + (template === 'ink' ? ' cur' : '') + '" id="tplInk" style="flex:1 1 22%;padding:6px;font-size:calc(11px * var(--fs, 1));">古典水墨</button>' +
@@ -5607,13 +5643,20 @@
         '  <button type="button" class="cand' + (template === 'bamboo' ? ' cur' : '') + '" id="tplBamboo" style="flex:1 1 22%;padding:6px;font-size:calc(11px * var(--fs, 1));">青竹幽蘭</button>' +
         '  <button type="button" class="cand' + (template === 'obsidian' ? ' cur' : '') + '" id="tplObsidian" style="flex:1 1 22%;padding:6px;font-size:calc(11px * var(--fs, 1));">硃砂曜石</button>' +
         '  <button type="button" class="cand' + (template === 'four' ? ' cur' : '') + '" id="tplFour" style="flex:1 1 22%;padding:6px;font-size:calc(11px * var(--fs, 1));">四宮長圖</button>' +
+        '  <button type="button" class="cand' + (template === 'hires' ? ' cur' : '') + '" id="tplHires" title="高解析全盤＋整盤文字" style="flex:1 1 22%;padding:6px;font-size:calc(11px * var(--fs, 1));">高解析長圖</button>' +
         '</div>' +
         '<label style="display:flex;align-items:center;gap:6px;font-size:calc(12px * var(--fs, 1));cursor:pointer;margin-bottom:10px;">' +
         '  <input type="checkbox" id="sharePrivacyCheck"' + (privacy ? ' checked' : '') + '> <b>隱私遮罩</b>（姓名遮蔽為某君、生日去日月）' +
         '</label>' +
-        (template === 'classic' && annoCount ? '<label style="display:flex;align-items:center;gap:6px;font-size:calc(12px * var(--fs, 1));cursor:pointer;margin-bottom:10px;">' +
+        (template === 'hires' ? '<label style="display:flex;align-items:center;gap:6px;font-size:calc(12px * var(--fs, 1));cursor:pointer;margin-bottom:10px;' + (privacy ? 'opacity:.5;' : '') + '">' +
+          '  <input type="checkbox" id="shareMarkCheck"' + (withMark && !privacy ? ' checked' : '') + (privacy ? ' disabled' : '') + '> <b>加上姓名與生辰浮水印</b>' +
+          (privacy ? '（隱私遮罩時不加）' : '（斜放淡字鋪滿全圖，看得出是誰的盤）') + '</label>' : '') +
+        (boardTpl(template) && annoCount ? '<label style="display:flex;align-items:center;gap:6px;font-size:calc(12px * var(--fs, 1));cursor:pointer;margin-bottom:10px;">' +
           '  <input type="checkbox" id="shareAnnoCheck"' + (withAnno ? ' checked' : '') + '> <b>附上畫筆標註</b>（共 ' + annoCount + ' 筆）' +
           '</label>' : '') +
+        // 隱私遮罩只處理姓名與生日，手寫筆跡原樣帶出去（同 App share-anno-privacy-hint）
+        (boardTpl(template) && annoCount && privacy && withAnno ? '<p class="meta" id="shareAnnoPrivacyHint" style="color:#b35900;margin:-4px 0 10px;">' +
+          '⚠ 隱私遮罩不會遮住手寫筆跡。筆跡裡如果寫了姓名、生日或其他私人資訊，請關掉「附上畫筆標註」。</p>' : '') +
         '<div style="max-height:48vh;overflow:auto;display:flex;justify-content:center;background:#1e1e24;padding:8px;border-radius:8px;margin-bottom:12px;">' +
         '  <canvas id="shareCanvas" style="max-width:100%;height:auto;box-shadow:0 4px 12px rgba(0,0,0,0.4);border-radius:4px;"></canvas>' +
         '</div>' +
@@ -5626,14 +5669,18 @@
 
       const cv = $('shareCanvas');
       if (cv && window.ShareImage) {
-        const W = template === 'classic' ? 1080 : 600;
+        const W = template === 'hires' ? 1800 : (template === 'classic' ? 1080 : 600);
         const built = window.ShareImage.buildOps(state.chart, state.ov, W, Z.ZHI, {
           template,
           privacy,
           notes: palaceNotes(),
           palette: sharePalette(),
-          annotations: (template === 'classic' && withAnno) ? state.anno.strokes : [],
-          ...(template === 'classic' ? shareBoardExtras() : {}),
+          annotations: (boardTpl(template) && withAnno) ? state.anno.strokes : [],
+          ...(boardTpl(template) ? shareBoardExtras() : {}),
+          ...(template === 'hires' ? {
+            lines: window.ZiweiChartText ? window.ZiweiChartText.longImageLines(currentChartText(false), privacy) : [],
+            watermark: withMark && !privacy ? shareWatermark() : null,
+          } : {}),
         });
         cv.width = built.size.width;
         cv.height = built.size.height;
@@ -5649,6 +5696,9 @@
       $('tplBamboo').onclick = () => { template = 'bamboo'; renderModal(); };
       $('tplObsidian').onclick = () => { template = 'obsidian'; renderModal(); };
       $('tplFour').onclick = () => { template = 'four'; renderModal(); };
+      $('tplHires').onclick = () => { template = 'hires'; renderModal(); };
+      const mc = $('shareMarkCheck');
+      if (mc) mc.onchange = () => { withMark = mc.checked; renderModal(); };
 
       const pc = $('sharePrivacyCheck');
       if (pc) {

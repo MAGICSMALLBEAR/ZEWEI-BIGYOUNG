@@ -8,6 +8,8 @@
   const COLORS = ['#d32f2f', '#1565c0', '#2e7d32', '#ef6c00', '#6a1b9a', '#212121'];
   const WIDTHS = [['細', 0.004], ['中', 0.007], ['粗', 0.012]];
   const MAX_STROKES = 400, MAX_POINTS = 2000, MAX_TEXT = 200;
+  // 一張盤的總點數上限（約 300 KB），避免備份與 WebDAV 變大；筆與螢光筆收筆時先抽稀
+  const MAX_TOTAL_POINTS = 20000, SIMPLIFY_EPS = 0.0008;
   const r4 = (v) => Math.round(v * 10000) / 10000;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -51,6 +53,34 @@
     if (!len2) return Math.hypot(q[0] - a[0], q[1] - a[1]);
     const t = clamp(((q[0] - a[0]) * abx + (q[1] - a[1]) * aby) / len2, 0, 1);
     return Math.hypot(q[0] - (a[0] + abx * t), q[1] - (a[1] + aby * t));
+  }
+
+  /** Douglas–Peucker 抽稀：離首尾連線不到 eps（盤面比例）的點去掉，保留首尾（同 annotation.dart simplifyPoints） */
+  function simplify(p, eps) {
+    const e = eps == null ? SIMPLIFY_EPS : eps;
+    if (!Array.isArray(p) || p.length <= 2) return (p || []).slice();
+    const keep = new Array(p.length).fill(false);
+    keep[0] = keep[p.length - 1] = true;
+    const stack = [[0, p.length - 1]];
+    while (stack.length) {
+      const [a, b] = stack.pop();
+      let far = -1, dmax = 0;
+      for (let i = a + 1; i < b; i++) {
+        const d = segDist(p[i], p[a], p[b]);
+        if (d > dmax) { dmax = d; far = i; }
+      }
+      if (far >= 0 && dmax > e) { keep[far] = true; stack.push([a, far], [far, b]); }
+    }
+    return p.filter((_, i) => keep[i]);
+  }
+  const totalPoints = (strokes) => strokes.reduce((n, s) => n + s.p.length, 0);
+  /** 還能不能加這一筆（筆數與總點數上限） */
+  const canAdd = (strokes, s) => strokes.length < MAX_STROKES && totalPoints(strokes) + s.p.length <= MAX_TOTAL_POINTS;
+  /** 收筆：筆與螢光筆抽稀，其他工具原樣（沒有點被去掉時回傳同一筆） */
+  function finish(s) {
+    if (s.k !== 'pen' && s.k !== 'hl') return s;
+    const p = simplify(s.p);
+    return p.length === s.p.length ? s : Object.assign({}, s, { p });
   }
 
   /** 橡皮擦：點 p（盤面比例）最上層碰到的筆；aspect＝高／寬（同 annotation.dart hitStroke） */
@@ -128,7 +158,7 @@
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + f(w) + '" height="' + f(h) + '" style="overflow:visible">' + body + '</svg>';
   }
 
-  const api = { TOOLS, COLORS, WIDTHS, MAX_STROKES, MAX_POINTS, MAX_TEXT, strokeOf, strokesOf, toJson, hitStroke, toSvg };
+  const api = { TOOLS, COLORS, WIDTHS, MAX_STROKES, MAX_POINTS, MAX_TEXT, MAX_TOTAL_POINTS, SIMPLIFY_EPS, simplify, totalPoints, canAdd, finish, strokeOf, strokesOf, toJson, hitStroke, toSvg };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ZiweiAnnotate = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

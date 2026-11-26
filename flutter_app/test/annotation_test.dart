@@ -75,4 +75,33 @@ void main() {
     c.set(editing: true, visible: false);
     expect(c.visible, isTrue, reason: '畫筆模式一定顯示筆跡');
   });
+
+  test('抽稀與總點數上限（與 PWA annotate_test.mjs 同值）', () {
+    final pts = [
+      for (var i = 0; i < 40; i++) Offset(0.1 + i * 0.01, 0.5 + ((i * i * 7) % 13 - 6) * 0.0003 + (i >= 20 ? (i - 20) * 0.004 : 0))
+    ];
+    final kept = simplifyPoints(pts).map(pts.indexOf).toList();
+    expect(kept, [0, 1, 2, 3, 6, 10, 11, 12, 13, 14, 15, 16, 20, 23, 24, 25, 26, 27, 28, 29, 32, 36, 37, 38, 39]);
+    expect(simplifyPoints(const [Offset(0, 0), Offset(0.5, 0.0005), Offset(1, 0)]), hasLength(2));
+    expect(simplifyPoints(const [Offset(0, 0), Offset(0.5, 0.01), Offset(1, 0)]), hasLength(3));
+    final line = Stroke('pen', 0xFFD32F2F, 0.007, [for (var i = 0; i < 100; i++) Offset(i / 100, 0.3)]);
+    expect(finishStroke(line).points, hasLength(2));
+    expect(finishStroke(Stroke('line', 0xFFD32F2F, 0.007, line.points)).points, hasLength(100));
+    final big = [for (var k = 0; k < 10; k++) Stroke('pen', 0xFFD32F2F, 0.007, List.filled(2000, const Offset(0.5, 0.5)))];
+    expect(totalPoints(big), 20000);
+    const dot = Stroke('text', 0xFF212121, 0.007, [Offset(0, 0)], 'x');
+    expect(canAddStroke(big, dot), isFalse);
+    expect(canAddStroke(big.sublist(0, 9), line), isTrue);
+    expect(canAddStroke(List.filled(400, line), line), isFalse);
+
+    // 到上限時不加、顯示提示；復原後提示消失
+    final c = AnnotationController()..loadSilently(big);
+    c.add(dot);
+    expect(c.strokes, hasLength(10));
+    expect(c.limitHit, isTrue);
+    c.removeAt(0);
+    expect(c.limitHit, isFalse);
+    c.add(line);
+    expect(c.strokes.last.points, hasLength(2), reason: '收筆抽稀');
+  });
 }

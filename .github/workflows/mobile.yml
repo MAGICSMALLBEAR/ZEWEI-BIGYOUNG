@@ -1,9 +1,11 @@
 name: build-mobile
 
-# 手動觸發，或在 flutter_app 有變動時自動跑
+# 手動觸發，或在 flutter_app 有變動時自動跑。
+# 只看分支：推版本標籤（v0.53.0 等）不另跑一組，因為同一個 commit 推 main 時已經跑過。
 on:
   workflow_dispatch:
   push:
+    branches: ['**']
     paths:
       - 'flutter_app/**'
       - '.github/workflows/mobile.yml'
