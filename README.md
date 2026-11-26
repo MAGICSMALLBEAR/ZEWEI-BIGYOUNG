@@ -15,9 +15,9 @@
   <a href="https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/actions/workflows/mobile.yml">建置與下載</a>
 </p>
 
-> **目前版本 0.52.0+55，Android APK 已打包**。支援 Android 7.0 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
+> **目前版本 0.53.0+57，Android APK 與 iOS 未簽章 ipa 都在 [GitHub Release v0.53.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.53.0)**。支援 Android 7.0 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
 
-新版（0.47.0）加入盤面畫筆標註：可在十二宮盤上畫線、箭頭、圈框與寫字，筆跡跟著命盤存、隨備份與 App／PWA 互通，分享經典全盤可選擇帶上筆跡。[0.47.0 改版紀錄 →](CHANGELOG.md)
+新版（0.53.0）：分享命盤新增「高解析長圖」（高解析全盤＋整盤文字，可加姓名生辰浮水印）、AI 助教加入命宮 60 星系原型與運限碰撞警訊、畫筆加總量上限與自動減點、PWA 畫筆文字面板與分享筆跡隱私提示；App 與 PWA 功能一致。[改版紀錄 →](CHANGELOG.md)
 
 前版（0.46.0）完成八字整合（十神、藏干、大運、起運、日主強弱）與雙人看盤（流運同步、左右對調、各自換人與流年）。
 
@@ -75,12 +75,12 @@
 
 | 平台 | 使用方式 | 目前交付與限制 |
 |---|---|---|
-| Android | 安裝 APK，開啟「紫微斗數」 | 本機已建置 `flutter_app/release/ziwei-0.47.0.apk`，約 46.6 MiB。與 0.46.0 本機簽章一致，可覆蓋安裝 |
+| Android | 從 GitHub Release 下載 APK 安裝，開啟「紫微斗數」 | `ziwei-0.53.0.apk`（約 47 MiB），正式簽章與 0.38.0 起各版相同，可直接覆蓋安裝；本機打包用 `python tools/build_apk.py` |
 | Web PWA | 本機伺服器，或自己的 HTTPS 靜態站點 | 第一次完整載入後可離線；本機 HTTP 的 `localhost` 可測試，手機透過一般區網 HTTP 時不保證離線安裝功能 |
-| iOS | GitHub Actions 取得未簽名 `.ipa`，自行側載簽署 | 最低 iOS 15；本機既有 `.ipa` 為 0.33.0，新版以 Actions 實際成功產物為準，尚待實機驗收 |
+| iOS | 從 GitHub Release 下載未簽章 `.ipa`，用 Sideloadly／AltStore 以自己的 Apple ID 簽章安裝 | `ziwei-0.53.0-ios-unsigned.ipa`，最低 iOS 15，由 CI 的 macOS 機器建置；免費 Apple ID 每 7 天要重簽；尚待實機驗收 |
 | Windows | 開發環境執行或自行建置 Flutter 桌面版 | 有寬螢幕三欄與鍵盤操作；本機建置及原生功能仍待驗收 |
 
-[開啟 build-mobile 工作流程](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/actions/workflows/mobile.yml) → 選擇**成功**的執行紀錄 → 下載 `ziwei-android-apk` 或 `ziwei-ios-ipa` artifact（需登入 GitHub，且產物仍在保存期限內）。CI 未配置正式簽章時會使用 debug 簽章，不能直接覆蓋本機正式簽章版；請先核對來源。[安裝細節 →](docs/使用手冊.md#installation)
+安裝檔一律從 [GitHub Releases](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases)（私人倉庫，需登入）下載，每個檔案附 `.sha256`。[build-mobile 工作流程](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/actions/workflows/mobile.yml) 的 `ziwei-android-apk` artifact 是 debug 簽章，只供 CI 驗證，**不能覆蓋安裝**正式版；iOS 的 `ziwei-ios-ipa` artifact 與 Release 上的相同。[安裝細節 →](docs/使用手冊.md#installation)
 
 ## v0.36.0 既有更新
 
