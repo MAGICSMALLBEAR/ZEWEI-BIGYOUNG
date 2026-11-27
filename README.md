@@ -12,12 +12,12 @@
   <a href="docs/使用手冊.md">圖文使用手冊</a> ·
   <a href="docs/開發與維護指南.md">開發與維護</a> ·
   <a href="CHANGELOG.md">版本紀錄</a> ·
-  <a href="https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/actions/workflows/mobile.yml">建置與下載</a>
+  <a href="https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases">下載安裝檔</a>
 </p>
 
-> **目前版本 0.53.0+57，Android APK 與 iOS 未簽章 ipa 都在 [GitHub Release v0.53.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.53.0)**。支援 Android 7.0 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
+> **目前版本 0.58.0+63，Android APK 在 [GitHub Release v0.58.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.58.0)**（iOS 未簽章 ipa 最新為 v0.53.0）。支援 Android 7.0 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
 
-新版（0.53.0）：分享命盤新增「高解析長圖」（高解析全盤＋整盤文字，可加姓名生辰浮水印）、AI 助教加入命宮 60 星系原型與運限碰撞警訊、畫筆加總量上限與自動減點、PWA 畫筆文字面板與分享筆跡隱私提示；App 與 PWA 功能一致。[改版紀錄 →](CHANGELOG.md)
+新版（0.57.0–0.58.0）：合盤與關係擴充。宮位飛入（任一宮或生年對多人、反查）、人物入盤（全家人落在你盤上的哪一宮）、雙人看盤「飛入對方」，以及關係判讀（9 種關係類型的互動判斷、官非與小人提醒、緣分判斷、合夥與同事細節、性格五軸對照）；合盤主星配對改看命宮三方星系格。0.54.0–0.56.0 加了講義書籤劃線、看盤題庫、講義範例盤練習。App 與 PWA 功能一致。[改版紀錄 →](CHANGELOG.md)
 
 前版（0.46.0）完成八字整合（十神、藏干、大運、起運、日主強弱）與雙人看盤（流運同步、左右對調、各自換人與流年）。
 
@@ -60,7 +60,7 @@
 | 找感情、工作、財運等重點 | 首頁問題捷徑／主題列 | 14 個流年主題、6 個本命主題；流年／大限／流月報告 |
 | 查日子與時間 | 運勢 → 運勢日曆／擇日 | 流日流時、黃曆宜忌、事項評分與理由 |
 | 看飛星與宮位關係 | 分析 → 飛星／飛化總表／轉宮 | 宮干四化、飛入飛出、忌沖、來因與自化；四化追蹤在「運勢」 |
-| 比較兩人或多人 | 分析 → 合盤／多人關係圖 | 太歲入卦、雙盤、五行配對、大限同步與交叉飛星 |
+| 比較兩人或多人 | 分析 → 合盤與比對 | 關係判讀、宮位飛入、人物入盤、雙人看盤、多人關係圖 |
 | 不確定出生時間 | 分析 → 時辰不詳／定盤 | 十二時辰共同部分、事件比對、12 項特徵與候選證據 |
 | 學習與查資料 | 學習 → 課程／教材全文搜尋 | 講義來源、課程回看、收藏、筆記與搜尋 |
 | 帶命盤問 AI | 學習 → AI 助教／複製命盤給 AI | 本地摘要、Gemini 多輪追問、整盤文字；合盤與未知時辰專用入口 |
@@ -75,7 +75,7 @@
 
 | 平台 | 使用方式 | 目前交付與限制 |
 |---|---|---|
-| Android | 從 GitHub Release 下載 APK 安裝，開啟「紫微斗數」 | `ziwei-0.53.0.apk`（約 47 MiB），正式簽章與 0.38.0 起各版相同，可直接覆蓋安裝；本機打包用 `python tools/build_apk.py` |
+| Android | 從 GitHub Release 下載 APK 安裝，開啟「紫微斗數」 | `ziwei-0.58.0.apk`（約 47.5 MiB），正式簽章與 0.56.0 相同，可直接覆蓋安裝。本機打包用 `python tools/build_apk.py` |
 | Web PWA | 本機伺服器，或自己的 HTTPS 靜態站點 | 第一次完整載入後可離線；本機 HTTP 的 `localhost` 可測試，手機透過一般區網 HTTP 時不保證離線安裝功能 |
 | iOS | 從 GitHub Release 下載未簽章 `.ipa`，用 Sideloadly／AltStore 以自己的 Apple ID 簽章安裝 | `ziwei-0.53.0-ios-unsigned.ipa`，最低 iOS 15，由 CI 的 macOS 機器建置；免費 Apple ID 每 7 天要重簽；尚待實機驗收 |
 | Windows | 開發環境執行或自行建置 Flutter 桌面版 | 有寬螢幕三欄與鍵盤操作；本機建置及原生功能仍待驗收 |

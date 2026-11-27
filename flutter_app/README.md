@@ -1,6 +1,6 @@
 # Flutter App
 
-**目前版本 0.52.0+55，Android APK 已打包**。Dart 引擎與 Android／iOS／Windows 介面，主畫面以十二宮命盤為中心。
+**目前版本 0.58.0+63**。Dart 引擎與 Android／iOS／Windows 介面，主畫面以十二宮命盤為中心。
 
 [回專案首頁](../README.md) · [圖文使用手冊](../docs/使用手冊.md) · [開發與維護指南](../docs/開發與維護指南.md)
 
@@ -50,15 +50,15 @@ Dart 對跑會讀取上層 `app/fixtures/` 及 `knowledge/`，請保留整個專
 
 | 平台 | 狀態 |
 |---|---|
-| Android | 本機 Release APK `release/ziwei-0.47.0.apk`。支援 Android 7.0 以上，targetSdk 36。v2 簽章與 0.46.0 相同，可覆蓋安裝 |
+| Android | 正式簽章 APK `release/ziwei-0.58.0.apk`。支援 Android 7.0 以上，targetSdk 36。簽章與 0.56.0 相同，可覆蓋安裝 |
 | iOS | Actions 產生未簽名 `.ipa`，最低 iOS 15；需自行簽署側載，仍待實機驗收 |
 | Windows | 寬螢幕三欄、方向鍵切宮、PageUp／PageDown 換流年；完整桌面建置及原生能力仍待實機驗收 |
 
-APK 本體未加入 Git，GitHub 可從 [build-mobile 的成功執行紀錄](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/actions/workflows/mobile.yml) 取得有效期限內的 artifact。CI 沒配置正式金鑰會退回 debug 簽章，下載後請核對。
+正式簽章的 Android APK 與 SHA-256 校驗檔請從 [GitHub Release v0.58.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.58.0) 下載。私人倉庫需登入有存取權的 GitHub 帳號。
 
 ## Android 建置與簽章
 
-Android 工具鏈需使用英文路徑副本，例如 `C:\ziwei_build`；先同步最新來源再執行 `flutter build apk --release`。本機正式金鑰由 `android/key.properties` 指向 keystore，兩者均不可加入 Git。
+在專案根目錄執行 `python tools/build_apk.py`。腳本會同步來源至英文路徑副本、建置及驗簽，再將 APK 與校驗檔寫入 `release/`。本機簽章所需的 `android/key.properties` 和 keystore 由 Git 忽略。
 
 每次發版核對版本碼、簽章、APK 雜湊與資產，步驟見[Android Release APK](../docs/開發與維護指南.md#6-android-release-apk)。原生系統選檔、PDF、影片、語音與通知能力依[實機驗收清單](../docs/實機驗收清單_v0.24.0.md)檢查。
 
