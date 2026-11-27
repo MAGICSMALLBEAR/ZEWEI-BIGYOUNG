@@ -556,6 +556,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('宮位飛入與人物入盤：從分析選單開啟，加入的對象與人物存進命盤庫設定', (tester) async {
+    memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2}, records: [
+      {'id': 'r1', 'name': '乙同學', 'date': '1992-03-01', 'time': '10:00', 'gender': '女', 'year': 2026, 'place': '', 'relationship': '配偶'}
+    ]);
+    await start(tester);
+    await openTool(tester, '宮位飛入');
+    expect(find.text('宮位飛入'), findsWidgets);
+    await tap(tester, find.byKey(const ValueKey('cross-add')));
+    await tap(tester, find.byKey(const ValueKey('rel-pick-r1')));
+    await tap(tester, find.byKey(const ValueKey('rel-pick-done')));
+    expect(find.text('乙同學（伴侶）'), findsOneWidget);
+    expect(memoryData.settings['relationCrossTargets'], ['r1']);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await openTool(tester, '人物入盤');
+    expect(find.byKey(const ValueKey('people-board')), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('people-add')));
+    await tap(tester, find.byKey(const ValueKey('rel-pick-r1')));
+    await tap(tester, find.byKey(const ValueKey('rel-pick-done')));
+    expect(find.byKey(const ValueKey('people-chip-r1')), findsOneWidget);
+    final people = memoryData.settings['relationPeople'] as Map;
+    expect(people.values.single, ['r1']);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('畫筆標註：未存檔先畫、存檔後帶入，畫線框文字、擦除、復原，筆跡隨命盤存並在雙人看盤顯示', (tester) async {
     await start(tester);
     List annos() =>

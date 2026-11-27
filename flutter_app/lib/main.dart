@@ -29,6 +29,8 @@ import 'practice_ui.dart';
 import 'patterns.dart' as pt;
 import 'pattern_overview.dart';
 import 'dual_chart_ui.dart';
+import 'relation.dart' as rel;
+import 'relation_ui.dart' show CrossFlyPage, PeopleBoardPage, RelationReportCard;
 import 'annotation.dart';
 import 'tool_menu.dart';
 import 'topics.dart' as tp;
@@ -245,6 +247,9 @@ class ChartPage extends StatefulWidget {
 
 class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   final _shareKey = GlobalKey();
+
+  /// 合盤頁「關係判讀」目前選的關係類型（問 AI 合盤時一併附上）
+  String _synRelType = 'general';
   bool _appLocked = false;
   bool _onboardingPrompted = false;
   DateTime? _backgroundedAt;

@@ -71,6 +71,9 @@ global.Zeri = require('./zeri.js');
 global.FortuneCurve = require('./fortune_curve.js');
 global.Divination = require('./divination.js');
 global.ZiweiExtra = require('./extra.js')(Z);
+global.ZiweiRelation = require('./relation.js')(Z, global.ZiweiExtra);
+const REL_PREMISE_TEXT = '合盤前提：彼此有密切互動才成立';
+const closeSheetIfOpen = () => { if (store.close && store.close.onclick) store.close.onclick(); };
 global.ZiweiBoardThemes = require('./board_themes.js');
 global.ZiweiTools = require('./tools.js');
 global.ZiweiRelations = require('./relations.js');
@@ -349,6 +352,18 @@ store.synBtn.onclick();
 const syn = store.synOut.innerHTML;
 check(syn.includes('對方年柱 壬申') && syn.includes('落在你的'), `合盤結果：${syn.slice(0, 80)}`);
 check(syn.includes('壬干化祿：天梁') && syn.includes('壬干化忌：武曲'), '合盤應列對方天干四化');
+// 關係判讀（0.58.0）：星系格、互動判斷、提醒、緣分、性格雷達；切換關係類型
+{
+  const rr = () => store.synRel.innerHTML;
+  check(rr().includes('<h3>關係判讀</h3>') && rr().includes('data-rr-systems') && rr().includes('data-rr-balance') && rr().includes('<svg class="rradar"'), '合盤頁有關係判讀（星系格、互動、雷達）');
+  check(rr().includes('官非與小人提醒') && rr().includes('緣分判斷：') && !rr().includes('五條線'), '一般類型沒有合夥細節');
+  store.syrType.value = 'business';
+  store.syrType.onchange();
+  check(rr().includes('五條線（你的財務體質）') && rr().includes('value="business" selected') && rr().includes('財帛'), '切換成合夥：五條線與財星');
+  store.syrType.value = 'partner';
+  store.syrType.onchange();
+  check(rr().includes('期待對照：你的夫妻宮') && rr().includes('生肖') === rr().includes('生肖'), '切換成伴侶：期待對照');
+}
 
 // 課程大綱
 store.lecBtn.onclick();
@@ -1289,6 +1304,43 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     globalThis.localStorage.setItem('ziwei.prefs', JSON.stringify({ ...prefsNow2, centerLayout: null }));
 
     // 階段五：雙人看盤（開啟、從命盤庫選人、流運同步、各自換年、對調、八字、點宮位、關閉）
+    // 合盤與關係擴充：宮位飛入（正查、換宮與層、反查、對象存檔）與人物入盤（落宮小牌、細節、我在他們盤上、存檔）
+    {
+      const REL = global.ZiweiRelation;
+      const relTool = (id) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: id } } : null) } });
+      const hist = JSON.parse(globalThis.localStorage.getItem('ziwei.history') || '[]');
+      const ex0 = JSON.parse(globalThis.localStorage.getItem('ziwei.appExtra') || '{}');
+      const keys = hist.map((r) => REL.memberKey(r));
+      globalThis.localStorage.setItem('ziwei.appExtra', JSON.stringify({ ...ex0, settings: { ...(ex0.settings || {}), relationCrossTargets: [...keys.slice(0, 2), 'gone'] } }));
+      relTool('crossFlyBtn');
+      const sh = () => store.sheetContent.innerHTML;
+      const curKey = REL.memberKey(hist.find((r) => r.date === store.date.value && r.time === store.time.value && r.gender === store.gender.value) || { date: store.date.value, time: store.time.value, gender: store.gender.value });
+      const shownTargets = keys.slice(0, 2).filter((k) => k !== curKey);
+      check(sh().includes('<h2>宮位飛入</h2>') && (sh().match(/data-cf-row=/g) || []).length === shownTargets.length && shownTargets.length > 0, '宮位飛入：帶入記住的對象（不含目前命盤、已刪紀錄）');
+      check(sh().includes('地支落對方') && sh().includes('化祿(') && sh().includes(REL_PREMISE_TEXT), '正查列出落點、四化與合盤前提');
+      store.cfPalace.value = '生年';
+      store.cfPalace.onchange();
+      check(sh().includes('selected>生年（太歲入卦）') && !sh().includes('id="cfLayer"'), '換成生年：沒有層的選項');
+      store.cfPalace.value = '夫妻';
+      store.cfPalace.onchange();
+      store.cfLayer.value = '流年';
+      store.cfLayer.onchange();
+      check(sh().includes('id="cfYear"') && (sh().includes('流年四化：') || sh().includes('不在')), '流年層：有年份與流年四化');
+      store.cfTabB.onclick();
+      check(sh().includes('id="cfTarget"') && sh().includes('反查：誰飛入') && (sh().includes('data-cf-back=') || sh().includes('沒有人的化星')), '反查頁');
+      store.cfTabF.onclick();
+      const ex1 = JSON.parse(globalThis.localStorage.getItem('ziwei.appExtra'));
+      check(Array.isArray(ex1.settings.relationCrossTargets), '對象清單存在 appExtra.settings');
+
+      globalThis.localStorage.setItem('ziwei.appExtra', JSON.stringify({ ...ex1, settings: { ...ex1.settings, relationPeople: { [curKey]: keys.filter((k) => k !== curKey).slice(0, 3), other: ['x'] } } }));
+      relTool('peopleBtn');
+      const ppl = keys.filter((k) => k !== curKey).slice(0, 3);
+      check(sh().includes('<h2>人物入盤</h2>') && (sh().match(/data-people="cell"/g) || []).length === 12 && (sh().match(/class="mini pb-pick"/g) || []).length === ppl.length, '人物入盤：中心盤與記住的人');
+      check(sh().includes('class="mk-person">'), '盤上有人物小牌');
+      store.pbRev.onclick();
+      check((sh().match(/data-pb-rev=/g) || []).length === ppl.length && sh().includes('→ '), '我在他們盤上');
+      closeSheetIfOpen();
+    }
     store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: 'dualBtn' } } : null) } });
     const dv = () => store.dualView.innerHTML;
     const dclick = (d) => store.dualView.onclick({ target: { closest: () => ({ dataset: d }) } });
@@ -1314,6 +1366,28 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     check(dv().includes('class="dbazi"') && dv().includes('大運：'), '八字資訊');
     dclick({ dual: 'cell', side: '0', i: '5' });
     check(dv().includes('dcell hl-self'), '點宮位高亮三方四正');
+    // 合盤與關係擴充：飛入對方（A 選取的宮位飛入 B，B 盤標出落點、四化、忌沖）
+    check(!dv().includes('data-dual="taisui"') && !dv().includes('data-dual-summary'), '飛入對方預設關閉');
+    dclick({ dual: 'fly' });
+    check(dv().includes('class="pchip on" data-dual="fly"') && (dv().match(/data-dual="taisui"/g) || []).length === 2, '開啟飛入對方：兩邊各有生年鈕');
+    check(dv().includes('data-dual-summary') && dv().includes('A 本命') && dv().includes('→ B：地支落B'), 'A 選取的宮位飛入 B 的摘要');
+    check(/class="dcell[^"]*landed[^"]*" data-dual="cell" data-side="1"/.test(dv()) && dv().includes('class="mk-land">A落</i>') && dv().includes('class="mk-hua lu">A祿</i>'), 'B 盤標出地支落點與四化');
+    check(!/class="dcell[^"]*landed[^"]*" data-dual="cell" data-side="0"/.test(dv()), '來源盤不畫落點');
+    dclick({ dual: 'taisui', side: '1' });
+    check(dv().includes('B 生年（') && /class="dcell[^"]*landed[^"]*" data-dual="cell" data-side="0"/.test(dv()) && dv().includes('class="mk-land">B落</i>'), '生年鈕：B 的太歲入卦標在 A 盤');
+    dclick({ dual: 'swap' });
+    check(dv().includes('A 生年（'), '對調後來源跟著換邊');
+    dclick({ dual: 'fly' });
+    check(!dv().includes('data-dual-summary') && !dv().includes('mk-land'), '關閉飛入對方清除標記');
+    // 關係判讀（0.58.0）
+    check(dv().includes('data-dual="report"') && !dv().includes('class="dreport"'), '雙人看盤有關係判讀鈕，預設關閉');
+    dclick({ dual: 'report' });
+    check(dv().includes('class="dreport"') && store.drBox.innerHTML.includes('<h3>關係判讀</h3>') && store.drBox.innerHTML.includes('id="drrType"'), '開啟後在兩張盤下方顯示判讀');
+    store.drrType.value = 'colleague';
+    store.drrType.onchange();
+    check(store.drBox.innerHTML.includes('人緣溫度') && store.drBox.innerHTML.includes('小人（你的交友、官祿、遷移）'), '切換成同事：人緣溫度與小人');
+    dclick({ dual: 'report' });
+    check(!dv().includes('class="dreport"'), '再按一次關閉判讀');
     dclick({ dual: 'close' });
     check(dv() === '' && store.dualView.style.display === 'none', '關閉雙人看盤');
 
@@ -1791,6 +1865,8 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   document.getElementById('synYear').value = '2026';
   document.getElementById('synGo').onclick();
   check(store.synOut.innerHTML.includes('id="synAskAi"'), '合盤結果應出現問 AI 合盤按鈕');
+  document.getElementById('syrType').value = 'business';
+  document.getElementById('syrType').onchange();
   document.getElementById('synAskAi').onclick();
   check(store.sheetContent.innerHTML.includes('合盤 AI 深度問答'), '點問 AI 合盤應進入專屬 AI 視窗');
   document.getElementById('aiKey').value = 'KEY_SYN';
@@ -1801,6 +1877,8 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
         reqs[3].contents[0].parts[0].text.includes('大限同步對照') &&
         reqs[3].contents[0].parts[0].text.includes('【紫微斗數命盤】'),
     '合盤 AI 應自動帶入雙方命盤、大限同步與交叉飛星');
+  check(reqs[3].contents[0].parts[0].text.includes('【關係判讀（對方是你的合夥／金錢往來）】') &&
+        reqs[3].contents[0].parts[0].text.includes('五條線（你的財務體質）'), '合盤 AI 附上目前選的關係類型判讀');
   delete globalThis.fetch;
 
   // 4) 事件日誌跳轉定盤 + 前後時辰篩選 + 更新已存命盤解除時辰不詳

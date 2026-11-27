@@ -141,13 +141,14 @@ extension _LaunchersUi on _ChartPageState {
       deep: deep,
       meName: meName.isEmpty ? '我方' : meName,
       otherName: otherLabel,
+      relation: rel.relationReport(_chart!, other, _synRelType, year: deep.decadeSync.year),
     );
     _openAiAssistant(
       kb,
       initialTab: 1,
       chartDoc: doc,
       customTitle: 'AI 合盤問答（${meName.isEmpty ? '我方' : meName} ↔ $otherLabel）',
-      contextNote: '提問會附上雙方完整命盤、太歲入卦、主星五行配對、大限同步（${deep.decadeSync.year}年）與交叉飛星重點',
+      contextNote: '提問會附上雙方完整命盤、太歲入卦、主星五行配對、大限同步（${deep.decadeSync.year}年）、交叉飛星重點與關係判讀（${rel.relationTypeById(_synRelType).label}）',
       customQuickPrompts: const [
         '請從太歲入卦與宮干交叉飛星，分析我們最適合的相處與溝通模式？',
         '這組配對在感情或合作上最需要注意哪些忌沖地雷與化解方式？',

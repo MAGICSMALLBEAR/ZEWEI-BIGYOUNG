@@ -1,12 +1,15 @@
 // 雙人看盤：兩張完整命盤並排（寬螢幕左右、手機上下），各自點宮位、切換流年；
 // 「流運同步」時兩盤看同一個農曆年（大限依各自虛歲自動對上）；可左右對調、各自從命盤庫換人、切換八字資訊。
 // 與 PWA mobile/app.js openDual 同一套規則（盤面配色、精簡度與雜曜分組沿用顯示設定）。
+// 「飛入對方」：點一邊的宮位（或按「生年」），另一張盤標出地支落點、四化落點與忌沖（relation.dart）。
 import 'package:material_ui/material_ui.dart';
 
 import 'annotation.dart';
 import 'bazi.dart' as bz;
 import 'board_style.dart';
 import 'display_names.dart';
+import 'relation.dart';
+import 'relation_ui.dart';
 import 'ziwei.dart' as zw;
 
 /// 一邊的命盤
@@ -78,17 +81,88 @@ class _DualChartPageState extends State<DualChartPage> {
   final selected = <int?>[null, null];
   final bazi = [false, false];
 
+  /// 飛入對方：開啟時以 [flySrc] 那一邊的選取宮位（或 [taisui] 為該邊時用生年）為來源
+  bool fly = false;
+  int? flySrc;
+  int? taisui;
+
+  CrossResult? _cross() {
+    final s = flySrc;
+    if (!fly || s == null) return null;
+    final src = sides[s], dst = sides[1 - s];
+    if (src == null || dst == null) return null;
+    if (taisui == s) return taisuiInto(src.chart, dst.chart);
+    final sel = selected[s];
+    if (sel == null) return null;
+    return crossFrom(src.chart, dst.chart, palace: src.chart.palaces[sel].name);
+  }
+
+  List<BoardMark> _marksFor(int side) {
+    final r = _cross();
+    if (r == null || flySrc == side) return const [];
+    return marksOf(r, flySrc == 0 ? 'A' : 'B');
+  }
+
+  /// 來源格在運限層的宮名（流運時附上）
+  String _layerNames(int side, int index) {
+    final s = sides[side];
+    if (s == null) return '';
+    final ov = dualOverlay(s.chart, side == 0 ? years.$1 : years.$2);
+    if (ov == null) return '';
+    return '・大限${zw.pn(ov.decade.nameAt(index))}・流年${zw.pn(ov.annual.nameAt(index))}';
+  }
+
+  Widget _flySummary() {
+    final r = _cross();
+    if (!fly) return const SizedBox.shrink();
+    final text = r == null
+        ? '點任一張盤的宮位（或按「生年」），另一張盤會標出地支落點（落）、四化落點與忌沖。'
+        : crossSummary(r, flySrc == 0 ? 'A' : 'B', flySrc == 0 ? 'B' : 'A') +
+            (r.source.isTaisui ? '' : _layerNames(flySrc!, r.source.index));
+    return Padding(
+      key: const ValueKey('dual-fly-summary'),
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
+      child: Text(text, style: const TextStyle(fontSize: 11.5, height: 1.4)),
+    );
+  }
+
   String _label(Map<String, dynamic> r) =>
       widget.recordLabel?.call(r) ??
       (((r['name'] as String?) ?? '').trim().isEmpty ? '${r['date']} ${r['time']}' : r['name'] as String);
 
   void _setYear(int side, int y) => setState(() => years = syncedYears(sync, side, y, years));
 
+  /// 關係判讀：A 為「你」、B 為「對方」；關係類型依 B 紀錄的「關係」欄位
+  void _openReport() {
+    final a = sides[0], b = sides[1];
+    if (a == null || b == null) return;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => SizedBox(
+        height: MediaQuery.of(ctx).size.height * 0.85,
+        child: ListView(padding: const EdgeInsets.all(8), children: [
+          Text('${a.name}（你）↔ ${b.name}（對方）', style: const TextStyle(fontWeight: FontWeight.w700)),
+          RelationReportCard(
+            me: a.chart,
+            other: b.chart,
+            otherLabel: b.name,
+            settings: widget.settings,
+            initialType: relationTypeOf(b.record?['relationship']?.toString()),
+            year: years.$1,
+          ),
+        ]),
+      ),
+    );
+  }
+
   void _swap() => setState(() {
         sides = [sides[1], sides[0]];
         years = (years.$2, years.$1);
         selected.setAll(0, [selected[1], selected[0]]);
         bazi.setAll(0, [bazi[1], bazi[0]]);
+        if (flySrc != null) flySrc = 1 - flySrc!;
+        if (taisui != null) taisui = 1 - taisui!;
       });
 
   Future<void> _pick(int side) async {
@@ -142,6 +216,7 @@ class _DualChartPageState extends State<DualChartPage> {
     setState(() {
       sides[side] = DualSide(_label(rec), c, record: rec);
       selected[side] = null;
+      if (taisui == side) taisui = null;
     });
   }
 
@@ -180,6 +255,18 @@ class _DualChartPageState extends State<DualChartPage> {
         onPressed: () => _pick(side),
       ),
       if (s != null) Text('${s.chart.gender}・${s.chart.lunar.year}', style: const TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+      if (s != null && fly)
+        FilterChip(
+          key: ValueKey('dual-taisui-$side'),
+          label: const Text('生年', style: TextStyle(fontSize: 12)),
+          tooltip: '把這個人的生年（太歲入卦）飛進另一張盤',
+          selected: taisui == side,
+          visualDensity: VisualDensity.compact,
+          onSelected: (v) => setState(() {
+            taisui = v ? side : null;
+            flySrc = side;
+          }),
+        ),
       if (s != null)
         FilterChip(
           key: ValueKey('dual-bazi-$side'),
@@ -217,7 +304,12 @@ class _DualChartPageState extends State<DualChartPage> {
           showBazi: bazi[side],
           settings: widget.settings,
           maxHeight: maxBoardHeight,
-          onTap: (i) => setState(() => selected[side] = selected[side] == i ? null : i),
+          marks: _marksFor(side),
+          onTap: (i) => setState(() {
+            selected[side] = selected[side] == i ? null : i;
+            flySrc = side;
+            if (taisui == side) taisui = null;
+          }),
         ),
     ]);
   }
@@ -228,6 +320,12 @@ class _DualChartPageState extends State<DualChartPage> {
       appBar: AppBar(
         title: const Text('雙人看盤'),
         actions: [
+          IconButton(
+            key: const ValueKey('dual-report'),
+            tooltip: '關係判讀（互動、緣分、官非小人、性格對照）',
+            icon: const Icon(Icons.diversity_3_outlined),
+            onPressed: sides[0] == null || sides[1] == null ? null : _openReport,
+          ),
           IconButton(key: const ValueKey('dual-swap'), tooltip: '左右對調', icon: const Icon(Icons.swap_horiz), onPressed: _swap),
         ],
       ),
@@ -246,10 +344,21 @@ class _DualChartPageState extends State<DualChartPage> {
                 }),
               ),
               if (sync) _yearStepper(0, key: const ValueKey('dual-sync-year')),
+              FilterChip(
+                key: const ValueKey('dual-fly'),
+                label: const Text('飛入對方'),
+                tooltip: '點一邊的宮位，另一張盤標出落點與四化',
+                selected: fly,
+                onSelected: (v) => setState(() {
+                  fly = v;
+                  if (!v) taisui = null;
+                }),
+              ),
               Text(sync ? '兩盤看同一年，大限依各自虛歲對上' : '兩盤各自選流年',
                   style: const TextStyle(fontSize: 11, color: Color(0xFF8A8378))),
             ]),
           ),
+          _flySummary(),
           Expanded(
             child: LayoutBuilder(builder: (context, box) {
               if (box.maxWidth >= 720) {
@@ -288,10 +397,14 @@ class DualBoard extends StatelessWidget {
     required this.settings,
     required this.onTap,
     this.maxHeight,
+    this.marks = const [],
   });
 
   /// 盤面最高高度（寬螢幕依視窗高度縮放）
   final double? maxHeight;
+
+  /// 標記（另一人飛入的落點與四化、人物入盤的人）
+  final List<BoardMark> marks;
   final DualSide side;
   final int year;
   final int? selected;
@@ -336,6 +449,8 @@ class DualBoard extends StatelessWidget {
           .where((s) => !starHidden(s, hidden, auxStar: true))
           .toList();
       final role = roles[p.index];
+      final pm = [for (final m in marks) if (m.index == p.index) m];
+      final landed = pm.any((m) => m.kind == 'land');
       final bg = role == '本宮'
           ? pal.selfBg
           : role == '對宮' || role == '三方'
@@ -354,7 +469,8 @@ class DualBoard extends StatelessWidget {
             decoration: BoxDecoration(
               color: bg,
               border: Border.all(
-                  color: role == '本宮' ? pal.selfRing : pal.border, width: role == '本宮' ? 2 : 0.8),
+                  color: landed ? hp.label('大限') : (role == '本宮' ? pal.selfRing : pal.border),
+                  width: role == '本宮' || landed ? 2 : 0.8),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
@@ -383,6 +499,8 @@ class DualBoard extends StatelessWidget {
                     style: const TextStyle(fontSize: 7.5),
                   ),
               ]),
+              if (pm.isNotEmpty)
+                BoardMarkChips(key: ValueKey('dual-marks-${side.name}-${p.index}'), marks: pm, settings: settings),
               Expanded(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,

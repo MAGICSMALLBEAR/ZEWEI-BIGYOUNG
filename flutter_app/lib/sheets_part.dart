@@ -179,6 +179,55 @@ extension _SheetsUi on _ChartPageState {
     ));
   }
 
+  /// 目前命盤當成成員（宮位飛入、人物入盤用；鍵與命盤庫紀錄相同）
+  rel.RelMember _meMember() {
+    final name = (_activeRecord['name'] as String? ?? '').trim();
+    final key = _activeRecord.isEmpty ? rel.memberKey(_currentInput()) : rel.memberKey(_activeRecord);
+    return rel.RelMember(key, name.isEmpty ? '目前命盤' : name, _chart!);
+  }
+
+  Future<void> _saveRelationSettings(Map<String, dynamic> patch) async {
+    _refresh(() => _library.settings = {..._library.settings, ...patch});
+    try {
+      await _persistLibrary();
+    } catch (_) {}
+  }
+
+  /// 宮位飛入：某宮（或生年）對多人；反查誰飛入
+  void _openCrossFly() {
+    if (_chart == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => CrossFlyPage(
+        me: _meMember(),
+        records: _history,
+        chartOf: _recordChart,
+        settings: _library.settings,
+        initialYear: _year ?? _thisLunarYear,
+        recordLabel: recordLabel,
+        onSettings: _saveRelationSettings,
+      ),
+    ));
+  }
+
+  /// 人物入盤：命盤庫的人依太歲入卦落在目前命盤
+  void _openPeopleBoard() {
+    final c = _chart;
+    if (c == null) return;
+    final me = _meMember();
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => PeopleBoardPage(
+        center: DualSide(me.label, c, record: _activeRecord.isEmpty ? null : _activeRecord),
+        centerKey: me.id,
+        records: _history,
+        chartOf: _recordChart,
+        settings: _library.settings,
+        initialYear: _year ?? _thisLunarYear,
+        recordLabel: recordLabel,
+        onSettings: _saveRelationSettings,
+      ),
+    ));
+  }
+
   void _openSynastry() {
     var date = DateTime(1990, 1, 1);
     var time = const TimeOfDay(hour: 12, minute: 0);

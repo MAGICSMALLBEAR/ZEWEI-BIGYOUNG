@@ -270,6 +270,28 @@
   .dcenter .ctitle { text-align:center; font-weight:700; font-size:calc(14px * var(--fs, 1)); }
   .dcenter .dbazi { border-top:1px dashed var(--line); margin-top:4px; padding-top:4px; }
   .dempty { padding:24px 8px; text-align:center; }
+  /* 合盤與關係擴充：盤面標記、飛入摘要、命盤庫挑選器 */
+  .dmarks { display:flex; flex-wrap:wrap; gap:1px; }
+  .dmarks i { font-style:normal; font-size:calc(7.5px * var(--fs, 1)); font-weight:700; padding:0 2px; border-radius:2px; line-height:1.35; }
+  .dmarks .mk-land { color:var(--l-d, #1e8449); box-shadow:inset 0 0 0 1px var(--l-d, #1e8449); }
+  .dmarks .mk-hua { color:var(--on-badge, #fff); }
+  .dmarks .mk-hua.lu { background:var(--h-lu, #1e8449); } .dmarks .mk-hua.quan { background:var(--h-quan, #8e44ad); }
+  .dmarks .mk-hua.ke { background:var(--h-ke, #1f5fa8); } .dmarks .mk-hua.ji { background:var(--h-ji, #c0392b); }
+  .dmarks .mk-clash { color:var(--h-ji, #c0392b); box-shadow:inset 0 0 0 1px var(--h-ji, #c0392b); }
+  .dmarks .mk-person { background:var(--b-selfBg, #fbe9c4); color:var(--b-text, inherit); box-shadow:inset 0 0 0 1px var(--b-selfRing, #c8962e); }
+  .dmarks .mk-more { color:#8a8378; box-shadow:inset 0 0 0 1px var(--line); }
+  .dcell.landed { box-shadow:inset 0 0 0 2px var(--l-d, #1e8449); }
+  .dsum { font-size:calc(12px * var(--fs, 1)); line-height:1.45; margin:0 4px 8px; }
+  .relkey { font-weight:700; }
+  .rreport h3 { margin:12px 0 4px; } .rreport h4 { margin:10px 0 2px; font-size:calc(13.5px * var(--fs, 1)); }
+  .rreport { font-size:calc(12.5px * var(--fs, 1)); line-height:1.5; }
+  .rrdir { margin:4px 0; } .rrdir summary { cursor:pointer; }
+  .rrsrc { margin:6px 0 2px; } .rrtgt { border:1px solid var(--line); border-radius:6px; padding:4px 6px; margin-top:4px; }
+  .rralert { margin-top:3px; }
+  .dreport { margin-top:12px; border-top:1px solid var(--line); padding-top:8px; }
+  .relpick { margin:6px 0; } .relpick input[type=text], .relpick > input { width:100%; margin:4px 0; }
+  .relpicklist { max-height:14em; overflow:auto; border:1px solid var(--line); border-radius:6px; padding:4px; margin-bottom:4px; }
+  .relpickrow { display:block; padding:2px 0; font-size:calc(13px * var(--fs, 1)); }
   /* 畫筆標註 */
   .annolayer { z-index:5; }
   .annolayer.editing { pointer-events:auto; touch-action:none; cursor:crosshair; }
@@ -1094,6 +1116,7 @@
 <script src="tools.js"></script>
 <script src="star_system.js"></script>
 <script src="relations.js"></script>
+<script src="relation.js"></script>
 <script src="quiz.js"></script>
 <script src="practice.js"></script>
 <script src="time_stack.js"></script>

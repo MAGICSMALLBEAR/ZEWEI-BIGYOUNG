@@ -100,6 +100,16 @@ extension _ComparisonFeatures on _ChartPageState {
           otherLabel: partnerName.isEmpty ? '對方' : partnerName,
           onAskAi: onAskAi,
         ),
+        RelationReportCard(
+          me: _chart!,
+          other: other,
+          otherLabel: partnerName.isEmpty ? '對方' : partnerName,
+          settings: _library.settings,
+          initialType: _synRelType,
+          year: _year ?? _thisLunarYear,
+          kbFuture: _kbFuture,
+          onTypeChanged: (t) => _synRelType = t,
+        ),
       ]);
 }
 
