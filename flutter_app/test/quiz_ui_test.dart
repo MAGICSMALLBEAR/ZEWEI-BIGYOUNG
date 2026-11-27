@@ -108,6 +108,14 @@ void main() {
     expect(q.type, 'annualMing');
     expect(find.text(q.prompt), findsOneWidget);
     expect(find.textContaining('庫裡的人\n'), findsOneWidget);
+
+    // 切換為講義範例盤
+    await tester.tap(find.byKey(const ValueKey('quiz-source-講義範例盤')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('quiz-next')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('講義 '), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -30,7 +30,7 @@ import 'patterns.dart' as pt;
 import 'pattern_overview.dart';
 import 'dual_chart_ui.dart';
 import 'relation.dart' as rel;
-import 'relation_ui.dart' show CrossFlyPage, PeopleBoardPage, RelationReportCard;
+import 'relation_ui.dart' show CrossFlyPage, PairTimelinePage, PeopleBoardPage, RelationReportCard;
 import 'annotation.dart';
 import 'tool_menu.dart';
 import 'topics.dart' as tp;
@@ -308,6 +308,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   List<Map<String, dynamic>> get _history => _library.records;
   List<Map<String, dynamic>> _lectures =
       []; // 吳明光第 12–28 節課程大綱（assets/lectures.json）
+  final Map<int, int> _lastVideoPos = {}; // 各集影片最後播放秒數（記一筆自動帶入）
   int? _flyingSource, _relativeTarget;
   Set<int> _cardHighlightIndices = const {};
   String? _cardHighlightLabel;
@@ -536,6 +537,11 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
 
   /// 自化以宮格邊緣箭頭常駐顯示
   bool get _selfHuaArrows => selfHuaDisplayOf(_library.settings) == 'arrow';
+
+  /// 盤面版型：classic 現代卡片 / traditional 傳統直書
+  String get _boardLayout => boardLayoutOf(_library.settings);
+
+  Future<void> _setBoardLayout(String layout) => _applyBoardSettings({'boardLayout': layout});
 
   /// 套用一組盤面設定（字級、分組開關、模式）並存檔
   Future<void> _applyBoardSettings(Map<String, dynamic> patch) async {

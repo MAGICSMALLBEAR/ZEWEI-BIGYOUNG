@@ -228,6 +228,23 @@ extension _SheetsUi on _ChartPageState {
     ));
   }
 
+  /// 雙人時間軸：疊合兩人運勢曲線並標記重點年份
+  void _openPairTimeline() {
+    final c = _chart;
+    if (c == null) return;
+    final name = (_activeRecord['name'] as String? ?? '').trim();
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => PairTimelinePage(
+        left: DualSide(name.isEmpty ? '目前命盤' : name, c, record: _activeRecord.isEmpty ? null : _activeRecord),
+        records: _history,
+        chartOf: _recordChart,
+        settings: _library.settings,
+        initialYear: _year ?? _thisLunarYear,
+        recordLabel: recordLabel,
+      ),
+    ));
+  }
+
   void _openSynastry() {
     var date = DateTime(1990, 1, 1);
     var time = const TimeOfDay(hour: 12, minute: 0);

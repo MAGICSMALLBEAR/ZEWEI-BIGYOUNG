@@ -2,6 +2,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ziwei/dual_chart_ui.dart';
+import 'package:ziwei/group_synastry.dart';
+import 'package:ziwei/group_synastry_ui.dart';
 import 'package:ziwei/relation.dart';
 import 'package:ziwei/relation_ui.dart';
 import 'package:ziwei/similar_charts.dart';
@@ -234,5 +236,44 @@ void main() {
     expect(find.byKey(const ValueKey('relation-report')), findsOneWidget);
     final chip = tester.widget<ChoiceChip>(find.byKey(const ValueKey('rr-type-partner')));
     expect(chip.selected, isTrue, reason: '紀錄的關係是配偶');
+  });
+
+  testWidgets('多人祿忌流向圖與團隊組成、雙人時間軸與跳雙人看盤', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(900, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final members = [
+      GroupMember(id: 'm1', label: '甲方', date: '1958-03-12', time: '08:20', gender: '男', chart: a),
+      GroupMember(id: 'm2', label: '乙方', date: '1953-07-03', time: '14:10', gender: '男', chart: b),
+      GroupMember(id: 'm3', label: '丙方', date: '1985-11-03', time: '22:10', gender: '男', chart: chartOf(records[1])!),
+    ];
+    await tester.pumpWidget(MaterialApp(
+      home: GroupSynastryPage(savedRecords: records, initialMembers: members, initialYear: 2026),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('grp-tab-network')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('grp-net-graph')), findsOneWidget);
+    expect(find.byKey(const ValueKey('grp-net-stats')), findsOneWidget);
+    expect(find.byKey(const ValueKey('grp-net-team')), findsOneWidget);
+
+    await tester.pumpWidget(MaterialApp(
+      home: PairTimelinePage(
+        left: DualSide('甲方', a),
+        right: DualSide('乙方', b),
+        records: records,
+        chartOf: chartOf,
+        settings: const {},
+        initialYear: 2026,
+        recordLabel: label,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pt-chart')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pt-selected')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pt-open-dual')));
+    await tester.pumpAndSettle();
+    expect(find.text('雙人看盤'), findsOneWidget);
+    expect(find.textContaining('2026'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 }

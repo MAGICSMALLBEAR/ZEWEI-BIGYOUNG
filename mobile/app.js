@@ -495,13 +495,19 @@
     const compact = densityOf(prefs()) === 'compact';
     // 每宮流年／小限虛歲、外圍方位（預設關閉；完整盤開啟）
     const ages = prefs().showPalaceAges ? [Z.annualAgesByPalace(chart), Z.xiaoxianAgesByPalace(chart)] : null;
-    // 雜曜分組、自化顯示方式（同 board_style.dart）
+    // 雜曜分組、自化顯示方式、盤面版型（同 board_style.dart）
     const hidden = PR.hiddenStarGroupsOf(prefs());
     const shArrows = PR.selfHuaDisplayOf(prefs()) === 'arrow';
-    if (grid.classList && typeof grid.classList.toggle === 'function') grid.classList.toggle('sh-arrows', shArrows);
+    const trad = PR.boardLayoutOf(prefs()) === 'traditional';
+    if (grid.classList) {
+      if (typeof grid.classList.toggle === 'function') grid.classList.toggle('sh-arrows', shArrows);
+      grid.classList[trad ? 'add' : 'remove']('layout-traditional');
+    }
     const dirs = !!prefs().showDirections;
     const gw = $('gridWrap');
     if (gw && gw.classList && typeof gw.classList.toggle === 'function') gw.classList.toggle('dirs', dirs);
+    const allAnnualAges = (trad || ages) ? (ages ? ages[0] : Z.annualAgesByPalace(chart)) : null;
+    const allSmallAges = (trad || ages) ? (ages ? ages[1] : Z.xiaoxianAgesByPalace(chart)) : null;
 
     chart.palaces.forEach((p, i) => {
       const [c, r] = GRID[i];
@@ -581,25 +587,61 @@
       const maxL = state.fullLayers ? 99 : (labelLayers() === 0 ? 0 : Math.max(labelLayers(), flowPers.length ? 3 : 2));
       const shownLabelsHtml = (maxL === 0) ? '' : activeLabels.slice(0, maxL).join('');
 
-      cell.innerHTML =
-        '<span class="decade">' + (p.decade ? p.decade[0] + '-' + p.decade[1] : '') + '</span>' +
-        '<span class="name">' + pn(p.name) + modeTag + (i === laiyin ? '<i class="laiyin">因</i>' : '') + (notesNow[p.name] ? '<i class="pnmark" title="有筆記">✎</i>' : '') + '</span>' +
-        shownLabelsHtml +
-        '<span class="stars">' + (mains.length ? '' : '<span class="empty">空宮' +
-          (borrowed.length ? '（借 ' + borrowed.join('、') + '）' : '') + '</span>') + starHtml +
-          (flowHere.length ? '<span class="flowstars">' + flowHere.join(' ') + '</span>' : '') +
-          (!shArrows && selfHua.some((h) => h.palace === i) ? '<span class="selfhua">' + selfHua.filter((h) => h.palace === i)
-            .map((h) => {
-              const sym = PR.selfHuaSymbol(h.centripetal, prefs().selfHuaBadgeStyle);
-              const cls = h.hua === '忌' ? 'ji' : (h.hua === '祿' ? 'lu' : (h.hua === '權' ? 'quan' : 'ke'));
-              return '<i class="' + cls + ' sh-' + (prefs().selfHuaBadgeStyle || 'classic') + '">' + h.star + sym + h.hua + '</i>';
-            }).join('') + '</span>' : '') +
-          ssHtml + '</span>' +
-        (ages ? '<span class="ages"><span class="ag-a">流年 ' + ages[0][i].join(',') + '</span><span class="ag-x">小限 ' + ages[1][i].join(',') + '</span></span>' : '') +
-        (dirs ? '<span class="dir dir-' + directionSide(i) + '">' + PALACE_DIRECTIONS[i] + '</span>' : '') +
-        (godsByP ? '<span class="gods">' + window.Shensha.TWELVE_GOD_GROUPS.filter((g) => !PR.starHidden(godsByP[g.key][i], hidden))
-          .map((g) => escHtml(PR.displayName(g.key, godsByP[g.key][i]))).join(' ') + '</span>' : '') +
-        '<span class="gz">' + p.gan + p.zhi + '</span>';
+      if (trad) {
+        const vCol = (s, cls, withBr) => {
+          const b = withBr && p.brightness && p.brightness[s];
+          const bHtml = b ? '<span class="t-br">' + escHtml(PR.displayName('brightness', b)) + '</span>' : '';
+          return '<div class="t-col ' + cls + '"><span class="t-name">' + s.split('').map(escHtml).join('<br>') + '</span>' +
+            bHtml + '<div class="t-huas">' + badges(s) + '</div></div>';
+        };
+        const tMainHtml = mains.length
+          ? mains.map((s) => vCol(s, 'major', true)).join('')
+          : '<div class="t-col empty"><span class="t-name">空<br>宮</span>' +
+            (borrowed.length ? '<span class="t-br">借' + escHtml(borrowed.join('')) + '</span>' : '') + '</div>';
+        const tAuxHtml = aux.map((s) => vCol(s, auxClass(s), true)).join('');
+        const tSsHtml = ssHere.slice(0, 5).map((s) => vCol(s, 'shensha', false)).join('');
+        const tFlowHtml = flowHere.map((s) => vCol(s, 'flowstars', false)).join('');
+        const activeDec = !!(ov && p.decade && ov.age >= p.decade[0] && ov.age <= p.decade[1]);
+        const ageShow = !!(ages || !(hidden.has('misc') && prefs().showPalaceAges === false));
+        const tLayers = [];
+        if (ov && labelLayers() >= 1) tLayers.push('<span class="annual">年' + escHtml(pn(ov.annual.names[i])) + '</span>');
+        if (ov && labelLayers() >= 2) tLayers.push('<span class="dlimit">限' + escHtml(pn(ov.decade.names[i])) + '</span>');
+        if (ov && state.showXiaoxian && ov.small) tLayers.push('<span class="xiaoxian">小' + escHtml(pn(ov.small.names[i])) + '</span>');
+        const tShen = i === chart.shenIndex ? '<i class="t-shen">身宮</i>' : '';
+        cell.innerHTML =
+          '<div class="t-stars">' + tMainHtml + tAuxHtml + tSsHtml + tFlowHtml + '</div>' +
+          '<div class="t-mid">' +
+            (p.decade ? '<div class="t-dec' + (activeDec ? ' on' : '') + '">' + p.decade[0] + '~' + p.decade[1] + '</div>' : '') +
+            (ageShow && allAnnualAges ? '<div class="t-age">流年:' + allAnnualAges[i].slice(0, 6).join(',') + '</div>' : '') +
+            (ageShow && allSmallAges ? '<div class="t-age">小限:' + allSmallAges[i].slice(0, 6).join(',') + '</div>' : '') +
+            (godsByP ? '<div class="t-gods">' + window.Shensha.TWELVE_GOD_GROUPS.filter((g) => !PR.starHidden(godsByP[g.key][i], hidden))
+              .map((g) => escHtml(PR.displayName(g.key, godsByP[g.key][i]))).join(' ') + '</div>' : '') +
+          '</div>' +
+          '<div class="t-foot"><span class="t-fl">' + tLayers.join('') + tShen + '<b class="t-pname">' + pn(p.name) + modeTag + ' ' + p.zhi + '</b></span>' +
+            '<span class="t-fr">' + (notesNow[p.name] ? '<i class="pnmark" title="有筆記">✎</i>' : '') +
+            (i === laiyin ? '<i class="laiyin">因</i>' : '') + '<b class="t-gan">' + p.gan + '</b></span></div>' +
+          (dirs ? '<span class="dir dir-' + directionSide(i) + '">' + PALACE_DIRECTIONS[i] + '</span>' : '');
+      } else {
+        cell.innerHTML =
+          '<span class="decade">' + (p.decade ? p.decade[0] + '-' + p.decade[1] : '') + '</span>' +
+          '<span class="name">' + pn(p.name) + modeTag + (i === laiyin ? '<i class="laiyin">因</i>' : '') + (notesNow[p.name] ? '<i class="pnmark" title="有筆記">✎</i>' : '') + '</span>' +
+          shownLabelsHtml +
+          '<span class="stars">' + (mains.length ? '' : '<span class="empty">空宮' +
+            (borrowed.length ? '（借 ' + borrowed.join('、') + '）' : '') + '</span>') + starHtml +
+            (flowHere.length ? '<span class="flowstars">' + flowHere.join(' ') + '</span>' : '') +
+            (!shArrows && selfHua.some((h) => h.palace === i) ? '<span class="selfhua">' + selfHua.filter((h) => h.palace === i)
+              .map((h) => {
+                const sym = PR.selfHuaSymbol(h.centripetal, prefs().selfHuaBadgeStyle);
+                const cls = h.hua === '忌' ? 'ji' : (h.hua === '祿' ? 'lu' : (h.hua === '權' ? 'quan' : 'ke'));
+                return '<i class="' + cls + ' sh-' + (prefs().selfHuaBadgeStyle || 'classic') + '">' + h.star + sym + h.hua + '</i>';
+              }).join('') + '</span>' : '') +
+            ssHtml + '</span>' +
+          (ages ? '<span class="ages"><span class="ag-a">流年 ' + ages[0][i].join(',') + '</span><span class="ag-x">小限 ' + ages[1][i].join(',') + '</span></span>' : '') +
+          (dirs ? '<span class="dir dir-' + directionSide(i) + '">' + PALACE_DIRECTIONS[i] + '</span>' : '') +
+          (godsByP ? '<span class="gods">' + window.Shensha.TWELVE_GOD_GROUPS.filter((g) => !PR.starHidden(godsByP[g.key][i], hidden))
+            .map((g) => escHtml(PR.displayName(g.key, godsByP[g.key][i]))).join(' ') + '</span>' : '') +
+          '<span class="gz">' + p.gan + p.zhi + '</span>';
+      }
       // 神煞「+N」：開宮位面板看本宮全部星曜（同 App 宮格的 +N）
       cell.onclick = (e) => {
         const t = e && e.target;
@@ -869,17 +911,23 @@
     layer.innerHTML = window.ZiweiFlying.selfHuaSvg(arrows, size, (h) => PR.cssColor(st.colors[h]));
   }
 
-  /** 盤面模式一鍵切換（三合／自化／教學）：套用一組設定，之後仍可個別調整 */
+  /** 盤面模式一鍵切換（三合／自化／教學）＋ 版型切換（現代卡片／傳統直書） */
   function renderModeBar() {
     const bar = $('modeBar');
     if (!bar) return;
     const cur = PR.boardModeOf(prefs());
+    const curLayout = PR.boardLayoutOf(prefs());
     bar.innerHTML = '<span class="mlabel">盤面</span>' + Object.keys(PR.BOARD_MODES).map((k) =>
       '<button type="button" class="pchip' + (k === cur ? ' on' : '') + '" data-mode="' + k + '" title="' + escHtml(PR.BOARD_MODE_DESC[k]) + '">' +
-      PR.BOARD_MODES[k] + '</button>').join('');
+      PR.BOARD_MODES[k] + '</button>').join('') +
+      '<span class="mlabel" style="margin-left:8px">版型</span>' + Object.keys(PR.BOARD_LAYOUTS).map((k) =>
+      '<button type="button" class="pchip' + (k === curLayout ? ' on' : '') + '" data-layout="' + k + '" title="' + escHtml(PR.BOARD_LAYOUT_DESC[k]) + '">' +
+      PR.BOARD_LAYOUTS[k].slice(0, 2) + '</button>').join('');
     bar.onclick = (e) => {
       const b = e && e.target && e.target.closest ? e.target.closest('[data-mode]') : null;
-      if (b) applyBoardPatch(PR.boardModePreset(b.dataset.mode));
+      if (b) { applyBoardPatch(PR.boardModePreset(b.dataset.mode)); return; }
+      const l = e && e.target && e.target.closest ? e.target.closest('[data-layout]') : null;
+      if (l) applyBoardPatch({ boardLayout: l.dataset.layout });
     };
   }
 
@@ -1266,19 +1314,23 @@
     const Q = window.ZiweiQuiz;
     if (!Q) return;
     const recs = history();
-    const avail = (s) => s === '隨機生辰' || (s === '目前命盤' && !!state.chart) || (s === '命盤庫隨機' && recs.length > 0);
+    const avail = (s) => s === '隨機生辰' || s === '講義範例盤' || (s === '目前命盤' && !!state.chart) || (s === '命盤庫隨機' && recs.length > 0);
     if (!state.qz) {
-      state.qz = { source: state.chart ? '目前命盤' : recs.length ? '命盤庫隨機' : '隨機生辰', types: Q.TYPES.map((t) => t.id),
+      state.qz = { source: state.chart ? '目前命盤' : recs.length ? '命盤庫隨機' : '隨機生辰', level: '全部', types: Q.TYPES.map((t) => t.id),
         hideHua: true, autoCard: true, seed: typeof window.__quizSeed === 'number' ? window.__quizSeed : (Date.now() & 0x7FFFFFFF), q: null }; // __quizSeed：測試固定種子
     }
     const z = state.qz;
+    if (!z.level) z.level = '全部';
     if (!avail(z.source)) z.source = '隨機生辰';
     const L = learning(), stats = Q.stats(L), weak = Q.weakest(L), q = z.q;
     const sw = (act, on, text) => '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-act="' + act + '">' + (on ? '☑ ' : '☐ ') + text + '</button>';
-    showSheet('<h2>看盤題庫</h2><p class="meta">從命盤自動出選擇題，答案由排盤程式算出並附依據；定義以宮位四面（簡少年 ch11-1）為準。</p>' +
-      '<div class="dsrow">' + ['目前命盤', '命盤庫隨機', '隨機生辰'].map((s) => '<button type="button" class="pchip' + (s === z.source ? ' on' : '') + '" data-act="qzSource" data-v="' + s + '"' +
+    const shownTypes = Q.TYPES.filter((t) => z.level === '全部' || t.level === z.level);
+    showSheet('<h2>看盤題庫</h2><p class="meta">從命盤自動出選擇題（共 ' + Q.TYPES.length + ' 種題型），答案由排盤程式算出並附依據；定義以宮位四面（簡少年 ch11-1）為準。</p>' +
+      '<div class="dsrow">' + ['目前命盤', '命盤庫隨機', '講義範例盤', '隨機生辰'].map((s) => '<button type="button" class="pchip' + (s === z.source ? ' on' : '') + '" data-act="qzSource" data-v="' + s + '"' +
         (avail(s) ? '' : ' disabled') + '>' + s + '</button>').join('') + '</div>' +
-      '<div class="dsrow">' + Q.TYPES.map((t) => '<button type="button" class="pchip' + (z.types.includes(t.id) ? ' on' : '') + '" data-act="qzType" data-v="' + t.id + '">' +
+      '<div class="dsrow"><span class="meta">難度：</span>' + ['全部', '初', '中', '進'].map((lv) => '<button type="button" class="pchip' + (lv === z.level ? ' on' : '') + '" data-act="qzLevel" data-v="' + lv + '">' + lv + '</button>').join('') +
+        '<button type="button" class="mini" data-act="qzSelectLevel">' + (z.level === '全部' ? '全選全部' : '只選' + z.level + '級') + '</button></div>' +
+      '<div class="dsrow">' + shownTypes.map((t) => '<button type="button" class="pchip' + (z.types.includes(t.id) ? ' on' : '') + '" data-act="qzType" data-v="' + t.id + '">' +
         escHtml(t.name + '（' + t.level + '）') + '</button>').join('') + '</div>' +
       '<div class="dsrow">' + sw('qzHide', z.hideHua, '小盤隱藏四化') + sw('qzAuto', z.autoCard, '答錯加入複習卡') + '</div>' +
       '<button type="button" class="go" data-act="qzNext">' + (q ? '下一題' : '開始出題') + '</button>' +
@@ -1293,7 +1345,11 @@
       stats.map((s) => '<div class="meta">' + escHtml(s.name) + '：' + (s.attempts ? s.correct + '/' + s.attempts + '（' + s.rate + '%）' : '還沒答過') + '</div>').join(''));
     state.sheetAct = (d) => {
       if (d.act === 'qzSource') { if (avail(d.v)) z.source = d.v; }
-      else if (d.act === 'qzType') {
+      else if (d.act === 'qzLevel') { z.level = d.v; }
+      else if (d.act === 'qzSelectLevel') {
+        const ids = Q.TYPES.filter((t) => z.level === '全部' || t.level === z.level).map((t) => t.id);
+        if (ids.length) z.types = ids;
+      } else if (d.act === 'qzType') {
         if (z.types.includes(d.v)) { if (z.types.length > 1) z.types = z.types.filter((t) => t !== d.v); } else z.types = Q.TYPES.map((t) => t.id).filter((t) => t === d.v || z.types.includes(t));
       } else if (d.act === 'qzHide') z.hideHua = !z.hideHua;
       else if (d.act === 'qzAuto') z.autoCard = !z.autoCard;
@@ -1312,8 +1368,21 @@
     };
   }
   function quizNext(recs) {
-    const Q = window.ZiweiQuiz, z = state.qz;
+    const Q = window.ZiweiQuiz, PR = window.ZiweiPractice, z = state.qz;
     z.msg = null;
+    let exList = state.prExamples || (window.ZiweiJianExamples && window.ZiweiJianExamples.examples) || null;
+    if (z.source === '講義範例盤' && !exList) {
+      z.msg = '正在載入講義範例盤…';
+      practiceExamples().then((data) => {
+        state.prExamples = (data && data.examples) || [];
+        quizNext(recs);
+        openQuiz();
+      }).catch((e) => {
+        z.msg = '講義範例盤載入失敗：' + (e && e.message ? e.message : e);
+        openQuiz();
+      });
+      return;
+    }
     for (let tries = 0; tries < 8; tries++) {
       z.seed = (z.seed + 1) & 0x7FFFFFFF;
       let chart = null, label = null;
@@ -1323,6 +1392,11 @@
           const r = recs[Math.floor(Q.rng(z.seed)() * recs.length)];
           chart = chartOfInput(r);
           label = r.name || '';
+        } else if (z.source === '講義範例盤') {
+          if (!PR || !exList.length) continue;
+          const ex = exList[Math.floor(Q.rng(z.seed)() * exList.length)];
+          chart = PR.chartOf(ex);
+          label = '講義 ' + ex.book + ' p' + ex.page + '｜' + ex.title;
         } else {
           const b = Q.randomBirth(z.seed);
           chart = Z.chartFromSolar({ y: b.y, m: b.m, d: b.d, h: b.h, mi: b.mi }, b.gender, schoolOpts());
@@ -1489,13 +1563,26 @@
     }
     if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
     state.videoUrl = URL.createObjectURL(f);
+    state.lastVideoPos = state.lastVideoPos || {};
+    state.lastVideoPos[video] = sec;
     showModal('<h2>第 ' + video + ' 集　' + time + '</h2><video id="vidPlayer" controls playsinline src="' + state.videoUrl + '"></video>' +
-      '<div class="lecbtns"><button type="button" class="go" data-lp="close">返回</button></div>');
+      '<div class="lecbtns"><button type="button" class="mini" id="vidNoteBtn">⏱ 記一筆</button><button type="button" class="go" data-lp="close">返回</button></div>');
     const v = $('vidPlayer');
     v.addEventListener('loadedmetadata', () => {
       v.currentTime = Math.min(sec, Math.max(0, (v.duration || sec + 1) - 1));
       if (v.play) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
     });
+    v.addEventListener('timeupdate', () => {
+      if (Number.isFinite(v.currentTime)) state.lastVideoPos[video] = Math.floor(v.currentTime);
+    });
+    if ($('vidNoteBtn')) {
+      $('vidNoteBtn').onclick = () => {
+        const cur = Number.isFinite(v.currentTime) ? Math.floor(v.currentTime) : (state.lastVideoPos[video] ?? sec);
+        state.lastVideoPos[video] = cur;
+        if (v.pause) v.pause();
+        videoNoteForm(video, cur, '', '');
+      };
+    }
   }
 
   // ---------------------------------------------------------- 課程：收藏、已讀、筆記（ziwei.learning，鍵與 App 相同）
@@ -1562,7 +1649,12 @@
       if (d.act === 'lcRead') setLearning(d.k, { read: !cur.read });
       else if (d.act === 'lcFav' || d.act === 'lcCourseFav') setLearning(d.k, { favorite: !cur.favorite });
       else if (d.act === 'lcNote') setLearning(d.k, { note: String($(d.id).value || '').trim() });
-      else if (d.act === 'vnAdd') { videoNoteForm(+d.ep, SM.parseTime(d.t) || 0, '', ''); return; }
+      else if (d.act === 'vnAdd') {
+        const ep = +d.ep;
+        const pre = (state.lastVideoPos && state.lastVideoPos[ep] != null) ? state.lastVideoPos[ep] : (SM.parseTime(d.t) || 0);
+        videoNoteForm(ep, pre, '', '');
+        return;
+      }
       else if (d.act === 'vnDel') { const v = learning()[d.k]; if (v && SM.validVideoNote(v)) putLearning(d.k, SM.removed(v)); }
       else return;
       state.lecOpen = +d.ep;
@@ -1713,14 +1805,20 @@
     return '<div class="cbazi">' + [3, 2, 1, 0].map(col).join('') + '</div>';
   }
 
-  /** 中宮內容（顯示設定的「中宮顯示」決定項目與順序） */
+  /** 中宮內容（傳統直書固定納入四柱與圖例；現代卡片依「中宮顯示」設定） */
   function centerHtml(chart, ov) {
     const p = prefs();
-    const lines = PR.center.centerLines({ chart, ov, record: savedEntry() || {}, sharedText: p.centerText || '' },
-      PR.centerLayoutOf(p.centerLayout));
+    const trad = PR.boardLayoutOf(p) === 'traditional';
+    const centerLay = trad
+      ? ['summary', 'solar', 'lunar', 'mingzhu', 'laiyin', 'qiyun', 'strength', 'baziTable', 'annual', 'decade', 'custom'].map((id) => ({ id, on: true }))
+      : PR.centerLayoutOf(p.centerLayout);
+    const lines = PR.center.centerLines({ chart, ov, record: savedEntry() || {}, sharedText: p.centerText || '' }, centerLay);
     const st = boardArrowStyle();
     const legend = PR.selfHuaDisplayOf(p) === 'arrow' ? '<div class="shlegend" data-nodk>' + PR.HUA_ORDER.map((h) =>
       '<span style="color:' + PR.cssColor(st.colors[h]) + '">● ' + h + '</span>').join('') + '<small>自化：往外離心、往內向心</small></div>' : '';
+    const tradLegend = trad
+      ? '<div class="t-cleg"><span class="t-sq n"></span>祿 <span class="t-sq a"></span>權 <span class="t-sq d"></span>科 <span class="t-sq f"></span>忌</div>'
+      : '';
     return legend + ptext(lines.map((l) => {
       switch (l.kind) {
         case 'title': return '<div class="ctitle">' + escHtml(l.value) + '</div>';
@@ -1732,7 +1830,7 @@
         case 'hint': return '<div class="cmore">' + l.value + '</div>';
         default: return '';
       }
-    }).join('') + schoolNote(chart));
+    }).join('') + tradLegend + schoolNote(chart));
   }
 
   // ---------------------------------------------------------- 顯示設定：字級、字型、深色模式、宮名、中宮
@@ -1944,7 +2042,9 @@
         Object.keys(PR.BOARD_FONT_PARTS).map((k) => '<div class="dsrow"><span class="dslabel">' + PR.BOARD_FONT_PARTS[k] + '</span>' +
           PR.BOARD_FONT_STEPS.map(([l, v]) => '<button type="button" class="pchip' + (Math.abs(bf[k] - v) < 0.001 ? ' on' : '') +
             '" data-act="bfSet" data-k="' + k + '" data-v="' + v + '">' + l + '</button>').join('') + '</div>').join(''),
-      items: () => '<h3>盤面精簡度</h3><div class="dsrow">' + Object.keys(BOARD_DENSITIES).map((k) => chip('dsDensity', k, BOARD_DENSITIES[k], dens === k)).join('') + '</div>' +
+      items: () => '<h3>盤面版型</h3><div class="dsrow">' + Object.keys(PR.BOARD_LAYOUTS).map((k) => chip('dsLayout', k, PR.BOARD_LAYOUTS[k], PR.boardLayoutOf(p) === k)).join('') + '</div>' +
+        '<p class="meta">' + PR.BOARD_LAYOUT_DESC[PR.boardLayoutOf(p)] + '</p>' +
+        '<h3>盤面精簡度</h3><div class="dsrow">' + Object.keys(BOARD_DENSITIES).map((k) => chip('dsDensity', k, BOARD_DENSITIES[k], dens === k)).join('') + '</div>' +
         '<p class="meta">' + BOARD_DENSITY_DESC[dens] + '</p>' +
         toggle('dsFlag', 'showPalaceAges', !!p.showPalaceAges, '每宮列出流年、小限歲數', '1–72 虛歲；完整盤預設開啟') +
         toggle('dsFlag', 'showDirections', !!p.showDirections, '盤外圍標示方位', '上南下北、左東右西；完整盤預設開啟') +
@@ -2026,6 +2126,7 @@
         case 'dsStarPreset': setPrefs({ starPreset: d.v, starColors: { ...PR.STAR_COLOR_PRESETS[d.v] } }); break;
         case 'dsStarReset': setPrefs({ starPreset: 'classic', starColors: { ...PR.DEFAULT_STAR_COLORS } }); break;
         case 'dsScale': setPrefs({ textScale: +d.v }); break;
+        case 'dsLayout': setPrefs({ boardLayout: d.v }); break;
         case 'dsTheme': setPrefs({ theme: d.v }); break;
         case 'dsFont': setPrefs({ fontKey: d.v }); break;
         case 'dsFriend': setPrefs({ palaceFriend: d.v }); break;
@@ -2083,7 +2184,8 @@
       ['dualBtn', '雙人看盤', '兩張完整命盤並排，流運同步、左右對調、各自切流年', '👥 合盤與比對'],
       ['crossFlyBtn', '宮位飛入', '任一宮或生年對多人的落點與四化，反查誰飛入我的某一宮', '👥 合盤與比對'],
       ['peopleBtn', '人物入盤', '家人、伴侶、同事依太歲入卦落在我盤上的哪一宮', '👥 合盤與比對'],
-      ['groupSynBtn', '多人關係圖', '三人以上兩兩合盤評分矩陣，點擊查看雙向太歲入卦', '👥 合盤與比對'],
+      ['groupSynBtn', '多人關係圖', '三人以上兩兩合盤評分矩陣與祿忌流向圖', '👥 合盤與比對'],
+      ['pairTimelineBtn', '雙人時間軸', '疊合兩人一生運勢曲線，標記結婚／同祿同忌／大限飛忌年份', '👥 合盤與比對'],
       ['similarBtn', '相似命盤比對', '搜尋同命宮主星、同格局或同大限走向並對照經歷', '👥 合盤與比對'],
       ['statsBtn', '同類盤統計', '依分類與標籤統計命盤紀錄裡的同類盤', '👥 合盤與比對'],
       ['rectifyBtn', '定盤', '時辰不確定時，用十二時辰比對', '⏱ 時辰與定盤'],
@@ -2156,7 +2258,8 @@
     '合盤': '兩人 配對 夫妻 太歲入卦',
     '宮位飛入': '四化 飛化 交叉飛星 影響 反查 對方',
     '人物入盤': '家人 生肖 太歲入卦 落宮 全家',
-    '多人關係圖': '三人 團隊 家人 合盤',
+    '多人關係圖': '三人 團隊 家人 合盤 祿忌流向 網路圖',
+    '雙人時間軸': '合盤 曲線 走勢 結婚 流年 時間軸 兩人',
     '相似命盤比對': '同格局 同主星 相似',
     '同類盤統計': '標籤 分類 統計 分布',
     '定盤': '時辰 校正 事件 不確定',
@@ -2255,6 +2358,7 @@
     if (id === 'similarBtn') { openSimilarModal(); return; }
     if (id === 'natalBtn') { openNatalMenu(); return; }
     if (id === 'groupSynBtn') { openGroupSynastryModal(); return; }
+    if (id === 'pairTimelineBtn') { openPairTimeline(); return; }
     if (id === 'eventLogBtn') { state.eventOwnerOverride = null; state.eventSnapshotOverride = null; state.eventChartOverride = null; openEventLogModal(); return; }
     if (id === 'reportExportBtn') { openExportReportModal(); return; }
     if (id === 'voiceBirthBtn') { if (window.VoiceBirth) window.VoiceBirth.openVoiceBirthModal(); return; }
@@ -3351,10 +3455,10 @@
     if (year == null || year < chart.lunar.year) return null;
     try { return Z.overlay(chart, year); } catch (e) { return null; }
   }
-  function openDual(right) {
+  function openDual(right, year) {
     if (!state.chart) return;
     const saved = savedEntry();
-    const y = state.ov ? state.ov.year : thisLunarYear();
+    const y = typeof year === 'number' ? year : (state.ov ? state.ov.year : thisLunarYear());
     state.dual = {
       sides: [{ name: (saved && saved.name) || '目前命盤', chart: state.chart, record: saved || null }, right || null],
       years: [y, y], sync: true, sel: [null, null], bazi: [false, false], today: y,
@@ -7081,9 +7185,59 @@
     });
 
     let selectedPair = null; // [i, j]
+    let tab = 'matrix'; // 'matrix' | 'network'
+    let relType = 'general';
+    let netPalace = '生年';
+    let netLayer = '本命';
+    let netYear = Number($('year').value) || thisLunarYear();
+    let focusNode = null;
+
+    const netSvg = (net) => {
+      const n = members.length, size = 300, cx = 150, cy = 150, rad = 104, nodeR = 20;
+      const pts = members.map((_, i) => {
+        const ang = -Math.PI / 2 + i * 2 * Math.PI / n;
+        return [cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad];
+      });
+      const pairSeq = {};
+      const arrows = [];
+      net.edges.forEach((e) => {
+        const k = e.from + '>' + e.to, seq = pairSeq[k] || 0;
+        pairSeq[k] = seq + 1;
+        const [x1, y1] = pts[e.from], [x2, y2] = pts[e.to];
+        const dx = x2 - x1, dy = y2 - y1, dist = Math.hypot(dx, dy) || 1;
+        const ux = dx / dist, uy = dy / dist, px = -uy, py = ux;
+        const curve = 14 + seq * 9;
+        const sx = x1 + ux * nodeR, sy = y1 + uy * nodeR;
+        const ex2 = x2 - ux * nodeR, ey2 = y2 - uy * nodeR;
+        const mx = (sx + ex2) / 2 + px * curve, my = (sy + ey2) / 2 + py * curve;
+        const active = focusNode == null || e.from === focusNode || e.to === focusNode;
+        const col = e.hua === '祿' ? '#1b7f3a' : '#b71c1c';
+        const op = active ? '0.88' : '0.16';
+        const dash = e.clash ? ' stroke-dasharray="5,4"' : '';
+        const tdx = ex2 - mx, tdy = ey2 - my, td = Math.hypot(tdx, tdy) || 1;
+        const tux = tdx / td, tuy = tdy / td, tpx = -tuy, tpy = tux;
+        const ax1 = (ex2 - tux * 7 + tpx * 3.5).toFixed(1), ay1 = (ey2 - tuy * 7 + tpy * 3.5).toFixed(1);
+        const ax2 = (ex2 - tux * 7 - tpx * 3.5).toFixed(1), ay2 = (ey2 - tuy * 7 - tpy * 3.5).toFixed(1);
+        arrows.push('<path d="M' + sx.toFixed(1) + ',' + sy.toFixed(1) + ' Q' + mx.toFixed(1) + ',' + my.toFixed(1) + ' ' + ex2.toFixed(1) + ',' + ey2.toFixed(1) +
+          '" fill="none" stroke="' + col + '" stroke-width="' + (active ? 1.8 : 1) + '" opacity="' + op + '"' + dash + '/>' +
+          '<polygon points="' + ex2.toFixed(1) + ',' + ey2.toFixed(1) + ' ' + ax1 + ',' + ay1 + ' ' + ax2 + ',' + ay2 + '" fill="' + col + '" opacity="' + op + '"/>');
+      });
+      const nodes = members.map((m, i) => {
+        const [x, y] = pts[i], on = focusNode === i;
+        return '<g class="grp-node" data-i="' + i + '" style="cursor:pointer">' +
+          '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + nodeR + '" fill="' + (on ? '#6b3fa0' : '#efe6d8') + '" stroke="#6b3fa0" stroke-width="' + (on ? 2.6 : 1.3) + '"/>' +
+          '<text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + (on ? '#fff' : '#2d241c') + '">' +
+          escHtml(Array.from(m.label).slice(0, 3).join('')) + '</text></g>';
+      }).join('');
+      return '<svg viewBox="0 0 300 300" style="width:100%;max-width:320px;display:block;margin:6px auto">' + arrows.join('') + nodes + '</svg>' +
+        '<div style="text-align:center;font-size:11.5px;margin-bottom:8px"><span style="color:#1b7f3a;font-weight:700">━ 化祿</span>　<span style="color:#b71c1c;font-weight:700">━ 化忌</span>　<span style="color:#b71c1c;font-weight:700">┄ 忌沖</span></div>';
+    };
+
     const render = () => {
       const candidates = saved.map(toMember).filter((m) => m && !members.some((x) => x.id === m.id));
-      let html = '<h2>🕸 多人關係圖（合盤矩陣）</h2>' +
+      let html = '<h2>🕸 多人關係圖</h2>' +
+        '<div class="dsrow"><button type="button" id="grpTabMatrix" class="pchip' + (tab === 'matrix' ? ' on' : '') + '" data-grptab="matrix">評分矩陣</button>' +
+        '<button type="button" id="grpTabNetwork" class="pchip' + (tab === 'network' ? ' on' : '') + '" data-grptab="network">祿忌流向圖</button></div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">' +
         members.map((m, idx) => '<span class="pill" style="padding:4px 8px;border:1px solid #c9bfa9;border-radius:12px;font-size:12px">' +
           (idx + 1) + '. ' + escHtml(m.label) +
@@ -7100,52 +7254,100 @@
         '<input id="grpDate" type="date" value="1992-06-15">' +
         '<input id="grpTime" type="time" value="10:00">' +
         '<select id="grpGender"><option value="女">女</option><option value="男">男</option></select>' +
-        '<button type="button" id="grpAddManual" class="go">新增成員</button></div>';
+        '<button type="button" id="grpAddManual" class="go">新增成員</button></div>' +
+        (REL ? '<div class="dsrow" style="margin-top:6px"><span class="meta">關係類型：</span>' +
+          REL.RELATION_TYPES.map((t) => '<button type="button" class="pchip' + (t.id === relType ? ' on' : '') + '" data-grptype="' + t.id + '">' + escHtml(t.label) + '</button>').join('') + '</div>' : '');
 
-      if (members.length < 3) {
-        html += '<p class="meta">目前已選 ' + members.length + ' 人；請至少加入 3 位成員（如家人或團隊夥伴）即可產生關係矩陣。</p>';
-      } else {
-        const mat = X.buildGroupMatrix(members);
-        html += '<p class="meta">團體平均契合度：<b>' + mat.averageScore + ' 分</b>' +
-          (mat.bestPair ? '｜最佳默契：<b>' + escHtml(members[mat.bestPair.i].label + ' ↔ ' + members[mat.bestPair.j].label) + '</b>（' + mat.bestPair.mutualScore + '分）' : '') +
-          (mat.cautionPair && mat.cautionPair !== mat.bestPair ? '｜磨合留意：<b>' + escHtml(members[mat.cautionPair.i].label + ' ↔ ' + members[mat.cautionPair.j].label) + '</b>（' + mat.cautionPair.mutualScore + '分）' : '') +
-          '<br>橫列為主（我方）、直欄為客（對方入我方盤）；點擊格子看「雙向太歲入卦」。</p>';
-        html += '<div style="overflow-x:auto"><table class="flow"><tr><th>主＼客</th>' +
-          members.map((m) => '<th>' + escHtml(m.label) + '</th>').join('') + '</tr>' +
-          members.map((rowM, i) => '<tr><th>' + escHtml(rowM.label) + '</th>' +
-            members.map((colM, j) => {
-              if (i === j) return '<td style="text-align:center;color:#999">—</td>';
-              const cell = mat.cells[i][j];
-              const bg = cell.score >= 80 ? '#e8f5e9' : (cell.score >= 68 ? '#e3f2fd' : (cell.score >= 55 ? '#fff8e1' : '#ffebee'));
-              return '<td class="grp-cell" data-i="' + i + '" data-j="' + j + '" style="cursor:pointer;background:' + bg + ';text-align:center">' +
-                '<b>' + cell.score + '分</b><br><small>' + cell.tier + '・入' + pn(cell.synastry.palace) + '</small></td>';
-            }).join('') + '</tr>').join('') +
-          '</table></div>';
+      if (tab === 'matrix') {
+        if (members.length < 3) {
+          html += '<p class="meta">目前已選 ' + members.length + ' 人；請至少加入 3 位成員（如家人或團隊夥伴）即可產生關係矩陣。</p>';
+        } else {
+          const mat = X.buildGroupMatrix(members, relType);
+          html += '<p class="meta">團體平均契合度：<b>' + mat.averageScore + ' 分</b>' +
+            (mat.bestPair ? '｜最佳默契：<b>' + escHtml(members[mat.bestPair.i].label + ' ↔ ' + members[mat.bestPair.j].label) + '</b>（' + mat.bestPair.mutualScore + '分）' : '') +
+            (mat.cautionPair && mat.cautionPair !== mat.bestPair ? '｜磨合留意：<b>' + escHtml(members[mat.cautionPair.i].label + ' ↔ ' + members[mat.cautionPair.j].label) + '</b>（' + mat.cautionPair.mutualScore + '分）' : '') +
+            '<br>橫列為主（我方）、直欄為客（對方入我方盤）；點擊格子看「雙向太歲入卦」。</p>';
+          html += '<div style="overflow-x:auto"><table class="flow"><tr><th>主＼客</th>' +
+            members.map((m) => '<th>' + escHtml(m.label) + '</th>').join('') + '</tr>' +
+            members.map((rowM, i) => '<tr><th>' + escHtml(rowM.label) + '</th>' +
+              members.map((colM, j) => {
+                if (i === j) return '<td style="text-align:center;color:#999">—</td>';
+                const cell = mat.cells[i][j];
+                const bg = cell.score >= 80 ? '#e8f5e9' : (cell.score >= 68 ? '#e3f2fd' : (cell.score >= 55 ? '#fff8e1' : '#ffebee'));
+                return '<td class="grp-cell" data-i="' + i + '" data-j="' + j + '" style="cursor:pointer;background:' + bg + ';text-align:center">' +
+                  '<b>' + cell.score + '分</b><br><small>' + cell.tier + '・入' + pn(cell.synastry.palace) + '</small></td>';
+              }).join('') + '</tr>').join('') +
+            '</table></div>';
 
-        if (selectedPair) {
-          const [si, sj] = selectedPair;
-          const a = mat.cells[si] && mat.cells[si][sj];
-          const b = mat.cells[sj] && mat.cells[sj][si];
-          if (a && b) {
-            const side = (p) => '<div class="rec" style="flex-direction:column;align-items:flex-start">' +
-              '<b>' + escHtml(p.to.label + ' 入 ' + p.from.label + ' 盤（' + p.score + '分 · ' + p.tier + '）') + '</b>' +
-              '<small>以對方【' + p.synastry.level + '柱 ' + p.synastry.gan + p.synastry.zhi + '】入我方【' + pn(p.synastry.palace) + '】</small>' +
-              '<div style="font-size:12px;margin-top:4px">' + p.synastry.sihua.map(([h, s, pl]) => '化' + h + '(' + s + ')→' + (pl ? pn(pl) : '—')).join('　') + '</div></div>';
-            html += '<h3>雙向太歲入卦：' + escHtml(members[si].label + ' ↔ ' + members[sj].label) + '</h3>' + side(a) + side(b);
-            const gDeep = X.synastryDeep(members[si].chart, members[sj].chart, Number($('year').value) || new Date().getFullYear());
-            html += '<div class="rec" style="flex-direction:column;align-items:flex-start">' +
-              '<b>進階合盤（綜合 ' + gDeep.compositeScore + ' 分）</b>' +
-              '<small>主星配對：' + escHtml(gDeep.starMatch.summary) + '</small>' +
-              '<small>大限同步：' + escHtml(gDeep.decadeSync.note) + '</small>' +
-              ([...gDeep.aCrossHighlights.slice(0, 3), ...gDeep.bCrossHighlights.slice(0, 3)].map((h) => '<div style="font-size:11.5px">・' + escHtml(h) + '</div>').join('')) +
-              '</div>';
+          if (selectedPair) {
+            const [si, sj] = selectedPair;
+            const a = mat.cells[si] && mat.cells[si][sj];
+            const b = mat.cells[sj] && mat.cells[sj][si];
+            if (a && b) {
+              const side = (p) => '<div class="rec" style="flex-direction:column;align-items:flex-start">' +
+                '<b>' + escHtml(p.to.label + ' 入 ' + p.from.label + ' 盤（' + p.score + '分 · ' + p.tier + '）') + '</b>' +
+                '<small>以對方【' + p.synastry.level + '柱 ' + p.synastry.gan + p.synastry.zhi + '】入我方【' + pn(p.synastry.palace) + '】</small>' +
+                '<div style="font-size:12px;margin-top:4px">' + p.synastry.sihua.map(([h, s, pl]) => '化' + h + '(' + s + ')→' + (pl ? pn(pl) : '—')).join('　') + '</div></div>';
+              html += '<h3>雙向太歲入卦：' + escHtml(members[si].label + ' ↔ ' + members[sj].label) + '</h3>' + side(a) + side(b);
+              const gDeep = X.synastryDeep(members[si].chart, members[sj].chart, Number($('year').value) || new Date().getFullYear());
+              html += '<div class="rec" style="flex-direction:column;align-items:flex-start">' +
+                '<b>進階合盤（綜合 ' + gDeep.compositeScore + ' 分）</b>' +
+                '<small>主星配對：' + escHtml(gDeep.starMatch.summary) + '</small>' +
+                '<small>大限同步：' + escHtml(gDeep.decadeSync.note) + '</small>' +
+                ([...gDeep.aCrossHighlights.slice(0, 3), ...gDeep.bCrossHighlights.slice(0, 3)].map((h) => '<div style="font-size:11.5px">・' + escHtml(h) + '</div>').join('')) +
+                '</div>';
+            }
           }
+        }
+      } else if (REL) {
+        html += '<div class="synform" style="margin-top:6px"><label>來源 <select id="grpNetPalace">' +
+          '<option value="生年"' + (netPalace === '生年' ? ' selected' : '') + '>生年（太歲入卦）</option>' +
+          Z.PALACE_NAMES.map((p) => '<option value="' + p + '"' + (netPalace === p ? ' selected' : '') + '>' + escHtml(pn(p)) + '</option>').join('') +
+          '</select></label>' +
+          (netPalace !== '生年' ? '<label>層 <select id="grpNetLayer">' + REL.LAYERS.map((l) => '<option value="' + l + '"' + (netLayer === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' : '') +
+          (netPalace !== '生年' && netLayer !== '本命' ? '<button type="button" class="mini" id="grpNetPrev">‹</button><b>' + netYear + '</b><button type="button" class="mini" id="grpNetNext">›</button>' : '') +
+          '</div>';
+        if (members.length < 2) {
+          html += '<p class="meta">請至少加入 2 位成員即可繪製祿忌流向圖。</p>';
+        } else {
+          const net = REL.groupNetwork(members, { type: relType, palace: netPalace, layer: netLayer, year: netYear });
+          const shownEdges = focusNode == null ? net.edges : net.edges.filter((e) => e.from === focusNode || e.to === focusNode);
+          html += '<p class="meta">看重宮位：' + escHtml(REL.typeOf(relType).palaces.map(pn).join('、')) + '。點節點或統計列篩選。</p>' +
+            netSvg(net) +
+            (net.notes.length ? '<div class="rec" style="flex-direction:column;align-items:flex-start"><b>流向重點</b>' + net.notes.map((n) => '<div>・' + escHtml(n) + '</div>').join('') + '</div>' : '') +
+            '<div class="rec" style="flex-direction:column;align-items:flex-start"><b>個人祿忌收支統計</b>' +
+            net.stats.map((s, idx) => '<div class="grp-stat" data-i="' + idx + '" style="cursor:pointer;width:100%;padding:2px 0' + (focusNode === idx ? ';font-weight:700' : '') + '">' +
+              escHtml(s.label) + '：出祿 ' + s.luOut + ' · 入祿 ' + s.luIn + ' ／ 出忌 ' + s.jiOut + ' · 入忌 ' + s.jiIn + '</div>').join('') + '</div>' +
+            '<div class="rec" style="flex-direction:column;align-items:flex-start"><b>團隊組成（星系格分布）</b>' +
+            '<div><b>' + escHtml(net.team.summary) + '</b></div>' +
+            '<small>' + Object.entries(net.team.counts).map(([k, v]) => k + ' ' + v + ' 人').join('　') + '</small>' +
+            net.team.members.map((m) => '<div>・' + escHtml(m.label + '：' + m.system + '（' + m.family + '）') + '</div>').join('') + '</div>' +
+            '<div class="rec" style="flex-direction:column;align-items:flex-start"><b>' +
+            (focusNode == null ? '全部流向（' + shownEdges.length + ' 條）' : escHtml(members[focusNode].label) + ' 相關流向（' + shownEdges.length + ' 條）') + '</b>' +
+            (shownEdges.length ? shownEdges.map((e) => '<div style="font-size:12px;color:' + (e.hua === '祿' ? '#1b7f3a' : '#b71c1c') + '">' +
+              escHtml(members[e.from].label + ' → ' + members[e.to].label + '：化' + e.hua + '（' + e.star + '）' + (e.clash ? '沖' : '入') + pn(e.toPalace)) + '</div>').join('') : '<small>沒有符合條件的祿忌流向。</small>') +
+            '</div>';
         }
       }
 
       showSheet(html);
+      if ($('grpTabMatrix')) $('grpTabMatrix').onclick = () => { tab = 'matrix'; render(); };
+      if ($('grpTabNetwork')) $('grpTabNetwork').onclick = () => { tab = 'network'; render(); };
+      document.querySelectorAll('[data-grptab]').forEach((b) => {
+        b.onclick = () => { tab = b.dataset.grptab; render(); };
+      });
+      document.querySelectorAll('[data-grptype]').forEach((b) => {
+        b.onclick = () => { relType = b.dataset.grptype; render(); };
+      });
+      if ($('grpNetPalace')) $('grpNetPalace').onchange = () => { netPalace = $('grpNetPalace').value; render(); };
+      if ($('grpNetLayer')) $('grpNetLayer').onchange = () => { netLayer = $('grpNetLayer').value; render(); };
+      if ($('grpNetPrev')) $('grpNetPrev').onclick = () => { netYear--; render(); };
+      if ($('grpNetNext')) $('grpNetNext').onclick = () => { netYear++; render(); };
+      document.querySelectorAll('.grp-node, .grp-stat').forEach((el) => {
+        el.onclick = () => { const i = +el.dataset.i; focusNode = focusNode === i ? null : i; render(); };
+      });
       document.querySelectorAll('.grp-rm').forEach((b) => {
-        b.onclick = () => { members.splice(+b.dataset.i, 1); selectedPair = null; render(); };
+        b.onclick = () => { members.splice(+b.dataset.i, 1); selectedPair = null; focusNode = null; render(); };
       });
       if ($('grpAddPick')) {
         $('grpAddPick').onclick = () => {
@@ -7166,6 +7368,127 @@
       document.querySelectorAll('.grp-cell').forEach((td) => {
         td.onclick = () => { selectedPair = [+td.dataset.i, +td.dataset.j]; render(); };
       });
+    };
+    render();
+  }
+
+  /** 雙人時間軸：疊合兩人流年運勢曲線、標記重點年份，點擊某年可直接開雙人看盤（0.59.0） */
+  function openPairTimeline() {
+    if (!state.chart || !REL) return;
+    const hist = history();
+    const saved = savedEntry();
+    const baseYear = state.ov ? state.ov.year : thisLunarYear();
+    let left = { name: (saved && saved.name) || '目前命盤', chart: state.chart, record: saved || null };
+    let right = null;
+    if (hist.length) {
+      const cand = hist.find((r) => !saved || REL.memberKey(r) !== REL.memberKey(saved)) || hist[0];
+      try {
+        const c = chartOfInput(cand);
+        if (c) right = { name: dualLabel(cand), chart: c, record: cand };
+      } catch (e) { /* ignore */ }
+    }
+    let relType = right ? REL.relationTypeOf((right.record && right.record.relationship) || '') : 'general';
+    let startY = baseYear - 5, endY = baseYear + 15, selY = baseYear;
+
+    const chartSvg = (years) => {
+      const W = 520, H = 190, padL = 28, padR = 12, padT = 12, padB = 24;
+      const w = W - padL - padR, h = H - padT - padB;
+      const xAt = (i) => padL + (years.length <= 1 ? w / 2 : w * i / (years.length - 1));
+      const yAt = (s) => padT + h * (1 - Math.max(0, Math.min(1, (s - 35) / 60)));
+      const grid = [40, 60, 80].map((s) => {
+        const y = yAt(s).toFixed(1);
+        return '<line x1="' + padL + '" y1="' + y + '" x2="' + (padL + w) + '" y2="' + y + '" stroke="#ccc" stroke-width="0.7"/>' +
+          '<text x="4" y="' + (+y + 3) + '" font-size="9" fill="#888">' + s + '</text>';
+      }).join('');
+      const pathFor = (key, col) => {
+        let d = '', open = false;
+        years.forEach((r, i) => {
+          if (r[key] == null) { open = false; return; }
+          d += (open ? ' L' : ' M') + xAt(i).toFixed(1) + ',' + yAt(r[key]).toFixed(1);
+          open = true;
+        });
+        return d ? '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2"/>' : '';
+      };
+      const selIdx = years.findIndex((r) => r.year === selY);
+      const selLine = selIdx >= 0 ? '<line x1="' + xAt(selIdx).toFixed(1) + '" y1="' + padT + '" x2="' + xAt(selIdx).toFixed(1) + '" y2="' + (padT + h) + '" stroke="#888" stroke-width="1"/>' : '';
+      const dots = years.map((r, i) => {
+        const x = xAt(i).toFixed(1);
+        const mk = r.marks.length ? '<circle cx="' + x + '" cy="' + (padT + h - 4) + '" r="3.2" fill="#b71c1c"/>' : '';
+        const lbl = (i % 5 === 0 || i === years.length - 1) ? '<text x="' + x + '" y="' + (padT + h + 14) + '" text-anchor="middle" font-size="9" fill="#888">' + r.year + '</text>' : '';
+        const hit = '<rect class="pt-yr" data-y="' + r.year + '" x="' + (+x - 10) + '" y="' + padT + '" width="20" height="' + (h + 16) + '" fill="transparent" style="cursor:pointer"/>';
+        return mk + lbl + hit;
+      }).join('');
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block">' + grid + selLine + pathFor('scoreA', '#1e5b94') + pathFor('scoreB', '#b45309') + dots + '</svg>';
+    };
+
+    const render = () => {
+      const pickOpts = hist.map((r, i) => '<option value="' + i + '">' + escHtml(dualLabel(r) + '（' + r.date + '）') + '</option>').join('');
+      let html = '<h2>📈 雙人時間軸</h2>' +
+        '<div class="synform"><label>A：<b>' + escHtml(left.name) + '</b> <select id="ptPickA"><option value="">換人…</option>' + pickOpts + '</select></label>' +
+        '<label>B：<b>' + escHtml(right ? right.name : '未選擇') + '</b> <select id="ptPickB"><option value="">' + (right ? '換人…' : '選擇對象…') + '</option>' + pickOpts + '</select></label></div>' +
+        '<div class="dsrow"><span class="meta">關係類型：</span>' +
+        REL.RELATION_TYPES.map((t) => '<button type="button" class="pchip' + (t.id === relType ? ' on' : '') + '" data-pttype="' + t.id + '">' + escHtml(t.label) + '</button>').join('') + '</div>' +
+        '<div class="dsrow"><button type="button" class="mini" id="ptPrev10">◀ 前 10 年</button><b>' + startY + ' – ' + endY + ' 年</b>' +
+        '<button type="button" class="mini" id="ptNext10">後 10 年 ▶</button>' +
+        '<button type="button" class="mini" id="ptReset">今年前後</button></div>';
+
+      if (!right) {
+        html += '<p class="meta">請先選擇對象命盤（從上方選單挑選，命盤庫需有已存命盤）。</p>';
+      } else {
+        const tl = REL.pairTimeline(left.chart, right.chart, startY, endY, { type: relType });
+        const selRow = tl.years.find((r) => r.year === selY) || tl.years[0];
+        const marked = tl.years.filter((r) => r.marks.length > 0);
+        html += chartSvg(tl.years) +
+          '<div style="text-align:center;font-size:11.5px;margin-bottom:8px"><span style="color:#1e5b94;font-weight:700">━ ' + escHtml(left.name) + '</span>　' +
+          '<span style="color:#b45309;font-weight:700">━ ' + escHtml(right.name) + '</span>　<span style="color:#b71c1c">● 有重要標記年份</span></div>';
+        if (selRow) {
+          const gz = Z.GAN[((selRow.year - 4) % 10 + 10) % 10] + Z.ZHI[((selRow.year - 4) % 12 + 12) % 12];
+          html += '<div class="rec" id="ptSelected" style="flex-direction:column;align-items:flex-start">' +
+            '<div style="display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px">' +
+            '<b>' + selRow.year + ' 年（' + gz + '）</b>' +
+            '<button type="button" class="go" id="ptOpenDual" data-y="' + selRow.year + '">在雙人看盤打開 ' + selRow.year + ' 年</button></div>' +
+            '<div style="color:#1e5b94">' + escHtml(left.name) + '：' + (selRow.scoreA == null ? '尚未出生／超出範圍' : selRow.scoreA + ' 分・流年命宮在' + escHtml(pn(selRow.annualA))) + '</div>' +
+            '<div style="color:#b45309">' + escHtml(right.name) + '：' + (selRow.scoreB == null ? '尚未出生／超出範圍' : selRow.scoreB + ' 分・流年命宮在' + escHtml(pn(selRow.annualB))) + '</div>' +
+            (selRow.marks.length ? selRow.marks.map((m) => '<div>・' + escHtml(PR.palaceText(m)) + '</div>').join('') : '<small class="meta">這一年沒有觸發特定疊併標記。</small>') +
+            '</div>';
+        }
+        html += '<h3>區間重點年份（' + marked.length + ' 年）</h3>' +
+          (marked.length ? marked.map((r) => '<div class="rec" style="justify-content:space-between">' +
+            '<div class="pt-yr" data-y="' + r.year + '" style="cursor:pointer;flex:1"><b>' + r.year + ' 年（' +
+            escHtml(left.name) + ' ' + (r.scoreA == null ? '—' : r.scoreA + '分') + '／' + escHtml(right.name) + ' ' + (r.scoreB == null ? '—' : r.scoreB + '分') + '）</b>' +
+            '<small>' + escHtml(r.marks.map(PR.palaceText).join('；')) + '</small></div>' +
+            '<button type="button" class="mini pt-dual" data-y="' + r.year + '">雙人看盤</button></div>').join('')
+            : '<p class="meta">此區間沒有觸發特定標記年份。</p>') +
+          '<p class="meta">' + escHtml(tl.note) + '</p>';
+      }
+
+      showSheet(html);
+      const bindPick = (id, isLeft) => {
+        if (!$(id)) return;
+        $(id).onchange = () => {
+          const r = hist[+$(id).value];
+          if (!r) return;
+          const c = chartOfInput(r);
+          if (!c) return;
+          const side = { name: dualLabel(r), chart: c, record: r };
+          if (isLeft) left = side; else { right = side; relType = REL.relationTypeOf(r.relationship || ''); }
+          render();
+        };
+      };
+      bindPick('ptPickA', true);
+      bindPick('ptPickB', false);
+      document.querySelectorAll('[data-pttype]').forEach((b) => { b.onclick = () => { relType = b.dataset.pttype; render(); }; });
+      if ($('ptPrev10')) $('ptPrev10').onclick = () => { startY -= 10; endY -= 10; selY = Math.max(startY, Math.min(endY, selY)); render(); };
+      if ($('ptNext10')) $('ptNext10').onclick = () => { startY += 10; endY += 10; selY = Math.max(startY, Math.min(endY, selY)); render(); };
+      if ($('ptReset')) $('ptReset').onclick = () => { startY = baseYear - 5; endY = baseYear + 15; selY = baseYear; render(); };
+      document.querySelectorAll('.pt-yr').forEach((el) => { el.onclick = () => { selY = +el.dataset.y; render(); }; });
+      const openAt = (y) => {
+        state.chart = left.chart;
+        closeSheet();
+        openDual(right, y);
+      };
+      if ($('ptOpenDual')) $('ptOpenDual').onclick = () => openAt(selY);
+      document.querySelectorAll('.pt-dual').forEach((b) => { b.onclick = () => openAt(+b.dataset.y); });
     };
     render();
   }

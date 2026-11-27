@@ -568,16 +568,34 @@ import Security
   private func playVideo(episode: Int, seconds: Int, _ result: @escaping FlutterResult) {
     accessing?.stopAccessingSecurityScopedResource()
     accessing = nil
-    guard let found = findVideo(episode) else { result(false); return }
+    guard let found = findVideo(episode) else { result(["played": false]); return }
     accessing = found.1
     let player = AVPlayer(url: found.0)
-    let vc = AVPlayerViewController()
+    let vc = CoursePlayerViewController()
     vc.player = player
+    var replied = false
+    vc.onClose = { [weak player] in
+      guard !replied else { return }
+      replied = true
+      let cur = player.map { CMTimeGetSeconds($0.currentTime()) } ?? Double(seconds)
+      let pos = cur.isFinite ? max(0, Int(cur.rounded(.down))) : seconds
+      result(["played": true, "seconds": pos, "wantNote": false])
+    }
     try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
     top?.present(vc, animated: true) {
       player.seek(to: CMTime(seconds: Double(seconds), preferredTimescale: 600)) { _ in player.play() }
     }
-    result(true)
+  }
+
+  private final class CoursePlayerViewController: AVPlayerViewController {
+    var onClose: (() -> Void)?
+    override func viewDidDisappear(_ animated: Bool) {
+      super.viewDidDisappear(animated)
+      if isBeingDismissed || presentingViewController == nil {
+        onClose?()
+        onClose = nil
+      }
+    }
   }
 
   // MARK: 語音辨識

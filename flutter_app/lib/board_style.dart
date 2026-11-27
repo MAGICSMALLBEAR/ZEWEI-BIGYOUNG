@@ -429,3 +429,19 @@ const Map<String, String> selfHuaBadgeStyles = {
 /// badge：宮名旁的「自化X」徽章（點宮位後才標星曜）；arrow：宮格邊緣常駐自化箭頭
 String selfHuaDisplayOf(Map<String, dynamic> settings) =>
     settings['selfHuaDisplay'] == 'arrow' ? 'arrow' : 'badge';
+
+// ---------------------------------------------------------------- 盤面版型（現代卡片／傳統直書；settings['boardLayout']）
+const Map<String, String> boardLayouts = {
+  'classic': '現代卡片',
+  'traditional': '傳統直書',
+};
+
+const Map<String, String> boardLayoutDesc = {
+  'classic': '現代卡片：橫排星曜、圓角標籤與自動收合（+N），手機單手好讀',
+  'traditional': '傳統直書：星曜由上而下直排配正下方亮度與實底四化、居中歲數列、底邊宮名干支分置及中宮四柱直書',
+};
+
+String boardLayoutOf(Map<String, dynamic> settings) {
+  final v = settings['boardLayout'];
+  return boardLayouts.containsKey(v) ? v as String : 'classic';
+}

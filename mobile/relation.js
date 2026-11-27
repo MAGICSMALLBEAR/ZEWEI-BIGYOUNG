@@ -726,11 +726,170 @@
       return lines;
     }
 
+    // ================================================================ 第三批（0.59.0）：多人祿忌流向圖與雙人時間軸
+    /** 多人祿忌流向圖＋團隊組成（預設生年／太歲入卦；可指定宮位與層，依 type 的看重宮位） */
+    function groupNetwork(members, opts) {
+      const o = opts || {};
+      const t = typeOf(o.type || 'general');
+      const palace = o.palace || '生年';
+      const layer = o.layer || '本命';
+      const year = o.year != null ? o.year : null;
+      const keySet = new Set(t.palaces);
+      const edges = [];
+      const n = members.length;
+      const luOut = Array(n).fill(0), luIn = Array(n).fill(0), jiOut = Array(n).fill(0), jiIn = Array(n).fill(0);
+
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          if (i === j) continue;
+          const res = crossAny(members[i].chart, members[j].chart, { palace, layer, year, type: t.id });
+          if (!res) continue;
+          res.hits.forEach((h) => {
+            if (h.hua === '祿' && h.toPalace && keySet.has(h.toPalace)) {
+              edges.push({ from: i, to: j, hua: '祿', star: h.star, toPalace: h.toPalace, clash: false });
+              luOut[i]++; luIn[j]++;
+            } else if (h.hua === '忌') {
+              if (h.toPalace && keySet.has(h.toPalace)) {
+                edges.push({ from: i, to: j, hua: '忌', star: h.star, toPalace: h.toPalace, clash: false });
+                jiOut[i]++; jiIn[j]++;
+              }
+              if (h.clashPalace && keySet.has(h.clashPalace)) {
+                edges.push({ from: i, to: j, hua: '忌', star: h.star, toPalace: h.clashPalace, clash: true });
+                jiOut[i]++; jiIn[j]++;
+              }
+            }
+          });
+        }
+      }
+
+      const stats = members.map((m, i) => ({
+        id: m.id, label: m.label, luOut: luOut[i], luIn: luIn[i], jiOut: jiOut[i], jiIn: jiIn[i],
+      }));
+
+      const notes = [];
+      const topNames = (score) => {
+        let best = 0;
+        for (let i = 0; i < n; i++) { const s = score(i); if (s > best) best = s; }
+        if (best <= 0) return [];
+        const out = [];
+        for (let i = 0; i < n; i++) if (score(i) === best) out.push(members[i].label);
+        return out;
+      };
+      const topJi = topNames((i) => jiIn[i]);
+      if (topJi.length) {
+        const maxV = jiIn[members.findIndex((m) => m.label === topJi[0])];
+        notes.push('收到最多忌：' + topJi.join('、') + '（' + maxV + ' 筆）— 承受較多壓力');
+      }
+      const topLu = topNames((i) => luOut[i]);
+      if (topLu.length) {
+        const maxV = luOut[members.findIndex((m) => m.label === topLu[0])];
+        notes.push('給出最多祿：' + topLu.join('、') + '（' + maxV + ' 筆）— 團隊支撐者');
+      }
+      const topBoth = topNames((i) => (luOut[i] + luIn[i] > 0 && jiOut[i] + jiIn[i] > 0) ? luOut[i] + luIn[i] + jiOut[i] + jiIn[i] : 0);
+      if (topBoth.length) {
+        const idx = members.findIndex((m) => m.label === topBoth[0]);
+        const total = luOut[idx] + luIn[idx] + jiOut[idx] + jiIn[idx];
+        notes.push('祿忌都多：' + topBoth.join('、') + '（共 ' + total + ' 筆）— 關係中心');
+      }
+
+      const counts = { 開創型: 0, 經營型: 0, 穩定型: 0, 混合型: 0 };
+      const teamMembers = members.map((m) => {
+        const sm = mingSystem(m.chart);
+        counts[sm.family] = (counts[sm.family] || 0) + 1;
+        return { id: m.id, label: m.label, system: sm.name, family: sm.family, traits: traitProfile(m.chart).values };
+      });
+      const missing = ['開創型', '經營型', '穩定型'].filter((f) => !counts[f]);
+      const teamSummary = !missing.length
+        ? '開創型、經營型、穩定型三類皆有成員（僅供分工參考，程式整理）'
+        : '團隊缺少：' + missing.map((f) => '沒有' + f).join('、') + '（僅供分工參考，程式整理）';
+
+      return {
+        type: t.id, palace, layer, year, edges, stats, notes,
+        team: { members: teamMembers, counts, missing, summary: teamSummary },
+        premise: PREMISE,
+      };
+    }
+
+    /** 單人流年分數（與 FortuneCurve 流年走勢同一套規則，僅供趨勢參考） */
+    function annualScore(c, yr) {
+      const gzIdx = ((yr - 4) % 10 + 10) % 10;
+      const zhiIdx = ((yr - 4) % 12 + 12) % 12;
+      const aSihua = Z.sihuaQuad(gzIdx, c.school || c.geng);
+      const aLu = aSihua[0], aJi = aSihua[3];
+      const p = c.palaces[zhiIdx];
+      let score = 58.0;
+      score += Z.palaceStrengthSummary(c, zhiIdx).score * 0.9;
+      if (p.stars.includes(aLu)) {
+        score += 12;
+        const b = (p.brightness && p.brightness[aLu]) || '';
+        if (b === '廟' || b === '旺') score += 2;
+      }
+      if (p.stars.includes(aJi)) {
+        score -= 14;
+        const b = (p.brightness && p.brightness[aJi]) || '';
+        if (b === '陷' || b === '不') score -= 2;
+      }
+      const sm = Object.values(p.sihua || {});
+      if (sm.includes('祿')) score += 8;
+      if (sm.includes('忌')) score -= 10;
+      return r1(Math.max(35.0, Math.min(92.0, score)));
+    }
+
+    /** 雙人時間軸：逐年列出兩人的流年走勢分數、流年命宮落點與客觀標記 */
+    function pairTimeline(a, b, from, to, opts) {
+      const t = typeOf((opts && opts.type) || 'general');
+      const keySet = new Set(t.palaces);
+      const lo = from <= to ? from : to, hi = from <= to ? to : from;
+      const years = [];
+
+      for (let yr = lo; yr <= hi; yr++) {
+        const ovA = safeOverlay(a, yr), ovB = safeOverlay(b, yr);
+        const scoreA = ovA ? annualScore(a, yr) : null;
+        const scoreB = ovB ? annualScore(b, yr) : null;
+        const annualA = ovA ? a.palaces[ovA.annual.mingIndex].name : '';
+        const annualB = ovB ? b.palaces[ovB.annual.mingIndex].name : '';
+        const marks = [];
+
+        if (ovA && ovB) {
+          const aFu = annualA === '夫妻' || ovA.decade.names[ovA.annual.mingIndex] === '夫妻';
+          const bFu = annualB === '夫妻' || ovB.decade.names[ovB.annual.mingIndex] === '夫妻';
+          if (aFu && bFu) marks.push('雙方流年命宮走到夫妻宮（吳明光第 21 節結婚判斷條件之一）');
+          const aLuIdx = starIndex(a, ovA.annual.sihua['祿']), bLuIdx = starIndex(b, ovB.annual.sihua['祿']);
+          const aLuP = aLuIdx >= 0 ? a.palaces[aLuIdx].name : '', bLuP = bLuIdx >= 0 ? b.palaces[bLuIdx].name : '';
+          if (keySet.has(aLuP) && keySet.has(bLuP)) marks.push('流年化祿同時落看重宮位（你' + aLuP + '・對方' + bLuP + '）：共同好年候選');
+          const aJiIdx = starIndex(a, ovA.annual.sihua['忌']), bJiIdx = starIndex(b, ovB.annual.sihua['忌']);
+          const aJiP = aJiIdx >= 0 ? a.palaces[aJiIdx].name : '', bJiP = bJiIdx >= 0 ? b.palaces[bJiIdx].name : '';
+          if (keySet.has(aJiP) && keySet.has(bJiP)) marks.push('流年化忌同時落看重宮位（你' + aJiP + '・對方' + bJiP + '）：互相留意的一年');
+
+          const aDecJi = ovA.decade.sihua['忌'], aIntoB = starIndex(b, aDecJi);
+          if (aIntoB >= 0) {
+            const pName = b.palaces[aIntoB].name, cName = b.palaces[Z.opposite(aIntoB)].name;
+            if (keySet.has(pName)) marks.push('你的大限化忌（' + aDecJi + '）飛入對方' + pName);
+            else if (keySet.has(cName)) marks.push('你的大限化忌（' + aDecJi + '）飛入對方' + pName + '沖' + cName);
+          }
+          const bDecJi = ovB.decade.sihua['忌'], bIntoA = starIndex(a, bDecJi);
+          if (bIntoA >= 0) {
+            const pName = a.palaces[bIntoA].name, cName = a.palaces[Z.opposite(bIntoA)].name;
+            if (keySet.has(pName)) marks.push('對方大限化忌（' + bDecJi + '）飛入你的' + pName);
+            else if (keySet.has(cName)) marks.push('對方大限化忌（' + bDecJi + '）飛入你的' + pName + '沖' + cName);
+          }
+          if (scoreA != null && scoreB != null && ((scoreA >= 65 && scoreB <= 52) || (scoreB >= 65 && scoreA <= 52))) {
+            marks.push('一高一低（你 ' + scoreA + '／對方 ' + scoreB + '）：互相扶持的年份');
+          }
+        }
+        years.push({ year: yr, scoreA, scoreB, annualA, annualB, marks });
+      }
+      return {
+        from: lo, to: hi, type: t.id, years,
+        note: '年分數沿用「一生大運走勢」的流年加權計算，僅供趨勢參考；年份標記為客觀排盤條件。',
+      };
+    }
+
     return {
       HUA, LAYERS, RELATION_TYPES, TYPE_KEYWORDS, typeOf, relationTypeOf, memberKey, inverseType,
       crossFrom, taisuiInto, crossAny, crossTable, incoming, peopleOnBoard, marksOf, personMarks,
       TRAIT_AXES, STAR_TRAITS, PREMISE, mingSystem, traitProfile, traitCompare, palaceBase, interaction, alertItems, alertsOf,
-      affinity, detailsOf, relationReport, sourceLabel, reportLines,
+      affinity, detailsOf, relationReport, sourceLabel, reportLines, groupNetwork, pairTimeline,
     };
   }
 

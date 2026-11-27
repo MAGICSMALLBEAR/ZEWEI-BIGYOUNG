@@ -216,16 +216,13 @@ extension _BoardUi on _ChartPageState {
   }
 
   Widget _palaceTile(Kb kb, zw.Palace p, double cw, double ch) {
-    final pos = _grid[p.index]!;
     final sv = _overlay;
     final stars = p.stars.where(kb.isMain).toList();
     final hidden = _hiddenStars;
-    final f = _boardFont;
     final aux =
         visibleAux(p.stars.where((s) => !kb.isMain(s)).toList(), _density)
             .where((s) => !starHidden(s, hidden, auxStar: true))
             .toList();
-    final pal = _palette;
     final shensha = _showShensha
         ? ss
             .shenshaByPalace(_chart!,
@@ -276,6 +273,39 @@ extension _BoardUi on _ChartPageState {
     final labelCount =
         (sv != null && _activeTrace == null) ? _labelLayers.length : 0;
 
+    final plan = _palacePlan(context, p, stars, borrowed, aux, shensha, flowHere, godNames, ageRows, labelCount, cw, ch);
+    if (_boardLayout == 'traditional') {
+      return _palaceTileTraditional(
+        kb, p, cw, ch, stars, borrowed, aux, shensha, flowHere, godNames, activeFlow, dim, plan,
+      );
+    }
+    return _palaceTileClassic(
+      kb, p, cw, ch, stars, borrowed, aux, shensha, flowHere, godNames, activeFlow, ageRows, labelCount, dim, plan,
+      selfLu: selfLu, selfQuan: selfQuan, selfKe: selfKe, selfJi: selfJi, arrows: arrows,
+    );
+  }
+
+  /// 宮格內文字取捨（經典與傳統版型共用溢位清單）
+  ({
+    CellPlan plan,
+    List<String> shownAux,
+    List<String> shownShensha,
+    Map<String, List<String>> hiddenGroups,
+  }) _palacePlan(
+    BuildContext context,
+    zw.Palace p,
+    List<String> stars,
+    List<String> borrowed,
+    List<String> aux,
+    List<String> shensha,
+    List<String> flowHere,
+    List<String> godNames,
+    List<(String, List<int>)> ageRows,
+    int labelCount,
+    double cw,
+    double ch,
+  ) {
+    final f = _boardFont;
     // 格子放不下時依重要性取捨（cell_fit.dart），放不下的計入 +N
     final m = _CellMeasure(context);
     final innerW = cw - 8;
@@ -330,11 +360,277 @@ extension _BoardUi on _ChartPageState {
             if (!shownShensha.contains(s)) s
         ],
       if (flowHere.isNotEmpty && !plan.rows.contains('flow'))
-        '${activeFlow!.kind}星': flowHere,
+        '${_hourP?.kind ?? _dayP?.kind ?? _monthP?.kind ?? '流'}星': flowHere,
       if (godNames.isNotEmpty && !plan.rows.contains('gods')) '十二神': godNames,
       for (final (layer, ages) in ageRows)
         if (!plan.rows.contains('ages-$layer')) '$layer歲數': [ages.join('、')],
     };
+    return (plan: plan, shownAux: shownAux, shownShensha: shownShensha, hiddenGroups: hiddenGroups);
+  }
+
+  void _onPalaceTap(Kb kb, zw.Palace p) {
+    if (_flyingSource == p.index && !_flyingHidden) {
+      _openPalace(kb, p);
+    } else {
+      _refresh(() {
+        _flyingSource = p.index;
+        _selected = p.index;
+        _showSelfHua = true;
+        _flyingHidden = false;
+      });
+      CompanionController.instance.onPalaceTap(p, _chart, _overlay);
+    }
+  }
+
+  Widget _palaceTileTraditional(
+    Kb kb,
+    zw.Palace p,
+    double cw,
+    double ch,
+    List<String> stars,
+    List<String> borrowed,
+    List<String> aux,
+    List<String> shensha,
+    List<String> flowHere,
+    List<String> godNames,
+    zw.Period? activeFlow,
+    bool dim,
+    ({
+      CellPlan plan,
+      List<String> shownAux,
+      List<String> shownShensha,
+      Map<String, List<String>> hiddenGroups,
+    }) packed,
+  ) {
+    final pos = _grid[p.index]!;
+    final sv = _overlay;
+    final pal = _palette;
+    final f = _boardFont;
+    final activeDecade =
+        sv != null && p.decade != null && sv.age >= p.decade![0] && sv.age <= p.decade![1];
+    final annualAges = zw.annualAgesByPalace(_chart!)[p.index];
+    final smallAges = zw.xiaoxianAgesByPalace(_chart!)[p.index];
+    final laiyin = laiyinIndex(_chart!) == p.index;
+
+    Widget vStar(String name, {required Color color, required double size, FontWeight weight = FontWeight.w500, bool withBrightness = true}) {
+      final br = withBrightness ? p.brightness[name] : null;
+      final huas = _huaList(name);
+      return Padding(
+        padding: const EdgeInsets.only(right: 2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final ch0 in name.split(''))
+              Text(ch0, style: TextStyle(fontSize: size, height: 1.04, fontWeight: weight, color: color)),
+            if (br != null)
+              Text(DisplayNames.name('brightness', br),
+                  style: TextStyle(fontSize: size * 0.66, height: 1.1, color: pal.muted)),
+            for (final (layer, mk) in huas)
+              Container(
+                margin: const EdgeInsets.only(top: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 0.5),
+                decoration: BoxDecoration(color: _huaPal.layer(layer), borderRadius: BorderRadius.circular(1.5)),
+                child: Text(mk,
+                    style: TextStyle(fontSize: size * 0.68, fontWeight: FontWeight.w700, height: 1.05, color: _huaPal.onBadge)),
+              ),
+          ],
+        ),
+      );
+    }
+
+    return Positioned(
+      key: ValueKey('trad-cell-${p.index}'),
+      left: pos[0] * cw,
+      top: pos[1] * ch,
+      width: cw,
+      height: ch,
+      child: InkWell(
+        onTap: () => _onPalaceTap(kb, p),
+        onDoubleTap: _toggleFlyingHidden,
+        onLongPress: () => _openPalace(kb, p),
+        child: Container(
+          decoration: _tileDecoration(p.index),
+          padding: const EdgeInsets.fromLTRB(3.5, 3, 3.5, 2.5),
+          child: Opacity(
+            opacity: dim ? 0.3 : 1,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.topLeft,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (stars.isNotEmpty)
+                            for (final s in stars)
+                              vStar(s, color: _starPalette.major, size: 11 * f['main']!, weight: FontWeight.w700)
+                          else
+                            Padding(
+                              padding: const EdgeInsets.only(right: 2),
+                              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                for (final ch0 in '空宮'.split(''))
+                                  Text(ch0, style: TextStyle(fontSize: 9.5 * f['main']!, height: 1.05, color: pal.muted)),
+                                if (borrowed.isNotEmpty)
+                                  Text('借${borrowed.join('')}',
+                                      style: TextStyle(fontSize: 6.5 * f['main']!, color: pal.muted, height: 1.1)),
+                              ]),
+                            ),
+                          for (final a in aux)
+                            vStar(
+                              a,
+                              color: auspiciousStars.contains(a)
+                                  ? _starPalette.auspicious
+                                  : inauspiciousStars.contains(a)
+                                      ? _starPalette.inauspicious
+                                      : _starPalette.auxiliary,
+                              size: 8.5 * f['aux']!,
+                              weight: (auspiciousStars.contains(a) || inauspiciousStars.contains(a)) ? FontWeight.w600 : FontWeight.w400,
+                            ),
+                          if (_showShensha)
+                            for (final s in shensha.take(5))
+                              vStar(s, color: pal.shensha, size: 7.5 * f['gods']!, withBrightness: false),
+                          for (final fl in flowHere)
+                            vStar(fl, color: _huaPal.label(activeFlow!.kind), size: 7.5 * f['period']!, weight: FontWeight.w600, withBrightness: false),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                // 中間居中行運歲數區：大限 + 流年 + 小限
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (p.decade != null)
+                        Text(
+                          '${p.decade![0]}~${p.decade![1]}',
+                          style: TextStyle(
+                            fontSize: 8.5 * f['period']!,
+                            height: 1.1,
+                            fontWeight: activeDecade ? FontWeight.w700 : FontWeight.w500,
+                            color: activeDecade ? pal.palaceName : pal.muted,
+                          ),
+                        ),
+                      if (_showPalaceAges || !(_hiddenStars.contains('misc') && _library.settings['showPalaceAges'] == false)) ...[
+                        Text(
+                          '流年:${annualAges.take(6).join(',')}',
+                          style: TextStyle(fontSize: 6.5 * f['period']!, height: 1.1, color: pal.muted),
+                        ),
+                        Text(
+                          '小限:${smallAges.take(6).join(',')}',
+                          style: TextStyle(fontSize: 6.5 * f['period']!, height: 1.1, color: pal.muted),
+                        ),
+                      ],
+                      if (godNames.isNotEmpty)
+                        Text(
+                          godNames.join(' '),
+                          style: TextStyle(fontSize: 6 * f['gods']!, height: 1.1, color: pal.gods),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 1.5),
+                // 底部四角對稱：左（運限＋[身宮]＋本命宮名＋地支），右（宮干＋筆記/來因）
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.bottomLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            if (sv != null && _activeTrace == null)
+                              for (final (layer, per) in _labelLayers)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 2.5),
+                                  child: Text('${layer[0]}${zw.pn(per.nameAt(p.index))}',
+                                      style: TextStyle(fontSize: 7.5 * f['period']!, color: _huaPal.label(layer))),
+                                ),
+                            if (p.index == _chart!.shenIndex)
+                              Container(
+                                margin: const EdgeInsets.only(right: 2),
+                                padding: const EdgeInsets.symmetric(horizontal: 2),
+                                decoration: BoxDecoration(
+                                  border: Border.all(color: pal.palaceName, width: 0.7),
+                                  borderRadius: BorderRadius.circular(1.5),
+                                ),
+                                child: Text('身宮',
+                                    style: TextStyle(
+                                        fontSize: 7 * f['name']!, fontWeight: FontWeight.w700, color: pal.palaceName)),
+                              ),
+                            Text('${zw.pn(p.name)} ${p.zhi}',
+                                style: TextStyle(
+                                    fontSize: 10 * f['name']!, fontWeight: FontWeight.w700, color: pal.palaceName)),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_palaceNote(p.name).isNotEmpty)
+                          const Text('✎', style: TextStyle(fontSize: 8.5, color: Color(0xFFB3862C))),
+                        if (laiyin)
+                          Text('因', style: TextStyle(fontSize: 7.5 * f['name']!, fontWeight: FontWeight.w700, color: _huaPal.hua('祿'))),
+                        const SizedBox(width: 1.5),
+                        Text(p.gan,
+                            style: TextStyle(fontSize: 9.5 * f['name']!, fontWeight: FontWeight.w600, color: pal.ganZhi)),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _palaceTileClassic(
+    Kb kb,
+    zw.Palace p,
+    double cw,
+    double ch,
+    List<String> stars,
+    List<String> borrowed,
+    List<String> aux,
+    List<String> shensha,
+    List<String> flowHere,
+    List<String> godNames,
+    zw.Period? activeFlow,
+    List<(String, List<int>)> ageRows,
+    int labelCount,
+    bool dim,
+    ({
+      CellPlan plan,
+      List<String> shownAux,
+      List<String> shownShensha,
+      Map<String, List<String>> hiddenGroups,
+    }) packed, {
+    required bool selfLu,
+    required bool selfQuan,
+    required bool selfKe,
+    required bool selfJi,
+    required bool arrows,
+  }) {
+    final pos = _grid[p.index]!;
+    final pal = _palette;
+    final f = _boardFont;
+    final innerW = cw - 8;
+    final plan = packed.plan;
+    final shownAux = packed.shownAux;
+    final shownShensha = packed.shownShensha;
+    final hiddenGroups = packed.hiddenGroups;
 
     return Positioned(
       left: pos[0] * cw,
@@ -342,19 +638,7 @@ extension _BoardUi on _ChartPageState {
       width: cw,
       height: ch,
       child: InkWell(
-        onTap: () {
-          if (_flyingSource == p.index && !_flyingHidden) {
-            _openPalace(kb, p);
-          } else {
-            _refresh(() {
-              _flyingSource = p.index;
-              _selected = p.index;
-              _showSelfHua = true;
-              _flyingHidden = false;
-            });
-            CompanionController.instance.onPalaceTap(p, _chart, _overlay);
-          }
-        },
+        onTap: () => _onPalaceTap(kb, p),
         onDoubleTap: _toggleFlyingHidden,
         onLongPress: () => _openPalace(kb, p),
         child: Container(
@@ -677,36 +961,63 @@ extension _BoardUi on _ChartPageState {
     );
   }
 
-  /// 盤面模式一鍵切換（三合／自化／教學）；個別設定改過後仍保留上次選的模式
+  /// 盤面模式一鍵切換（三合／自化／教學）＋ 版型切換（現代卡片／傳統直書）
   Widget _boardModeBar() {
     final mode = boardModeOf(_library.settings);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-      child: Row(children: [
-        const Text('盤面', style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
-        const SizedBox(width: 8),
-        SegmentedButton<String>(
-          key: const ValueKey('board-mode'),
-          emptySelectionAllowed: true,
-          showSelectedIcon: false,
-          style: const ButtonStyle(
-            visualDensity: VisualDensity.compact,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      child: Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          const Text('盤面', style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+          const SizedBox(width: 6),
+          SegmentedButton<String>(
+            key: const ValueKey('board-mode'),
+            emptySelectionAllowed: true,
+            showSelectedIcon: false,
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            segments: [
+              for (final e in boardModes.entries)
+                ButtonSegment(
+                  value: e.key,
+                  label: Text(e.value, style: const TextStyle(fontSize: 12)),
+                  tooltip: boardModeDesc[e.key],
+                ),
+            ],
+            selected: {if (mode != null) mode},
+            onSelectionChanged: (v) {
+              if (v.isEmpty) return;
+              _applyBoardSettings(boardModePreset(v.first));
+            },
           ),
-          segments: [
-            for (final e in boardModes.entries)
-              ButtonSegment(
-                value: e.key,
-                label: Text(e.value, style: const TextStyle(fontSize: 12)),
-                tooltip: boardModeDesc[e.key],
-              ),
-          ],
-          selected: {if (mode != null) mode},
-          onSelectionChanged: (v) {
-            if (v.isEmpty) return;
-            _applyBoardSettings(boardModePreset(v.first));
-          },
-        ),
+        ]),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          const Text('版型', style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+          const SizedBox(width: 6),
+          SegmentedButton<String>(
+            key: const ValueKey('board-layout-bar'),
+            showSelectedIcon: false,
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            segments: [
+              for (final e in boardLayouts.entries)
+                ButtonSegment(
+                  value: e.key,
+                  label: Text(e.value.substring(0, 2), style: const TextStyle(fontSize: 12)),
+                  tooltip: boardLayoutDesc[e.key],
+                ),
+            ],
+            selected: {_boardLayout},
+            onSelectionChanged: (v) {
+              if (v.isEmpty) return;
+              _setBoardLayout(v.first);
+            },
+          ),
+        ]),
       ]),
     );
   }
@@ -982,6 +1293,24 @@ extension _BoardUi on _ChartPageState {
                                       fontSize: 8, color: pal.muted)),
                             ),
                         },
+                      if (_boardLayout == 'traditional')
+                        Padding(
+                          key: const ValueKey('trad-center-legend'),
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Wrap(spacing: 6, alignment: WrapAlignment.center, children: [
+                            for (final h in const ['祿', '權', '科', '忌'])
+                              Row(mainAxisSize: MainAxisSize.min, children: [
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                      color: _huaPal.hua(h), borderRadius: BorderRadius.circular(1.5)),
+                                ),
+                                const SizedBox(width: 2),
+                                Text(h, style: TextStyle(fontSize: 8.5, color: pal.text)),
+                              ]),
+                          ]),
+                        ),
                     ],
                   ),
                 ),
@@ -991,22 +1320,39 @@ extension _BoardUi on _ChartPageState {
     );
   }
 
-  /// 中宮各行（顯示設定的「中宮顯示」決定項目與順序）
-  List<CenterLine> _centerLines(zw.Chart chart) => centerLines(
-        CenterContext(
-          chart: chart,
-          overlay: _overlay,
-          privacy: _privacyMode,
-          record: _activeRecord,
-          sharedText: _library.settings['centerText'] as String? ?? '',
-          monthLabel: _monthP?.label,
-          dayLabel: _dayP == null
-              ? null
-              : '${_dayP!.label.split(' ').last}（國曆 $_daySolar）',
-          hourLabel: _hourP?.label.split(' ').last,
-        ),
-        centerLayoutOf(_library.settings),
-      );
+  /// 中宮各行（傳統直書固定納入命主/來因/起運/日主/四柱表；現代卡片依顯示設定）
+  List<CenterLine> _centerLines(zw.Chart chart) {
+    final layout = _boardLayout == 'traditional'
+        ? const [
+            CenterItem('summary', true),
+            CenterItem('solar', true),
+            CenterItem('lunar', true),
+            CenterItem('mingzhu', true),
+            CenterItem('laiyin', true),
+            CenterItem('qiyun', true),
+            CenterItem('strength', true),
+            CenterItem('baziTable', true),
+            CenterItem('annual', true),
+            CenterItem('decade', true),
+            CenterItem('custom', true),
+          ]
+        : centerLayoutOf(_library.settings);
+    return centerLines(
+      CenterContext(
+        chart: chart,
+        overlay: _overlay,
+        privacy: _privacyMode,
+        record: _activeRecord,
+        sharedText: _library.settings['centerText'] as String? ?? '',
+        monthLabel: _monthP?.label,
+        dayLabel: _dayP == null
+            ? null
+            : '${_dayP!.label.split(' ').last}（國曆 $_daySolar）',
+        hourLabel: _hourP?.label.split(' ').last,
+      ),
+      layout,
+    );
+  }
 
   /// 中宮八字表：時、日、月、年由左而右（傳統排法）；天干十神在上、干支依五行上色、藏干十神在下
   Widget _baziTable(String value) {

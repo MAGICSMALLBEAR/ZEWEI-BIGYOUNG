@@ -96,9 +96,9 @@ void main() {
     expect(find.textContaining('做過 1 次・檢核 4/5・自評 部分'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('pr-ch-全部')));
     await tester.pumpAndSettle();
-    expect(find.text('ch7-8 p12　四化範例盤（自由判讀）（題目待確認）'), findsOneWidget);
+    expect(find.text('ch7-8 p12　本命盤天同星化祿'), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const ValueKey('pr-ex-ch11-26-131')), 400, scrollable: find.byType(Scrollable).first);
-    expect(find.textContaining('紫微地氣風水：座位調整範例盤（題目待確認）'), findsOneWidget);
+    expect(find.textContaining('紫微地氣風水：辦公座位發旺調整'), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const ValueKey('pr-ex-ch11-26-36')), -400, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byKey(const ValueKey('pr-ex-ch11-26-36')));
     await tester.pumpAndSettle();

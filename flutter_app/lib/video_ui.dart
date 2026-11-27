@@ -1,10 +1,31 @@
 part of 'main.dart';
 
 extension _VideoFeatures on _ChartPageState {
-  Future<void> _playCourseVideo(int episode, String time) async {
+  Future<void> _handleVideoSession(
+      int episode,
+      int fallbackSeconds,
+      ({bool played, int? seconds, bool wantNote}) session,
+      VoidCallback? onSaved) async {
+    final pos = session.seconds ?? fallbackSeconds;
+    if (session.seconds != null) _lastVideoPos[episode] = session.seconds!;
+    if (!session.wantNote || !mounted) return;
+    final r = await showVideoNoteDialog(context, episode, pos);
+    if (r == null) return;
+    final e = StudyMarks.videoNote(episode, r.seconds, r.note);
+    _library.learning[e.key] = e.value;
+    await _persistLibrary();
+    onSaved?.call();
+  }
+
+  Future<void> _playCourseVideo(int episode, String time,
+      {VoidCallback? onSaved}) async {
     final seconds = StudyMarks.parseTime(time) ?? 0;
     try {
-      if (await DeviceServices.playVideo(episode, seconds)) return;
+      final session = await DeviceServices.playVideoSession(episode, seconds);
+      if (session.played) {
+        await _handleVideoSession(episode, seconds, session, onSaved);
+        return;
+      }
     } on MissingPluginException {
       _message('此平台尚未支援本機影片播放；Android、iOS 版可選取影片。');
       return;
@@ -34,8 +55,12 @@ extension _VideoFeatures on _ChartPageState {
       final ok = mode == 'folder'
           ? await DeviceServices.chooseVideoFolder()
           : await DeviceServices.chooseVideo(episode);
-      if (ok && !await DeviceServices.playVideo(episode, seconds)) {
+      if (!ok) return;
+      final session = await DeviceServices.playVideoSession(episode, seconds);
+      if (!session.played) {
         _message('所選位置沒有第 $episode 部影片，請改用「指定這部影片」。');
+      } else {
+        await _handleVideoSession(episode, seconds, session, onSaved);
       }
     } catch (e) {
       _message('影片無法播放：$e');

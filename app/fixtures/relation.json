@@ -78901,5 +78901,840 @@
    "  ・[官非｜組合] 對方本命命宮（庚子）的天相化忌入、本命命宮（庚子）的擎羊入你疾厄：天相化忌本身帶官非性質；你疾厄有天相；擎羊與化忌同時在這一宮，組合起來的官非風險",
    "- 合盤前提：彼此有密切互動才成立（簡少年 Ch21、吳明光第 21 與 25 節）。關係類型照實際的互動來選，不照名義上的稱呼（大耕進階班 p13、p57）。"
   ]
+ ],
+ "groupNet": {
+  "type": "business",
+  "palace": "生年",
+  "layer": "本命",
+  "year": null,
+  "edges": [
+   {
+    "from": 0,
+    "to": 1,
+    "hua": "忌",
+    "star": "文昌",
+    "toPalace": "官祿",
+    "clash": false
+   },
+   {
+    "from": 0,
+    "to": 2,
+    "hua": "忌",
+    "star": "文昌",
+    "toPalace": "官祿",
+    "clash": true
+   },
+   {
+    "from": 0,
+    "to": 3,
+    "hua": "祿",
+    "star": "巨門",
+    "toPalace": "命宮",
+    "clash": false
+   },
+   {
+    "from": 0,
+    "to": 4,
+    "hua": "祿",
+    "star": "天梁",
+    "toPalace": "命宮",
+    "clash": false
+   },
+   {
+    "from": 1,
+    "to": 0,
+    "hua": "忌",
+    "star": "文曲",
+    "toPalace": "官祿",
+    "clash": false
+   },
+   {
+    "from": 1,
+    "to": 2,
+    "hua": "忌",
+    "star": "文曲",
+    "toPalace": "官祿",
+    "clash": false
+   },
+   {
+    "from": 1,
+    "to": 3,
+    "hua": "忌",
+    "star": "文曲",
+    "toPalace": "田宅",
+    "clash": false
+   },
+   {
+    "from": 1,
+    "to": 4,
+    "hua": "忌",
+    "star": "文曲",
+    "toPalace": "田宅",
+    "clash": true
+   },
+   {
+    "from": 2,
+    "to": 0,
+    "hua": "忌",
+    "star": "太陽",
+    "toPalace": "命宮",
+    "clash": true
+   },
+   {
+    "from": 2,
+    "to": 1,
+    "hua": "忌",
+    "star": "太陽",
+    "toPalace": "田宅",
+    "clash": false
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "hua": "忌",
+    "star": "太陽",
+    "toPalace": "命宮",
+    "clash": false
+   },
+   {
+    "from": 2,
+    "to": 4,
+    "hua": "忌",
+    "star": "太陽",
+    "toPalace": "命宮",
+    "clash": true
+   },
+   {
+    "from": 3,
+    "to": 1,
+    "hua": "祿",
+    "star": "太陽",
+    "toPalace": "田宅",
+    "clash": false
+   },
+   {
+    "from": 3,
+    "to": 1,
+    "hua": "忌",
+    "star": "天相",
+    "toPalace": "命宮",
+    "clash": true
+   },
+   {
+    "from": 3,
+    "to": 2,
+    "hua": "忌",
+    "star": "天相",
+    "toPalace": "官祿",
+    "clash": true
+   },
+   {
+    "from": 4,
+    "to": 1,
+    "hua": "忌",
+    "star": "文昌",
+    "toPalace": "官祿",
+    "clash": false
+   },
+   {
+    "from": 4,
+    "to": 2,
+    "hua": "忌",
+    "star": "文昌",
+    "toPalace": "官祿",
+    "clash": true
+   },
+   {
+    "from": 4,
+    "to": 3,
+    "hua": "祿",
+    "star": "巨門",
+    "toPalace": "命宮",
+    "clash": false
+   }
+  ],
+  "stats": [
+   {
+    "id": "m0",
+    "label": "成員0",
+    "luOut": 2,
+    "luIn": 0,
+    "jiOut": 2,
+    "jiIn": 2
+   },
+   {
+    "id": "m1",
+    "label": "成員1",
+    "luOut": 0,
+    "luIn": 1,
+    "jiOut": 4,
+    "jiIn": 4
+   },
+   {
+    "id": "m2",
+    "label": "成員2",
+    "luOut": 0,
+    "luIn": 0,
+    "jiOut": 4,
+    "jiIn": 4
+   },
+   {
+    "id": "m3",
+    "label": "成員3",
+    "luOut": 1,
+    "luIn": 2,
+    "jiOut": 2,
+    "jiIn": 2
+   },
+   {
+    "id": "m24",
+    "label": "成員24",
+    "luOut": 1,
+    "luIn": 1,
+    "jiOut": 2,
+    "jiIn": 2
+   }
+  ],
+  "notes": [
+   "收到最多忌：成員1、成員2（4 筆）— 承受較多壓力",
+   "給出最多祿：成員0（2 筆）— 團隊支撐者",
+   "祿忌都多：成員1（共 9 筆）— 關係中心"
+  ],
+  "team": {
+   "members": [
+    {
+     "id": "m0",
+     "label": "成員0",
+     "system": "機月同梁",
+     "family": "穩定型",
+     "traits": {
+      "pace": -0.1,
+      "lead": 0.4,
+      "mind": 0.5,
+      "change": -0.3,
+      "express": 0.9
+     }
+    },
+    {
+     "id": "m1",
+     "label": "成員1",
+     "system": "殺破狼",
+     "family": "開創型",
+     "traits": {
+      "pace": 1.3,
+      "lead": 0.8,
+      "mind": -0.5,
+      "change": 0.9,
+      "express": 0.9
+     }
+    },
+    {
+     "id": "m2",
+     "label": "成員2",
+     "system": "殺破狼",
+     "family": "開創型",
+     "traits": {
+      "pace": 1.7,
+      "lead": 1,
+      "mind": 0.3,
+      "change": 0.7,
+      "express": -0.3
+     }
+    },
+    {
+     "id": "m3",
+     "label": "成員3",
+     "system": "巨日",
+     "family": "混合型",
+     "traits": {
+      "pace": 0.3,
+      "lead": 0.8,
+      "mind": 1.3,
+      "change": 0,
+      "express": 1
+     }
+    },
+    {
+     "id": "m24",
+     "label": "成員24",
+     "system": "機月同梁",
+     "family": "穩定型",
+     "traits": {
+      "pace": -0.5,
+      "lead": 0.4,
+      "mind": 1,
+      "change": -0.5,
+      "express": 0.6
+     }
+    }
+   ],
+   "counts": {
+    "開創型": 2,
+    "經營型": 0,
+    "穩定型": 2,
+    "混合型": 1
+   },
+   "missing": [
+    "經營型"
+   ],
+   "summary": "團隊缺少：沒有經營型（僅供分工參考，程式整理）"
+  },
+  "premise": "合盤前提：彼此有密切互動才成立（簡少年 Ch21、吳明光第 21 與 25 節）。關係類型照實際的互動來選，不照名義上的稱呼（大耕進階班 p13、p57）。"
+ },
+ "groupNetPalace": {
+  "type": "partner",
+  "palace": "財帛",
+  "layer": "大限",
+  "year": 2026,
+  "edges": [
+   {
+    "from": 0,
+    "to": 1,
+    "hua": "忌",
+    "star": "文昌",
+    "toPalace": "夫妻",
+    "clash": true
+   },
+   {
+    "from": 0,
+    "to": 2,
+    "hua": "祿",
+    "star": "巨門",
+    "toPalace": "子女",
+    "clash": false
+   },
+   {
+    "from": 0,
+    "to": 2,
+    "hua": "忌",
+    "star": "文昌",
+    "toPalace": "夫妻",
+    "clash": false
+   },
+   {
+    "from": 0,
+    "to": 3,
+    "hua": "祿",
+    "star": "巨門",
+    "toPalace": "命宮",
+    "clash": false
+   },
+   {
+    "from": 0,
+    "to": 4,
+    "hua": "祿",
+    "star": "巨門",
+    "toPalace": "夫妻",
+    "clash": false
+   },
+   {
+    "from": 1,
+    "to": 4,
+    "hua": "忌",
+    "star": "貪狼",
+    "toPalace": "子女",
+    "clash": false
+   },
+   {
+    "from": 2,
+    "to": 1,
+    "hua": "忌",
+    "star": "天相",
+    "toPalace": "命宮",
+    "clash": true
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "hua": "祿",
+    "star": "太陽",
+    "toPalace": "命宮",
+    "clash": false
+   },
+   {
+    "from": 3,
+    "to": 0,
+    "hua": "忌",
+    "star": "巨門",
+    "toPalace": "命宮",
+    "clash": true
+   },
+   {
+    "from": 3,
+    "to": 2,
+    "hua": "忌",
+    "star": "巨門",
+    "toPalace": "子女",
+    "clash": false
+   },
+   {
+    "from": 3,
+    "to": 4,
+    "hua": "忌",
+    "star": "巨門",
+    "toPalace": "夫妻",
+    "clash": false
+   },
+   {
+    "from": 4,
+    "to": 0,
+    "hua": "忌",
+    "star": "文曲",
+    "toPalace": "夫妻",
+    "clash": true
+   },
+   {
+    "from": 4,
+    "to": 2,
+    "hua": "忌",
+    "star": "文曲",
+    "toPalace": "夫妻",
+    "clash": true
+   },
+   {
+    "from": 4,
+    "to": 3,
+    "hua": "忌",
+    "star": "文曲",
+    "toPalace": "子女",
+    "clash": true
+   }
+  ],
+  "stats": [
+   {
+    "id": "m0",
+    "label": "成員0",
+    "luOut": 3,
+    "luIn": 0,
+    "jiOut": 2,
+    "jiIn": 2
+   },
+   {
+    "id": "m1",
+    "label": "成員1",
+    "luOut": 0,
+    "luIn": 0,
+    "jiOut": 1,
+    "jiIn": 2
+   },
+   {
+    "id": "m2",
+    "label": "成員2",
+    "luOut": 1,
+    "luIn": 1,
+    "jiOut": 1,
+    "jiIn": 3
+   },
+   {
+    "id": "m3",
+    "label": "成員3",
+    "luOut": 0,
+    "luIn": 2,
+    "jiOut": 3,
+    "jiIn": 1
+   },
+   {
+    "id": "m24",
+    "label": "成員24",
+    "luOut": 0,
+    "luIn": 1,
+    "jiOut": 3,
+    "jiIn": 2
+   }
+  ],
+  "notes": [
+   "收到最多忌：成員2（3 筆）— 承受較多壓力",
+   "給出最多祿：成員0（3 筆）— 團隊支撐者",
+   "祿忌都多：成員0（共 7 筆）— 關係中心"
+  ],
+  "team": {
+   "members": [
+    {
+     "id": "m0",
+     "label": "成員0",
+     "system": "機月同梁",
+     "family": "穩定型",
+     "traits": {
+      "pace": -0.1,
+      "lead": 0.4,
+      "mind": 0.5,
+      "change": -0.3,
+      "express": 0.9
+     }
+    },
+    {
+     "id": "m1",
+     "label": "成員1",
+     "system": "殺破狼",
+     "family": "開創型",
+     "traits": {
+      "pace": 1.3,
+      "lead": 0.8,
+      "mind": -0.5,
+      "change": 0.9,
+      "express": 0.9
+     }
+    },
+    {
+     "id": "m2",
+     "label": "成員2",
+     "system": "殺破狼",
+     "family": "開創型",
+     "traits": {
+      "pace": 1.7,
+      "lead": 1,
+      "mind": 0.3,
+      "change": 0.7,
+      "express": -0.3
+     }
+    },
+    {
+     "id": "m3",
+     "label": "成員3",
+     "system": "巨日",
+     "family": "混合型",
+     "traits": {
+      "pace": 0.3,
+      "lead": 0.8,
+      "mind": 1.3,
+      "change": 0,
+      "express": 1
+     }
+    },
+    {
+     "id": "m24",
+     "label": "成員24",
+     "system": "機月同梁",
+     "family": "穩定型",
+     "traits": {
+      "pace": -0.5,
+      "lead": 0.4,
+      "mind": 1,
+      "change": -0.5,
+      "express": 0.6
+     }
+    }
+   ],
+   "counts": {
+    "開創型": 2,
+    "經營型": 0,
+    "穩定型": 2,
+    "混合型": 1
+   },
+   "missing": [
+    "經營型"
+   ],
+   "summary": "團隊缺少：沒有經營型（僅供分工參考，程式整理）"
+  },
+  "premise": "合盤前提：彼此有密切互動才成立（簡少年 Ch21、吳明光第 21 與 25 節）。關係類型照實際的互動來選，不照名義上的稱呼（大耕進階班 p13、p57）。"
+ },
+ "timelines": [
+  {
+   "from": 2020,
+   "to": 2035,
+   "type": "partner",
+   "years": [
+    {
+     "year": 2020,
+     "scoreA": 60.8,
+     "scoreB": 59.8,
+     "annualA": "夫妻",
+     "annualB": "財帛",
+     "marks": [
+      "雙方流年命宮走到夫妻宮（吳明光第 21 節結婚判斷條件之一）"
+     ]
+    },
+    {
+     "year": 2021,
+     "scoreA": 60.8,
+     "scoreB": 58.3,
+     "annualA": "兄弟",
+     "annualB": "子女",
+     "marks": [
+      "對方大限化忌（巨門）飛入你的遷移沖命宮"
+     ]
+    },
+    {
+     "year": 2022,
+     "scoreA": 61.2,
+     "scoreB": 60.7,
+     "annualA": "命宮",
+     "annualB": "夫妻",
+     "marks": [
+      "雙方流年命宮走到夫妻宮（吳明光第 21 節結婚判斷條件之一）",
+      "對方大限化忌（巨門）飛入你的遷移沖命宮"
+     ]
+    },
+    {
+     "year": 2023,
+     "scoreA": 69.6,
+     "scoreB": 60.8,
+     "annualA": "父母",
+     "annualB": "兄弟",
+     "marks": [
+      "你的大限化忌（貪狼）飛入對方官祿沖夫妻",
+      "對方大限化忌（巨門）飛入你的遷移沖命宮"
+     ]
+    },
+    {
+     "year": 2024,
+     "scoreA": 59.6,
+     "scoreB": 58.5,
+     "annualA": "福德",
+     "annualB": "命宮",
+     "marks": [
+      "你的大限化忌（貪狼）飛入對方官祿沖夫妻",
+      "對方大限化忌（巨門）飛入你的遷移沖命宮"
+     ]
+    },
+    {
+     "year": 2025,
+     "scoreA": 59.8,
+     "scoreB": 59.4,
+     "annualA": "田宅",
+     "annualB": "父母",
+     "marks": [
+      "你的大限化忌（貪狼）飛入對方官祿沖夫妻",
+      "對方大限化忌（巨門）飛入你的遷移沖命宮"
+     ]
+    },
+    {
+     "year": 2026,
+     "scoreA": 66.4,
+     "scoreB": 58.7,
+     "annualA": "官祿",
+     "annualB": "福德",
+     "marks": [
+      "你的大限化忌（貪狼）飛入對方官祿沖夫妻",
+      "對方大限化忌（巨門）飛入你的遷移沖命宮"
+     ]
+    },
+    {
+     "year": 2027,
+     "scoreA": 62.1,
+     "scoreB": 69.6,
+     "annualA": "交友",
+     "annualB": "田宅",
+     "marks": [
+      "你的大限化忌（貪狼）飛入對方官祿沖夫妻",
+      "對方大限化忌（巨門）飛入你的遷移沖命宮"
+     ]
+    },
+    {
+     "year": 2028,
+     "scoreA": 59.2,
+     "scoreB": 69.1,
+     "annualA": "遷移",
+     "annualB": "官祿",
+     "marks": [
+      "你的大限化忌（貪狼）飛入對方官祿沖夫妻",
+      "對方大限化忌（巨門）飛入你的遷移沖命宮"
+     ]
+    },
+    {
+     "year": 2029,
+     "scoreA": 57.1,
+     "scoreB": 61.2,
+     "annualA": "疾厄",
+     "annualB": "交友",
+     "marks": [
+      "你的大限化忌（貪狼）飛入對方官祿沖夫妻",
+      "對方大限化忌（巨門）飛入你的遷移沖命宮"
+     ]
+    },
+    {
+     "year": 2030,
+     "scoreA": 60.3,
+     "scoreB": 45.4,
+     "annualA": "財帛",
+     "annualB": "遷移",
+     "marks": [
+      "你的大限化忌（貪狼）飛入對方官祿沖夫妻",
+      "對方大限化忌（巨門）飛入你的遷移沖命宮"
+     ]
+    },
+    {
+     "year": 2031,
+     "scoreA": 59.4,
+     "scoreB": 55.8,
+     "annualA": "子女",
+     "annualB": "疾厄",
+     "marks": [
+      "你的大限化忌（貪狼）飛入對方官祿沖夫妻"
+     ]
+    },
+    {
+     "year": 2032,
+     "scoreA": 60.8,
+     "scoreB": 59.8,
+     "annualA": "夫妻",
+     "annualB": "財帛",
+     "marks": [
+      "你的大限化忌（貪狼）飛入對方官祿沖夫妻"
+     ]
+    },
+    {
+     "year": 2033,
+     "scoreA": 60.8,
+     "scoreB": 58.3,
+     "annualA": "兄弟",
+     "annualB": "子女",
+     "marks": [
+      "你的大限化忌（太陽）飛入對方田宅沖子女"
+     ]
+    },
+    {
+     "year": 2034,
+     "scoreA": 61.2,
+     "scoreB": 74.7,
+     "annualA": "命宮",
+     "annualB": "夫妻",
+     "marks": [
+      "你的大限化忌（太陽）飛入對方田宅沖子女"
+     ]
+    },
+    {
+     "year": 2035,
+     "scoreA": 57.6,
+     "scoreB": 60.8,
+     "annualA": "父母",
+     "annualB": "兄弟",
+     "marks": [
+      "你的大限化忌（太陽）飛入對方田宅沖子女"
+     ]
+    }
+   ],
+   "note": "年分數沿用「一生大運走勢」的流年加權計算，僅供趨勢參考；年份標記為客觀排盤條件。"
+  },
+  {
+   "from": 2022,
+   "to": 2032,
+   "type": "business",
+   "years": [
+    {
+     "year": 2022,
+     "scoreA": 58.5,
+     "scoreB": 61.2,
+     "annualA": "財帛",
+     "annualB": "遷移",
+     "marks": [
+      "你的大限化忌（太陽）飛入對方命宮",
+      "對方大限化忌（文曲）飛入你的官祿"
+     ]
+    },
+    {
+     "year": 2023,
+     "scoreA": 62.1,
+     "scoreB": 69.6,
+     "annualA": "子女",
+     "annualB": "疾厄",
+     "marks": [
+      "你的大限化忌（太陽）飛入對方命宮",
+      "對方大限化忌（文曲）飛入你的官祿"
+     ]
+    },
+    {
+     "year": 2024,
+     "scoreA": 59.4,
+     "scoreB": 59.6,
+     "annualA": "夫妻",
+     "annualB": "財帛",
+     "marks": [
+      "你的大限化忌（太陽）飛入對方命宮",
+      "對方大限化忌（文曲）飛入你的官祿"
+     ]
+    },
+    {
+     "year": 2025,
+     "scoreA": 57.1,
+     "scoreB": 59.8,
+     "annualA": "兄弟",
+     "annualB": "子女",
+     "marks": [
+      "你的大限化忌（太陽）飛入對方命宮",
+      "對方大限化忌（文曲）飛入你的官祿"
+     ]
+    },
+    {
+     "year": 2026,
+     "scoreA": 58.5,
+     "scoreB": 66.4,
+     "annualA": "命宮",
+     "annualB": "夫妻",
+     "marks": [
+      "你的大限化忌（太陽）飛入對方命宮",
+      "對方大限化忌（文曲）飛入你的官祿"
+     ]
+    },
+    {
+     "year": 2027,
+     "scoreA": 57.7,
+     "scoreB": 62.1,
+     "annualA": "父母",
+     "annualB": "兄弟",
+     "marks": [
+      "你的大限化忌（太陽）飛入對方命宮",
+      "對方大限化忌（文曲）飛入你的官祿"
+     ]
+    },
+    {
+     "year": 2028,
+     "scoreA": 67.4,
+     "scoreB": 69.2,
+     "annualA": "福德",
+     "annualB": "命宮",
+     "marks": [
+      "你的大限化忌（太陰）飛入對方夫妻沖官祿",
+      "對方大限化忌（文曲）飛入你的官祿"
+     ]
+    },
+    {
+     "year": 2029,
+     "scoreA": 60.2,
+     "scoreB": 47.1,
+     "annualA": "田宅",
+     "annualB": "父母",
+     "marks": [
+      "流年化忌同時落看重宮位（你官祿・對方田宅）：互相留意的一年",
+      "你的大限化忌（太陰）飛入對方夫妻沖官祿",
+      "對方大限化忌（文曲）飛入你的官祿"
+     ]
+    },
+    {
+     "year": 2030,
+     "scoreA": 58.5,
+     "scoreB": 60.3,
+     "annualA": "官祿",
+     "annualB": "福德",
+     "marks": [
+      "你的大限化忌（太陰）飛入對方夫妻沖官祿",
+      "對方大限化忌（文曲）飛入你的官祿"
+     ]
+    },
+    {
+     "year": 2031,
+     "scoreA": 60.3,
+     "scoreB": 59.4,
+     "annualA": "交友",
+     "annualB": "田宅",
+     "marks": [
+      "你的大限化忌（太陰）飛入對方夫妻沖官祿",
+      "對方大限化忌（天機）飛入你的子女沖田宅"
+     ]
+    },
+    {
+     "year": 2032,
+     "scoreA": 47.2,
+     "scoreB": 60.8,
+     "annualA": "遷移",
+     "annualB": "官祿",
+     "marks": [
+      "你的大限化忌（太陰）飛入對方夫妻沖官祿",
+      "對方大限化忌（天機）飛入你的子女沖田宅"
+     ]
+    }
+   ],
+   "note": "年分數沿用「一生大運走勢」的流年加權計算，僅供趨勢參考；年份標記為客觀排盤條件。"
+  }
  ]
 }

@@ -64,10 +64,19 @@ R.RELATION_TYPES.forEach((t) => reports.push({ a: 0, b: 24, type: t.id, year: YE
 const inverses = R.RELATION_TYPES.map((t) => R.inverseType(t.id));
 const reportTexts = reports.map((x) => R.reportLines(x.r));
 
+// 第三批：多人祿忌流向圖、團隊組成、雙人時間軸
+const groupNet = R.groupNetwork(group, { type: 'business' });
+const groupNetPalace = R.groupNetwork(group, { type: 'partner', palace: '財帛', layer: '大限', year: YEAR });
+const timelines = [
+  R.pairTimeline(charts[0], charts[1], 2020, 2035, { type: 'partner' }),
+  R.pairTimeline(charts[2], charts[3], 2022, 2032, { type: 'business' }),
+];
+
 const fixture = {
   year: YEAR, births, types: R.RELATION_TYPES, typeTexts, typesOf,
   pairs, incomings, people, table, tableTaisui, tableDecade, marks,
   systems, traits, reports, inverses, reportTexts,
+  groupNet, groupNetPalace, timelines,
 };
 
 // ---------------------------------------------------------------- 規則檢查
@@ -176,6 +185,31 @@ for (const { r } of reports) {
   assert.ok(pr.checks.some((c) => c.method === '生肖正緣') && pr.checks.some((c) => c.method === '生肖孽緣') && pr.links.length >= 2);
   const bz = reports.find((x) => x.type === 'business' && x.a === 0).r.affinity;
   assert.equal(bz.checks.filter((c) => c.method === '帶財帶災').length, 4);
+}
+
+// 15. 多人祿忌流向圖：邊數與 stats 加總一致；團隊人數與成員一致
+for (const gn of [groupNet, groupNetPalace]) {
+  assert.equal(gn.stats.length, group.length);
+  assert.equal(gn.team.members.length, group.length);
+  const sum = (k) => gn.stats.reduce((a, s) => a + s[k], 0);
+  const luEdges = gn.edges.filter((e) => e.hua === '祿').length;
+  const jiEdges = gn.edges.filter((e) => e.hua === '忌').length;
+  assert.equal(sum('luOut'), luEdges); assert.equal(sum('luIn'), luEdges);
+  assert.equal(sum('jiOut'), jiEdges); assert.equal(sum('jiIn'), jiEdges);
+  gn.edges.forEach((e) => {
+    const t = R.taisuiInto(group[e.from].chart, group[e.to].chart, { type: gn.type });
+    if (gn.palace === '生年') {
+      assert.ok(t.hits.some((h) => h.hua === e.hua && h.star === e.star && (e.clash ? h.clashPalace : h.toPalace) === e.toPalace));
+    }
+  });
+}
+// 16. 雙人時間軸：年份數量、流年分數範圍
+for (const tl of timelines) {
+  assert.equal(tl.years.length, tl.to - tl.from + 1);
+  tl.years.forEach((y) => {
+    if (y.scoreA != null) assert.ok(y.scoreA >= 35 && y.scoreA <= 92);
+    if (y.scoreB != null) assert.ok(y.scoreB >= 35 && y.scoreB <= 92);
+  });
 }
 
 // ---------------------------------------------------------------- 寫入或比對

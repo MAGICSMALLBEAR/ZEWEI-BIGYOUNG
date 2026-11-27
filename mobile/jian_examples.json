@@ -37,12 +37,11 @@
     50
    ],
    "gender": "男",
-   "title": "四化範例盤（自由判讀）",
+   "title": "本命盤天同星化祿",
    "code": "08",
    "chapter": "Ch7–8 四化",
    "focus": "命宮",
-   "hints": [],
-   "check": true
+   "hints": []
   },
   {
    "id": "ch11-26-33",
@@ -2922,12 +2921,11 @@
     56
    ],
    "gender": "女",
-   "title": "紫微地氣風水：座位調整範例盤",
+   "title": "紫微地氣風水：辦公座位發旺調整",
    "code": "25",
    "chapter": "Ch25 紫微風水",
    "focus": "田宅",
-   "hints": [],
-   "check": true
+   "hints": []
   }
  ]
 }

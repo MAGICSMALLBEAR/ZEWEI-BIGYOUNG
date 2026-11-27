@@ -275,12 +275,13 @@ class MainActivity: FlutterActivity() {
                             try {
                                 val uri = findVideo(episode)
                                 runOnUiThread {
-                                    if (uri == null) result.success(false)
+                                    if (uri == null) result.success(mapOf("played" to false))
                                     else {
-                                        startActivity(Intent(this, CourseVideoActivity::class.java).apply {
+                                        pending = result
+                                        pendingText = null
+                                        startActivityForResult(Intent(this, CourseVideoActivity::class.java).apply {
                                             putExtra("uri", uri.toString()); putExtra("episode", episode); putExtra("seconds", seconds)
-                                        })
-                                        result.success(true)
+                                        }, 1109)
                                     }
                                 }
                             } catch (e: Exception) { runOnUiThread { result.error("video", e.message, null) } }
@@ -425,6 +426,14 @@ class MainActivity: FlutterActivity() {
             val cb = authPending ?: return
             authPending = null
             cb.success(resultCode == Activity.RESULT_OK)
+            return
+        }
+        if (requestCode == 1109) {
+            val cb = pending ?: return
+            pending = null; pendingText = null
+            val sec = data?.getIntExtra("positionSeconds", 0) ?: 0
+            val wantNote = data?.getBooleanExtra("wantNote", false) ?: false
+            cb.success(mapOf("played" to true, "seconds" to sec, "wantNote" to wantNote))
             return
         }
         if (requestCode !in 1101..1107) return

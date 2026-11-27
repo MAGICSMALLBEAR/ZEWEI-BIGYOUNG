@@ -689,4 +689,50 @@ void main() {
     expect(find.byKey(const ValueKey('board-anno-visible')), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('影片播放回傳秒數並自動帶入記一筆', (tester) async {
+    Object videoReply = {'played': true, 'seconds': 215, 'wantNote': true};
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(device, (call) async {
+      calls.add(call);
+      if (call.method == 'playVideo') return videoReply;
+      return null;
+    });
+    await start(tester);
+    await openTool(tester, '課程');
+    await tap(tester, find.textContaining('第 12 節').first);
+    await settle(tester);
+    await tap(tester, find.textContaining('播放 ').first);
+    expect(find.text('第 12 集　記一筆'), findsOneWidget);
+    expect(find.text('03:35'), findsOneWidget);
+    await tap(tester, find.text('取消'));
+
+    videoReply = {'played': true, 'seconds': 405, 'wantNote': false};
+    await tap(tester, find.textContaining('播放 ').first);
+    expect(find.text('第 12 集　記一筆'), findsNothing);
+    await tap(tester, find.text('記一筆').first);
+    expect(find.text('06:45'), findsOneWidget);
+    await tap(tester, find.text('取消'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('盤面版型可切換為傳統直書並記住設定', (tester) async {
+    await start(tester);
+    final bar = find.byKey(const ValueKey('board-layout-bar'));
+    expect(bar, findsOneWidget);
+    await tap(tester, find.descendant(of: bar, matching: find.text('傳統')));
+    expect(memoryData.settings['boardLayout'], 'traditional');
+    expect(find.byKey(const ValueKey('trad-cell-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('trad-cell-11')), findsOneWidget);
+    expect(find.byKey(const ValueKey('trad-center-legend')), findsOneWidget);
+    expect(find.byKey(const ValueKey('center-bazi')), findsOneWidget);
+    expect(find.textContaining('流年:'), findsWidgets);
+    expect(find.textContaining('小限:'), findsWidgets);
+    expect(find.text('身宮'), findsOneWidget);
+
+    await tap(tester, find.descendant(of: bar, matching: find.text('現代')));
+    expect(memoryData.settings['boardLayout'], 'classic');
+    expect(find.byKey(const ValueKey('trad-cell-0')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

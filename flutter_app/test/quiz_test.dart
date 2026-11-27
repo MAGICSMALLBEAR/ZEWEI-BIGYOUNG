@@ -3,12 +3,18 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ziwei/kb.dart';
 import 'package:ziwei/quiz.dart';
 import 'package:ziwei/research_tools.dart';
 import 'package:ziwei/ziwei.dart' as zw;
 
 void main() {
   final fx = jsonDecode(File('../app/fixtures/quiz_questions.json').readAsStringSync()) as Map<String, dynamic>;
+  final quizAssets = QuizAssets(
+    patterns: jsonDecode(File('assets/patterns.json').readAsStringSync()) as Map<String, dynamic>,
+    overlayRules: jsonDecode(File('assets/overlay_rules.json').readAsStringSync()) as Map<String, dynamic>,
+    kb: Kb.fromJsonString(File('assets/kb.json').readAsStringSync()),
+  );
   zw.Chart chartOf(Map b) => zw.chartFromSolar(b['y'], b['m'], b['d'], b['h'], b['mi'], b['gender']);
 
   test('亂數與隨機生辰兩端相同', () {
@@ -25,7 +31,7 @@ void main() {
     final births = fx['births'] as List;
     final charts = [for (final b in births) chartOf(b as Map)];
     for (final c in fx['cases'] as List) {
-      final q = Quiz.question(charts[c['birth'] as int], c['type'] as String, c['seed'] as int, year: 2026);
+      final q = Quiz.question(charts[c['birth'] as int], c['type'] as String, c['seed'] as int, year: 2026, quizAssets: quizAssets);
       expect(q?.toJson(), c['q'], reason: '第 ${c['birth']} 張 ${c['type']}');
     }
     for (final c in fx['nexts'] as List) {

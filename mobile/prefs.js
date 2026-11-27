@@ -367,11 +367,17 @@
   }
   const SELF_HUA_DISPLAYS = { badge: '宮名旁徽章', arrow: '宮格邊緣箭頭' };
   const selfHuaDisplayOf = (s) => (s && s.selfHuaDisplay === 'arrow' ? 'arrow' : 'badge');
+  const BOARD_LAYOUTS = { classic: '現代卡片', traditional: '傳統直書' };
+  const BOARD_LAYOUT_DESC = {
+    classic: '現代卡片：橫排星曜、圓角標籤與自動收合（+N），手機單手好讀',
+    traditional: '傳統直書：星曜由上而下直排配正下方亮度與實底四化、居中歲數列、底邊宮名干支分置及中宮四柱直書',
+  };
+  const boardLayoutOf = (s) => (s && BOARD_LAYOUTS[s.boardLayout] ? s.boardLayout : 'classic');
 
   const api = {
     BOARD_FONT_PARTS, BOARD_FONT_STEPS, boardFontOf, STAR_GROUP_LABELS, STAR_GROUP_NOTES, STAR_GROUP_NAMES, COMPACT_AUX_STARS,
     hiddenStarGroupsOf, starHidden, BOARD_MODES, BOARD_MODE_DESC, boardModeOf, densityPreset, boardModePreset,
-    SELF_HUA_DISPLAYS, selfHuaDisplayOf,
+    SELF_HUA_DISPLAYS, selfHuaDisplayOf, BOARD_LAYOUTS, BOARD_LAYOUT_DESC, boardLayoutOf,
     SELF_HUA_BADGE_STYLES, selfHuaBadgeStyleOf, selfHuaSymbol,
     BOARD_BORDER_STYLES, borderStyleOf, STAR_CATEGORIES, STAR_COLOR_PRESETS, DEFAULT_STAR_COLORS, starColorsOf,
     DISPLAY_NAME_GROUPS, DISPLAY_NAME_LABELS, normalizeDisplayNames, applyDisplayNames, displayName, annotatedName,

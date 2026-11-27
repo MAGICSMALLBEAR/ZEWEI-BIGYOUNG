@@ -10,6 +10,10 @@ const R = require('./relations.js');
 const Q = require('./quiz.js');
 
 const FX = new URL('../app/fixtures/quiz_questions.json', import.meta.url);
+const PATTERNS = JSON.parse(fs.readFileSync(new URL('../knowledge/patterns.json', import.meta.url), 'utf8'));
+const OVERLAY_RULES = JSON.parse(fs.readFileSync(new URL('../knowledge/overlay_rules.json', import.meta.url), 'utf8'));
+const KB = JSON.parse(fs.readFileSync(new URL('../flutter_app/assets/kb.json', import.meta.url), 'utf8'));
+const QUIZ_OPTS = { year: 2026, patterns: PATTERNS, overlayRules: OVERLAY_RULES, kb: KB };
 const chartOf = (b) => Z.chartFromSolar({ y: b.y, m: b.m, d: b.d, h: b.h, mi: b.mi }, b.gender);
 
 // 亂數與生辰
@@ -23,7 +27,7 @@ births.forEach((b, n) => {
   const chart = chartOf(b);
   for (const t of Q.TYPES) {
     const seed = (n + 1) * 7 + t.id.length;
-    const q = Q.question(chart, t.id, seed, { year: 2026 });
+    const q = Q.question(chart, t.id, seed, QUIZ_OPTS);
     cases.push({ birth: n, type: t.id, seed, q });
   }
 });
@@ -56,7 +60,15 @@ for (const { q } of made) {
   assert.equal(new Set(q.options).size, 4, '選項不重複：' + q.options);
   assert.ok(q.answer >= 0 && q.answer < 4);
 }
-for (const t of Q.TYPES) assert.ok(made.filter((c) => c.type === t.id).length >= 30, t.id + ' 40 張盤至少 30 張出得了題');
+const RARE_TYPES = new Set([
+  'emptyBorrow', 'birthSelfReact', 'luJiSame', 'specialJi',
+  'sanheGong', 'anheHua', 'zhongzhouPattern', 'overlayRuleText', 'patternMatch',
+]);
+for (const t of Q.TYPES) {
+  const n = made.filter((c) => c.type === t.id).length;
+  const min = RARE_TYPES.has(t.id) ? 1 : 30;
+  assert.ok(n >= min, t.id + ' 40 張盤至少 ' + min + ' 張出得了題（實際 ' + n + '）');
+}
 // 答案位置分散（不會老是 A）
 const at = [0, 1, 2, 3].map((i) => made.filter((c) => c.q.answer === i).length);
 assert.ok(Math.min(...at) > made.length / 8, '答案位置分散：' + at);

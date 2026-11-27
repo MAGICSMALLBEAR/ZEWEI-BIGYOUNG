@@ -307,6 +307,8 @@ extension _LaunchersUi on _ChartPageState {
           savedRecords: allSaved,
           currentMember: current,
           school: _school,
+          initialYear: _year ?? _thisLunarYear,
+          settings: _library.settings,
         ),
       ),
     );

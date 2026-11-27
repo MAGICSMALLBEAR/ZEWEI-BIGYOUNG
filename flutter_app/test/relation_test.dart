@@ -93,4 +93,13 @@ void main() {
         ]),
         fx['marks']);
   });
+
+  test('多人祿忌流向圖、團隊組成與雙人時間軸兩端相同', () {
+    final group = [for (final i in [0, 1, 2, 3, 24]) RelMember('m$i', '成員$i', charts[i])];
+    expect(j(groupNetwork(group, type: 'business')), fx['groupNet']);
+    expect(j(groupNetwork(group, type: 'partner', palace: '財帛', layer: '大限', year: year)), fx['groupNetPalace']);
+    final tls = (fx['timelines'] as List).cast<Map<String, dynamic>>();
+    expect(j(pairTimeline(charts[0], charts[1], 2020, 2035, type: 'partner')), tls[0]);
+    expect(j(pairTimeline(charts[2], charts[3], 2022, 2032, type: 'business')), tls[1]);
+  });
 }

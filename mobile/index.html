@@ -231,6 +231,33 @@
   .cell .dir-bottom { bottom:-14px; left:0; right:0; text-align:center; }
   .cell .dir-left { left:-15px; top:0; bottom:0; writing-mode:vertical-rl; text-align:center; }
   .cell .dir-right { right:-15px; top:0; bottom:0; writing-mode:vertical-rl; text-align:center; }
+  /* 傳統直書版型（截圖風格）：上方直排星曜＋正下方亮度/實底四化，中間居中歲數，底邊宮名與宮干分置 */
+  #grid.layout-traditional .cell { padding:4px 4px 3px; justify-content:space-between; gap:1px; }
+  #grid.layout-traditional .t-stars { display:flex; align-items:flex-start; gap:2px; overflow:hidden; flex:1 1 auto; }
+  #grid.layout-traditional .t-col { display:flex; flex-direction:column; align-items:center; flex-shrink:0; min-width:11px; }
+  #grid.layout-traditional .t-col.major .t-name { font-size:calc(12px * var(--fs, 1) * var(--bf-main, 1)); font-weight:700; line-height:1.05; color:var(--star-major, inherit); }
+  #grid.layout-traditional .t-col:not(.major) .t-name { font-size:calc(9px * var(--fs, 1) * var(--bf-aux, 1)); line-height:1.06; }
+  #grid.layout-traditional .t-col.shensha .t-name { font-size:calc(7.5px * var(--fs, 1) * var(--bf-gods, 1)); color:var(--b-shensha, #8a8378); }
+  #grid.layout-traditional .t-col.empty .t-name { font-size:calc(9.5px * var(--fs, 1) * var(--bf-main, 1)); color:var(--b-muted, #a39c92); line-height:1.05; }
+  #grid.layout-traditional .t-br { font-size:calc(7.5px * var(--fs, 1)); color:var(--b-muted, #8a8378); line-height:1.1; }
+  #grid.layout-traditional .t-huas { display:flex; flex-direction:column; align-items:center; gap:1px; margin-top:1px; }
+  #grid.layout-traditional .t-huas .hua { margin-left:0; padding:0 2px; font-size:calc(8px * var(--fs, 1)); line-height:1.15; }
+  #grid.layout-traditional .t-mid { text-align:center; line-height:1.1; margin:1px 0; }
+  #grid.layout-traditional .t-dec { font-size:calc(8.5px * var(--fs, 1) * var(--bf-period, 1)); color:var(--b-muted, #8a8378); font-weight:600; }
+  #grid.layout-traditional .t-dec.on { color:var(--b-palaceName, var(--accent)); font-weight:700; }
+  #grid.layout-traditional .t-age { font-size:calc(6.5px * var(--fs, 1) * var(--bf-period, 1)); color:var(--b-muted, #8a8378); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #grid.layout-traditional .t-gods { font-size:calc(6.5px * var(--fs, 1) * var(--bf-gods, 1)); color:var(--b-gods, #8a6d3b); white-space:nowrap; overflow:hidden; }
+  #grid.layout-traditional .t-foot { display:flex; justify-content:space-between; align-items:flex-end; gap:2px; width:100%; border-top:0; }
+  #grid.layout-traditional .t-fl { display:flex; flex-wrap:wrap; align-items:center; gap:2px; font-size:calc(9.5px * var(--fs, 1) * var(--bf-name, 1)); line-height:1.1; }
+  #grid.layout-traditional .t-fl .annual, #grid.layout-traditional .t-fl .dlimit, #grid.layout-traditional .t-fl .xiaoxian { font-size:calc(7.5px * var(--fs, 1) * var(--bf-period, 1)); }
+  #grid.layout-traditional .t-shen { font-style:normal; font-size:calc(7px * var(--fs, 1)); border:1px solid var(--b-palaceName, #6b3fa0); color:var(--b-palaceName, #6b3fa0); padding:0 2px; border-radius:2px; line-height:1.1; }
+  #grid.layout-traditional .t-pname { color:var(--b-palaceName, #6b3fa0); font-weight:700; }
+  #grid.layout-traditional .t-fr { display:flex; align-items:center; gap:2px; flex-shrink:0; }
+  #grid.layout-traditional .t-gan { font-size:calc(9.5px * var(--fs, 1) * var(--bf-name, 1)); color:var(--b-ganZhi, #6e655b); font-weight:600; }
+  #grid.layout-traditional .t-cleg { display:flex; justify-content:center; align-items:center; gap:4px; margin-top:3px; font-size:calc(8.5px * var(--fs, 1)); }
+  #grid.layout-traditional .t-sq { display:inline-block; width:7px; height:7px; border-radius:1.5px; }
+  #grid.layout-traditional .t-sq.n { background:var(--hua-n, #2e7d32); } #grid.layout-traditional .t-sq.a { background:var(--hua-a, #7b1fa2); }
+  #grid.layout-traditional .t-sq.d { background:var(--hua-d, #1976d2); } #grid.layout-traditional .t-sq.f { background:var(--hua-fm, #c62828); }
   /* 全螢幕看盤：只留命盤 */
   body.board-full > *:not(#gridWrap):not(#boardFullExit):not(#drawBar):not(#sheet):not(#modal) { display:none !important; }
   body.board-full #drawBar { position:fixed; top:8px; left:8px; right:100px; z-index:42; margin:0; max-width:calc(100vw - 120px); }
@@ -1117,8 +1144,6 @@
 <script src="star_system.js"></script>
 <script src="relations.js"></script>
 <script src="relation.js"></script>
-<script src="quiz.js"></script>
-<script src="practice.js"></script>
 <script src="time_stack.js"></script>
 <script src="zeri.js"></script>
 <script src="bazi.js"></script>
@@ -1135,6 +1160,8 @@
 <script src="backup_crypto.js"></script>
 <script src="backup.js"></script>
 <script src="cards.js"></script>
+<script src="quiz.js"></script>
+<script src="practice.js"></script>
 <script src="health.js"></script>
 <script src="calendar.js"></script>
 <script src="daily.js"></script>

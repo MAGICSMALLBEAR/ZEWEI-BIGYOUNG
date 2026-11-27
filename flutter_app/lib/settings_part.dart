@@ -138,6 +138,24 @@ extension _SettingsUi on _ChartPageState {
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Row(children: [
+            const Expanded(child: Text('盤面版型', style: TextStyle(fontSize: 13))),
+            SegmentedButton<String>(
+              key: const ValueKey('board-layout'),
+              segments: [
+                for (final e in boardLayouts.entries) ButtonSegment(value: e.key, label: Text(e.value)),
+              ],
+              selected: {_boardLayout},
+              onSelectionChanged: (v) async {
+                await _setBoardLayout(v.first);
+                setSheet(() {});
+              },
+            ),
+          ]),
+        ),
+        Text(boardLayoutDesc[_boardLayout]!, style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(children: [
             const Expanded(child: Text('盤面精簡度', style: TextStyle(fontSize: 13))),
             SegmentedButton<String>(
               key: const ValueKey('board-density'),

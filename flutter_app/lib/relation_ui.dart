@@ -969,3 +969,383 @@ class TraitRadarPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant TraitRadarPainter old) => old.traits != traits;
 }
+
+// ================================================================ 雙人時間軸（0.59.0）
+/// 雙人時間軸：疊合兩張命盤流年運勢曲線、標記重點年份，點選某年可直接開啟雙人看盤。
+class PairTimelinePage extends StatefulWidget {
+  const PairTimelinePage({
+    super.key,
+    required this.left,
+    this.right,
+    required this.records,
+    required this.chartOf,
+    required this.settings,
+    required this.initialYear,
+    required this.recordLabel,
+  });
+
+  final DualSide left;
+  final DualSide? right;
+  final List<Map<String, dynamic>> records;
+  final zw.Chart? Function(Map<String, dynamic>) chartOf;
+  final Map<String, dynamic> settings;
+  final int initialYear;
+  final String Function(Map<String, dynamic>) recordLabel;
+
+  @override
+  State<PairTimelinePage> createState() => _PairTimelinePageState();
+}
+
+class _PairTimelinePageState extends State<PairTimelinePage> {
+  late DualSide left = widget.left;
+  late DualSide? right = widget.right;
+  late String type = relationTypeOf(widget.right?.record?['relationship']?.toString());
+  late int startYear = widget.initialYear - 5;
+  late int endYear = widget.initialYear + 15;
+  late int selectedYear = widget.initialYear;
+
+  Future<void> _pickSide(bool isLeft) async {
+    final picked = await pickRecords(context, widget.records, widget.recordLabel,
+        title: isLeft ? '選擇左側命盤' : '選擇對象命盤', max: 1);
+    if (picked == null || picked.isEmpty || !mounted) return;
+    final rec = picked.first;
+    final c = widget.chartOf(rec);
+    if (c == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('這筆命盤資料不完整，無法排盤')));
+      return;
+    }
+    setState(() {
+      final side = DualSide(widget.recordLabel(rec), c, record: rec);
+      if (isLeft) {
+        left = side;
+      } else {
+        right = side;
+        type = relationTypeOf(rec['relationship']?.toString());
+      }
+    });
+  }
+
+  void _shift(int delta) => setState(() {
+        startYear += delta;
+        endYear += delta;
+        selectedYear = selectedYear.clamp(startYear, endYear);
+      });
+
+  void _openDualAt(int year) {
+    if (right == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => DualChartPage(
+        left: left,
+        right: right,
+        records: widget.records,
+        chartOf: widget.chartOf,
+        settings: widget.settings,
+        initialYear: year,
+        recordLabel: widget.recordLabel,
+      ),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final hp = huaPaletteOf(widget.settings, dark);
+    final colorA = hp.layer('大限');
+    final colorB = hp.layer('流年');
+    final rSide = right;
+    final timeline = rSide == null ? null : pairTimeline(left.chart, rSide.chart, startYear, endYear, type: type);
+    final years = timeline == null ? const <Map<String, dynamic>>[] : (timeline['years'] as List).cast<Map<String, dynamic>>();
+    final selRow = years.where((y) => y['year'] == selectedYear).firstOrNull ?? (years.isNotEmpty ? years.first : null);
+    final marked = years.where((y) => (y['marks'] as List).isNotEmpty).toList();
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('雙人時間軸')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                ActionChip(
+                  key: const ValueKey('pt-pick-left'),
+                  avatar: const Icon(Icons.person_outline, size: 16),
+                  label: Text('A：${left.name}'),
+                  onPressed: () => _pickSide(true),
+                ),
+                const Text('↔'),
+                ActionChip(
+                  key: const ValueKey('pt-pick-right'),
+                  avatar: const Icon(Icons.person_add_alt, size: 16),
+                  label: Text(rSide == null ? '選擇對象…' : 'B：${rSide.name}'),
+                  onPressed: () => _pickSide(false),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                const Text('關係類型：', style: TextStyle(fontSize: 12, color: _muted)),
+                for (final t in relationTypes)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: ChoiceChip(
+                      key: ValueKey('pt-type-${t.id}'),
+                      label: Text(t.label, style: const TextStyle(fontSize: 12)),
+                      selected: type == t.id,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => setState(() => type = t.id),
+                    ),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                OutlinedButton(
+                  key: const ValueKey('pt-prev10'),
+                  onPressed: () => _shift(-10),
+                  child: const Text('◀ 前 10 年'),
+                ),
+                Text('$startYear – $endYear 年', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                OutlinedButton(
+                  key: const ValueKey('pt-next10'),
+                  onPressed: () => _shift(10),
+                  child: const Text('後 10 年 ▶'),
+                ),
+                TextButton(
+                  onPressed: () => setState(() {
+                    startYear = widget.initialYear - 5;
+                    endYear = widget.initialYear + 15;
+                    selectedYear = widget.initialYear;
+                  }),
+                  child: const Text('今年前後'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (rSide == null)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('請先點上方「選擇對象…」，從命盤庫挑選一位比對對象。'),
+              )
+            else ...[
+              Container(
+                height: 220,
+                padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+                decoration: BoxDecoration(
+                  color: dark ? const Color(0xFF1A1A22) : Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Theme.of(context).dividerColor),
+                ),
+                child: LayoutBuilder(builder: (_, box) {
+                  return GestureDetector(
+                    onTapDown: (d) {
+                      if (years.isEmpty) return;
+                      final idx = ((d.localPosition.dx / box.maxWidth) * (years.length - 1))
+                          .round()
+                          .clamp(0, years.length - 1);
+                      setState(() => selectedYear = years[idx]['year'] as int);
+                    },
+                    child: CustomPaint(
+                      key: const ValueKey('pt-chart'),
+                      size: Size(box.maxWidth, box.maxHeight),
+                      painter: _PairTimelinePainter(
+                        years: years,
+                        selectedYear: selectedYear,
+                        colorA: colorA,
+                        colorB: colorB,
+                        markColor: hp.hua('忌'),
+                        textColor: Theme.of(context).textTheme.bodySmall?.color ?? _muted,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+              const SizedBox(height: 6),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Container(width: 12, height: 3, color: colorA),
+                Text(' ${left.name}　', style: const TextStyle(fontSize: 12)),
+                Container(width: 12, height: 3, color: colorB),
+                Text(' ${rSide.name}　', style: const TextStyle(fontSize: 12)),
+                Text('● 有重要標記年份', style: TextStyle(fontSize: 11.5, color: hp.hua('忌'))),
+              ]),
+              if (selRow != null) ...[
+                const SizedBox(height: 8),
+                Card(
+                  key: const ValueKey('pt-selected'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Expanded(
+                            child: Text(
+                              '${selRow['year']} 年（${zw.ganChars[((selRow['year'] as int) - 4) % 10]}${zw.zhiChars[((selRow['year'] as int) - 4) % 12]}）',
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          FilledButton.icon(
+                            key: const ValueKey('pt-open-dual'),
+                            icon: const Icon(Icons.view_column_outlined, size: 16),
+                            label: Text('在雙人看盤打開 ${selRow['year']} 年'),
+                            onPressed: () => _openDualAt(selRow['year'] as int),
+                          ),
+                        ]),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${left.name}：${selRow['scoreA'] == null ? '尚未出生／超出範圍' : '${_fmt(selRow['scoreA'])} 分・流年命宮在${zw.pn(selRow['annualA'] as String)}'}',
+                          style: TextStyle(fontSize: 12.5, color: colorA, fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          '${rSide.name}：${selRow['scoreB'] == null ? '尚未出生／超出範圍' : '${_fmt(selRow['scoreB'])} 分・流年命宮在${zw.pn(selRow['annualB'] as String)}'}',
+                          style: TextStyle(fontSize: 12.5, color: colorB, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 6),
+                        if ((selRow['marks'] as List).isEmpty)
+                          const Text('這一年沒有觸發特定疊併標記。', style: TextStyle(fontSize: 12, color: _muted))
+                        else
+                          for (final m in (selRow['marks'] as List).cast<String>())
+                            Text('・${zw.PalaceNaming.text(m)}', style: const TextStyle(fontSize: 12.5, height: 1.45)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Text('區間重點年份（${marked.length} 年）', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+              if (marked.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text('此區間沒有觸發特定標記年份，可切換關係類型或年份區間。', style: TextStyle(fontSize: 12, color: _muted)),
+                )
+              else
+                for (final row in marked)
+                  ListTile(
+                    key: ValueKey('pt-mark-${row['year']}'),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    selected: row['year'] == selectedYear,
+                    title: Text('${row['year']} 年（${left.name} ${_fmtScoreOrDash(row['scoreA'])}／${rSide.name} ${_fmtScoreOrDash(row['scoreB'])}）',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    subtitle: Text((row['marks'] as List).cast<String>().map(zw.PalaceNaming.text).join('；'),
+                        style: const TextStyle(fontSize: 12)),
+                    trailing: TextButton(
+                      onPressed: () => _openDualAt(row['year'] as int),
+                      child: const Text('雙人看盤'),
+                    ),
+                    onTap: () => setState(() => selectedYear = row['year'] as int),
+                  ),
+              const SizedBox(height: 6),
+              Text('${timeline!['note']}', style: const TextStyle(fontSize: 11, color: _muted)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _fmtScoreOrDash(Object? v) => v == null ? '—' : '${_fmt(v)}分';
+}
+
+class _PairTimelinePainter extends CustomPainter {
+  const _PairTimelinePainter({
+    required this.years,
+    required this.selectedYear,
+    required this.colorA,
+    required this.colorB,
+    required this.markColor,
+    required this.textColor,
+  });
+
+  final List<Map<String, dynamic>> years;
+  final int selectedYear;
+  final Color colorA, colorB, markColor, textColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (years.isEmpty) return;
+    const padL = 26.0, padR = 10.0, padT = 10.0, padB = 24.0;
+    final w = math.max(1.0, size.width - padL - padR);
+    final h = math.max(1.0, size.height - padT - padB);
+    double xAt(int i) => padL + (years.length == 1 ? w / 2 : w * i / (years.length - 1));
+    double yAt(num score) => padT + h * (1 - ((score.toDouble() - 35.0) / 60.0).clamp(0.0, 1.0));
+
+    final grid = Paint()
+      ..color = textColor.withValues(alpha: 0.16)
+      ..strokeWidth = 0.8;
+    for (final s in [40, 60, 80]) {
+      final y = yAt(s);
+      canvas.drawLine(Offset(padL, y), Offset(padL + w, y), grid);
+      final tp = TextPainter(
+          text: TextSpan(text: '$s', style: TextStyle(fontSize: 9, color: textColor)),
+          textDirection: TextDirection.ltr)
+        ..layout();
+      tp.paint(canvas, Offset(2, y - tp.height / 2));
+    }
+
+    final selIdx = years.indexWhere((r) => r['year'] == selectedYear);
+    if (selIdx >= 0) {
+      final sx = xAt(selIdx);
+      canvas.drawLine(
+          Offset(sx, padT),
+          Offset(sx, padT + h),
+          Paint()
+            ..color = textColor.withValues(alpha: 0.35)
+            ..strokeWidth = 1.2);
+    }
+
+    void drawLine(String key, Color color) {
+      final path = Path();
+      var started = false;
+      for (var i = 0; i < years.length; i++) {
+        final v = years[i][key] as num?;
+        if (v == null) {
+          started = false;
+          continue;
+        }
+        final pt = Offset(xAt(i), yAt(v));
+        if (!started) {
+          path.moveTo(pt.dx, pt.dy);
+          started = true;
+        } else {
+          path.lineTo(pt.dx, pt.dy);
+        }
+      }
+      canvas.drawPath(
+          path,
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.0);
+    }
+
+    drawLine('scoreA', colorA);
+    drawLine('scoreB', colorB);
+
+    for (var i = 0; i < years.length; i++) {
+      final row = years[i];
+      final x = xAt(i);
+      if ((row['marks'] as List).isNotEmpty) {
+        canvas.drawCircle(Offset(x, padT + h - 4), 3.2, Paint()..color = markColor);
+      }
+      if (i % 5 == 0 || i == years.length - 1) {
+        final tp = TextPainter(
+            text: TextSpan(text: '${row['year']}', style: TextStyle(fontSize: 9, color: textColor)),
+            textDirection: TextDirection.ltr)
+          ..layout();
+        tp.paint(canvas, Offset(x - tp.width / 2, padT + h + 5));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PairTimelinePainter old) =>
+      old.years != years || old.selectedYear != selectedYear;
+}

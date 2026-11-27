@@ -178,10 +178,25 @@
     const CORE_SUIT = new Set(['命宮', '夫妻', '交友', '官祿', '財帛']);
     const QUAN_SUIT = new Set(['官祿', '財帛', '命宮']);
 
-    function scoreDirectionalSynastry(s) {
+    const TYPE_PALACES = {
+      partner: new Set(['命宮', '夫妻', '子女']),
+      business: new Set(['命宮', '財帛', '官祿', '田宅', '福德']),
+      boss: new Set(['官祿', '父母']),
+      colleague: new Set(['交友', '官祿']),
+      friend: new Set(['交友', '遷移']),
+      sibling: new Set(['兄弟', '田宅']),
+      child: new Set(['子女', '田宅']),
+      parent: new Set(['父母', '命宮']),
+    };
+
+    function scoreDirectionalSynastry(s, type) {
       let score = 62;
       const highlights = [];
-      if (CORE_SUIT.has(s.palace)) {
+      const custom = TYPE_PALACES[type];
+      const directSet = custom || CORE_SUIT;
+      const goodSet = custom || KEY_GOOD;
+      const jiSet = custom || SENSITIVE_JI;
+      if (directSet.has(s.palace)) {
         score += 5;
         highlights.push('太歲直入' + s.palace);
       }
@@ -189,17 +204,17 @@
       (s.sihua || []).forEach(([hua, star, palace]) => {
         if (!palace) return;
         if (hua === '祿') {
-          score += KEY_GOOD.has(palace) ? 13 : 8;
+          score += goodSet.has(palace) ? 13 : 8;
           highlights.push('化祿(' + star + ')入' + palace);
         } else if (hua === '權') {
-          const d = QUAN_SUIT.has(palace) ? 7 : 4;
+          const d = (custom ? custom.has(palace) : QUAN_SUIT.has(palace)) ? 7 : 4;
           score += d;
           if (d >= 7) highlights.push('化權(' + star + ')入' + palace);
         } else if (hua === '科') {
-          score += KEY_GOOD.has(palace) ? 9 : 5;
+          score += goodSet.has(palace) ? 9 : 5;
           highlights.push('化科(' + star + ')入' + palace);
         } else if (hua === '忌') {
-          score -= SENSITIVE_JI.has(palace) ? 13 : 7;
+          score -= jiSet.has(palace) ? 13 : 7;
           highlights.push('化忌(' + star + ')入' + palace);
         }
       });
@@ -209,14 +224,14 @@
     }
 
     /** members: [{ id, label, birth: {y,m,d,h,mi}, chart }] */
-    function buildGroupMatrix(members) {
+    function buildGroupMatrix(members, type) {
       const n = members.length;
       const cells = Array.from({ length: n }, () => Array(n).fill(null));
       for (let i = 0; i < n; i++) {
         for (let j = 0; j < n; j++) {
           if (i === j) continue;
           const s = synastry(members[i].chart, members[i].birth, members[j].chart, members[j].birth);
-          const ev = scoreDirectionalSynastry(s);
+          const ev = scoreDirectionalSynastry(s, type);
           cells[i][j] = {
             from: members[i], to: members[j], synastry: s,
             score: ev.score, tier: ev.tier, highlights: ev.highlights,

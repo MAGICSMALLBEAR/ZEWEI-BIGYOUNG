@@ -87,6 +87,9 @@ void main() {
     expect(boardModeOf(t), 'teach');
     expect(boardModeOf({'boardMode': 'x'}), isNull);
     expect(selfHuaDisplayOf({}), 'badge');
+    expect(boardLayoutOf({}), 'classic');
+    expect(boardLayoutOf({'boardLayout': 'traditional'}), 'traditional');
+    expect(boardLayoutOf({'boardLayout': 'unknown'}), 'classic');
   });
 
   test('自化箭頭：離心在外緣往外、向心在內緣往內，角落斜向', () {

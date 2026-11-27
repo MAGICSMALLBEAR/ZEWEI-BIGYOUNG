@@ -107,7 +107,10 @@ extension _LearningFeatures on _ChartPageState {
           Wrap(spacing: 4, children: [
             TextButton.icon(
                 onPressed: () => _playCourseVideo(
-                    course['video'] as int, section['time'] as String),
+                    course['video'] as int, section['time'] as String,
+                    onSaved: () {
+                      if (mounted) update(() {});
+                    }),
                 icon: const Icon(Icons.play_circle_outline, size: 18),
                 label: Text('播放 ${section['time']}')),
             TextButton.icon(
@@ -149,7 +152,7 @@ extension _LearningFeatures on _ChartPageState {
             TextButton.icon(
                 key: ValueKey('video-note-add-$video-${section['time']}'),
                 onPressed: () async {
-                  final start = StudyMarks.parseTime(section['time'] as String) ?? 0;
+                  final start = _lastVideoPos[video] ?? StudyMarks.parseTime(section['time'] as String) ?? 0;
                   final r = await showVideoNoteDialog(context, video, start);
                   if (r == null) return;
                   final e = StudyMarks.videoNote(video, r.seconds, r.note);

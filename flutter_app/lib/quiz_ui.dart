@@ -1,7 +1,12 @@
 // 看盤題庫畫面（與 PWA app.js openQuiz 同版面）：選題目來源與題型 → 看小盤作答 → 對答案看依據；答錯進複習卡、各題型答對率
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dark_adapt.dart';
+import 'kb.dart';
+import 'practice.dart';
 import 'quiz.dart';
 import 'research_tools.dart';
 import 'ziwei.dart' as zw;
@@ -93,6 +98,7 @@ class QuizPage extends StatefulWidget {
     required this.save,
     required this.year,
     this.seed,
+    this.quizAssets,
   });
 
   /// 目前畫面上的命盤（沒有時「目前命盤」不能選）
@@ -107,27 +113,62 @@ class QuizPage extends StatefulWidget {
 
   /// 測試用：固定起始種子
   final int? seed;
+  final QuizAssets? quizAssets;
 
   @override
   State<QuizPage> createState() => _QuizPageState();
 }
 
 class _QuizPageState extends State<QuizPage> {
-  static const sources = ['目前命盤', '命盤庫隨機', '隨機生辰'];
+  static const sources = ['目前命盤', '命盤庫隨機', '講義範例盤', '隨機生辰'];
+  static const levels = ['全部', '初', '中', '進'];
   late String source = widget.current != null ? '目前命盤' : (widget.records.isNotEmpty ? '命盤庫隨機' : '隨機生辰');
+  String levelFilter = '全部';
   final types = {for (final t in Quiz.types) t.id};
   var hideHua = true, autoCard = true;
   late int seed = widget.seed ?? (DateTime.now().millisecondsSinceEpoch & 0x7FFFFFFF);
+  List<Map<String, dynamic>>? _examples;
+  late QuizAssets _assets = widget.quizAssets ?? Quiz.assets;
   QuizQuestion? q;
   zw.Chart? chart;
   String? label, message;
   int? picked;
 
-  bool _available(String s) =>
-      s == '隨機生辰' || (s == '目前命盤' && widget.current != null) || (s == '命盤庫隨機' && widget.records.isNotEmpty);
+  @override
+  void initState() {
+    super.initState();
+    _loadAssetsIfNeeded();
+  }
 
-  void _next() {
+  Future<void> _loadAssetsIfNeeded() async {
+    if (_assets.patterns != null && _assets.overlayRules != null && _assets.kb != null) return;
+    try {
+      final p = _assets.patterns ?? jsonDecode(await rootBundle.loadString('assets/patterns.json')) as Map<String, dynamic>;
+      final o = _assets.overlayRules ?? jsonDecode(await rootBundle.loadString('assets/overlay_rules.json')) as Map<String, dynamic>;
+      final k = _assets.kb ?? Kb.fromJsonString(await rootBundle.loadString('assets/kb.json'));
+      if (mounted) setState(() => _assets = QuizAssets(patterns: p, overlayRules: o, kb: k));
+    } catch (_) {
+      // 獨立元件測試若未掛完整 bundle，維持現有資產不失敗
+    }
+  }
+
+  bool _available(String s) =>
+      s == '隨機生辰' ||
+      s == '講義範例盤' ||
+      (s == '目前命盤' && widget.current != null) ||
+      (s == '命盤庫隨機' && widget.records.isNotEmpty);
+
+  Future<void> _next() async {
     message = null;
+    if (source == '講義範例盤' && _examples == null) {
+      try {
+        _examples = await Practice.load();
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => message = '講義範例盤載入失敗。');
+        return;
+      }
+    }
     for (var tries = 0; tries < 8; tries++) {
       seed = (seed + 1) & 0x7FFFFFFF;
       zw.Chart? c;
@@ -139,14 +180,22 @@ class _QuizPageState extends State<QuizPage> {
         final r = widget.records[(Quiz.rng(seed)() * widget.records.length).floor()];
         c = widget.chartOf(r);
         l = (r['name'] as String?) ?? '';
+      } else if (source == '講義範例盤') {
+        final exs = _examples ?? const [];
+        if (exs.isEmpty) continue;
+        final ex = exs[(Quiz.rng(seed)() * exs.length).floor()];
+        c = Practice.chartOf(ex);
+        l = '講義 ${ex['book']} p${ex['page']}｜${ex['title']}';
       } else {
         final b = Quiz.randomBirth(seed);
         c = zw.chartFromSolar(b.y, b.m, b.d, b.h, b.mi, b.gender, school: widget.school);
         l = '隨機生辰';
       }
       if (c == null) continue;
-      final next = Quiz.next(c, [for (final t in Quiz.types) if (types.contains(t.id)) t.id], seed, year: widget.year);
+      final next = Quiz.next(c, [for (final t in Quiz.types) if (types.contains(t.id)) t.id], seed,
+          year: widget.year, quizAssets: _assets);
       if (next == null) continue;
+      if (!mounted) return;
       setState(() {
         q = next;
         chart = c;
@@ -155,6 +204,7 @@ class _QuizPageState extends State<QuizPage> {
       });
       return;
     }
+    if (!mounted) return;
     setState(() => message = '這個來源出不了選到的題型，換個來源或多選幾種題型。');
   }
 
@@ -192,21 +242,6 @@ class _QuizPageState extends State<QuizPage> {
               label: Text(s),
               selected: source == s,
               onSelected: _available(s) ? (_) => setState(() => source = s) : null,
-            ),
-        ]),
-        Wrap(spacing: 6, runSpacing: 0, children: [
-          for (final t in Quiz.types)
-            FilterChip(
-              key: ValueKey('quiz-type-${t.id}'),
-              label: Text('${t.name}（${t.level}）'),
-              selected: types.contains(t.id),
-              onSelected: (on) => setState(() {
-                if (on) {
-                  types.add(t.id);
-                } else if (types.length > 1) {
-                  types.remove(t.id);
-                }
-              }),
             ),
         ]),
         Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, children: [
@@ -262,6 +297,48 @@ class _QuizPageState extends State<QuizPage> {
             Text('出處：${question.source}', style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),
           ],
         ],
+        const Divider(height: 24),
+        Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text('題型篩選（已選 ${types.length}/${Quiz.types.length}）', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          for (final lv in levels)
+            ChoiceChip(
+              key: ValueKey('quiz-level-$lv'),
+              label: Text(lv),
+              selected: levelFilter == lv,
+              onSelected: (_) => setState(() => levelFilter = lv),
+            ),
+          ActionChip(
+            key: const ValueKey('quiz-select-level'),
+            label: Text(levelFilter == '全部' ? '全選全部' : '只選$levelFilter級'),
+            onPressed: () => setState(() {
+              final ids = [
+                for (final t in Quiz.types)
+                  if (levelFilter == '全部' || t.level == levelFilter) t.id,
+              ];
+              if (ids.isNotEmpty) types..clear()..addAll(ids);
+            }),
+          ),
+        ]),
+        const SizedBox(height: 4),
+        Wrap(spacing: 4, runSpacing: 4, children: [
+          for (final t in Quiz.types)
+            if (levelFilter == '全部' || t.level == levelFilter)
+              FilterChip(
+                key: ValueKey('quiz-type-${t.id}'),
+                visualDensity: const VisualDensity(horizontal: -2, vertical: -4),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                label: Text('${t.name}（${t.level}）', style: const TextStyle(fontSize: 12)),
+                selected: types.contains(t.id),
+                onSelected: (on) => setState(() {
+                  if (on) {
+                    types.add(t.id);
+                  } else if (types.length > 1) {
+                    types.remove(t.id);
+                  }
+                }),
+              ),
+        ]),
         const Divider(height: 28),
         const Text('各題型答對率', style: TextStyle(fontWeight: FontWeight.w600)),
         if (weak != null)

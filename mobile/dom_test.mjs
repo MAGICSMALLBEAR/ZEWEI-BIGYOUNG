@@ -78,8 +78,6 @@ global.ZiweiBoardThemes = require('./board_themes.js');
 global.ZiweiTools = require('./tools.js');
 global.ZiweiRelations = require('./relations.js');
 global.ZiweiStarSystem = global.ZiweiStarSystem || require('./star_system.js');
-global.ZiweiQuiz = require('./quiz.js');
-global.ZiweiPractice = require('./practice.js');
 global.ZiweiJianExamples = JSON.parse(require('node:fs').readFileSync(new URL('./jian_examples.json', import.meta.url), 'utf8'));
 global.ZiweiTimeStack = require('./time_stack.js');
 global.ZiweiFlying = require('./flying.js');
@@ -93,6 +91,8 @@ global.ZiweiLecturePages = JSON.parse(require('node:fs').readFileSync(new URL('.
 globalThis.URL.createObjectURL = () => 'blob:test';
 globalThis.URL.revokeObjectURL = () => {};
 global.Bazi = require('./bazi.js')(Z);
+global.ZiweiQuiz = require('./quiz.js');
+global.ZiweiPractice = require('./practice.js');
 {
   const P = require('./prefs.js');
   P.center = P.make({ Z, B: global.Bazi, Shensha: global.Shensha, Tools: global.ZiweiTools });
@@ -981,6 +981,21 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   check(learned()[vnKey].deleted === true && store.sheetContent.innerHTML.includes('影片筆記 0'), '整理頁刪除');
   act({ act: 'smFilter', v: '全部' });
 
+  // 播放影片記住目前秒數，按「⏱ 記一筆」或回到課程記一筆會自動帶入
+  store.sheet.handlers.click({ target: { closest: (sel) => (sel === '[data-lec],[data-vid]' ? { dataset: { vid: ep.video + '|' + sec.time } } : null) } });
+  check(store.modalBody.innerHTML.includes('選取影片'), '未選檔案時先提示選取影片');
+  document.getElementById('vidPick').handlers.change({ target: { files: [{ name: ep.video + '_lesson.mp4' }] } });
+  check(store.modalBody.innerHTML.includes('id="vidPlayer"') && store.modalBody.innerHTML.includes('id="vidNoteBtn"'), '播放介面包含記一筆按鈕');
+  store.vidPlayer.currentTime = 185;
+  store.vidPlayer.handlers.timeupdate();
+  store.vidNoteBtn.onclick();
+  check(store.modalBody.innerHTML.includes('第 ' + ep.video + ' 集　記一筆') && store.modalBody.innerHTML.includes('value="03:05"'), '播放器內記一筆自動帶入 03:05');
+  lp('close');
+  tool('lecBtn');
+  act({ act: 'vnAdd', ep: String(ep.video), t: sec.time });
+  check(store.modalBody.innerHTML.includes('value="03:05"'), '回到課程按記一筆也帶入上次播放秒數');
+  lp('close');
+
   // 看盤題庫（同 App quiz_ui_test）：固定種子，隨機生辰出題 → 答錯進複習卡與統計 → 答對；目前命盤也出得了題
   {
     const Q = window.ZiweiQuiz;
@@ -1022,6 +1037,9 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     act({ act: 'qzSource', v: '目前命盤' });
     act({ act: 'qzNext' });
     check(html().includes('宮被哪些星成對相夾？') || html().includes('出不了'), '目前命盤出夾宮題');
+    act({ act: 'qzSource', v: '講義範例盤' });
+    act({ act: 'qzNext' });
+    check(html().includes('講義 ') && html().includes('id="quizBoard"'), '講義範例盤也能出題');
     check(/最常錯|還沒答過/.test(html()) && html().includes('各題型答對率'), '答對率統計');
     delete window.__quizSeed;
   }
@@ -1033,7 +1051,7 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     const EXS = window.ZiweiJianExamples.examples;
     tool('practiceBtn');
     await wait(5);
-    check(html().includes('講義範例盤練習') && html().includes('60 張範例盤（已做 0 張）') && html().includes('（題目待確認）'), '範例盤清單');
+    check(html().includes('講義範例盤練習') && html().includes('60 張範例盤（已做 0 張）') && html().includes('本命盤天同星化祿'), '範例盤清單');
     act({ act: 'prCh', v: 'Ch12 愛情實戰' });
     await wait(5);
     check((html().match(/data-act="prOpen"/g) || []).length === EXS.filter((e) => e.chapter === 'Ch12 愛情實戰').length, '依章節篩選');
@@ -1282,6 +1300,15 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     pickMode('sanhe');
     check(ageSpans() === 12 && dirSpans() === 12 && globalThis.localStorage.getItem('ziwei.showGods') === 'true', '三合模式＝完整盤');
 
+    // 傳統直書版型切換與還原
+    store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-layout]' ? { dataset: { layout: 'traditional' } } : null) } });
+    check(JSON.parse(globalThis.localStorage.getItem('ziwei.prefs')).boardLayout === 'traditional', '傳統直書版型寫入設定');
+    check(store.grid._class.has('layout-traditional') && gridHtml().includes('class="t-stars"') && gridHtml().includes('class="t-mid"') &&
+      gridHtml().includes('class="t-foot"') && store.center.innerHTML.includes('class="t-cleg"') && store.center.innerHTML.includes('class="cbazi"'),
+      '傳統直書盤：直排星曜、居中歲數、底邊欄與中宮四柱圖例');
+    store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-layout]' ? { dataset: { layout: 'classic' } } : null) } });
+    check(!store.grid._class.has('layout-traditional') && JSON.parse(globalThis.localStorage.getItem('ziwei.prefs')).boardLayout === 'classic', '切回現代卡片版型');
+
     // 階段四：八字整合（中宮起運、日主；大限分頁的八字大運；命盤資料；中宮八字表）
     check(/<b>起運<\/b>\d+年\d+月\d+天起運・虛歲\d+・[順逆]行/.test(store.center.innerHTML) && store.center.innerHTML.includes('<b>日主</b>'), '中宮預設顯示起運與日主強弱');
     store.periodBar.onclick({ target: { closest: () => ({ dataset: { pt: '大限' } }) } });
@@ -1390,6 +1417,28 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     check(!dv().includes('class="dreport"'), '再按一次關閉判讀');
     dclick({ dual: 'close' });
     check(dv() === '' && store.dualView.style.display === 'none', '關閉雙人看盤');
+
+    // 0.59.0 多人關係圖（祿忌流向圖＋團隊組成）與雙人時間軸
+    {
+      const toolOpen = (id) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: id } } : null) } });
+      const sh = () => store.sheetContent.innerHTML;
+      toolOpen('groupSynBtn');
+      check(sh().includes('<h2>🕸 多人關係圖</h2>') && sh().includes('id="grpTabNetwork"'), '多人關係圖：評分矩陣與祿忌流向圖分頁');
+      store.grpTabNetwork.onclick();
+      check(sh().includes('<svg viewBox="0 0 300 300"') && sh().includes('個人祿忌收支統計') && sh().includes('團隊組成（星系格分布）'), '多人祿忌流向圖：SVG 與統計／團隊組成');
+      store.grpNetPalace.value = '命宮';
+      store.grpNetPalace.onchange();
+      check(sh().includes('id="grpNetLayer"') && sh().includes('祿忌流向圖'), '切換宮位來源後顯示層選擇');
+      closeSheetIfOpen();
+
+      toolOpen('pairTimelineBtn');
+      check(sh().includes('<h2>📈 雙人時間軸</h2>') && sh().includes('id="ptSelected"') && sh().includes('id="ptOpenDual"'), '雙人時間軸：走勢圖與選中年分卡片');
+      store.ptNext10.onclick();
+      check(sh().includes('id="ptSelected"'), '雙人時間軸：移動 10 年區間');
+      store.ptOpenDual.onclick();
+      check(dv().includes('雙人看盤') && (dv().match(/class="dgrid"/g) || []).length === 2, '從雙人時間軸點進雙人看盤');
+      dclick({ dual: 'close' });
+    }
 
     // 階段六：畫筆標註（畫線、存盤後帶入、方框、復原重做、橡皮擦、隱藏、雙人看盤顯示）
     const zb = (z) => store.zoomBar.onclick({ target: { closest: () => ({ dataset: { z } }) } });

@@ -125,14 +125,31 @@ const Set<String> _sensitiveJiPalaces = {
   '田宅',
 };
 
+/// 依關係類型看重宮位（general 時維持原預設評分，不動舊行為）
+const Map<String, Set<String>> _typePalaces = {
+  'partner': {'命宮', '夫妻', '子女'},
+  'business': {'命宮', '財帛', '官祿', '田宅', '福德'},
+  'boss': {'官祿', '父母'},
+  'colleague': {'交友', '官祿'},
+  'friend': {'交友', '遷移'},
+  'sibling': {'兄弟', '田宅'},
+  'child': {'子女', '田宅'},
+  'parent': {'父母', '命宮'},
+};
+
 /// 針對「對方干支太歲入我方盤」計算單向合盤契合分數與重點標籤。
 ({int score, String tier, List<String> highlights}) scoreDirectionalSynastry(
-  ex.Synastry s,
-) {
+  ex.Synastry s, {
+  String type = 'general',
+}) {
   var score = 62;
   final highlights = <String>[];
+  final custom = _typePalaces[type];
+  final directSet = custom ?? const {'命宮', '夫妻', '交友', '官祿', '財帛'};
+  final goodSet = custom ?? _keyGoodPalaces;
+  final jiSet = custom ?? _sensitiveJiPalaces;
 
-  if (const {'命宮', '夫妻', '交友', '官祿', '財帛'}.contains(s.palace)) {
+  if (directSet.contains(s.palace)) {
     score += 5;
     highlights.add('太歲直入${zw.pn(s.palace)}');
   }
@@ -145,19 +162,19 @@ const Set<String> _sensitiveJiPalaces = {
     final pLabel = zw.pn(palace);
     switch (hua) {
       case '祿':
-        final delta = _keyGoodPalaces.contains(palace) ? 13 : 8;
+        final delta = goodSet.contains(palace) ? 13 : 8;
         score += delta;
         highlights.add('化祿($star)入$pLabel');
       case '權':
-        final delta = const {'官祿', '財帛', '命宮'}.contains(palace) ? 7 : 4;
+        final delta = (custom != null ? custom.contains(palace) : const {'官祿', '財帛', '命宮'}.contains(palace)) ? 7 : 4;
         score += delta;
         if (delta >= 7) highlights.add('化權($star)入$pLabel');
       case '科':
-        final delta = _keyGoodPalaces.contains(palace) ? 9 : 5;
+        final delta = goodSet.contains(palace) ? 9 : 5;
         score += delta;
         highlights.add('化科($star)入$pLabel');
       case '忌':
-        final penalty = _sensitiveJiPalaces.contains(palace) ? 13 : 7;
+        final penalty = jiSet.contains(palace) ? 13 : 7;
         score -= penalty;
         highlights.add('化忌($star)入$pLabel');
     }
@@ -178,7 +195,7 @@ const Set<String> _sensitiveJiPalaces = {
   return (score: clamped, tier: tier, highlights: highlights);
 }
 
-GroupSynastryMatrix buildGroupMatrix(List<GroupMember> members) {
+GroupSynastryMatrix buildGroupMatrix(List<GroupMember> members, {String type = 'general'}) {
   final n = members.length;
   final cells = List<List<PairSynastryScore?>>.generate(
     n,
@@ -189,7 +206,7 @@ GroupSynastryMatrix buildGroupMatrix(List<GroupMember> members) {
     for (var j = 0; j < n; j++) {
       if (i == j) continue;
       final s = ex.synastry(members[i].chart, members[j].chart);
-      final eval = scoreDirectionalSynastry(s);
+      final eval = scoreDirectionalSynastry(s, type: type);
       cells[i][j] = PairSynastryScore(
         from: members[i],
         to: members[j],

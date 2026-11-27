@@ -1208,3 +1208,232 @@ List<String> reportLines(Map<String, dynamic> r) {
   lines.add('- ${r['premise']}');
   return lines;
 }
+
+// ================================================================ 第三批（0.59.0）：多人祿忌流向圖與雙人時間軸
+String _fmtScore(double v) => v == v.roundToDouble() ? '${v.toInt()}' : '$v';
+
+/// 多人祿忌流向圖＋團隊組成（預設生年／太歲入卦；可指定宮位與層，依 [type] 的看重宮位）
+Map<String, dynamic> groupNetwork(
+  List<RelMember> members, {
+  String type = 'general',
+  String palace = '生年',
+  String layer = '本命',
+  int? year,
+}) {
+  final t = relationTypeById(type);
+  final keySet = t.palaces.toSet();
+  final edges = <Map<String, dynamic>>[];
+  final n = members.length;
+  final luOut = List<int>.filled(n, 0);
+  final luIn = List<int>.filled(n, 0);
+  final jiOut = List<int>.filled(n, 0);
+  final jiIn = List<int>.filled(n, 0);
+
+  for (var i = 0; i < n; i++) {
+    for (var j = 0; j < n; j++) {
+      if (i == j) continue;
+      final res = crossAny(members[i].chart, members[j].chart, palace: palace, layer: layer, year: year, type: t.id);
+      if (res == null) continue;
+      for (final h in res.hits) {
+        if (h.hua == '祿' && h.toPalace.isNotEmpty && keySet.contains(h.toPalace)) {
+          edges.add({'from': i, 'to': j, 'hua': '祿', 'star': h.star, 'toPalace': h.toPalace, 'clash': false});
+          luOut[i]++;
+          luIn[j]++;
+        } else if (h.hua == '忌') {
+          if (h.toPalace.isNotEmpty && keySet.contains(h.toPalace)) {
+            edges.add({'from': i, 'to': j, 'hua': '忌', 'star': h.star, 'toPalace': h.toPalace, 'clash': false});
+            jiOut[i]++;
+            jiIn[j]++;
+          }
+          if (h.clashPalace.isNotEmpty && keySet.contains(h.clashPalace)) {
+            edges.add({'from': i, 'to': j, 'hua': '忌', 'star': h.star, 'toPalace': h.clashPalace, 'clash': true});
+            jiOut[i]++;
+            jiIn[j]++;
+          }
+        }
+      }
+    }
+  }
+
+  final stats = [
+    for (var i = 0; i < n; i++)
+      {
+        'id': members[i].id,
+        'label': members[i].label,
+        'luOut': luOut[i],
+        'luIn': luIn[i],
+        'jiOut': jiOut[i],
+        'jiIn': jiIn[i],
+      }
+  ];
+
+  final notes = <String>[];
+  List<String> topNames(int Function(int) score) {
+    var best = 0;
+    for (var i = 0; i < n; i++) {
+      final s = score(i);
+      if (s > best) best = s;
+    }
+    if (best <= 0) return const [];
+    return [for (var i = 0; i < n; i++) if (score(i) == best) members[i].label];
+  }
+
+  final topJi = topNames((i) => jiIn[i]);
+  if (topJi.isNotEmpty) {
+    final maxV = jiIn[members.indexWhere((m) => m.label == topJi.first)];
+    notes.add('收到最多忌：${topJi.join('、')}（$maxV 筆）— 承受較多壓力');
+  }
+  final topLu = topNames((i) => luOut[i]);
+  if (topLu.isNotEmpty) {
+    final maxV = luOut[members.indexWhere((m) => m.label == topLu.first)];
+    notes.add('給出最多祿：${topLu.join('、')}（$maxV 筆）— 團隊支撐者');
+  }
+  final topBoth = topNames((i) => (luOut[i] + luIn[i] > 0 && jiOut[i] + jiIn[i] > 0) ? luOut[i] + luIn[i] + jiOut[i] + jiIn[i] : 0);
+  if (topBoth.isNotEmpty) {
+    final idx = members.indexWhere((m) => m.label == topBoth.first);
+    final total = luOut[idx] + luIn[idx] + jiOut[idx] + jiIn[idx];
+    notes.add('祿忌都多：${topBoth.join('、')}（共 $total 筆）— 關係中心');
+  }
+
+  final counts = <String, int>{'開創型': 0, '經營型': 0, '穩定型': 0, '混合型': 0};
+  final teamMembers = <Map<String, dynamic>>[];
+  for (final m in members) {
+    final sm = ex.mingSystem(m.chart);
+    counts[sm.family] = (counts[sm.family] ?? 0) + 1;
+    teamMembers.add({
+      'id': m.id,
+      'label': m.label,
+      'system': sm.name,
+      'family': sm.family,
+      'traits': traitProfile(m.chart)['values'],
+    });
+  }
+  final missing = [for (final f in ['開創型', '經營型', '穩定型']) if ((counts[f] ?? 0) == 0) f];
+  final teamSummary = missing.isEmpty
+      ? '開創型、經營型、穩定型三類皆有成員（僅供分工參考，程式整理）'
+      : '團隊缺少：${missing.map((f) => '沒有$f').join('、')}（僅供分工參考，程式整理）';
+
+  return {
+    'type': t.id,
+    'palace': palace,
+    'layer': layer,
+    'year': year,
+    'edges': edges,
+    'stats': stats,
+    'notes': notes,
+    'team': {
+      'members': teamMembers,
+      'counts': counts,
+      'missing': missing,
+      'summary': teamSummary,
+    },
+    'premise': relationPremiseFull,
+  };
+}
+
+/// 單人流年分數（與 FortuneCurveEngine 流年走勢同一套規則，僅供趨勢參考）
+double _annualScore(zw.Chart c, int yr) {
+  final gzIdx = ((yr - 4) % 10 + 10) % 10;
+  final zhiIdx = ((yr - 4) % 12 + 12) % 12;
+  final aSihua = zw.sihuaQuad(gzIdx, c.geng, c.school);
+  final aLu = aSihua[0], aJi = aSihua[3];
+  final p = c.palaces[zhiIdx];
+  var score = 58.0;
+  final (tsStrength, _) = zw.palaceStrengthSummary(c, zhiIdx);
+  score += tsStrength * 0.9;
+  if (p.stars.contains(aLu)) {
+    score += 12;
+    final b = p.brightness[aLu] ?? '';
+    if (b == '廟' || b == '旺') score += 2;
+  }
+  if (p.stars.contains(aJi)) {
+    score -= 14;
+    final b = p.brightness[aJi] ?? '';
+    if (b == '陷' || b == '不') score -= 2;
+  }
+  if (p.sihuaMarks.values.contains('祿')) score += 8;
+  if (p.sihuaMarks.values.contains('忌')) score -= 10;
+  return _r1(score.clamp(35.0, 92.0));
+}
+
+/// 雙人時間軸：逐年列出兩人的流年走勢分數、流年命宮落點與客觀標記
+Map<String, dynamic> pairTimeline(zw.Chart a, zw.Chart b, int from, int to, {String type = 'general'}) {
+  final t = relationTypeById(type);
+  final keySet = t.palaces.toSet();
+  final lo = from <= to ? from : to;
+  final hi = from <= to ? to : from;
+  final years = <Map<String, dynamic>>[];
+
+  for (var yr = lo; yr <= hi; yr++) {
+    final ovA = _safeOverlay(a, yr), ovB = _safeOverlay(b, yr);
+    final scoreA = ovA == null ? null : _annualScore(a, yr);
+    final scoreB = ovB == null ? null : _annualScore(b, yr);
+    final annualA = ovA == null ? '' : a.palaces[ovA.annual.mingIndex].name;
+    final annualB = ovB == null ? '' : b.palaces[ovB.annual.mingIndex].name;
+    final marks = <String>[];
+
+    if (ovA != null && ovB != null) {
+      final aFu = annualA == '夫妻' || ovA.decade.nameAt(ovA.annual.mingIndex) == '夫妻';
+      final bFu = annualB == '夫妻' || ovB.decade.nameAt(ovB.annual.mingIndex) == '夫妻';
+      if (aFu && bFu) {
+        marks.add('雙方流年命宮走到夫妻宮（吳明光第 21 節結婚判斷條件之一）');
+      }
+      final aLuIdx = _starIndex(a, ovA.annual.sihuaMap['祿']!);
+      final bLuIdx = _starIndex(b, ovB.annual.sihuaMap['祿']!);
+      final aLuP = aLuIdx >= 0 ? a.palaces[aLuIdx].name : '';
+      final bLuP = bLuIdx >= 0 ? b.palaces[bLuIdx].name : '';
+      if (keySet.contains(aLuP) && keySet.contains(bLuP)) {
+        marks.add('流年化祿同時落看重宮位（你$aLuP・對方$bLuP）：共同好年候選');
+      }
+      final aJiIdx = _starIndex(a, ovA.annual.sihuaMap['忌']!);
+      final bJiIdx = _starIndex(b, ovB.annual.sihuaMap['忌']!);
+      final aJiP = aJiIdx >= 0 ? a.palaces[aJiIdx].name : '';
+      final bJiP = bJiIdx >= 0 ? b.palaces[bJiIdx].name : '';
+      if (keySet.contains(aJiP) && keySet.contains(bJiP)) {
+        marks.add('流年化忌同時落看重宮位（你$aJiP・對方$bJiP）：互相留意的一年');
+      }
+      final aDecJi = ovA.decade.sihuaMap['忌']!;
+      final aIntoB = _starIndex(b, aDecJi);
+      if (aIntoB >= 0) {
+        final pName = b.palaces[aIntoB].name;
+        final cName = b.palaces[zw.opposite(aIntoB)].name;
+        if (keySet.contains(pName)) {
+          marks.add('你的大限化忌（$aDecJi）飛入對方$pName');
+        } else if (keySet.contains(cName)) {
+          marks.add('你的大限化忌（$aDecJi）飛入對方$pName沖$cName');
+        }
+      }
+      final bDecJi = ovB.decade.sihuaMap['忌']!;
+      final bIntoA = _starIndex(a, bDecJi);
+      if (bIntoA >= 0) {
+        final pName = a.palaces[bIntoA].name;
+        final cName = a.palaces[zw.opposite(bIntoA)].name;
+        if (keySet.contains(pName)) {
+          marks.add('對方大限化忌（$bDecJi）飛入你的$pName');
+        } else if (keySet.contains(cName)) {
+          marks.add('對方大限化忌（$bDecJi）飛入你的$pName沖$cName');
+        }
+      }
+      if (scoreA != null && scoreB != null && ((scoreA >= 65 && scoreB <= 52) || (scoreB >= 65 && scoreA <= 52))) {
+        marks.add('一高一低（你 ${_fmtScore(scoreA)}／對方 ${_fmtScore(scoreB)}）：互相扶持的年份');
+      }
+    }
+
+    years.add({
+      'year': yr,
+      'scoreA': scoreA,
+      'scoreB': scoreB,
+      'annualA': annualA,
+      'annualB': annualB,
+      'marks': marks,
+    });
+  }
+
+  return {
+    'from': lo,
+    'to': hi,
+    'type': t.id,
+    'years': years,
+    'note': '年分數沿用「一生大運走勢」的流年加權計算，僅供趨勢參考；年份標記為客觀排盤條件。',
+  };
+}

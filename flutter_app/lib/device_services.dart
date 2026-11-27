@@ -17,9 +17,22 @@ class DeviceServices {
       await channel.invokeMethod<bool>('chooseVideo', {'episode': episode}) ??
       false;
   static Future<bool> playVideo(int episode, int seconds) async =>
-      await channel.invokeMethod<bool>(
-          'playVideo', {'episode': episode, 'seconds': seconds}) ??
-      false;
+      (await playVideoSession(episode, seconds)).played;
+
+  static Future<({bool played, int? seconds, bool wantNote})> playVideoSession(
+      int episode, int seconds) async {
+    final res = await channel.invokeMethod<dynamic>(
+        'playVideo', {'episode': episode, 'seconds': seconds});
+    if (res is bool) return (played: res, seconds: null, wantNote: false);
+    if (res is Map) {
+      return (
+        played: res['played'] == true,
+        seconds: (res['seconds'] as num?)?.toInt(),
+        wantNote: res['wantNote'] == true,
+      );
+    }
+    return (played: false, seconds: null, wantNote: false);
+  }
   static Future<bool> savePdf(String name, String text) async =>
       await channel
           .invokeMethod<bool>('savePdf', {'name': name, 'text': text}) ??

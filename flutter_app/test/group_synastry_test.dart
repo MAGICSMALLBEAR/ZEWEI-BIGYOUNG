@@ -83,7 +83,9 @@ void main() {
       ),
     ));
 
-    expect(find.text('多人關係圖（合盤矩陣）'), findsOneWidget);
+    expect(find.text('多人關係圖'), findsOneWidget);
+    expect(find.text('評分矩陣'), findsOneWidget);
+    expect(find.text('祿忌流向圖'), findsOneWidget);
     expect(find.textContaining('團體平均契合度：'), findsOneWidget);
 
     final cellTap = find.descendant(
