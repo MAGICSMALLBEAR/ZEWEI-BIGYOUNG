@@ -14,6 +14,7 @@ import '../lib/ai_assistant.dart';
 import '../lib/ai_context.dart';
 import '../lib/extra.dart' as ex;
 import '../lib/rectification.dart' as rect;
+import '../lib/relation.dart' as rel;
 import '../lib/ziwei.dart' as zw;
 
 void main() {
@@ -89,7 +90,10 @@ void main() {
           synastry: ex.synastry(me, other),
           deep: ex.synastryDeep(me, other, targetYear: 2026),
           meName: '甲方',
-          otherName: '乙方'),
+          otherName: '乙方',
+          // 奇數組附上關係判讀（類型輪流），偶數組不附，兩種文本都對跑
+          relation: i.isOdd ? rel.relationReport(me, other, rel.relationTypes[i % rel.relationTypes.length].id, year: 2026) : null),
+      'relType': i.isOdd ? rel.relationTypes[i % rel.relationTypes.length].id : null,
     });
   }
 

@@ -246,15 +246,29 @@
     const CROSS_FLY_PALACES = ['命宮', '夫妻', '財帛', '官祿', '福德', '交友'];
     const CORE_CROSS_TARGETS = new Set(['命宮', '夫妻', '財帛', '官祿']);
     const WX_CYCLE = '木火土金水';
-    const starGroup = (mains) => {
-      for (const s of mains) {
-        if ('七殺破軍貪狼'.includes(s)) return '開創型';
-        if ('紫微天府武曲天相'.includes(s)) return '領導型';
-        if ('太陽巨門天機'.includes(s)) return '支援型';
-        if ('太陰天梁天同'.includes(s)) return '合作型';
-      }
-      return '綜合型';
-    };
+    // 命宮三方（命、財、官）星系格：17,280 張盤統計只有 7 種主星組合（規劃文件 1.2）；殺破狼、機月同梁見大耕入門班 p70
+    const SPL = ['七殺', '破軍', '貪狼'], ZFLWX = ['紫微', '天府', '廉貞', '武曲', '天相'], JYTL = ['天機', '太陰', '天同', '天梁'];
+    const SYSTEM_FAMILY = { 殺破狼: '開創型', 紫府廉武相: '經營型', 機月同梁: '穩定型', 巨日: '混合型', 機巨同: '混合型', 日月梁: '混合型' };
+    function mingSystem(c) {
+      const stars = [];
+      [0, 4, 8].forEach((o) => c.palaces[(c.mingIndex + o) % 12].stars.forEach((s) => { if (Z.MAIN_STARS.includes(s) && !stars.includes(s)) stars.push(s); }));
+      let name = '其他';
+      if (SPL.every((s) => stars.includes(s))) name = '殺破狼';
+      else if (stars.every((s) => ZFLWX.includes(s))) name = '紫府廉武相';
+      else if (stars.every((s) => JYTL.includes(s))) name = '機月同梁';
+      else if (stars.includes('巨門') && stars.includes('太陽')) name = '巨日';
+      else if (stars.includes('巨門')) name = '機巨同';
+      else if (stars.includes('太陽')) name = '日月梁';
+      return { name, family: SYSTEM_FAMILY[name] || '混合型', stars };
+    }
+    /** 兩人星系格的對照說明 */
+    function systemMatch(a, b) {
+      if (a.name === b.name) return '同為' + a.name + '，步調與價值觀接近';
+      if (a.family === b.family && a.family !== '混合型') return '同為' + a.family + '（' + a.name + '、' + b.name + '），步調與價值觀接近';
+      const fs = [a.family, b.family].sort().join();
+      if (fs === ['開創型', '穩定型'].sort().join()) return a.name + '配' + b.name + '：一動一靜，互補也容易互相看不慣';
+      return a.name + '配' + b.name + '：氣質不同，可以分工';
+    }
     const effectiveMingMains = (c) => {
       const own = c.palaces[c.mingIndex].stars.filter((s) => Z.MAIN_STARS.includes(s));
       if (own.length) return [own, false];
@@ -293,7 +307,8 @@
 
       const [meStars, meBorrowed] = effectiveMingMains(me);
       const [otherStars, otherBorrowed] = effectiveMingMains(other);
-      const meGroup = starGroup(meStars), otherGroup = starGroup(otherStars);
+      const meSys = mingSystem(me), otherSys = mingSystem(other);
+      const meGroup = meSys.name, otherGroup = otherSys.name;
       const e1 = meStars.length ? Z.starElement(meStars[0]) : '';
       const e2 = otherStars.length ? Z.starElement(otherStars[0]) : '';
       const i1 = e1 ? WX_CYCLE.indexOf(e1) : -1;
@@ -304,7 +319,7 @@
         else if ((i1 + 1) % 5 === i2 || (i2 + 1) % 5 === i1) { wuxingRelation = '五行相生(' + e1 + '・' + e2 + ')'; bonus = 8; }
         else { wuxingRelation = '五行相剋(' + e1 + '・' + e2 + ')'; bonus = -4; }
       }
-      const groupDesc = meGroup === otherGroup ? '同為' + meGroup + '，步調與價值觀接近' : meGroup + '配' + otherGroup + '，氣質動靜互補';
+      const groupDesc = systemMatch(meSys, otherSys);
       const starMatch = { meStars, otherStars, meBorrowed, otherBorrowed, meGroup, otherGroup, wuxingRelation, summary: wuxingRelation + '；' + groupDesc, bonus };
 
       const decadeSide = (src, dst, otherLabel) => {
@@ -524,7 +539,7 @@
       }).filter(Boolean);
     }
 
-    return { DST, PLACES, PLACE_ALIASES, placeMatches, equationOfTime, trueSolar, nearHourBoundary, pillars, synastry, synastryDeep, rectify, inspectCandidateProfile, RECTIFY_TRAIT_OPTIONS, evaluateTraits, scoreDirectionalSynastry, buildGroupMatrix };
+    return { DST, PLACES, PLACE_ALIASES, placeMatches, equationOfTime, trueSolar, nearHourBoundary, pillars, synastry, synastryDeep, mingSystem, systemMatch, rectify, inspectCandidateProfile, RECTIFY_TRAIT_OPTIONS, evaluateTraits, scoreDirectionalSynastry, buildGroupMatrix };
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = make;

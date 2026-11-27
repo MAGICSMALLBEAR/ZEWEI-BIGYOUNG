@@ -17,6 +17,7 @@ import 'star_system.dart' as ss;
 import 'report_export.dart' show sourceText;
 import 'time_stack.dart' as tst;
 import 'yindong.dart' as yd;
+import 'relation.dart' as rel;
 import 'ziwei.dart' as zw;
 
 class AiRef {
@@ -353,6 +354,7 @@ String buildSynastryAiDoc({
   required ex.SynastryDeepResult deep,
   String meName = '我方',
   String otherName = '對方',
+  Map<String, dynamic>? relation,
 }) {
   final lines = <String>[
     '【雙人合盤核心分析】',
@@ -370,6 +372,7 @@ String buildSynastryAiDoc({
       for (final h in [...deep.aCrossHighlights.take(6), ...deep.bCrossHighlights.take(6)])
         '  ・$h',
     ],
+    if (relation != null) ...['', ...rel.reportLines(relation)],
     '',
     '【$meName 命盤】',
     ctext.chartText(me, footer: false),

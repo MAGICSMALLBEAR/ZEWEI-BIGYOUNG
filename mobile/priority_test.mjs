@@ -17,6 +17,7 @@ require('./overlay_rules.js'); // 掛在 window.OVERLAY_RULES（不是 module.ex
 const OR = window.OVERLAY_RULES;
 const X = require('./extra.js')(Z);
 const A = require('./ai_context.js');
+const REL = require('./relation.js')(Z, X);
 const L = require('./learn.js');
 const ai = L.make({ Z, pn: P.pn, palaceText: P.palaceText });
 const D = JSON.parse(readFileSync(new URL('../app/fixtures/priority.json', import.meta.url), 'utf8'));
@@ -64,6 +65,7 @@ for (const s of D.synastry) {
   const doc = A.buildSynastryDoc({
     me, other, synastry: X.synastry(me, me.birthSolar, other, other.birthSolar),
     deep: X.synastryDeep(me, other, 2026), meName: '甲方', otherName: '乙方',
+    relation: s.relType ? REL.relationReport(me, other, s.relType, { year: 2026 }) : null,
   });
   check(doc === s.doc, `合盤 ${s.me} ↔ ${s.other} ` + firstDiff(doc, s.doc));
 }

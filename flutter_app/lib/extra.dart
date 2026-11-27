@@ -326,14 +326,59 @@ const List<String> _crossFlyPalaces = ['命宮', '夫妻', '財帛', '官祿', '
 const Set<String> _coreCrossTargets = {'命宮', '夫妻', '財帛', '官祿'};
 const String _wxCycle = '木火土金水';
 
-String _starGroup(List<String> mains) {
-  for (final s in mains) {
-    if (const {'七殺', '破軍', '貪狼'}.contains(s)) return '開創型';
-    if (const {'紫微', '天府', '武曲', '天相'}.contains(s)) return '領導型';
-    if (const {'太陽', '巨門', '天機'}.contains(s)) return '支援型';
-    if (const {'太陰', '天梁', '天同'}.contains(s)) return '合作型';
+// 命宮三方（命、財、官）星系格：17,280 張盤統計只有 7 種主星組合（規劃文件 1.2）；殺破狼、機月同梁見大耕入門班 p70
+const List<String> _spl = ['七殺', '破軍', '貪狼'];
+const List<String> _zflwx = ['紫微', '天府', '廉貞', '武曲', '天相'];
+const List<String> _jytl = ['天機', '太陰', '天同', '天梁'];
+const Map<String, String> systemFamily = {
+  '殺破狼': '開創型',
+  '紫府廉武相': '經營型',
+  '機月同梁': '穩定型',
+  '巨日': '混合型',
+  '機巨同': '混合型',
+  '日月梁': '混合型',
+};
+
+class MingSystem {
+  const MingSystem(this.name, this.family, this.stars);
+  final String name, family;
+  final List<String> stars;
+  Map<String, dynamic> toJson() => {'name': name, 'family': family, 'stars': stars};
+}
+
+MingSystem mingSystem(zw.Chart c) {
+  final stars = <String>[];
+  for (final o in [0, 4, 8]) {
+    for (final s in c.palaces[(c.mingIndex + o) % 12].stars) {
+      if (zw.mainStars.contains(s) && !stars.contains(s)) stars.add(s);
+    }
   }
-  return '綜合型';
+  var name = '其他';
+  if (_spl.every(stars.contains)) {
+    name = '殺破狼';
+  } else if (stars.every(_zflwx.contains)) {
+    name = '紫府廉武相';
+  } else if (stars.every(_jytl.contains)) {
+    name = '機月同梁';
+  } else if (stars.contains('巨門') && stars.contains('太陽')) {
+    name = '巨日';
+  } else if (stars.contains('巨門')) {
+    name = '機巨同';
+  } else if (stars.contains('太陽')) {
+    name = '日月梁';
+  }
+  return MingSystem(name, systemFamily[name] ?? '混合型', stars);
+}
+
+/// 兩人星系格的對照說明
+String systemMatch(MingSystem a, MingSystem b) {
+  if (a.name == b.name) return '同為${a.name}，步調與價值觀接近';
+  if (a.family == b.family && a.family != '混合型') return '同為${a.family}（${a.name}、${b.name}），步調與價值觀接近';
+  final fs = {a.family, b.family};
+  if (fs.length == 2 && fs.contains('開創型') && fs.contains('穩定型')) {
+    return '${a.name}配${b.name}：一動一靜，互補也容易互相看不慣';
+  }
+  return '${a.name}配${b.name}：氣質不同，可以分工';
 }
 
 class CrossFlyItem {
@@ -529,8 +574,9 @@ SynastryDeepResult synastryDeep(zw.Chart me, zw.Chart other, {int? targetYear}) 
 
   final (meMains, meBorrowed) = _effectiveMingMains(me);
   final (otherMains, otherBorrowed) = _effectiveMingMains(other);
-  final meGroup = _starGroup(meMains);
-  final otherGroup = _starGroup(otherMains);
+  final meSys = mingSystem(me), otherSys = mingSystem(other);
+  final meGroup = meSys.name;
+  final otherGroup = otherSys.name;
   final e1 = meMains.isNotEmpty ? zw.starElement(meMains.first) : '';
   final e2 = otherMains.isNotEmpty ? zw.starElement(otherMains.first) : '';
   final i1 = e1.isEmpty ? -1 : _wxCycle.indexOf(e1);
@@ -550,9 +596,7 @@ SynastryDeepResult synastryDeep(zw.Chart me, zw.Chart other, {int? targetYear}) 
       wxBonus = -4;
     }
   }
-  final groupDesc = meGroup == otherGroup
-      ? '同為$meGroup，步調與價值觀接近'
-      : '$meGroup配$otherGroup，氣質動靜互補';
+  final groupDesc = systemMatch(meSys, otherSys);
   final starMatch = StarMatchResult(
     meStars: meMains,
     otherStars: otherMains,

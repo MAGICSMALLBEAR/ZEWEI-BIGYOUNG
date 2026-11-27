@@ -74,17 +74,42 @@ _CORE_CROSS_TARGETS = {"命宮", "夫妻", "財帛", "官祿"}
 _WX_CYCLE = "木火土金水"
 
 
-def _star_group(mains: list[str]) -> str:
-    for s in mains:
-        if s in {"七殺", "破軍", "貪狼"}:
-            return "開創型"
-        if s in {"紫微", "天府", "武曲", "天相"}:
-            return "領導型"
-        if s in {"太陽", "巨門", "天機"}:
-            return "支援型"
-        if s in {"太陰", "天梁", "天同"}:
-            return "合作型"
-    return "綜合型"
+# 命宮三方（命、財、官）星系格：17,280 張盤統計只有 7 種主星組合；殺破狼、機月同梁見大耕入門班 p70
+_SYSTEM_FAMILY = {"殺破狼": "開創型", "紫府廉武相": "經營型", "機月同梁": "穩定型",
+                  "巨日": "混合型", "機巨同": "混合型", "日月梁": "混合型"}
+
+
+def ming_system(chart: Chart) -> dict:
+    stars: list[str] = []
+    for o in (0, 4, 8):
+        for s in chart.palaces[(chart.ming_index + o) % 12].stars:
+            if s in MAIN_STARS and s not in stars:
+                stars.append(s)
+    if all(s in stars for s in ("七殺", "破軍", "貪狼")):
+        name = "殺破狼"
+    elif all(s in ("紫微", "天府", "廉貞", "武曲", "天相") for s in stars):
+        name = "紫府廉武相"
+    elif all(s in ("天機", "太陰", "天同", "天梁") for s in stars):
+        name = "機月同梁"
+    elif "巨門" in stars and "太陽" in stars:
+        name = "巨日"
+    elif "巨門" in stars:
+        name = "機巨同"
+    elif "太陽" in stars:
+        name = "日月梁"
+    else:
+        name = "其他"
+    return {"name": name, "family": _SYSTEM_FAMILY.get(name, "混合型"), "stars": stars}
+
+
+def system_match(a: dict, b: dict) -> str:
+    if a["name"] == b["name"]:
+        return f"同為{a['name']}，步調與價值觀接近"
+    if a["family"] == b["family"] and a["family"] != "混合型":
+        return f"同為{a['family']}（{a['name']}、{b['name']}），步調與價值觀接近"
+    if {a["family"], b["family"]} == {"開創型", "穩定型"}:
+        return f"{a['name']}配{b['name']}：一動一靜，互補也容易互相看不慣"
+    return f"{a['name']}配{b['name']}：氣質不同，可以分工"
 
 
 def _effective_ming_mains(chart: Chart) -> tuple[list[str], bool]:
@@ -129,7 +154,8 @@ def synastry_deep(me: Chart, me_birth: datetime, other: Chart, other_birth: date
 
     me_stars, me_b = _effective_ming_mains(me)
     ot_stars, ot_b = _effective_ming_mains(other)
-    mg, og = _star_group(me_stars), _star_group(ot_stars)
+    m_sys, o_sys = ming_system(me), ming_system(other)
+    mg, og = m_sys["name"], o_sys["name"]
     e1 = star_element(me_stars[0]) if me_stars else ""
     e2 = star_element(ot_stars[0]) if ot_stars else ""
     i1, i2 = (_WX_CYCLE.find(e1) if e1 else -1), (_WX_CYCLE.find(e2) if e2 else -1)
@@ -141,7 +167,7 @@ def synastry_deep(me: Chart, me_birth: datetime, other: Chart, other_birth: date
             wx_rel, bonus = f"五行相生({e1}・{e2})", 8
         else:
             wx_rel, bonus = f"五行相剋({e1}・{e2})", -4
-    group_desc = f"同為{mg}，步調與價值觀接近" if mg == og else f"{mg}配{og}，氣質動靜互補"
+    group_desc = system_match(m_sys, o_sys)
 
     def dec_side(src: Chart, dst: Chart, other_label: str) -> dict:
         age = year - src.lunar.year + 1

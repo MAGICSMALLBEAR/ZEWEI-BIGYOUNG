@@ -125,6 +125,8 @@
   }
 
   const RL = () => (isNode ? require('./relations.js') : root.ZiweiRelations);
+  /** 合盤與關係擴充（relation.js；判讀摘要文字） */
+  const RELN = () => (isNode ? require('./relation.js')(Z, require('./extra.js')(Z)) : root.ZiweiRelation);
   const TSK = () => (isNode ? require('./time_stack.js') : root.ZiweiTimeStack);
   /** 流年命宮與提問相關宮位（最多再 2 宮）的三方四正加權、夾宮、暗合與時間疊盤摘要（同 ai_context.dart relationStackLines） */
   function relationStackLines(chart, ov, question) {
@@ -254,7 +256,7 @@
 
   /** 合盤雙盤＋太歲入卦與交叉飛星的 AI 提問文本 */
   function buildSynastryDoc(opts) {
-    const { me, other, synastry, deep, meName = '我方', otherName = '對方' } = opts;
+    const { me, other, synastry, deep, meName = '我方', otherName = '對方', relation = null } = opts;
     const ct = CT();
     const sm = deep.starMatch, ds = deep.decadeSync;
     const lines = [
@@ -275,6 +277,8 @@
       lines.push('- 宮干交叉飛星重點（含忌沖）：');
       cls.forEach((h) => lines.push('  ・' + h));
     }
+    const rel = relation ? RELN() : null;
+    if (relation && rel) lines.push('', ...rel.reportLines(relation));
     lines.push('', '【' + meName + ' 命盤】', ct ? ct.chartText(me, { footer: false }) : '',
       '', '【' + otherName + ' 命盤】', ct ? ct.chartText(other, { footer: false }) : '');
     return palaceText(lines.join('\n'));
