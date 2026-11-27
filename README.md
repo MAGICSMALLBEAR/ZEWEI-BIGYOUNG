@@ -15,7 +15,7 @@
   <a href="https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases">下載安裝檔</a>
 </p>
 
-> **本機版本 0.60.0+65**，Android APK 在工作區的 `flutter_app/release/ziwei-0.60.0.apk`。已發布的安裝檔見 [GitHub Release v0.59.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.59.0)（iOS 未簽章 ipa 最新為 v0.53.0）。支援 Android 7.0 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
+> **目前版本 0.60.0+65**，本機正式安裝檔位於 `flutter_app/release/ziwei-0.60.0.apk` 與 `flutter_app/release/ziwei-0.60.0-ios-unsigned.ipa`（各附 `.sha256`）。GitHub Release 最新已發布版本見 [v0.59.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.59.0)（iOS Release 附檔最新為 v0.53.0）。支援 Android 7.0／iOS 15 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
 
 0.60.0 在 App 與 PWA 改版紫微占卦，支援生肖、三位數及時間起卦，並可用同一張卦盤對照簡少年和大耕兩派。起卦前會提示相近的舊問題，從紀錄庫可重開原卦盤。 [使用手冊](docs/使用手冊.md#learning)
 
@@ -79,7 +79,7 @@
 |---|---|---|
 | Android | 安裝工作區 APK 或從 GitHub Release 下載，開啟「紫微斗數」 | 本機 `ziwei-0.60.0.apk` 採用相同的正式簽章，可覆蓋安裝 0.59.0。本機打包用 `python tools/build_apk.py` |
 | Web PWA | 本機伺服器，或自己的 HTTPS 靜態站點 | 第一次完整載入後可離線；本機 HTTP 的 `localhost` 可測試，手機透過一般區網 HTTP 時不保證離線安裝功能 |
-| iOS | 從 GitHub Release 下載未簽章 `.ipa`，用 Sideloadly／AltStore 以自己的 Apple ID 簽章安裝 | `ziwei-0.53.0-ios-unsigned.ipa`，最低 iOS 15，由 CI 的 macOS 機器建置；免費 Apple ID 每 7 天要重簽；尚待實機驗收 |
+| iOS | 使用工作區 `flutter_app/release/` 或 GitHub Release 的未簽章 `.ipa`，用 Sideloadly／AltStore 以自己的 Apple ID 簽章安裝 | 本機最新為 `ziwei-0.60.0-ios-unsigned.ipa`（約 28.2 MiB，最低 iOS 15，由 CI macOS 節點建置）；免費 Apple ID 每 7 天要重簽；尚待實機驗收 |
 | Windows | 開發環境執行或自行建置 Flutter 桌面版 | 有寬螢幕三欄與鍵盤操作；本機建置及原生功能仍待驗收 |
 
 本機及已發布的安裝檔均附 `.sha256`。私人倉庫的 Release 需登入下載。 [GitHub Releases](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases)
