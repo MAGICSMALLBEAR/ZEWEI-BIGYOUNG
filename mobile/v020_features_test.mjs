@@ -6,7 +6,6 @@ const require = createRequire(import.meta.url);
 const Z = require('./ziwei.js');
 const Shensha = require('./shensha.js');
 const FortuneCurve = require('./fortune_curve.js');
-const Divination = require('./divination.js');
 
 console.log('Testing Shensha (神煞雜曜)...');
 // 測試範例盤：簡少年範例盤 1976 丙辰 7 15 午時
@@ -29,15 +28,6 @@ assert.ok(fc.bestDecade, '應標記最高峰大限');
 assert.ok(fc.challengingDecade, '應標記防守低谷大限');
 assert.ok(fc.lifeStrategySummary.includes('大盤'), '應包含一生戰略總結');
 console.log('PASS FortuneCurve 一生大運走勢測試通過');
-
-console.log('Testing Divination (紫微占卜)...');
-const div = Divination.cast('career', '求職順利嗎？', 5, new Date(2026, 10, 10, 12, 0));
-assert.strictEqual(div.topic.id, 'career');
-assert.strictEqual(div.numberChosen, 5);
-assert.ok(div.verdict.label, '應有吉凶評級');
-assert.ok(div.explanation.includes('簡少年斷曰'), '應包含簡少年白話斷語');
-assert.ok(div.actionAdvice.length > 0, '應包含行動錦囊');
-console.log('PASS Divination 紫微占卜測試通過');
 
 console.log('Testing scanYingqi (應期查詢)...');
 const yq = Z.scanYingqi(c1, { startYear: 2026, target: Z.DEFAULT_YINGQI_TARGETS[0] });

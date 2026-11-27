@@ -92,6 +92,7 @@ import 'topic_diagnostic_ui.dart';
 import 'sihua_trace_painter.dart';
 import 'sihua_trace_ui.dart';
 import 'divination_ui.dart';
+import 'zigua.dart' show ZiguaData;
 import 'fortune_curve_ui.dart';
 import 'shensha.dart' as ss;
 import 'zeri.dart' as zr;

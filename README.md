@@ -15,7 +15,9 @@
   <a href="https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases">下載安裝檔</a>
 </p>
 
-> **目前版本 0.59.0+64，Android APK 在 [GitHub Release v0.59.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.59.0)**（iOS 未簽章 ipa 最新為 v0.53.0）。支援 Android 7.0 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
+> **本機版本 0.60.0+65**，Android APK 在工作區的 `flutter_app/release/ziwei-0.60.0.apk`。已發布的安裝檔見 [GitHub Release v0.59.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.59.0)（iOS 未簽章 ipa 最新為 v0.53.0）。支援 Android 7.0 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
+
+0.60.0 在 App 與 PWA 改版紫微占卦，支援生肖、三位數及時間起卦，並可用同一張卦盤對照簡少年和大耕兩派。起卦前會提示相近的舊問題，從紀錄庫可重開原卦盤。 [使用手冊](docs/使用手冊.md#learning)
 
 新版（0.59.0）：多人關係圖新增祿忌流向圖與團隊組成、雙人時間軸、看盤題庫擴充到 44 種題型（可用講義範例盤出題）、影片「記一筆」自動帶入播放秒數、盤面可切換傳統直書版型。0.57.0–0.58.0：合盤與關係擴充。宮位飛入（任一宮或生年對多人、反查）、人物入盤（全家人落在你盤上的哪一宮）、雙人看盤「飛入對方」，以及關係判讀（9 種關係類型的互動判斷、官非與小人提醒、緣分判斷、合夥與同事細節、性格五軸對照）；合盤主星配對改看命宮三方星系格。0.54.0–0.56.0 加了講義書籤劃線、看盤題庫、講義範例盤練習。App 與 PWA 功能一致。[改版紀錄 →](CHANGELOG.md)
 
@@ -75,12 +77,14 @@
 
 | 平台 | 使用方式 | 目前交付與限制 |
 |---|---|---|
-| Android | 從 GitHub Release 下載 APK 安裝，開啟「紫微斗數」 | `ziwei-0.59.0.apk`（約 47.8 MiB），正式簽章與 0.56.0 起各版相同，可直接覆蓋安裝。本機打包用 `python tools/build_apk.py` |
+| Android | 安裝工作區 APK 或從 GitHub Release 下載，開啟「紫微斗數」 | 本機 `ziwei-0.60.0.apk` 採用相同的正式簽章，可覆蓋安裝 0.59.0。本機打包用 `python tools/build_apk.py` |
 | Web PWA | 本機伺服器，或自己的 HTTPS 靜態站點 | 第一次完整載入後可離線；本機 HTTP 的 `localhost` 可測試，手機透過一般區網 HTTP 時不保證離線安裝功能 |
 | iOS | 從 GitHub Release 下載未簽章 `.ipa`，用 Sideloadly／AltStore 以自己的 Apple ID 簽章安裝 | `ziwei-0.53.0-ios-unsigned.ipa`，最低 iOS 15，由 CI 的 macOS 機器建置；免費 Apple ID 每 7 天要重簽；尚待實機驗收 |
 | Windows | 開發環境執行或自行建置 Flutter 桌面版 | 有寬螢幕三欄與鍵盤操作；本機建置及原生功能仍待驗收 |
 
-安裝檔一律從 [GitHub Releases](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases)（私人倉庫，需登入）下載，每個檔案附 `.sha256`。[build-mobile 工作流程](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/actions/workflows/mobile.yml) 的 `ziwei-android-apk` artifact 是 debug 簽章，只供 CI 驗證，**不能覆蓋安裝**正式版；iOS 的 `ziwei-ios-ipa` artifact 與 Release 上的相同。[安裝細節 →](docs/使用手冊.md#installation)
+本機及已發布的安裝檔均附 `.sha256`。私人倉庫的 Release 需登入下載。 [GitHub Releases](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases)
+
+CI 的 `ziwei-android-apk` 使用除錯簽章，適合驗證全新安裝。iOS 的 `ziwei-ios-ipa` 與 Release 上的相同。 [build-mobile 工作流程](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/actions/workflows/mobile.yml) · [安裝細節](docs/使用手冊.md#installation)
 
 ## v0.36.0 既有更新
 

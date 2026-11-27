@@ -2195,7 +2195,7 @@
       ['searchBtn', '反查尋盤', '依星曜、四化或格局反查出生時間', '🔧 反查與規則'],
       ['customPatternsBtn', '自訂格局規則', '管理 68 條格局與自訂判斷式並匯出入規則集', '🔧 反查與規則']]],
     ['占卜', '🔮', [
-      ['divineBtn', '紫微占卦', '簡少年紫卦速斷，即問即斷'],
+      ['divineBtn', '紫微占卦', '簡少年紫卦／大耕兩派：生肖或數字起卦，事件宮完整解盤'],
       ['cardsBtn', '紫微牌卡', '大耕老師 70 張超準牌卡，單牌、三牌占、時間之流']
     ]],
     ['學習', '📚', [
@@ -2268,7 +2268,7 @@
     '門派差異比較': '門派 設定 比較 方案',
     '反查尋盤': '格局 反查 生日 出生時間',
     '自訂格局規則': '格局 規則 判斷式',
-    '紫微占卦': '占卜 卜卦 問事',
+    '紫微占卦': '占卜 卜卦 問事 紫卦 生肖起卦 數字起卦',
     '紫微牌卡': '抽牌 牌卡 占卜',
     '導覽伴侶工坊': '伴侶 寵物 角色 小耕',
     '小耕童子新手村導覽': '新手 教學 導覽',
@@ -3570,7 +3570,7 @@
       const pm = marks.filter((m) => m.index === i);
       const landed = pm.some((m) => m.kind === 'land') ? ' landed' : '';
       return '<button type="button" class="dcell' + hl + landed + '" data-' + act + '="cell" data-side="' + side + '" data-i="' + i + '" style="grid-column:' + (col + 1) + ';grid-row:' + (row + 1) + '">' +
-        '<span class="dtop"><small>' + (p.decade ? p.decade[0] + '-' + p.decade[1] : '') + '</small><b>' + pn(p.name) + (i === c.shenIndex ? '・身' : '') + '</b></span>' +
+        '<span class="dtop"><small>' + (!o.noYear && p.decade ? p.decade[0] + '-' + p.decade[1] : '') + '</small><b>' + pn(p.name) + (i === c.shenIndex ? '・身' : '') + '</b></span>' +
         (aux.length ? '<span class="daux">' + aux.map((x) => x + badge(x)).join(' ') + '</span>' : '') + marksHtml(pm) +
         '<span class="dmain">' + (mains.length ? mains.map((x) => '<span class="star">' + x +
           (p.brightness && p.brightness[x] ? '<small class="br">' + escHtml(PR.displayName('brightness', p.brightness[x])) + '</small>' : '') + badge(x) + '</span>').join('')
@@ -3581,7 +3581,7 @@
     const rows = [['命局', Z.GAN[c.yearGan] + Z.ZHI[c.yearZhi] + '年 ' + c.gender + '命 ' + c.bureau],
       ['西曆', c.birthSolar.y + '-' + c.birthSolar.m + '-' + c.birthSolar.d + ' ' + c.birthTime]];
     if (ov) rows.push(['流年', year + ' ' + ov.annual.gz + '年 虛歲 ' + ov.age], [ov.decade.kind, ov.decade.label + ' ' + ov.decade.gz]);
-    else rows.push(['流年', year + (year < c.lunar.year ? ' 尚未出生' : ' 超出大限範圍')]);
+    else if (!o.noYear) rows.push(['流年', year + (year < c.lunar.year ? ' 尚未出生' : ' 超出大限範圍')]);
     let bz = '';
     if (o.bazi && B) {
       const bp = B.baziPillars(c), l = B.baziLuck(c), step = ov ? l.stepAtAge(ov.age) : null;
@@ -4205,14 +4205,6 @@
 
   // ---------------------------------------------------------- 占卦紀錄庫（ziwei.divinations；自建分類 ziwei.divCats、組別 ziwei.divGroups）
   const divRecords = () => jsonList('ziwei.divinations');
-  function divRecordOf(res) {
-    const t = res.time instanceof Date ? res.time : new Date();
-    const topic = String(res.topic && res.topic.name || '').split(' ').pop() || '綜合決策';
-    return { id: 'div-' + t.getTime() + '-' + Math.floor(Math.random() * 1e6), time: t.toISOString(), topic,
-      question: res.question, number: res.numberChosen, palace: res.focusPalaceName + '宮（' + (res.focusPalaceGan || '') + res.focusPalaceZhi + '）',
-      mainStars: res.mainStars || [], hua: res.huaList || [], verdict: res.verdict.label, verdictTitle: res.verdict.title, color: res.verdict.color,
-      explanation: res.explanation, advice: res.actionAdvice || [], category: topic, group: '', tags: [], outcome: '未回饋', notes: '' };
-  }
   const fmtTime = (iso) => { const t = new Date(iso); return isNaN(t) ? String(iso) : t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()) + ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes()); };
   const divCatItems = () => uniq([...DIV_CATS, ...jsonList('ziwei.divCats'), ...divRecords().map((r) => r.category)]);
   const divGroupItems = () => uniq([...jsonList('ziwei.divGroups'), ...divRecords().map((r) => r.group)]);
@@ -4239,7 +4231,7 @@
       const exists = divRecords().some((r) => r.id === rec.id);
       showSheet('<h2>' + (exists ? '編輯占卦紀錄' : '存入占卦紀錄') + '</h2><p class="meta">' + escHtml(fmtTime(rec.time) + '　' + rec.verdictTitle) + '</p>' +
         '<div class="synform"><input id="dsQ" placeholder="問事" value="' + escHtml(f.question) + '"></div>' +
-        '<h3>分類</h3>' + pickerHtml('cat', divCatItems(), jsonList('ziwei.divCats'), f.category, '', '自建分類，例如：搬家') +
+        '<h3>分類</h3>' + pickerHtml('cat', uniq([...divCatItems(), f.category]), jsonList('ziwei.divCats'), f.category, '', '自建分類，例如：搬家') +
         '<h3>組別</h3><p class="meta">同一件事或同一個人的卦放同一組。</p>' +
         pickerHtml('grp', divGroupItems(), jsonList('ziwei.divGroups'), f.group, '不分組', '自建組別，例如：2026 換工作') +
         '<h3>標籤</h3><div class="synform"><input id="dsTags" placeholder="以逗號、頓號或空白分隔" value="' + escHtml(f.tagText) + '"></div>' +
@@ -4268,8 +4260,9 @@
   }
 
   /** 占卦紀錄庫：搜尋，依分類／組別／標籤／應驗篩選，預設依組別分段 */
-  function openDivRecords(back) {
-    const v = state.divView || (state.divView = { q: '', cat: '', grp: null, tag: '', out: '', byGroup: true, open: null, confirmDel: false });
+  function openDivRecords(back, initialRecordId) {
+    const v = state.divView || (state.divView = { q: '', cat: '', grp: null, tag: '', out: '', byGroup: true, open: null, confirmDel: false, result: null });
+    if (initialRecordId) v.open = initialRecordId;
     const all = divRecords();
     const match = (r) => {
       const text = [r.question, r.category, r.group, r.notes, r.verdictTitle, r.palace, ...(r.tags || [])].join(' ').toLowerCase();
@@ -4281,17 +4274,30 @@
     let html;
     const cur = v.open && all.find((r) => r.id === v.open);
     if (cur) {
-      html = '<h2 style="color:' + escHtml(cur.color || 'inherit') + '">' + escHtml(cur.verdictTitle || '') + '</h2>' +
-        '<p><b>問事：' + escHtml(cur.question) + '</b></p><p class="meta">' + escHtml(fmtTime(cur.time) + '　' + (cur.topic || '') + '　' + (cur.palace || '') +
-        '　取數 ' + (cur.number || '-')) + '</p><p class="meta">分類 ' + escHtml(cur.category) + (cur.group ? '　組別 ' + escHtml(cur.group) : '') +
+      const isZigua = cur.v === 2;
+      const cast = isZigua && window.ZiweiZigua ? zgCastOfRecord(cur) : null;
+      if (v.result) {
+        html = '<h2>占卦紀錄</h2><div class="synform"><button type="button" data-act="dvCloseBoard">← 回紀錄詳情</button></div>' +
+          zgResultHtml(v.result);
+      } else {
+        const summary = isZigua ? '事件宮：' + (cur.eventPalaces || []).map(pn).join('、') + (cur.range ? '　' + cur.range : '')
+          : (cur.palace || '') + '　取數 ' + (cur.number || '-') + '（舊版時間盤）';
+        const explanation = String(cur.explanation || '');
+        html = '<h2 style="color:' + escHtml(cur.color || 'inherit') + '">' + escHtml(cur.verdictTitle || '') + '</h2>' +
+        '<p><b>問事：' + escHtml(cur.question) + '</b></p><p class="meta">' + escHtml(fmtTime(cur.time) + '　' + (cur.topic || '') +
+        '　' + summary) + '</p>' +
+        (cast ? '<div class="synform"><button type="button" data-act="dvBoard">打開卦盤與解卦</button></div>' : '') +
+        '<p class="meta">分類 ' + escHtml(cur.category) + (cur.group ? '　組別 ' + escHtml(cur.group) : '') +
         '　應驗 ' + escHtml(cur.outcome || '未回饋') + ((cur.tags || []).length ? '　🏷 ' + escHtml(cur.tags.join('、')) : '') + '</p>' +
         ((cur.mainStars || []).length || (cur.hua || []).length ? '<p class="meta">星曜：' + escHtml([...(cur.mainStars || []), ...(cur.hua || [])].join('、')) + '</p>' : '') +
-        '<div class="mean" style="white-space:pre-line">' + escHtml(cur.explanation || '') + '</div>' +
+        '<div class="mean" style="white-space:pre-line">' + escHtml(isZigua ? explanation : explanation.replaceAll('簡少年斷曰：', '舊版程式解讀：')) + '</div>' +
+        (Array.isArray(cur.signs) ? cur.signs.slice(0, 40).map((s) => '<div class="tch">' + escHtml(s) + '</div>').join('') : '') +
         (cur.advice || []).map((a) => '<div class="mean">' + escHtml(a) + '</div>').join('') +
         (cur.notes ? '<h3>備註</h3><div class="mean">' + escHtml(cur.notes) + '</div>' : '') +
         '<div class="synform"><button type="button" data-act="dvEdit">✎ 編輯分類、組別、標籤</button>' +
         '<button type="button" data-act="dvDel">' + (v.confirmDel ? '再按一次確認刪除' : '🗑 刪除') + '</button>' +
         '<button type="button" data-act="dvBack">← 回紀錄庫</button></div>';
+      }
     } else {
       const list = all.filter(match).sort((a, b) => String(b.time).localeCompare(String(a.time)));
       const judged = list.filter((r) => (r.outcome || '未回饋') !== '未回饋');
@@ -4308,7 +4314,7 @@
         '<div class="synform">' + chip('dvMode', '', v.byGroup ? '改為依時間排列' : '改為依組別分段', false) + '</div>' +
         '<p class="meta">共 ' + list.length + ' 筆' + (judged.length ? '・已回饋 ' + judged.length + ' 筆，應驗率 ' + Math.round(hit / judged.length * 100) + '%' : '') + '</p>';
       const item = (r) => '<button class="cand" type="button" data-act="dvOpen" data-v="' + escHtml(r.id) + '"><b style="color:' + escHtml(r.color || 'inherit') + '">' +
-        escHtml(r.verdict || '') + '</b>　' + escHtml(r.question) + '<br><small>' + escHtml([fmtTime(r.time), r.category, !v.byGroup && r.group ? '組別 ' + r.group : '',
+        escHtml(r.v === 2 ? zgLabel(r.school) : r.verdict || '舊版時間盤') + '</b>　' + escHtml(r.question) + '<br><small>' + escHtml([fmtTime(r.time), r.category, !v.byGroup && r.group ? '組別 ' + r.group : '',
           (r.outcome || '未回饋') !== '未回饋' ? r.outcome : '', (r.tags || []).map((t) => '#' + t).join(' ')].filter(Boolean).join('・')) + '</small></button>';
       if (!all.length) html += '<p class="mean">還沒有占卦紀錄。起卦後按「存入占卦紀錄」。</p>';
       else if (!list.length) html += '<p class="mean">沒有符合條件的紀錄</p>';
@@ -4321,16 +4327,22 @@
       } else html += list.map(item).join('');
     }
     showSheet(html);
-    state.sheetAct = (d) => {
+    const onAct = (d) => {
       const set = (fn) => { fn(); openDivRecords(back); };
-      if (d.act === 'dvSearch') set(() => { v.q = String($('dvQ').value || '').trim(); });
+      if (v.result && zgResultAct(v.result, d, () => openDivRecords(back))) return;
+      if (d.act === 'dvBoard' && cur) {
+        const cast = zgCastOfRecord(cur);
+        if (cast) set(() => { v.result = zgResultContext(cast, cur.question); });
+      }
+      else if (d.act === 'dvCloseBoard') set(() => { v.result = null; });
+      else if (d.act === 'dvSearch') set(() => { v.q = String($('dvQ').value || '').trim(); });
       else if (d.act === 'dvCat') set(() => { v.cat = v.cat === d.v ? '' : d.v; });
       else if (d.act === 'dvGrp') set(() => { v.grp = d.v === '*' || v.grp === d.v ? null : d.v; });
       else if (d.act === 'dvTag') set(() => { v.tag = v.tag === d.v ? '' : d.v; });
       else if (d.act === 'dvOut') set(() => { v.out = v.out === d.v ? '' : d.v; });
       else if (d.act === 'dvMode') set(() => { v.byGroup = !v.byGroup; });
-      else if (d.act === 'dvOpen') set(() => { v.open = d.v; v.confirmDel = false; });
-      else if (d.act === 'dvBack') set(() => { v.open = null; });
+      else if (d.act === 'dvOpen') set(() => { v.open = d.v; v.confirmDel = false; v.result = null; });
+      else if (d.act === 'dvBack') set(() => { v.open = null; v.result = null; });
       else if (d.act === 'dvToCast' && back) { state.sheetAct = null; back(); }
       else if (d.act === 'dvEdit' && cur) openDivSave(cur, () => openDivRecords(back));
       else if (d.act === 'dvDel' && cur) {
@@ -4338,6 +4350,10 @@
         else set(() => { saveList('ziwei.divinations', divRecords().filter((r) => r.id !== cur.id)); v.open = null; v.confirmDel = false; });
       }
     };
+    state.sheetAct = onAct;
+    if (cur && v.result && !teachersReady()) {
+      loadTeachers().then(() => { if (state.sheetAct === onAct) openDivRecords(back); });
+    }
   }
 
   // ---------------------------------------------------------- 紫微流日運勢日曆
@@ -4664,94 +4680,213 @@
     renderCards();
   }
 
-  // ---------------------------------------------------------- 簡少年紫微占卜（紫卦速斷）
+  // ---------------------------------------------------------- 紫微占卦（紫卦）：簡少年版／大耕版（引擎 zigua.js；App 對應 lib/divination_ui.dart）
+  const ZG_TONE = { 吉: '#107c41', 凶: '#b3121b' };
+  const ZG_ROLES = { jian: ['本宮', '對宮', '一起看', '三方', '暗合', '夾'], dageng: ['外顯', '內心', '結構', '潛在'] };
+  const zgLabel = (s) => (s === 'dageng' ? '大耕版' : '簡少年版');
+  const zgNum = (v) => String(Math.round(v * 100) / 100);
+  const zgSchool = () => ((readAppExtra().settings || {}).divinationSchool === 'dageng' ? 'dageng' : 'jian');
+  function setZgSchool(s) {
+    const ex = readAppExtra();
+    ex.settings = { ...(ex.settings || {}), divinationSchool: s };
+    writeAppExtra(ex);
+  }
+  const zgData = () => ({ kb: byId, teachers: teachEntries(), patterns: effectivePatterns() || window.PATTERNS || { patterns: [] } });
+  const zgStepsText = (cb) => cb.steps.join(' → ') + '，從子位數到' + Z.ZHI[cb.branch];
+  const zgMethodText = (cast) => (cast.method === 'zodiac' ? '生肖起卦：' + cast.input
+    : cast.method === 'number' ? '數字起卦：' + cast.input + '（' + zgStepsText(cast) + '）' : '時間起卦（非教材做法）');
+  const zgResultContext = (cast, question) => ({ cast, question, compare: false, chart: null, readings: {} });
+
+  function zgCastOfRecord(record) {
+    const { school, method, input, steps, branch, seed, birth, topicId, eventPalaces, range, chartSchool } = record;
+    if (record.v !== 2 || !['zodiac', 'number', 'time'].includes(method) || !Z.ZHI[branch] ||
+        !birth || !['y', 'm', 'd', 'h', 'mi'].every((k) => Number.isInteger(birth[k])) ||
+        !Array.isArray(eventPalaces) || !Z.PALACE_NAMES.includes(eventPalaces[0])) return null;
+    return { v: 2, school: school === 'dageng' ? 'dageng' : 'jian', method, input, steps: steps || [], branch, seed,
+      birth, topic: topicId, eventPalaces, range, chartSchool };
+  }
+
+  /** 一版解卦：吉凶並列、重點、依角色分段、其他老師參考、一般建議（收合） */
+  function zgReadingHtml(r) {
+    const roles = ZG_ROLES[r.school];
+    let h = '<div class="mean" data-zg="reading-' + r.school + '"><h3>' + zgLabel(r.school) +
+      '　<span style="color:' + ZG_TONE.吉 + '">吉 ' + zgNum(r.good) + '</span>／<span style="color:' + ZG_TONE.凶 + '">凶 ' + zgNum(r.bad) + '</span></h3>' +
+      '<p class="meta">' + escHtml(r.note) + '</p>' + r.highlights.map((x) => '<div>・' + escHtml(x) + '</div>').join('');
+    roles.forEach((role, k) => {
+      const ss = r.signs.filter((s) => s.role === role);
+      if (!ss.length) return;
+      h += '<details' + (k === 0 ? ' open' : '') + '><summary><b>' + role + '（' + escHtml(uniq(ss.map((s) => s.palace)).join('、')) + '）</b></summary>' +
+        ss.map((s) => '<div class="tch"><b style="color:' + (ZG_TONE[s.tone] || '#8a8378') + '">' + escHtml(s.tone) + '</b> <small class="meta">' + escHtml(s.part) + '</small>　' +
+          escHtml(s.text) + (s.source ? '<small class="meta">　' + escHtml(s.source) + '</small>' : '') + '</div>').join('') + '</details>';
+    });
+    if (r.others.length) {
+      h += '<details><summary><b>其他老師參考（' + r.others.length + '）</b></summary>' +
+        r.others.map((q) => '<div class="tch">' + escHtml(q.teacher + '・' + q.title + '：' + q.text) + '<small class="meta">　' + escHtml(q.source) + '</small></div>').join('') + '</details>';
+    }
+    const A = window.ZiweiZigua.ADVICE;
+    return h + '<details><summary class="meta">一般建議（程式整理，非老師原文）</summary><div class="meta">情勢順時：</div>' +
+      A.good.map((a) => '<div>・' + escHtml(a) + '</div>').join('') + '<div class="meta">情勢不順時：</div>' +
+      A.bad.map((a) => '<div>・' + escHtml(a) + '</div>').join('') + '</details></div>';
+  }
+
+  /** 卦盤＋解卦（起卦結果與紀錄重開共用）；ctx = { cast, question, compare, chart, readings } */
+  function zgResultHtml(ctx) {
+    const G = window.ZiweiZigua, cast = ctx.cast, b = cast.birth;
+    if (!ctx.chart) ctx.chart = G.castChart(cast, readSchoolStore());
+    if (!teachersReady()) return '<p class="mean">教材載入中…</p>';
+    const read = (s) => ctx.readings[s] || (ctx.readings[s] = G.read(ctx.chart, cast, s, zgData()));
+    const other = cast.school === 'dageng' ? 'jian' : 'dageng';
+    const ev = ctx.chart.palaces.findIndex((p) => p.name === cast.eventPalaces[0]);
+    return '<p><b>問題：' + escHtml(ctx.question) + '</b></p><div data-zg="method">' + escHtml(zgMethodText(cast)) + '</div>' +
+      '<p class="meta">命宮：' + Z.ZHI[cast.branch] + '　事件宮：' + escHtml(cast.eventPalaces.join('、')) + (cast.range ? '　' + escHtml(cast.range) : '') +
+      (cast.method === 'time' ? '' : '　亂序盤：' + b.y + '-' + b.m + '-' + b.d + ' ' + b.h + ':' + pad(b.mi) + ' ' + b.gender) + '</p>' +
+      (cast.method === 'time' ? '' : '<p class="meta">命宮依起卦地支重新立極（星曜、宮干照原盤）。</p>') +
+      (cast.school === 'dageng' ? '<p class="meta">大耕版的起卦方式取自簡少年 Ch24（大耕用命盤起卦的步驟在入門班課程影音，講義沒有）。</p>' : '') +
+      '<div data-zg="board">' + boardGridHtml({ s: { chart: ctx.chart, name: '紫微占卦' }, year: null, side: 0, act: 'zg', sel: ev, noYear: true }) + '</div>' +
+      zgReadingHtml(read(cast.school)) +
+      '<div class="synform"><button type="button" class="chip' + (ctx.compare ? ' on' : '') + '" data-act="zgCompare">兩派對照（加看' + zgLabel(other) + '）</button>' +
+      '<button type="button" data-act="zgCopy">📋 複製解卦文字</button><span id="zgCopyStatus" role="status"></span></div>' +
+      (ctx.compare ? zgReadingHtml(read(other)) : '');
+  }
+  /** 結果區共用動作；回傳 true 表示已處理 */
+  function zgResultAct(ctx, d, rerender) {
+    if (d.act === 'zgCompare') {
+      ctx.compare = !ctx.compare;
+      const y = $('sheetBody').scrollTop;
+      rerender();
+      $('sheetBody').scrollTop = y;
+      return true;
+    }
+    if (d.act === 'zgCopy') {
+      const r = ctx.readings[ctx.cast.school];
+      if (!r) return true;
+      const text = ptext(window.ZiweiZigua.readingLines(ctx.cast, r, ctx.question).join('\n'));
+      const feedback = $('zgCopyStatus');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        Promise.resolve(navigator.clipboard.writeText(text)).then(
+          () => { feedback.textContent = '已複製解卦文字'; },
+          () => { feedback.textContent = '無法存取剪貼簿'; });
+      } else feedback.textContent = '無法存取剪貼簿';
+      return true;
+    }
+    return false;
+  }
+
   function openDivinationModal() {
-    if (!window.Divination) return;
-
-    let selectedTopic = 'career';
-    let selectedNum = Math.floor(Math.random() * 12) + 1;
-    let lastResult = null;
-    let lastSaved = null;
-
-    function renderDivination() {
-      const topics = window.Divination.TOPICS;
-      let html = '<h2>🔮 簡少年紫微占卜（紫卦速斷）</h2>' +
-        '<div class="synform"><button type="button" id="divRecBtn">📚 占卦紀錄庫（' + divRecords().length + '）</button></div>' +
-        '<p class="meta">不需輸入八字！以當下時空盤結合直覺報數（1~12）即時推斷吉凶趨勢。</p>' +
-        '<div style="font-size:calc(12px * var(--fs, 1));font-weight:600;margin-bottom:6px;">① 選擇問事主題：</div>' +
-        '<div class="div-topic-grid">';
-
-      topics.forEach(t => {
-        const isSel = t.id === selectedTopic;
-        html += '<div class="div-topic-btn ' + (isSel ? 'active' : '') + '" data-id="' + t.id + '">' +
-          '<b>' + t.name.split(' ')[1] + '</b><div style="font-size:calc(10px * var(--fs, 1));opacity:0.75;">' + t.palace + '宮立極</div></div>';
-      });
-      html += '</div>';
-
-      html += '<div style="font-size:calc(12px * var(--fs, 1));font-weight:600;margin:10px 0 6px;">② 心中默想問題，並直覺選一個數字 (1~12)：</div>' +
-        '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">';
-      for (let n = 1; n <= 12; n++) {
-        html += '<button type="button" class="num-btn" data-num="' + n + '" style="flex:1 0 14%;padding:6px 0;font-size:calc(12px * var(--fs, 1));border-radius:6px;border:1px solid ' + (selectedNum === n ? '#9c2b23' : 'var(--line)') + ';background:' + (selectedNum === n ? '#9c2b23' : '#fff') + ';color:' + (selectedNum === n ? '#fff' : 'inherit') + ';">' + n + '</button>';
+    const G = window.ZiweiZigua;
+    if (!G) return;
+    if (!teachersReady()) loadTeachers();
+    const f = { school: zgSchool(), question: '', topic: 'love', custom: '命宮', range: '三個月內', method: 'zodiac', zodiac: '', number: '', error: '', repeat: null };
+    let res = null, saved = null;
+    const sync = () => {
+      const question = String($('zgQ').value || '');
+      if (question.trim() !== f.question.trim()) f.repeat = null;
+      f.question = question;
+      if (f.method === 'number') f.number = String($('zgNum').value || '').trim();
+    };
+    const chip = (act, v, label, on) => '<button type="button" class="chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + escHtml(v) + '">' + escHtml(label) + '</button>';
+    function render() {
+      const n = G.NOTICES[f.school], t = G.TOPICS.find((x) => x.id === f.topic);
+      const cb = f.method === 'number' ? G.castBranch('number', f.number) : null;
+      let html = '<h2>🔮 紫微占卦</h2>' +
+        '<div class="synform"><button type="button" data-act="zgRecords">📚 占卦紀錄庫（' + divRecords().length + '）</button></div>' +
+        '<div class="synform">' + chip('zgSchool', 'jian', '簡少年版（紫卦）', f.school === 'jian') + chip('zgSchool', 'dageng', '大耕版', f.school === 'dageng') + '</div>' +
+        '<details open data-zg="notice-' + f.school + '"><summary><b>' + escHtml(n.title) + '</b></summary>' + (n.lead ? '<div>' + escHtml(n.lead) + '</div>' : '') +
+        n.items.map((x, i) => '<div>' + (i + 1) + '. ' + escHtml(x) + '</div>').join('') + '</details>' +
+        '<h3>定義問題（必填）</h3><div class="synform"><input id="zgQ" aria-label="問事" maxlength="80" placeholder="例如：下個月的業績如何？" value="' + escHtml(f.question) + '"></div>' +
+        '<h3>問題類型（決定事件宮）</h3><div class="synform">' + G.TOPICS.map((x) => chip('zgTopic', x.id, x.label, f.topic === x.id)).join('') + '</div>' +
+        (f.topic === 'other'
+          ? '<div class="synform">事件宮 ' + Z.PALACE_NAMES.map((p) => chip('zgPalace', p, p, f.custom === p)).join('') + '<small class="meta">（一起看對宮）</small></div>'
+          : '<p class="meta">事件宮：' + escHtml(t.palace) + (t.with.length ? '；一起看：' + escHtml(t.with.join('、')) : '') + '（' + escHtml(t.source) + '）</p>');
+      if (f.school === 'dageng') {
+        html += '<h3>問題的時間範圍</h3><div class="synform">' + G.RANGES.map((r) => chip('zgRange', r, r, f.range === r)).join('') + '</div>' +
+          (f.range === '半年內' || f.range === '一年以上' ? '<p data-zg="range-warn" style="color:' + ZG_TONE.凶 + '">大耕：盡可能問三個月內的事，唯有能力優異的占卦者才能推算到更長的時間。</p>' : '');
       }
-      html += '</div>' +
-        '<div style="display:flex;gap:6px;margin-bottom:14px;">' +
-        '<button type="button" id="divRandBtn" style="flex:1;padding:8px;font-size:calc(12px * var(--fs, 1));background:#f3efe7;border:1px solid var(--line);">🎲 隨機感應數字</button>' +
-        '<button type="button" id="divCastBtn" style="flex:1.5;padding:8px;font-size:calc(13px * var(--fs, 1));font-weight:600;background:#9c2b23;color:#fff;border:none;">✨ 誠心起卦</button>' +
-        '</div>';
-
-      if (lastResult) {
-        const res = lastResult;
-        html += '<div class="div-result-card">' +
-          '<div class="div-verdict-banner" style="background:' + res.verdict.color + ';">' + res.verdict.title + '</div>' +
-          '<div style="font-size:calc(12px * var(--fs, 1));color:#7a746c;margin-bottom:8px;">' +
-          '問事：<b>' + res.question + '</b><br>取數：<b>' + res.numberChosen + '</b>　立極：<b>' + res.focusPalaceName + '宮（' + res.focusPalaceZhi + '）</b>' +
-          '</div>' +
-          '<div style="font-size:calc(12px * var(--fs, 1));line-height:1.7;color:#33302b;white-space:pre-line;margin-bottom:10px;background:#faf8f4;padding:10px;border-radius:6px;">' +
-          res.explanation + '</div>' +
-          '<div style="font-size:calc(12px * var(--fs, 1));font-weight:600;color:#14508c;margin-bottom:4px;">🎯 簡少年與大耕老師避坑行動錦囊：</div>' +
-          res.actionAdvice.map(a => '<div style="font-size:calc(12px * var(--fs, 1));line-height:1.6;color:#5d4037;margin-bottom:3px;">' + a + '</div>').join('') +
-          '</div>' +
-          '<button type="button" class="go" id="divSaveBtn" style="width:100%;margin-top:10px;">' +
-          (lastSaved ? '★ 已存入占卦紀錄（點此修改）' : '📥 存入占卦紀錄（分類、組別、標籤）') + '</button>';
-      }
-
-      $('sheetBody').scrollTop = 0;
-      $('sheetContent').innerHTML = ptext(html);
-      $('sheet').classList.add('open');
-
-      // 綁定主題切換
-      document.querySelectorAll('.div-topic-btn').forEach(b => {
-        b.onclick = () => { selectedTopic = b.dataset.id; renderDivination(); };
-      });
-
-      // 綁定數字選擇
-      document.querySelectorAll('.num-btn').forEach(b => {
-        b.onclick = () => { selectedNum = parseInt(b.dataset.num, 10); renderDivination(); };
-      });
-
-      // 隨機數字按鈕
-      const randBtn = $('divRandBtn');
-      if (randBtn) randBtn.onclick = () => { selectedNum = Math.floor(Math.random() * 12) + 1; renderDivination(); };
-
-      // 起卦按鈕
-      const castBtn = $('divCastBtn');
-      if (castBtn) {
-        castBtn.onclick = () => {
-          lastResult = window.Divination.cast(selectedTopic, null, selectedNum);
-          lastSaved = null;
-          renderDivination();
-        };
-      }
-      $('divRecBtn').onclick = () => { state.divView = null; openDivRecords(renderDivination); };
-      if (lastResult) {
-        $('divSaveBtn').onclick = () => openDivSave(lastSaved || divRecordOf(lastResult), (r) => {
-          lastSaved = r;
-          renderDivination();
+      html += '<h3>起卦方式</h3><div class="synform">' + chip('zgMethod', 'zodiac', '生肖', f.method === 'zodiac') + chip('zgMethod', 'number', '數字', f.method === 'number') +
+        chip('zgMethod', 'time', '時間（非教材）', f.method === 'time') + '</div>';
+      if (f.method === 'zodiac') {
+        html += '<p class="meta">針對這件事，直覺說出一個生肖（簡少年 Ch24 p122）：</p><div class="synform">' + G.ZODIAC.map((z) => chip('zgZodiac', z, z, f.zodiac === z)).join('') + '</div>';
+      } else if (f.method === 'number') {
+        html += '<p class="meta">直覺說出 3 位數，加總到 12 以內，從子位順數（簡少年 Ch24 p124）：</p>' +
+          '<div class="synform"><input id="zgNum" aria-label="三位數" inputmode="numeric" maxlength="3" placeholder="例如 789" value="' + escHtml(f.number) + '"></div>' +
+          '<p id="zgSteps">' + (cb ? escHtml(zgStepsText(cb)) : '') + '</p>';
+      } else html += '<p class="meta">用占卜當下的時間排盤（舊版做法，非教材做法），命宮照該盤。</p>';
+      if (f.error) html += '<p data-zg="error" style="color:' + ZG_TONE.凶 + '">' + escHtml(f.error) + '</p>';
+      if (f.repeat) {
+        html += '<div class="mean" data-zg="repeat"><b>一事不二問</b><div>' + (f.school === 'dageng'
+          ? '大耕：同樣的事短期（一個月）內不二問；「某人是否愛我」與「我們是否會結婚」算同一個問題。一個月內已經問過同一類問題：'
+          : '簡少年：一事不二問。已經有類似的問題還沒回饋：') + '</div>' +
+          f.repeat.slice(0, 5).map((h) => '<button type="button" class="cand" data-act="zgRepeatRecord" data-v="' + escHtml(h.id) + '">' +
+            escHtml(String(h.time).split('T')[0] + '　' + h.question) + '</button>').join('') +
+          '<div class="synform"><button type="button" data-act="zgRepeatCancel">不問了</button><button type="button" class="go" data-act="zgRepeatGo">仍要起卦</button></div></div>';
+      } else html += '<button type="button" class="go" data-act="zgCast">✨ 起卦</button>';
+      if (res) {
+        html += '<hr><section id="zgResult">' + zgResultHtml(res) +
+          '<button type="button" class="go" data-act="zgSave" style="width:100%;margin-top:10px;">' +
+          (saved ? '★ 已存入占卦紀錄（點此修改）' : '📥 存入占卦紀錄（分類、組別、標籤）') + '</button></section>';
+        if (!teachersReady()) loadTeachers().then(() => {
+          if (state.sheetAct === onAct) { sync(); render(); $('zgResult').scrollIntoView?.(); }
         });
       }
+      showSheet(html);
+      $('zgQ').value = f.question;
+      if ($('zgNum') && f.method === 'number') {
+        $('zgNum').value = f.number;
+        $('zgNum').oninput = () => {
+          const c = G.castBranch('number', String($('zgNum').value || '').trim());
+          $('zgSteps').textContent = c ? zgStepsText(c) : '';
+        };
+      }
+      state.sheetAct = onAct;
     }
-
-    renderDivination();
+    function cast(force) {
+      const q = f.question.trim();
+      if (!q) { f.error = '請先寫下要問的問題（兩位老師都要求問題要清楚）。'; render(); return; }
+      const input = f.method === 'zodiac' ? f.zodiac : f.method === 'number' ? f.number : '';
+      if (f.method !== 'time' && !G.castBranch(f.method, input)) {
+        f.error = f.method === 'zodiac' ? '請點一個生肖。' : '請輸入 3 位數（000 不行）。';
+        render();
+        return;
+      }
+      const now = new Date();
+      if (!force) {
+        const hits = G.repeatCheck(f.school, q, f.topic, divRecords(), now.toISOString());
+        if (hits.length) { f.repeat = hits; f.error = ''; render(); return; }
+      }
+      const ci = Z.PALACE_NAMES.indexOf(f.custom);
+      const c = G.makeCast({ method: f.method, input, seed: G.seedOf(now.getTime()), topic: f.topic, school: f.school,
+        now: { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate(), h: now.getHours(), mi: now.getMinutes() }, range: f.range,
+        palaces: f.topic === 'other' ? [f.custom, Z.PALACE_NAMES[(ci + 6) % 12]] : null, chartSchool: readSchoolStore() });
+      f.error = ''; f.repeat = null;
+      res = zgResultContext(c, q);
+      saved = null;
+      render();
+      $('zgResult').scrollIntoView?.();
+    }
+    function onAct(d) {
+      sync();
+      if (res && zgResultAct(res, d, render)) return;
+      if (d.act === 'zgSchool') { f.school = d.v === 'dageng' ? 'dageng' : 'jian'; setZgSchool(f.school); f.repeat = null; render(); }
+      else if (d.act === 'zgTopic') { f.topic = d.v; f.repeat = null; render(); }
+      else if (d.act === 'zgPalace') { f.custom = d.v; render(); }
+      else if (d.act === 'zgRange') { f.range = d.v; render(); }
+      else if (d.act === 'zgMethod') { f.method = d.v; f.error = ''; render(); }
+      else if (d.act === 'zgZodiac') { f.zodiac = d.v; render(); }
+      else if (d.act === 'zgCast') cast(false);
+      else if (d.act === 'zgRepeatGo') cast(!!f.repeat);
+      else if (d.act === 'zgRepeatCancel') { f.repeat = null; render(); }
+      else if (d.act === 'zgRepeatRecord' && f.repeat?.some((h) => h.id === d.v)) {
+        state.divView = null;
+        openDivRecords(render, d.v);
+      }
+      else if (d.act === 'zgRecords') { state.divView = null; openDivRecords(render); }
+      else if (d.act === 'zgSave' && res && res.readings[res.cast.school]) {
+        const now = new Date();
+        const base = saved || G.recordOf(res.cast, res.readings[res.cast.school], res.question, now.toISOString(), 'div-' + now.getTime() + '-' + Math.floor(Math.random() * 1e6));
+        openDivSave(base, (r) => { saved = r; render(); });
+      }
+    }
+    render();
   }
 
   // ---------------------------------------------------------- 神煞雜曜速查與設定

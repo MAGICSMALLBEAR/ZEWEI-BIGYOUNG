@@ -1,6 +1,7 @@
 import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
-import 'divination_engine.dart';
+import 'divination_ui.dart';
+import 'zigua.dart';
 import 'ziwei.dart' as zw;
 
 /// 占卦紀錄庫：資料放在 LibraryData.divinations，自建分類與組別放在設定
@@ -64,13 +65,7 @@ class DivinationStore {
 List<String> tagsOfDivination(Map r) =>
     r['tags'] is List ? (r['tags'] as List).map((e) => '$e').toList() : const [];
 
-const _verdictNames = {
-  DivinationVerdict.greatAuspicious: '大吉',
-  DivinationVerdict.auspicious: '吉',
-  DivinationVerdict.neutral: '平',
-  DivinationVerdict.inauspicious: '凶',
-  DivinationVerdict.greatInauspicious: '大凶',
-};
+
 
 Color verdictColorOf(String v) => switch (v) {
       '大吉' => dk(const Color(0xFF107C41)),
@@ -79,28 +74,6 @@ Color verdictColorOf(String v) => switch (v) {
       '凶' => dk(const Color(0xFFD35400)),
       '大凶' => dk(const Color(0xFFB3121B)),
       _ => dk(Colors.grey),
-    };
-
-/// 占卦結果轉成可存檔的紀錄（預設分類＝占卦主題）
-Map<String, dynamic> divinationToJson(DivinationResult r, {required String topicLabel}) => {
-      'id': 'div-${DateTime.now().microsecondsSinceEpoch}',
-      'time': r.divinationTime.toIso8601String(),
-      'topic': topicLabel,
-      'question': r.question,
-      'number': r.numberChosen,
-      'palace': '${r.focusPalaceName}宮（${r.focusPalaceGan}${r.focusPalaceZhi}）',
-      'mainStars': r.mainStars,
-      'auxStars': r.auxStars,
-      'hua': r.huaList,
-      'verdict': _verdictNames[r.verdict],
-      'verdictTitle': r.verdictTitle,
-      'explanation': r.plainExplanation,
-      'advice': r.actionAdvice,
-      'category': topicLabel,
-      'group': '',
-      'tags': <String>[],
-      'notes': '',
-      'outcome': '未回饋',
     };
 
 String _fmtTime(String iso) {
@@ -272,7 +245,7 @@ class _DivinationSaveDialogState extends State<DivinationSaveDialog> {
               ),
               _label('分類（長按自建分類可刪除）'),
               _choices(
-                items: s.allCategories,
+                items: <String>{...s.allCategories, if (_category.isNotEmpty) _category}.toList(),
                 custom: s.customCategories,
                 selected: _category,
                 onSelect: (v) => setState(() => _category = v.isEmpty ? '其他' : v),
@@ -367,8 +340,19 @@ class _DivinationSaveDialogState extends State<DivinationSaveDialog> {
 
 /// 占卦紀錄庫：搜尋、依分類／組別／標籤／應驗篩選，可依組別分段顯示
 class DivinationRecordsPage extends StatefulWidget {
-  const DivinationRecordsPage({super.key, required this.store});
+  const DivinationRecordsPage({
+    super.key,
+    required this.store,
+    this.data,
+    this.chartSchool = const zw.School(),
+    this.initialRecordId,
+  });
+
+  /// 教材資料：新版（v2）紀錄用來重開卦盤
+  final Future<ZiguaData>? data;
+  final zw.School chartSchool;
   final DivinationStore store;
+  final String? initialRecordId;
 
   @override
   State<DivinationRecordsPage> createState() => _DivinationRecordsPageState();
@@ -381,6 +365,22 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
   bool _byGroup = true;
 
   DivinationStore get s => widget.store;
+
+  @override
+  void initState() {
+    super.initState();
+    final id = widget.initialRecordId;
+    if (id == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final record in s.records) {
+        if (record['id'] == id) {
+          _detail(record);
+          break;
+        }
+      }
+    });
+  }
 
   bool _match(Map<String, dynamic> r) {
     final q = _query.toLowerCase();
@@ -421,9 +421,26 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
                     color: verdictColorOf(r['verdict'] as String? ?? ''))),
             const SizedBox(height: 6),
             Text('問事：${r['question']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-            Text('${_fmtTime(r['time'] as String)}　${r['topic'] ?? ''}　'
-                '${zw.pn(r['palace'] as String? ?? '')}　第 ${r['number'] ?? '-'} 卦',
+            Text(
+                r['v'] == 2
+                    ? '${_fmtTime(r['time'] as String)}　${r['topic'] ?? ''}　事件宮 ${((r['eventPalaces'] as List?) ?? []).map((p) => zw.pn('$p')).join('、')}'
+                        '${(r['range'] as String? ?? '').isEmpty ? '' : '　${r['range']}'}'
+                    : '${_fmtTime(r['time'] as String)}　${r['topic'] ?? ''}　'
+                        '${zw.pn(r['palace'] as String? ?? '')}　第 ${r['number'] ?? '-'} 卦（舊版時間盤）',
                 style: TextStyle(fontSize: 12, color: dk(Colors.black54))),
+            if (r['v'] == 2 && widget.data != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const ValueKey('zg-reopen'),
+                  icon: const Icon(Icons.grid_view, size: 16),
+                  label: const Text('打開卦盤與解卦'),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _reopen(r);
+                  },
+                ),
+              ),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 4, children: [
               Chip(label: Text('分類：${r['category']}'), visualDensity: VisualDensity.compact),
@@ -440,7 +457,13 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
                     style: const TextStyle(fontSize: 12)),
               ),
             const SizedBox(height: 10),
-            Text(r['explanation'] as String? ?? '', style: const TextStyle(fontSize: 13, height: 1.6)),
+            Text(
+                r['v'] == 2
+                    ? r['explanation'] as String? ?? ''
+                    : (r['explanation'] as String? ?? '').replaceAll('簡少年斷曰：', '舊版程式解讀：'),
+                style: const TextStyle(fontSize: 13, height: 1.6)),
+            for (final x in ((r['signs'] as List?) ?? const []).take(40))
+              Text(zw.PalaceNaming.text('$x'), style: const TextStyle(fontSize: 11.5, height: 1.45)),
             const SizedBox(height: 8),
             for (final a in (r['advice'] as List? ?? []))
               Text('• $a', style: const TextStyle(fontSize: 12, height: 1.5)),
@@ -478,15 +501,46 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
     );
   }
 
+  /// 新版紀錄：用種子與生辰重排同一張卦盤
+  Future<void> _reopen(Map<String, dynamic> r) async {
+    final data = await widget.data;
+    if (data == null || !mounted) return;
+    final cast = <String, dynamic>{
+      'v': 2,
+      'school': r['school'],
+      'method': r['method'],
+      'input': r['input'],
+      'steps': r['steps'],
+      'branch': r['branch'],
+      'seed': r['seed'],
+      'birth': r['birth'],
+      'chartSchool': r['chartSchool'],
+      'topic': r['topicId'],
+      'eventPalaces': r['eventPalaces'],
+      'range': r['range'] ?? '',
+    };
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: const Text('占卦紀錄')),
+        body: ListView(padding: const EdgeInsets.all(12), children: [
+          Text('問題：${r['question']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          ZiguaResultView(cast: cast, data: data, question: '${r['question']}', settings: s.settings(), chartSchool: widget.chartSchool),
+        ]),
+      ),
+    ));
+  }
+
   Widget _tile(Map<String, dynamic> r) {
     final v = r['verdict'] as String? ?? '';
+    final v2 = r['v'] == 2;
     final group = r['group'] as String? ?? '';
     final tags = tagsOfDivination(r);
     return ListTile(
       leading: CircleAvatar(
         radius: 18,
-        backgroundColor: verdictColorOf(v),
-        child: Text(v, style: TextStyle(color: dk(Colors.white), fontSize: 12, fontWeight: FontWeight.bold)),
+        backgroundColor: v2 ? dk(const Color(0xFF6D5D8C)) : verdictColorOf(v),
+        child: Text(v2 ? (r['school'] == 'dageng' ? '耕' : '簡') : v,
+            style: TextStyle(color: dk(Colors.white), fontSize: 12, fontWeight: FontWeight.bold)),
       ),
       title: Text(r['question'] as String? ?? '', maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Text(

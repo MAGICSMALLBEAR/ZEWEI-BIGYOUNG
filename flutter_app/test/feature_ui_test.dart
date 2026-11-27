@@ -359,10 +359,14 @@ void main() {
   testWidgets('占卦紀錄可存分類、組別、標籤並篩選', (tester) async {
     await start(tester);
     await openTool(tester, '紫微占卦');
-    await tap(tester, find.ancestor(of: find.byType(RotationTransition), matching: find.byType(InkWell)).first);
-    await tester.pump(const Duration(seconds: 1));
+    await tester.enterText(find.byKey(const ValueKey('zg-question')), '這筆投資會賺嗎');
+    await tap(tester, find.byKey(const ValueKey('zg-topic-income')));
+    await tap(tester, find.byKey(const ValueKey('zg-zodiac-兔')));
+    await tap(tester, find.byKey(const ValueKey('zg-cast')));
     await settle(tester);
-    await tap(tester, find.text('存入占卦紀錄（分類、組別、標籤）'));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('zg-save')), 300, scrollable: find.byType(Scrollable).first);
+    await settle(tester);
+    await tap(tester, find.byKey(const ValueKey('zg-save')));
     await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('投資求財')));
     await tap(tester, find.text('新增組別'));
     await tester.enterText(find.byType(TextField).last, '2026 換工作');
@@ -377,6 +381,10 @@ void main() {
     expect(d['group'], '2026 換工作');
     expect(d['tags'], ['面試', '重要']);
     expect(d['outcome'], '應驗');
+    expect(d['v'], 2);
+    expect(d['method'], 'zodiac');
+    expect(d['input'], '兔');
+    expect(d['topicId'], 'income');
     expect((await stored()).settings['divinationGroups'], ['2026 換工作']);
     expect(find.text('已存入占卦紀錄（點此修改）'), findsOneWidget);
     await tap(tester, find.byTooltip('占卦紀錄庫'));

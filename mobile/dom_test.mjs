@@ -69,7 +69,7 @@ require('./share.js');
 global.Shensha = require('./shensha.js');
 global.Zeri = require('./zeri.js');
 global.FortuneCurve = require('./fortune_curve.js');
-global.Divination = require('./divination.js');
+global.ZiweiZigua = require('./zigua.js');
 global.ZiweiExtra = require('./extra.js')(Z);
 global.ZiweiRelation = require('./relation.js')(Z, global.ZiweiExtra);
 const REL_PREMISE_TEXT = '合盤前提：彼此有密切互動才成立';
@@ -247,7 +247,7 @@ store.cardsBtn.onclick();
 check(store.sheetContent.innerHTML.includes('大耕老師超準紫微牌卡'), '點牌卡應開啟牌卡面板');
 check(store.sheetContent.innerHTML.includes('大耕三牌占'), '牌卡應有大耕三牌占選項');
 store.divineBtn.onclick();
-check(store.sheetContent.innerHTML.includes('簡少年紫微占卜'), '點占卜應開啟占卜面板');
+check(store.sheetContent.innerHTML.includes('簡少年版（紫卦）') && store.sheetContent.innerHTML.includes('大耕版'), '點占卜應開啟兩派占卦面板');
 // 功能選單：「我的」分段、找功能搜尋（名稱＋別名、多詞、跨組）與「飛星」入口
 store.dock.onclick(click({ g: '4' }));
 check(store.toolOut.innerHTML.includes('💾 備份與還原') && store.toolOut.innerHTML.includes('data-tool="voiceBirthBtn"') &&
@@ -426,8 +426,8 @@ check(store.sheetContent.innerHTML.includes('大限總覽') && store.sheetConten
 
 // 紫微占卜測試
 store.divineBtn.onclick();
-check(store.sheetContent.innerHTML.includes('簡少年紫微占卜'), '占卜面板標題缺');
-check(store.sheetContent.innerHTML.includes('誠心起卦'), '占卜面板缺起卦按鈕');
+check(store.sheetContent.innerHTML.includes('紫微占卦'), '占卜面板標題缺');
+check(store.sheetContent.innerHTML.includes('data-act="zgCast"'), '占卜面板缺起卦按鈕');
 
 // 神煞速查測試
 store.date.value = '1990-07-12'; store.time.value = '04:56'; store.gender.value = '男'; store.place.value = '';
@@ -573,9 +573,29 @@ check(store.sheetContent.innerHTML.includes('讀書會'), '已有命盤使用的
 
 // 占卦紀錄庫
 store.divineBtn.onclick();
-store.divCastBtn.onclick();
+act({ act: 'zgCast' });
+check(store.sheetContent.innerHTML.includes('請先寫下要問的問題'), '占卦必須填寫問題');
+act({ act: 'zgSchool', v: 'dageng' });
+act({ act: 'zgRange', v: '半年內' });
+check(store.sheetContent.innerHTML.includes('data-zg="range-warn"'), '大耕長期問題應提醒');
+store.divineBtn.onclick();
+check(store.sheetContent.innerHTML.includes('data-zg="notice-dageng"'), '重開面板應記住版本');
+act({ act: 'zgSchool', v: 'jian' });
+act({ act: 'zgTopic', v: 'work' });
+act({ act: 'zgMethod', v: 'number' });
+el('zgQ').value = '換工作順利嗎？';
+el('zgNum').value = '789';
+el('zgNum').oninput();
+check(store.zgSteps.textContent.includes('789 → 24 → 6'), '數字應顯示逐步加總');
+act({ act: 'zgCast' });
+const originalBoard = store.sheetContent.innerHTML.match(/<div data-zg="board">.*?(?=<div class="mean" data-zg="reading-jian")/s)?.[0];
+check(originalBoard && (originalBoard.match(/data-zg="cell"/g) || []).length === 12 &&
+  !originalBoard.includes('超出大限範圍'), '占卦結果應顯示十二宮且無運限');
+act({ act: 'zgCompare' });
+check(store.sheetContent.innerHTML.includes('data-zg="reading-dageng"'), '兩派對照應顯示大耕版');
+check(!store.sheetContent.innerHTML.includes('簡少年斷曰'), '占卦結果應移除錯誤的教材出處');
 check(store.sheetContent.innerHTML.includes('存入占卦紀錄（分類、組別、標籤）'), '起卦後應有存檔按鈕');
-store.divSaveBtn.onclick();
+act({ act: 'zgSave' });
 check(store.sheetContent.innerHTML.includes('官司訴訟') && store.sheetContent.innerHTML.includes('不分組'), '占卦存檔應列出分類與組別');
 act({ act: 'pick', kind: 'cat', v: '財富求財' });
 el('new_grp').value = '2026 換工作';
@@ -584,10 +604,11 @@ el('dsTags').value = '面試, 重要';
 act({ act: 'pick', kind: 'out', v: '應驗' });
 act({ act: 'dsSave' });
 const dv = JSON.parse(localStorage.getItem('ziwei.divinations'));
-check(dv.length === 1 && dv[0].category === '財富求財' && dv[0].group === '2026 換工作' && dv[0].outcome === '應驗' &&
+check(dv.length === 1 && dv[0].v === 2 && dv[0].chartSchool && dv[0].branch === 5 &&
+  dv[0].category === '財富求財' && dv[0].group === '2026 換工作' && dv[0].outcome === '應驗' &&
   dv[0].tags.join() === '面試,重要' && dv[0].verdictTitle, '占卦紀錄應存分類、組別、標籤、應驗：' + JSON.stringify(dv[0]).slice(0, 200));
 check(store.sheetContent.innerHTML.includes('已存入占卦紀錄（點此修改）'), '存檔後回到占卦並標示已存');
-store.divRecBtn.onclick();
+act({ act: 'zgRecords' });
 check(store.sheetContent.innerHTML.includes('占卦紀錄庫（1）') && store.sheetContent.innerHTML.includes('2026 換工作（1）') &&
   store.sheetContent.innerHTML.includes('應驗率 100%'), '紀錄庫應依組別分段並算應驗率');
 act({ act: 'dvGrp', v: '' });
@@ -597,6 +618,11 @@ act({ act: 'dvTag', v: '面試' });
 check(store.sheetContent.innerHTML.includes('共 1 筆'), '標籤篩選應生效');
 act({ act: 'dvOpen', v: dv[0].id });
 check(store.sheetContent.innerHTML.includes('組別 2026 換工作') && store.sheetContent.innerHTML.includes('🗑 刪除'), '應顯示占卦詳細內容');
+act({ act: 'dvBoard' });
+check(store.sheetContent.innerHTML.includes(originalBoard), '應重開原卦盤');
+act({ act: 'zgCompare' });
+check(store.sheetContent.innerHTML.includes('data-zg="reading-dageng"'), '已存紀錄也可兩派對照');
+act({ act: 'dvCloseBoard' });
 act({ act: 'dvEdit' });
 act({ act: 'pick', kind: 'grp', v: '' });
 act({ act: 'dsSave' });
@@ -606,6 +632,27 @@ act({ act: 'dvDel' });
 check(JSON.parse(localStorage.getItem('ziwei.divinations')).length === 1 && store.sheetContent.innerHTML.includes('再按一次確認刪除'), '刪除需再確認');
 act({ act: 'dvDel' });
 check(JSON.parse(localStorage.getItem('ziwei.divinations')).length === 0, '確認後應刪除');
+const legacyDiv = { id: 'legacy-div', question: '舊版問事', time: new Date().toISOString(), topic: '事業工作', category: '事業工作',
+  palace: '官祿宮', number: 5, verdict: '吉', verdictTitle: '舊判詞', explanation: '簡少年斷曰：舊文字', outcome: '未回饋' };
+localStorage.setItem('ziwei.divinations', JSON.stringify([legacyDiv]));
+store.divineBtn.onclick();
+act({ act: 'zgTopic', v: 'work' });
+act({ act: 'zgMethod', v: 'time' });
+el('zgQ').value = legacyDiv.question;
+act({ act: 'zgCast' });
+check(store.sheetContent.innerHTML.includes('data-zg="repeat"'), '簡少年版應比對未回饋的相似舊紀錄');
+act({ act: 'zgRepeatRecord', v: legacyDiv.id });
+check(store.sheetContent.innerHTML.includes('舊版時間盤'), '重複提問提醒可打開舊紀錄');
+act({ act: 'dvBack' });
+act({ act: 'dvToCast' });
+check(store.sheetContent.innerHTML.includes('data-zg="repeat"'), '從舊紀錄返回後應保留提醒');
+act({ act: 'zgRepeatCancel' });
+check(!store.sheetContent.innerHTML.includes('data-zg="board"'), '取消重複提問後不應起卦');
+act({ act: 'zgRecords' });
+act({ act: 'dvOpen', v: legacyDiv.id });
+check(store.sheetContent.innerHTML.includes('舊版時間盤') && store.sheetContent.innerHTML.includes('舊版程式解讀：舊文字') &&
+  !store.sheetContent.innerHTML.includes('data-act="dvBoard"'), '舊版紀錄應保留文字並顯示來源');
+localStorage.removeItem('ziwei.divinations');
 
 // 閏月預設「月中」：1990-07-12 為閏五月二十日 → 算六月，命宮在巳（與 iztro 預設相同）
 check(Z.DEFAULT_SCHOOL.leap === '月中' && Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', {}).mingIndex] === '巳', '閏月預設應為月中');

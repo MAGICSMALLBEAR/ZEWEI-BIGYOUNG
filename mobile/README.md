@@ -41,7 +41,7 @@ python -m http.server 8765 --directory mobile
 | `backup_crypto.js`／`backup.js`／`prefs.js` | AES-256-GCM 密碼加密備份、完整備份、設定、顯示與別名 |
 | `xlsx_reader.js`／`chart_import.js`／`research.js`／`research_ui.js` | `.xlsx`／CSV 匯入、整合報告範本、複習卡進階管理與時間軸 |
 | `calendar.js`／`daily.js`／`zeri.js`／`fortune_curve.js` | 日曆、提醒資料、擇日與大運走勢 |
-| `cards.js`／`divination.js`／`health.js` | 牌卡、占卦與全息健康 |
+| `cards.js`／`zigua.js`／`health.js` | 牌卡、占卦與全息健康 |
 | `kb.js`／`teachers.js`／`topics.js`／其他產生資產 | 知識庫與規則資料，由根目錄工具產生 |
 | `manifest.webmanifest`／`sw.js` | PWA 安裝描述與離線快取 |
 | `*_test.mjs`／`parity.mjs` | 模組、DOM 與跨語言對跑 |

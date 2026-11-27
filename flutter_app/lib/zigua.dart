@@ -1,0 +1,719 @@
+// 紫微占卦（紫卦）引擎：起卦、亂序盤立極、事件宮、簡少年版／大耕版解卦、一事不二問。
+// 規劃：docs/新功能規劃_紫微占卦_2026-11-27.md；與 PWA mobile/zigua.js 逐欄相同（app/fixtures/zigua.json 對跑）。
+// 起卦依簡少年 ch11-26 Ch24（p121–126）；大耕版的原則依《超準紫微牌 1》p012–016 與大耕進階班 p5–6、p72。
+// 教材原句直接讀 kb.json（大耕）、teachers.json（簡少年、吳明光）、patterns.json 的原始條目，不另外編寫。
+// 輸出是與 JS 相同欄位的 Map（toJson 結構），畫面直接讀。
+library;
+
+import 'palace_tools.dart' as pt;
+import 'patterns.dart' as pat;
+import 'relations.dart' as rl;
+import 'ziwei.dart' as zw;
+
+const List<String> ziguaZodiac = ['鼠', '牛', '虎', '兔', '龍', '蛇', '馬', '羊', '猴', '雞', '狗', '豬'];
+
+/// 洛書九宮數（大耕進階班 p72 圖；辰未戌丑依後天八卦方位補齊），依地支序 子…亥
+const List<int> ziguaLuoshu = [1, 8, 8, 3, 4, 4, 9, 2, 2, 7, 6, 6];
+const List<String> _hua = ['祿', '權', '科', '忌'];
+const List<String> _good = ['左輔', '右弼', '文昌', '文曲', '天魁', '天鉞', '祿存', '天馬'];
+const List<String> _bad = ['擎羊', '陀羅', '火星', '鈴星', '地空', '地劫'];
+
+class ZiguaTopic {
+  const ZiguaTopic(this.id, this.label, this.palace, this.withPalaces, this.source);
+  final String id, label, palace, source;
+  final List<String> withPalaces;
+  Map<String, dynamic> toJson() => {'id': id, 'label': label, 'palace': palace, 'with': withPalaces, 'source': source};
+}
+
+/// 問題類型 → 事件宮與一起看的宮（規劃文件 5.1）
+const List<ZiguaTopic> ziguaTopics = [
+  ZiguaTopic('love', '感情、對象、婚姻', '夫妻', ['官祿'], '簡少年夫妻宮規則；超準紫微牌 p016（論感情連帶看官祿）'),
+  ZiguaTopic('work', '工作、職位、案子', '官祿', ['夫妻'], '簡少年官祿宮規則'),
+  ZiguaTopic('boss', '主管、長官', '父母', ['官祿'], '簡少年官祿宮規則（看父母宮、官之父、官祿宮）'),
+  ZiguaTopic('exam', '考試、放榜、文書、政府機關', '父母', ['疾厄'], '簡少年父母宮規則（考試放榜看父母宮吉凶）'),
+  ZiguaTopic('income', '進財、收入', '財帛', ['福德'], '簡少年財帛、福德宮規則；大耕進階班 p72（進財看財福）'),
+  ZiguaTopic('saving', '存錢、資產、留得住多少', '田宅', ['子女'], '簡少年田宅宮規則；大耕進階班 p72（留財看子田）'),
+  ZiguaTopic('partner', '投資朋友、合夥', '交友', ['兄弟'], '簡少年交友宮規則（合夥靠朋友、投資朋友）'),
+  ZiguaTopic('startup', '創業夥伴', '兄弟', ['交友'], '簡少年兄弟宮規則（與創業夥伴關係）'),
+  ZiguaTopic('home', '房子、搬家、家裡', '田宅', ['子女'], '簡少年田宅宮規則'),
+  ZiguaTopic('health', '健康、身體', '疾厄', ['福德'], '簡少年疾厄、福德宮規則'),
+  ZiguaTopic('travel', '出門、出國、交通', '遷移', ['疾厄'], '簡少年遷移、子女宮規則'),
+  ZiguaTopic('mood', '心情、壓力', '福德', ['財帛'], '簡少年福德宮規則'),
+  ZiguaTopic('child', '子女、晚輩', '子女', ['田宅'], '簡少年子女宮規則'),
+  ZiguaTopic('sibling', '母親、手足', '兄弟', ['交友'], '簡少年兄弟宮規則'),
+  ZiguaTopic('friend', '朋友、同事', '交友', ['遷移'], '大耕進階班 p57（僕役與遷移連動）'),
+  ZiguaTopic('lawsuit', '官司、糾紛', '官祿', ['父母', '疾厄'], '大耕初階班 p93（父疾線與官非相關）'),
+  ZiguaTopic('self', '自己、整體', '命宮', ['遷移'], '對宮'),
+  ZiguaTopic('other', '其他（自選宮位）', '命宮', [], '自選'),
+];
+
+ZiguaTopic ziguaTopicById(String? id) => ziguaTopics.firstWhere((t) => t.id == id, orElse: () => ziguaTopics.last);
+
+/// 起卦前注意事項（依版本）
+const Map<String, Map<String, dynamic>> ziguaNotices = {
+  'jian': {
+    'title': '起卦注意事項（簡少年 ch11-26 p126）',
+    'items': ['不在混亂的地方起卦。', '不在很陰的地方起卦。', '感到疲倦，請休息。', '一事不二問。', '專注、穩定且相信卦象。'],
+  },
+  'dageng': {
+    'title': '占卦禁忌（大耕《超準紫微牌 1》p015）',
+    'lead': '開始前先靜心：在心裡想好問題，默念三遍，專注在想問的事情上。',
+    'items': [
+      '不可嬉鬧。',
+      '避開吵雜的環境。',
+      '已知的事不可問。',
+      '一事不二問：同樣的事短期（一個月）內不二問。例如「某人是否愛我」與「我們是否會結婚」算同一個問題。',
+      '作惡之事不能問。',
+      '問題越清楚明確越好。例如「下個月業績如何」比「是否會有錢」更能得到精確的答案。',
+      '盡可能問三個月內的事。唯有能力優異的占卦者，才能推算到更長的時間。',
+    ],
+  },
+};
+const List<String> ziguaRanges = ['一個月內', '三個月內', '半年內', '一年以上'];
+
+/// 一般建議（舊版保留；程式整理，非老師原文）
+const Map<String, List<String>> ziguaAdvice = {
+  'good': ['主動把握時機，按部就班推進。', '尋求身邊可信任、有經驗的人協助。', '順利時保持謙虛，穩紮穩打。'],
+  'bad': ['急事慢做，重要決定先擱置幾天再看。', '多聽客觀第三者的意見，避免一意孤行。', '重要約定留下書面紀錄，不輕信口頭承諾。'],
+};
+
+// ---------------------------------------------------------------- 起卦
+/// 生肖或數字 → 命宮地支；數字：各位數加總，大於 12 再加一次，直到 1～12；從子位順數。不合法回傳 null
+Map<String, dynamic>? castBranch(String method, String? input) {
+  if (method == 'zodiac') {
+    final i = ziguaZodiac.indexOf(input ?? '');
+    return i < 0 ? null : {'branch': i, 'steps': <int>[]};
+  }
+  if (method == 'number') {
+    final s = (input ?? '').trim();
+    if (!RegExp(r'^\d{3}$').hasMatch(s)) return null;
+    final steps = <int>[int.parse(s)];
+    var n = int.parse(s);
+    do {
+      n = '$n'.split('').fold(0, (a, d) => a + int.parse(d));
+      steps.add(n);
+    } while (n > 12);
+    if (n == 0) return null;
+    return {'branch': n - 1, 'steps': steps};
+  }
+  return null;
+}
+
+/// mulberry32（同題庫 quiz.dart；以 32 位元遮罩重寫 Math.imul）
+double Function() ziguaRng(int seed) {
+  var a = seed & 0xFFFFFFFF;
+  int imul(int x, int y) => ((x & 0xFFFFFFFF) * (y & 0xFFFFFFFF)) & 0xFFFFFFFF;
+  return () {
+    a = (a + 0x6D2B79F5) & 0xFFFFFFFF;
+    var t = a;
+    t = imul(t ^ (t >> 15), t | 1);
+    t = (t ^ ((t + imul(t ^ (t >> 7), t | 61)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
+    return ((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296;
+  };
+}
+
+int _pick(double Function() r, int n) => (r() * n).floor();
+
+/// 亂序盤生辰與性別（年 1700–2500，避開排盤範圍邊界）
+Map<String, dynamic> ziguaRandomBirth(int seed) {
+  final r = ziguaRng(seed);
+  return {
+    'y': 1700 + _pick(r, 801),
+    'm': 1 + _pick(r, 12),
+    'd': 1 + _pick(r, 28),
+    'h': _pick(r, 24),
+    'mi': _pick(r, 60),
+    'gender': r() < 0.5 ? '男' : '女',
+  };
+}
+
+int ziguaSeedOf(int ms) => ms % 4294967296;
+
+/// 卦盤：亂序盤（生肖、數字）或當下時間盤（時間）；生肖、數字以選定地支重新立極
+zw.Chart ziguaChart(Map<String, dynamic> cast, [zw.School school = const zw.School()]) {
+  final b = cast['birth'] as Map;
+  final savedSchool = cast['chartSchool'];
+  final chart = zw.chartFromSolar(b['y'] as int, b['m'] as int, b['d'] as int, b['h'] as int, b['mi'] as int,
+      b['gender'] as String, school: savedSchool is Map ? zw.School.fromJson(Map<String, dynamic>.from(savedSchool)) : school);
+  if (cast['method'] != 'time') {
+    final br = cast['branch'] as int;
+    for (var i = 0; i < 12; i++) {
+      chart.palaces[i].name = zw.palaceNames[((br - i) % 12 + 12) % 12];
+    }
+  }
+  return chart;
+}
+
+/// 建立起卦紀錄的核心欄位；time 起卦時 birth 取 [now]、性別依種子隨機
+Map<String, dynamic>? makeCast({
+  required String method,
+  String input = '',
+  required int seed,
+  required String topic,
+  String school = 'jian',
+  Map<String, int>? now,
+  String range = '',
+  List<String>? palaces,
+  zw.School? chartSchool,
+}) {
+  final s = seed & 0xFFFFFFFF;
+  var branch = -1;
+  var steps = <int>[];
+  Map<String, dynamic> birth;
+  if (method == 'time') {
+    final t = now!;
+    birth = {'y': t['y'], 'm': t['m'], 'd': t['d'], 'h': t['h'], 'mi': t['mi'], 'gender': ziguaRng(s)() < 0.5 ? '男' : '女'};
+  } else {
+    final cb = castBranch(method, input);
+    if (cb == null) return null;
+    branch = cb['branch'] as int;
+    steps = (cb['steps'] as List).cast<int>();
+    birth = ziguaRandomBirth(s);
+  }
+  final t = ziguaTopicById(topic);
+  final ps = palaces != null && palaces.isNotEmpty ? [...palaces] : [t.palace, ...t.withPalaces];
+  final dg = school == 'dageng';
+  final c = <String, dynamic>{
+    'v': 2,
+    'school': dg ? 'dageng' : 'jian',
+    'method': method,
+    'input': method == 'time' ? '' : input,
+    'steps': steps,
+    'branch': branch,
+    'seed': s,
+    'birth': birth,
+    'topic': t.id,
+    'eventPalaces': ps,
+    'range': dg ? range : '',
+    if (chartSchool != null) 'chartSchool': chartSchool.toJson(),
+  };
+  if (method == 'time') {
+    c['branch'] = ziguaChart(c).mingIndex;
+  }
+  return c;
+}
+
+// ---------------------------------------------------------------- 解卦共用
+int _idxOf(zw.Chart c, String name) => c.palaces.indexWhere((p) => p.name == name);
+List<String> _mainsAt(zw.Chart c, int i) => c.palaces[i].stars.where(zw.mainStars.contains).toList();
+List<String> _natalQuad(zw.Chart c) => zw.sihuaQuad(c.yearGan, c.geng, c.school);
+List<(String, String)> _natalHuaAt(zw.Chart c, int i) {
+  final q = _natalQuad(c);
+  return [
+    for (var k = 0; k < 4; k++)
+      if (c.palaces[i].stars.contains(q[k])) (_hua[k], q[k]),
+  ];
+}
+
+String _fullPalace(String p) => p == '交友' ? '僕役宮' : (p.endsWith('宮') ? p : '$p宮');
+String _joinText(Map e) => e['text'] is List ? (e['text'] as List).join('；') : (e['summary'] ?? '').toString();
+String _srcText(Map? src) {
+  if (src == null) return '';
+  final pages = src['pages'] is List
+      ? (src['pages'] as List).join('、')
+      : (src['page'] != null ? '${src['page']}' : '');
+  final teacher = (src['teacher'] ?? '').toString();
+  if (src['book'] != null) return '$teacher${teacher.isEmpty ? '' : ' '}${src['book']}${pages.isEmpty ? '' : ' p$pages'}';
+  if (src['video'] != null) {
+    return '${teacher.isEmpty ? '吳明光' : teacher} 影片 ${src['video']}${src['time'] != null ? ' ${src['time']}' : ''}';
+  }
+  return teacher;
+}
+
+const Map<String, String> _huaTone = {'祿': '吉', '權': '中', '科': '吉', '忌': '凶'};
+
+Map<String, dynamic> _quote(String teacher, String title, String text, String source) =>
+    {'teacher': teacher, 'title': title, 'text': text, 'source': source};
+
+/// 原句：簡少年、吳明光星曜入宮（teachers.json），單星或雙星組合
+List<Map<String, dynamic>> _teacherStarQuotes(
+    List<Map<String, dynamic>> teachers, String teacher, List<String> mains, String palace) {
+  final out = <Map<String, dynamic>>[];
+  final sorted = ([...mains]..sort()).join(',');
+  for (final e in teachers) {
+    if (e['teacher'] != teacher || e['type'] != 'star_palace' || e['palace'] != palace) continue;
+    final st = e['stars'] is List ? (e['stars'] as List).cast<String>() : <String>['${e['star']}'];
+    final hit = st.length > 1 ? (([...st]..sort()).join(',') == sorted) : mains.contains(e['star']);
+    if (hit) {
+      final t = st.join('').isEmpty ? '${e['star']}' : st.join('');
+      out.add(_quote(teacher, '$t在${_fullPalace(palace)}', _joinText(e),
+          _srcText((e['source'] as Map?) ?? {'teacher': teacher})));
+    }
+  }
+  return out;
+}
+
+String _kbSrc(Map e) {
+  final s = e['source'] as Map?;
+  return '大耕${s != null ? '${s['book']} p${s['page']}' : ''}';
+}
+
+/// 原句：大耕主星入宮、星性與雙星組合（kb.json）
+List<Map<String, dynamic>> _dagengStarQuotes(Map<String, Map<String, dynamic>> kb, List<String> mains, String palace) {
+  final out = <Map<String, dynamic>>[];
+  if (mains.length >= 2) {
+    final want = ([...mains]..sort()).join(',');
+    final combo = kb.values.where((e) =>
+        e['type'] == 'combo' &&
+        e['kind'] == 'same_palace' &&
+        e['stars'] is List &&
+        (([...(e['stars'] as List).cast<String>()]..sort()).join(',') == want)).firstOrNull;
+    if (combo != null) out.add(_quote('大耕', '${combo['title']}', '${combo['summary']}', _kbSrc(combo)));
+  }
+  for (final s in mains) {
+    final e = kb['star.$s.${_fullPalace(palace)}'];
+    if (e != null) out.add(_quote('大耕', '$s在${_fullPalace(palace)}', '${e['summary']}', _kbSrc(e)));
+  }
+  return out;
+}
+
+List<Map<String, dynamic>> _sihuaQuotes(List<Map<String, dynamic>> teachers, Map<String, Map<String, dynamic>> kb,
+    String teacher, String hua, String palace) {
+  if (teacher == '大耕') {
+    final e = kb['sihua.化$hua'];
+    return e == null ? const [] : [_quote('大耕', '化$hua', '${e['summary']}', _kbSrc(e))];
+  }
+  return [
+    for (final e in teachers)
+      if (e['teacher'] == teacher && e['type'] == 'sihua_palace' && e['star'] == '化$hua' && e['palace'] == palace)
+        _quote(teacher, '化$hua在${_fullPalace(palace)}', _joinText(e), _srcText((e['source'] as Map?) ?? {'teacher': teacher})),
+  ];
+}
+
+// ---- 簡少年宮位規則的條件比對（只比對單純條件；運限條件不比對）
+const List<String> _neg = ['不', '是非', '破', '問題', '差', '傷', '病', '劫', '拖', '損', '衝動', '壓力', '痛苦', '困擾', '意外', '麻煩',
+  '爆', '刑', '官司', '背叛', '負面', '鑽牛角尖', '倒楣', '淡薄', '疏遠', '弱勢', '流產', '火災', '嫌惡', '消失', '花光'];
+const List<String> _pos = ['好', '旺', '出名', '幫', '快樂', '吉利', '賺', '加薪', '貴人', '順', '享受', '有錢', '權力', '爽', '多條財路',
+  '兩條財路', '額外', '富有', '賞識', '強'];
+
+/// 關鍵字判斷不準的幾條，直接指定（宮名|條件）；程式整理
+const Map<String, String> _toneOverride = {
+  '田宅|有祿存': '吉', '田宅|有化祿': '吉', '財帛|空劫': '中', '財帛|火鈴': '凶', '福德|祿存': '吉',
+  '福德|貪狼祿': '吉', '福德|武曲祿': '吉', '父母|祿存': '中', '子女|煞星多、星星多': '中', '官祿|文昌文曲': '吉',
+};
+
+String ziguaToneOfText(String t) {
+  if (_neg.any(t.contains)) return '凶';
+  if (_pos.any(t.contains)) return '吉';
+  return '中';
+}
+
+const List<String> _named = ['天刑', '天姚', '紅鸞', '天喜', '咸池', '陰煞', '天哭', '天虛', '截空', '旬空', '大耗'];
+
+/// 條件字串 → 這一宮是否符合；無法判斷回傳 null
+bool? ziguaCondHolds(zw.Chart c, int i, String cond) {
+  final raw = cond.replaceFirst(RegExp(r'^有'), '').trim();
+  if (RegExp(r'流年|大限|流月|兩個大限|限').hasMatch(raw)) return null;
+  final stars = c.palaces[i].stars;
+  final hua = [for (final (h, _) in _natalHuaAt(c, i)) '化$h'];
+  final allNamed = [...zw.mainStars, ..._good, ..._bad, ..._named];
+  bool? one(String tok) {
+    final t = tok.trim();
+    if (t.isEmpty) return null;
+    if (_hua.map((h) => '化$h').contains(t)) return hua.contains(t);
+    if (t == '空劫') return stars.contains('地空') || stars.contains('地劫');
+    if (t == '火鈴') return stars.contains('火星') || stars.contains('鈴星');
+    if (t == '羊陀') return stars.contains('擎羊') || stars.contains('陀羅');
+    if (t == '煞星多') return _bad.where(stars.contains).length >= 2;
+    if (t == '煞忌多') return _bad.where(stars.contains).length + (hua.contains('化忌') ? 1 : 0) >= 2;
+    if (t == '吉祿多') return _good.where(stars.contains).length + (hua.contains('化祿') ? 1 : 0) >= 2;
+    if (allNamed.contains(t)) return stars.contains(t);
+    final m = RegExp(r'^(.+?)(祿|權|科|忌)$').firstMatch(t);
+    if (m != null && [...zw.mainStars, ..._good].contains(m.group(1))) {
+      return stars.contains(m.group(1)) &&
+          hua.contains('化${m.group(2)}') &&
+          _natalQuad(c)[_hua.indexOf(m.group(2)!)] == m.group(1);
+    }
+    return null;
+  }
+
+  if (raw.contains('+')) {
+    final r = raw.split('+').map(one).toList();
+    if (r.any((x) => x == null)) return null;
+    return r.every((x) => x!);
+  }
+  if (raw.contains('、')) {
+    final r = raw.split('、').map(one).toList();
+    if (r.any((x) => x == null)) return null;
+    return r.any((x) => x!);
+  }
+  final m2 = RegExp(r'^化(祿|權|科|忌)(空劫|火鈴|羊陀)$').firstMatch(raw);
+  if (m2 != null) {
+    final a = one('化${m2.group(1)}'), b = one(m2.group(2)!);
+    return (a ?? false) && (b ?? false);
+  }
+  return one(raw);
+}
+
+/// 簡少年宮位規則中，條件符合這一宮的原句
+List<Map<String, dynamic>> ziguaRuleMatches(zw.Chart c, int i, List<Map<String, dynamic>> teachers) {
+  final name = c.palaces[i].name;
+  final out = <Map<String, dynamic>>[];
+  final head = RegExp(r'^[（(]([^）)]+)[）)](.*)$');
+  for (final e in teachers) {
+    if (e['teacher'] != '簡少年' || e['type'] != 'palace_rule' || e['palace'] != name) continue;
+    final lines = ((e['text'] as List?) ?? const []).cast<String>();
+    for (var k = 0; k < lines.length; k++) {
+      final m = head.firstMatch(lines[k]);
+      if (m == null) continue;
+      var result = m.group(2)!.trim();
+      var j = k + 1;
+      while (result.isEmpty && j < lines.length && !RegExp(r'^[（(]').hasMatch(lines[j])) {
+        result = lines[j].trim();
+        j++;
+      }
+      if (result.isEmpty) continue;
+      final cond = m.group(1)!;
+      if (ziguaCondHolds(c, i, cond) == true) {
+        out.add({
+          'rule': e['title'],
+          'cond': cond,
+          'text': result,
+          'tone': _toneOverride['$name|$cond'] ?? ziguaToneOfText(result),
+          'source': _srcText(e['source'] as Map?),
+        });
+      }
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- 跡象
+Map<String, dynamic> _sign(String palace, String role, String part, String text, String tone, double weight, String source) =>
+    {'palace': palace, 'role': role, 'part': part, 'text': text, 'tone': tone, 'weight': weight, 'source': source};
+
+class ZiguaData {
+  const ZiguaData({required this.kb, required this.teachers, this.patterns});
+  final Map<String, Map<String, dynamic>> kb;
+  final List<Map<String, dynamic>> teachers;
+  final Map<String, dynamic>? patterns;
+}
+
+List<Map<String, dynamic>> _starSigns(
+    zw.Chart c, int i, String role, double w, String school, ZiguaData data, bool withQuotes) {
+  final out = <Map<String, dynamic>>[];
+  final name = c.palaces[i].name;
+  final mains = _mainsAt(c, i);
+  final br = c.palaces[i].brightness;
+  final opp = zw.opposite(i);
+  if (mains.isNotEmpty) {
+    out.add(_sign(
+        name,
+        role,
+        '主星',
+        '${mains.map((s) => '$s${br[s] != null ? '（${br[s]}）' : ''}').join('、')}'
+            '${school == 'dageng' && br.isNotEmpty ? '；旺陷不代表好壞（超準紫微牌 p015）' : ''}',
+        '中',
+        w,
+        ''));
+  } else {
+    final om = _mainsAt(c, opp);
+    out.add(_sign(name, role, '主星', '空宮，借對宮 ${om.isEmpty ? '—' : om.join('、')}', '中', w, ''));
+  }
+  final qMains = mains.isNotEmpty ? mains : _mainsAt(c, opp);
+  if (withQuotes) {
+    final quotes = school == 'dageng'
+        ? _dagengStarQuotes(data.kb, qMains, name)
+        : _teacherStarQuotes(data.teachers, '簡少年', qMains, name);
+    for (final q in quotes) {
+      out.add(_sign(name, role, '原句', '${q['title']}：${q['text']}', '中', w, '${q['source']}'));
+    }
+  }
+  for (final s in _good.where(c.palaces[i].stars.contains)) {
+    out.add(_sign(name, role, '輔星', s, '吉', w, ''));
+  }
+  for (final s in _bad.where(c.palaces[i].stars.contains)) {
+    out.add(_sign(name, role, '煞星', s, '凶', w, ''));
+  }
+  for (final (h, s) in _natalHuaAt(c, i)) {
+    out.add(_sign(name, role, '生年四化', '$s化$h', _huaTone[h]!, w, ''));
+    if (withQuotes) {
+      for (final q in _sihuaQuotes(data.teachers, data.kb, school == 'dageng' ? '大耕' : '簡少年', h, name)) {
+        out.add(_sign(name, role, '原句', '${q['title']}：${q['text']}', '中', w, '${q['source']}'));
+      }
+    }
+  }
+  return out;
+}
+
+/// 宮干飛出與自化（只看事件宮與一起看的宮）
+List<Map<String, dynamic>> _flySigns(zw.Chart c, int i, String role, double w, List<int> focus) {
+  final out = <Map<String, dynamic>>[];
+  final name = c.palaces[i].name;
+  for (final m in pt.flyingFrom(c, i)) {
+    if (m.self) continue;
+    final to = c.palaces[m.target].name;
+    final clash = zw.opposite(m.target);
+    var tone = '中';
+    if (m.hua == '祿' && focus.contains(m.target)) tone = '吉';
+    if (m.hua == '忌' && (focus.contains(m.target) || focus.contains(clash))) tone = '凶';
+    out.add(_sign(name, role, '宮干飛出',
+        '${c.palaces[i].gan}干${m.star}化${m.hua}入$to${m.hua == '忌' ? '（沖${c.palaces[clash].name}）' : ''}', tone, w, ''));
+  }
+  for (final x in pt.selfHuaOf(c).where((x) => x.palace == i)) {
+    final bad = x.hua == '忌' || !x.centripetal;
+    out.add(_sign(name, role, '自化', '${x.kind}自化${x.hua}（${x.star}）${x.centripetal ? '' : '：力量外洩'}', bad ? '凶' : '吉', w, ''));
+  }
+  return out;
+}
+
+List<Map<String, dynamic>> _patternSigns(zw.Chart c, int i, String role, double w, Map<String, dynamic>? patterns) {
+  if (patterns == null) return const [];
+  return [
+    for (final h in pat.findPatterns(c, patterns).where((h) => h.index == i))
+      _sign(c.palaces[i].name, role, '格局', '${h.name}：${h.reading}', h.kind == '吉' ? '吉' : h.kind == '凶' ? '凶' : '中', w,
+          _srcText(h.source)),
+  ];
+}
+
+const Map<String, String> _anheText = {
+  '祿': '暗祿：不為人知的錢',
+  '權': '暗權：實際上權力很大但沒人知道',
+  '科': '暗科：專業圈、小圈子出名',
+  '忌': '暗忌：不為人知的痛苦',
+};
+
+double _r2(double x) => (x * 100).round() / 100;
+
+// ---------------------------------------------------------------- 簡少年版
+Map<String, dynamic> _readJian(zw.Chart c, List<String> palaces, ZiguaData data) {
+  final e = _idxOf(c, palaces[0]);
+  final focus = [for (final p in palaces) _idxOf(c, p)].where((i) => i >= 0).toList();
+  final signs = <Map<String, dynamic>>[];
+  final s3 = zw.sanhe(e);
+  final roles = <(String, int, double)>[('本宮', e, 1), ('對宮', zw.opposite(e), 1), ('三方', s3[0], 0.5), ('三方', s3[1], 0.5), ('暗合', zw.anhe(e), 1)];
+  for (final p in palaces.skip(1)) {
+    final i = _idxOf(c, p);
+    if (i >= 0 && !roles.any((r) => r.$2 == i)) roles.add(('一起看', i, 1));
+  }
+  for (final (role, i, w) in roles) {
+    final full = focus.contains(i); // 事件宮與一起看的宮：完整列出原句、飛化、宮位規則、格局
+    signs.addAll(_starSigns(c, i, role, w, 'jian', data, full));
+    if (full) signs.addAll(_flySigns(c, i, role, w, focus));
+    if (role == '暗合') {
+      for (final (h, _) in _natalHuaAt(c, i)) {
+        signs.add(_sign(c.palaces[i].name, role, '暗合四化', _anheText[h]!, _huaTone[h]!, w, '簡少年 ch11-26 p131'));
+      }
+    }
+    if (full) {
+      for (final r in ziguaRuleMatches(c, i, data.teachers)) {
+        signs.add(_sign(c.palaces[i].name, role, '宮位規則', '(${r['cond']})${r['text']}（${r['rule']}）', r['tone'] as String, w,
+            r['source'] as String));
+      }
+      signs.addAll(_patternSigns(c, i, role, w, data.patterns));
+    }
+  }
+  // 夾宮：格局已列出的同名夾不重複
+  final named = {for (final x in signs.where((x) => x['part'] == '格局')) (x['text'] as String).split('：')[0]};
+  for (final f in rl.palaceRelations(c, e).flank.where((f) => f.ok && !named.contains(f.name))) {
+    signs.add(_sign(c.palaces[e].name, '夾', '夾宮', f.name, f.kind == '吉' ? '吉' : f.kind == '凶' ? '凶' : '中', 1, ''));
+  }
+  double sum(String t) => _r2(signs.where((s) => s['tone'] == t).fold(0.0, (a, s) => a + (s['weight'] as double)));
+  final others = <Map<String, dynamic>>[];
+  for (final i in focus) {
+    final qm = _mainsAt(c, i).isNotEmpty ? _mainsAt(c, i) : _mainsAt(c, zw.opposite(i));
+    others
+      ..addAll(_dagengStarQuotes(data.kb, qm, c.palaces[i].name))
+      ..addAll(_teacherStarQuotes(data.teachers, '吳明光', qm, c.palaces[i].name));
+  }
+  return {
+    'school': 'jian',
+    'signs': signs,
+    'good': sum('吉'),
+    'bad': sum('凶'),
+    'weighted': true,
+    'note': '吉、凶依簡少年能量影響比例加權：本宮、對宮、暗合宮各 100%，三方各 50%（簡少年 ch11-26 p130）。',
+    'highlights': _highlightsOf(c, e),
+    'others': others,
+  };
+}
+
+// ---------------------------------------------------------------- 大耕版
+Map<String, dynamic> _readDageng(zw.Chart c, List<String> palaces, ZiguaData data, String topicId) {
+  final e = _idxOf(c, palaces[0]);
+  final inner = palaces.length > 1 ? _idxOf(c, palaces[1]) : zw.opposite(e);
+  final focus = [for (final p in palaces) _idxOf(c, p)].where((i) => i >= 0).toList();
+  final topic = ziguaTopics.where((t) => t.id == topicId).firstOrNull;
+  final signs = <Map<String, dynamic>>[];
+  void step(int i, String role) {
+    final name = c.palaces[i].name;
+    if (topic != null) {
+      signs.add(_sign(name, role, '宮位', '問「${topic.label}」看${_fullPalace(name)}（${topic.source}）', '中', 1, ''));
+    }
+    signs.addAll(_starSigns(c, i, role, 1, 'dageng', data, true));
+    final o = zw.opposite(i);
+    if (!focus.contains(o)) {
+      final om = _mainsAt(c, o);
+      signs.add(_sign(name, role, '對宮', '${c.palaces[o].name}：${om.isEmpty ? '空宮' : om.join('、')}', '中', 1, ''));
+      for (final (h, s) in _natalHuaAt(c, o)) {
+        if (h == '忌') signs.add(_sign(name, role, '對宮', '對宮$s化忌沖本宮', '凶', 1, ''));
+      }
+    }
+    signs.addAll(_flySigns(c, i, role, 1, focus));
+    signs.addAll(_patternSigns(c, i, role, 1, data.patterns));
+  }
+
+  step(e, '外顯');
+  if (inner >= 0 && inner != e) step(inner, '內心');
+  // 三方四正（基本局勢結構）、暗合宮（潛在因素）：超準紫微牌 p016
+  for (final i in zw.sanhe(e)) {
+    final name = c.palaces[i].name;
+    final m = _mainsAt(c, i);
+    signs.add(_sign(name, '結構', '三方', '$name：${m.isEmpty ? '空宮' : m.join('、')}', '中', 1, ''));
+    for (final s in _bad.where(c.palaces[i].stars.contains)) {
+      signs.add(_sign(name, '結構', '煞星', s, '凶', 1, ''));
+    }
+    for (final s in _good.where(c.palaces[i].stars.contains)) {
+      signs.add(_sign(name, '結構', '輔星', s, '吉', 1, ''));
+    }
+    for (final (h, s) in _natalHuaAt(c, i)) {
+      signs.add(_sign(name, '結構', '生年四化', '$s化$h', _huaTone[h]!, 1, ''));
+    }
+  }
+  final ah = zw.anhe(e);
+  final am = _mainsAt(c, ah);
+  signs.add(_sign(c.palaces[ah].name, '潛在', '暗合', '${c.palaces[ah].name}：${am.isEmpty ? '空宮' : am.join('、')}', '中', 1, ''));
+  for (final (h, s) in _natalHuaAt(c, ah)) {
+    signs.add(_sign(c.palaces[ah].name, '潛在', '暗合四化', '$s化$h', _huaTone[h]!, 1, ''));
+  }
+  final others = <Map<String, dynamic>>[];
+  for (final i in focus) {
+    final qm = _mainsAt(c, i).isNotEmpty ? _mainsAt(c, i) : _mainsAt(c, zw.opposite(i));
+    others
+      ..addAll(_teacherStarQuotes(data.teachers, '簡少年', qm, c.palaces[i].name))
+      ..addAll(_teacherStarQuotes(data.teachers, '吳明光', qm, c.palaces[i].name));
+  }
+  return {
+    'school': 'dageng',
+    'signs': signs,
+    'good': signs.where((s) => s['tone'] == '吉').length,
+    'bad': signs.where((s) => s['tone'] == '凶').length,
+    'weighted': false,
+    'note': '跡象同時存在，無所謂抵銷（大耕進階班 p6）；只列項數，不加權、不互相比較。疊宮（前因後果）要用運限盤，占卦盤只有一張，這次不看。',
+    'highlights': _highlightsOf(c, e),
+    'others': others,
+  };
+}
+
+List<String> _highlightsOf(zw.Chart c, int e) {
+  final out = <String>[];
+  for (final (h, s) in _natalHuaAt(c, e)) {
+    if (h == '忌') out.add('化忌（$s）在事件宮${c.palaces[e].name}：這件事的卡點與在意之處在這裡。');
+    if (h == '祿') out.add('化祿（$s）在事件宮${c.palaces[e].name}：這件事有資源、有機會。');
+  }
+  final o = zw.opposite(e);
+  for (final (h, s) in _natalHuaAt(c, o)) {
+    if (h == '忌') out.add('對宮${c.palaces[o].name}的化忌（$s）沖事件宮。');
+  }
+  if (out.isEmpty) out.add('事件宮沒有生年祿、忌，看下方的星曜與宮干飛化。');
+  return out;
+}
+
+/// 解卦：school 'jian' | 'dageng'
+Map<String, dynamic> ziguaRead(zw.Chart chart, Map<String, dynamic> cast, String school, ZiguaData data) {
+  final palaces = (cast['eventPalaces'] as List).cast<String>();
+  return school == 'dageng'
+      ? _readDageng(chart, palaces, data, cast['topic'] as String)
+      : _readJian(chart, palaces, data);
+}
+
+// ---------------------------------------------------------------- 一事不二問
+String _normQ(String? q) => (q ?? '').replaceAll(RegExp(r'[\s，。、？！?!,.；;：:「」『』（）()]'), '');
+
+/// Dice 係數（以字元多重集合計算）
+double ziguaSimilarity(String? a, String? b) {
+  final x = _normQ(a), y = _normQ(b);
+  if (x.isEmpty || y.isEmpty) return 0;
+  final cnt = <int, int>{};
+  for (final ch in x.runes) {
+    cnt[ch] = (cnt[ch] ?? 0) + 1;
+  }
+  var common = 0;
+  for (final ch in y.runes) {
+    if ((cnt[ch] ?? 0) > 0) {
+      cnt[ch] = cnt[ch]! - 1;
+      common++;
+    }
+  }
+  return 2 * common / (x.runes.length + y.runes.length);
+}
+
+/// 依版本找出重複的舊卦：簡少年版比對問題文字（未回饋、相似度 ≥ 0.8）；大耕版一個月內同一問題類型
+List<Map<String, dynamic>> ziguaRepeatCheck(
+    String school, String question, String topic, List<Map<String, dynamic>> records, String nowIso) {
+  final now = DateTime.parse(nowIso).millisecondsSinceEpoch;
+  return [
+    for (final r in records)
+      if (school == 'dageng'
+          ? (() {
+              final t = DateTime.tryParse('${r['time']}')?.millisecondsSinceEpoch;
+              return r['topicId'] == topic && t != null && now - t >= 0 && now - t <= 30 * 86400000;
+            })()
+          : ((r['outcome'] ?? '未回饋') == '未回饋' && ziguaSimilarity(question, r['question']?.toString()) >= 0.8))
+        {'id': r['id'], 'time': r['time'], 'question': r['question']},
+  ];
+}
+
+String _num(Object v) {
+  final d = (v as num).toDouble();
+  return d == d.roundToDouble() ? '${d.toInt()}' : '$d';
+}
+
+/// 起卦結果 → 占卦紀錄（v2；舊欄位 verdict 留空、verdictTitle 放版本與吉凶數，讓舊的紀錄庫畫面照常列出）
+Map<String, dynamic> ziguaRecordOf(
+    Map<String, dynamic> cast, Map<String, dynamic> reading, String question, String timeIso, String id) {
+  final topic = ziguaTopicById(cast['topic'] as String?);
+  return {
+    'id': id,
+    'time': timeIso,
+    'topic': topic.label,
+    'topicId': topic.id,
+    'question': question,
+    'v': 2,
+    'school': reading['school'],
+    'method': cast['method'],
+    'input': cast['input'],
+    'steps': cast['steps'],
+    'branch': cast['branch'],
+    'seed': cast['seed'],
+    'birth': cast['birth'],
+    if (cast['chartSchool'] != null) 'chartSchool': cast['chartSchool'],
+    'eventPalaces': cast['eventPalaces'],
+    'range': cast['range'],
+    'tone': {'good': reading['good'], 'bad': reading['bad']},
+    'verdict': '',
+    'verdictTitle': '${reading['school'] == 'dageng' ? '大耕版' : '簡少年版'}　吉 ${_num(reading['good'] as Object)}／凶 ${_num(reading['bad'] as Object)}',
+    'palace': (cast['eventPalaces'] as List).first,
+    'explanation': (reading['highlights'] as List).join('\n'),
+    'signs': [
+      for (final s in (reading['signs'] as List).cast<Map>()) '[${s['role']}｜${s['part']}｜${s['tone']}] ${s['palace']}：${s['text']}',
+    ],
+    'advice': <String>[],
+    'category': topic.label,
+    'group': '',
+    'tags': <String>[],
+    'notes': '',
+    'outcome': '未回饋',
+  };
+}
+
+/// 判讀摘要文字（複製、AI 用；宮名用內部名稱）
+List<String> ziguaReadingLines(Map<String, dynamic> cast, Map<String, dynamic> reading, String question) {
+  final steps = (cast['steps'] as List).join(' → ');
+  final how = switch (cast['method']) {
+    'zodiac' => '生肖起卦 ${cast['input']}',
+    'number' => '數字起卦 ${cast['input']}（$steps）',
+    _ => '時間起卦（非教材做法）',
+  };
+  final lines = <String>[
+    '【紫微占卦（${reading['school'] == 'dageng' ? '大耕版' : '簡少年版'}）】',
+    '問題：$question',
+    '起卦：$how',
+    '命宮：${zw.zhiChars[cast['branch'] as int]}；事件宮：${(cast['eventPalaces'] as List).join('、')}',
+    '吉 ${_num(reading['good'] as Object)}／凶 ${_num(reading['bad'] as Object)}（${reading['note']}）',
+    for (final h in (reading['highlights'] as List)) '・$h',
+    for (final s in (reading['signs'] as List).cast<Map>())
+      '- [${s['role']}｜${s['part']}｜${s['tone']}] ${s['palace']}：${s['text']}${(s['source'] as String).isEmpty ? '' : '（${s['source']}）'}',
+  ];
+  return lines;
+}

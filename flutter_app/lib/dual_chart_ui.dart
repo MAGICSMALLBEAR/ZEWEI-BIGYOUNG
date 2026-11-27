@@ -398,7 +398,15 @@ class DualBoard extends StatelessWidget {
     required this.onTap,
     this.maxHeight,
     this.marks = const [],
+    this.showYear = true,
+    this.title,
   });
+
+  /// 中宮是否顯示流年、大限列（占卦盤只有本命，設為 false）
+  final bool showYear;
+
+  /// 中宮標題（預設為命盤名稱）
+  final String? title;
 
   /// 盤面最高高度（寬螢幕依視窗高度縮放）
   final double? maxHeight;
@@ -550,7 +558,9 @@ class DualBoard extends StatelessWidget {
       final lines = <(String, String)>[
         ('命局', '${c.yearGz}年 ${c.gender}命 ${c.bureau}'),
         ('西曆', '${c.birthY}-${c.birthM}-${c.birthD} ${c.birthTime}'),
-        if (ov != null) ...[
+        if (!showYear)
+          ('命宮', zw.zhiChars[c.palaces.indexWhere((p) => p.name == '命宮')])
+        else if (ov != null) ...[
           ('流年', '$year ${ov.annual.gz}年 虛歲 ${ov.age}'),
           (ov.decade.kind, '${ov.decade.label} ${ov.decade.gz}'),
         ] else
@@ -572,7 +582,7 @@ class DualBoard extends StatelessWidget {
             child: SizedBox(
               width: cw * 2 - 12,
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(side.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                Text(title ?? side.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 for (final (k, v) in lines)
                   Row(children: [

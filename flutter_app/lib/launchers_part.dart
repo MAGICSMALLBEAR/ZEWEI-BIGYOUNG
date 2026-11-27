@@ -171,6 +171,12 @@ extension _LaunchersUi on _ChartPageState {
       MaterialPageRoute(
         builder: (_) => DivinationPage(
           chart: _chart,
+          chartSchool: _school,
+          data: _kbFuture.then((kb) => ZiguaData(
+                kb: {for (final e in kb.entries) e.id: e.raw},
+                teachers: _teachAll,
+                patterns: _effectivePatterns ?? _patterns,
+              )),
           store: DivinationStore(
             getRecords: () => _library.divinations,
             setRecords: (v) async {

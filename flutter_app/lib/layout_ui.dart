@@ -252,7 +252,7 @@ extension _LayoutUi on _ChartPageState {
             needChart: false, section: rule),
       ]),
       _ToolGroup('占卜', Icons.auto_awesome, [
-        _ToolItem(Icons.auto_awesome, '紫微占卦', '簡少年紫卦速斷，即問即斷', _openDivination,
+        _ToolItem(Icons.auto_awesome, '紫微占卦', '簡少年紫卦／大耕兩派：生肖或數字起卦，事件宮完整解盤', _openDivination,
             needChart: false),
         _ToolItem(Icons.style, '紫微牌卡', '抽牌看星曜與宮位的提示', _openCards, needChart: false),
       ]),

@@ -1,104 +1,366 @@
-import 'dark_adapt.dart';
-import 'dart:math' as math;
+// 紫微占卦（紫卦）頁面：簡少年版／大耕版、生肖或數字起卦（時間起卦為選項）、卦盤與解卦、兩派對照、一事不二問、存入紀錄。
+// 引擎 zigua.dart；與 PWA mobile/app.js openDivinationModal 同一套流程（規劃：docs/新功能規劃_紫微占卦_2026-11-27.md）。
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'divination_engine.dart';
+
+import 'dark_adapt.dart';
 import 'divination_records.dart';
+import 'dual_chart_ui.dart';
+import 'zigua.dart';
 import 'ziwei.dart' as zw;
 
-/// 簡少年紫微占卜（紫卦速斷）頁面
-class DivinationPage extends StatefulWidget {
-  final zw.Chart? chart;
+const Color _muted = Color(0xFF8A8378);
 
-  /// 占卦紀錄庫；未提供時不顯示存檔與紀錄功能
-  final DivinationStore? store;
+Color ziguaToneColor(String tone) => switch (tone) {
+      '吉' => dk(const Color(0xFF107C41)),
+      '凶' => dk(const Color(0xFFB3121B)),
+      _ => dk(const Color(0xFF8A8378)),
+    };
 
-  const DivinationPage({super.key, this.chart, this.store});
+String ziguaSchoolLabel(String s) => s == 'dageng' ? '大耕版' : '簡少年版';
 
-  @override
-  State<DivinationPage> createState() => _DivinationPageState();
+String _numText(Object v) {
+  final d = (v as num).toDouble();
+  return d == d.roundToDouble() ? '${d.toInt()}' : '$d';
 }
 
-class _DivinationPageState extends State<DivinationPage> with SingleTickerProviderStateMixin {
-  DivinationTopic _selectedTopic = DivinationTopic.career;
-  final TextEditingController _questionCtrl = TextEditingController();
-  int _chosenNumber = 7;
-  bool _isCasting = false;
-  DivinationResult? _result;
-  Map<String, dynamic>? _savedResult;
-  late AnimationController _animController;
+/// 起卦方式的說明：「生肖起卦 兔」「數字起卦 789（789 → 24 → 6）」
+String ziguaMethodText(Map<String, dynamic> cast) => switch (cast['method']) {
+      'zodiac' => '生肖起卦：${cast['input']}',
+      'number' => '數字起卦：${cast['input']}（${(cast['steps'] as List).join(' → ')}，從子位數到${zw.zhiChars[cast['branch'] as int]}）',
+      _ => '時間起卦（非教材做法）',
+    };
 
-  final List<Map<String, dynamic>> _topicList = [
-    {'topic': DivinationTopic.career, 'icon': Icons.work, 'label': '事業工作'},
-    {'topic': DivinationTopic.wealth, 'icon': Icons.monetization_on, 'label': '投資求財'},
-    {'topic': DivinationTopic.romance, 'icon': Icons.favorite, 'label': '感情桃花'},
-    {'topic': DivinationTopic.partnership, 'icon': Icons.handshake, 'label': '合夥簽約'},
-    {'topic': DivinationTopic.health, 'icon': Icons.health_and_safety, 'label': '健康平安'},
-    {'topic': DivinationTopic.realEstate, 'icon': Icons.home, 'label': '家宅置產'},
-    {'topic': DivinationTopic.general, 'icon': Icons.balance, 'label': '綜合運勢'},
-  ];
+/// 一版解卦：吉凶並列、重點、依角色分段的跡象、其他老師參考、一般建議（收合）
+class ZiguaReadingView extends StatelessWidget {
+  const ZiguaReadingView({super.key, required this.reading});
+  final Map<String, dynamic> reading;
+
+  static const _jianRoles = ['本宮', '對宮', '一起看', '三方', '暗合', '夾'];
+  static const _dagengRoles = ['外顯', '內心', '結構', '潛在'];
 
   @override
-  void initState() {
-    super.initState();
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
+  Widget build(BuildContext context) {
+    final school = reading['school'] as String;
+    final signs = (reading['signs'] as List).cast<Map<String, dynamic>>();
+    final roles = school == 'dageng' ? _dagengRoles : _jianRoles;
+    final others = (reading['others'] as List).cast<Map<String, dynamic>>();
+    return Card(
+      key: ValueKey('zg-reading-$school'),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(ziguaSchoolLabel(school), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+            Text('吉 ${_numText(reading['good'] as Object)}',
+                key: ValueKey('zg-good-$school'), style: TextStyle(color: ziguaToneColor('吉'), fontWeight: FontWeight.w700)),
+            const Text('　／　'),
+            Text('凶 ${_numText(reading['bad'] as Object)}',
+                key: ValueKey('zg-bad-$school'), style: TextStyle(color: ziguaToneColor('凶'), fontWeight: FontWeight.w700)),
+          ]),
+          Text('${reading['note']}', style: const TextStyle(fontSize: 11, color: _muted, height: 1.4)),
+          const SizedBox(height: 4),
+          for (final h in (reading['highlights'] as List)) Text('・$h', style: const TextStyle(fontSize: 12.5, height: 1.45)),
+          for (final role in roles)
+            if (signs.any((s) => s['role'] == role))
+              ExpansionTile(
+                key: ValueKey('zg-role-$school-$role'),
+                tilePadding: EdgeInsets.zero,
+                initiallyExpanded: role == roles.first,
+                title: Text('$role（${signs.where((s) => s['role'] == role).map((s) => s['palace']).toSet().map((p) => zw.pn('$p')).join('、')}）',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                children: [
+                  for (final s in signs.where((s) => s['role'] == role))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(
+                                text: '${s['tone']} ',
+                                style: TextStyle(color: ziguaToneColor(s['tone'] as String), fontWeight: FontWeight.w700)),
+                            TextSpan(text: '${s['part']}　', style: const TextStyle(color: _muted)),
+                            TextSpan(text: zw.PalaceNaming.text('${s['text']}')),
+                            if ((s['source'] as String).isNotEmpty)
+                              TextSpan(text: '　${s['source']}', style: const TextStyle(fontSize: 10.5, color: _muted)),
+                          ]),
+                          style: const TextStyle(fontSize: 12, height: 1.45)),
+                    ),
+                ],
+              ),
+          if (others.isNotEmpty)
+            ExpansionTile(
+              key: ValueKey('zg-others-$school'),
+              tilePadding: EdgeInsets.zero,
+              title: Text('其他老師參考（${others.length}）', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              children: [
+                for (final q in others)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Text('${q['teacher']}・${q['title']}：${q['text']}　${q['source']}',
+                        style: const TextStyle(fontSize: 12, height: 1.45)),
+                  ),
+              ],
+            ),
+          ExpansionTile(
+            key: ValueKey('zg-advice-$school'),
+            tilePadding: EdgeInsets.zero,
+            title: const Text('一般建議（程式整理，非老師原文）', style: TextStyle(fontSize: 13, color: _muted)),
+            children: [
+              const Align(alignment: Alignment.centerLeft, child: Text('情勢順時：', style: TextStyle(fontSize: 12, color: _muted))),
+              for (final a in ziguaAdvice['good']!) Align(alignment: Alignment.centerLeft, child: Text('・$a', style: const TextStyle(fontSize: 12))),
+              const Align(alignment: Alignment.centerLeft, child: Text('情勢不順時：', style: TextStyle(fontSize: 12, color: _muted))),
+              for (final a in ziguaAdvice['bad']!) Align(alignment: Alignment.centerLeft, child: Text('・$a', style: const TextStyle(fontSize: 12))),
+            ],
+          ),
+        ]),
+      ),
     );
   }
+}
+
+/// 卦盤＋解卦（起卦結果與從紀錄重開共用）；可切換兩派對照
+class ZiguaResultView extends StatefulWidget {
+  const ZiguaResultView({
+    super.key,
+    required this.cast,
+    required this.data,
+    required this.question,
+    this.settings = const {},
+    this.chartSchool = const zw.School(),
+  });
+
+  final Map<String, dynamic> cast;
+  final ZiguaData data;
+  final String question;
+  final Map<String, dynamic> settings;
+  final zw.School chartSchool;
 
   @override
-  void dispose() {
-    _animController.dispose();
-    _questionCtrl.dispose();
-    super.dispose();
-  }
+  State<ZiguaResultView> createState() => _ZiguaResultViewState();
+}
 
-  void _castDivination() {
-    setState(() {
-      _isCasting = true;
-      _chosenNumber = math.Random().nextInt(12) + 1;
-    });
+class _ZiguaResultViewState extends State<ZiguaResultView> {
+  bool compare = false;
+  late zw.Chart chart = ziguaChart(widget.cast, widget.chartSchool);
+  final _readings = <String, Map<String, dynamic>>{};
 
-    _animController.forward(from: 0.0).then((_) {
-      final res = DivinationEngine.cast(
-        topic: _selectedTopic,
-        question: _questionCtrl.text,
-        number: _chosenNumber,
-      );
+  Map<String, dynamic> readingOf(String school) => _readings[school] ??= ziguaRead(chart, widget.cast, school, widget.data);
 
-      if (mounted) {
-        setState(() {
-          _result = res;
-          _savedResult = null;
-          _isCasting = false;
-        });
-      }
-    });
-  }
-
-  Color _getVerdictColor(DivinationVerdict verdict) {
-    switch (verdict) {
-      case DivinationVerdict.greatAuspicious:
-        return dk(const Color(0xFF107C41)); // 翡翠深綠
-      case DivinationVerdict.auspicious:
-        return dk(const Color(0xFF0078D4)); // 湛藍
-      case DivinationVerdict.neutral:
-        return dk(const Color(0xFFB45309)); // 琥珀金
-      case DivinationVerdict.inauspicious:
-        return dk(const Color(0xFFD35400)); // 橘紅
-      case DivinationVerdict.greatInauspicious:
-        return dk(const Color(0xFFB3121B)); // 警戒深紅
+  @override
+  void didUpdateWidget(covariant ZiguaResultView old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.cast, widget.cast)) {
+      chart = ziguaChart(widget.cast, widget.chartSchool);
+      _readings.clear();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final school = widget.cast['school'] as String;
+    final other = school == 'dageng' ? 'jian' : 'dageng';
+    final b = widget.cast['birth'] as Map;
+    final palaces = (widget.cast['eventPalaces'] as List).cast<String>();
+    final event = chart.palaces.indexWhere((p) => p.name == palaces.first);
+    final reading = readingOf(school);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(ziguaMethodText(widget.cast), key: const ValueKey('zg-method-text'), style: const TextStyle(fontSize: 12.5)),
+      Text(
+          '命宮：${zw.zhiChars[widget.cast['branch'] as int]}　事件宮：${palaces.map(zw.pn).join('、')}'
+          '${widget.cast['method'] == 'time' ? '' : '　亂序盤：${b['y']}-${b['m']}-${b['d']} ${b['h']}:${'${b['mi']}'.padLeft(2, '0')} ${b['gender']}'}',
+          style: const TextStyle(fontSize: 11.5, color: _muted)),
+      if (widget.cast['method'] != 'time')
+        const Text('命宮依起卦地支重新立極（星曜、宮干照原盤）。', style: TextStyle(fontSize: 11, color: _muted)),
+      if (school == 'dageng')
+        const Text('大耕版的起卦方式取自簡少年 Ch24（大耕用命盤起卦的步驟在入門班課程影音，講義沒有）。',
+            style: TextStyle(fontSize: 11, color: _muted)),
+      const SizedBox(height: 6),
+      DualBoard(
+        key: const ValueKey('zg-board'),
+        side: DualSide('卦盤', chart),
+        year: 0,
+        selected: event,
+        showBazi: false,
+        showYear: false,
+        title: '紫微占卦',
+        settings: widget.settings,
+        onTap: (_) {},
+      ),
+      ZiguaReadingView(reading: reading),
+      Wrap(spacing: 8, children: [
+        FilterChip(
+          key: const ValueKey('zg-compare'),
+          label: Text('兩派對照（加看${ziguaSchoolLabel(other)}）'),
+          selected: compare,
+          onSelected: (v) => setState(() => compare = v),
+        ),
+        TextButton.icon(
+          key: const ValueKey('zg-copy'),
+          icon: const Icon(Icons.copy, size: 16),
+          label: const Text('複製解卦文字'),
+          onPressed: () async {
+            final text = zw.PalaceNaming.text(ziguaReadingLines(widget.cast, reading, widget.question).join('\n'));
+            await Clipboard.setData(ClipboardData(text: text));
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已複製解卦文字')));
+          },
+        ),
+      ]),
+      if (compare) ZiguaReadingView(reading: readingOf(other)),
+    ]);
+  }
+}
 
+/// 紫微占卦頁面
+class DivinationPage extends StatefulWidget {
+  const DivinationPage({super.key, this.chart, this.store, this.data, this.chartSchool = const zw.School()});
+
+  /// 保留參數（舊呼叫端）；占卦盤用亂序盤，不用本命盤
+  final zw.Chart? chart;
+
+  /// 占卦紀錄庫；未提供時不顯示存檔與紀錄功能
+  final DivinationStore? store;
+
+  /// 教材資料（kb、teachers、patterns）
+  final Future<ZiguaData>? data;
+  final zw.School chartSchool;
+
+  @override
+  State<DivinationPage> createState() => _DivinationPageState();
+}
+
+class _DivinationPageState extends State<DivinationPage> {
+  late String school = (widget.store?.settings()['divinationSchool'] as String?) == 'dageng' ? 'dageng' : 'jian';
+  final _question = TextEditingController();
+  final _number = TextEditingController();
+  String topic = 'love';
+  String customPalace = '命宮';
+  String range = '三個月內';
+  String method = 'zodiac';
+  String? zodiac;
+  Map<String, dynamic>? cast;
+  String castQuestion = '';
+  Map<String, dynamic>? saved;
+  String? error;
+
+  @override
+  void dispose() {
+    _question.dispose();
+    _number.dispose();
+    super.dispose();
+  }
+
+  Map<String, dynamic> get _settings => widget.store?.settings() ?? const {};
+
+  Future<void> _setSchool(String s) async {
+    setState(() => school = s);
+    final st = widget.store;
+    if (st != null) {
+      st.settings()['divinationSchool'] = s;
+      await st.saveSettings();
+    }
+  }
+
+  Future<void> _openRecords({String? recordId}) async {
+    final store = widget.store;
+    if (store == null) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => DivinationRecordsPage(
+        store: store,
+        data: widget.data,
+        chartSchool: widget.chartSchool,
+        initialRecordId: recordId,
+      ),
+    ));
+    if (mounted) setState(() {});
+  }
+
+  Future<bool> _confirmRepeat(List<Map<String, dynamic>> hits) async {
+    final r = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('一事不二問'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(school == 'dageng'
+                ? '大耕：同樣的事短期（一個月）內不二問；「某人是否愛我」與「我們是否會結婚」算同一個問題。一個月內已經問過同一類問題：'
+                : '簡少年：一事不二問。已經有類似的問題還沒回饋：'),
+            const SizedBox(height: 6),
+            for (final h in hits.take(5))
+              TextButton(
+                key: ValueKey('zg-repeat-record-${h['id']}'),
+                onPressed: () => _openRecords(recordId: h['id'] as String),
+                child: Text('${'${h['time']}'.split('T').first}　${h['question']}'),
+              ),
+          ]),
+        ),
+        actions: [
+          TextButton(key: const ValueKey('zg-repeat-cancel'), onPressed: () => Navigator.pop(ctx, false), child: const Text('不問了')),
+          FilledButton(key: const ValueKey('zg-repeat-go'), onPressed: () => Navigator.pop(ctx, true), child: const Text('仍要起卦')),
+        ],
+      ),
+    );
+    return r ?? false;
+  }
+
+  Future<void> _cast() async {
+    final q = _question.text.trim();
+    if (q.isEmpty) {
+      setState(() => error = '請先寫下要問的問題（兩位老師都要求問題要清楚）。');
+      return;
+    }
+    final input = method == 'zodiac' ? (zodiac ?? '') : method == 'number' ? _number.text.trim() : '';
+    if (method != 'time' && castBranch(method, input) == null) {
+      setState(() => error = method == 'zodiac' ? '請點一個生肖。' : '請輸入 3 位數（000 不行）。');
+      return;
+    }
+    final now = DateTime.now();
+    final hits = ziguaRepeatCheck(school, q, topic, widget.store?.records ?? const [], now.toUtc().toIso8601String());
+    if (hits.isNotEmpty && !await _confirmRepeat(hits)) return;
+    if (!mounted) return;
+    final c = makeCast(
+      method: method,
+      input: input,
+      seed: ziguaSeedOf(now.millisecondsSinceEpoch),
+      topic: topic,
+      school: school,
+      now: {'y': now.year, 'm': now.month, 'd': now.day, 'h': now.hour, 'mi': now.minute},
+      range: range,
+      palaces: topic == 'other' ? [customPalace, zw.palaceNames[(zw.palaceNames.indexOf(customPalace) + 6) % 12]] : null,
+      chartSchool: widget.chartSchool,
+    );
+    setState(() {
+      error = null;
+      cast = c;
+      castQuestion = q;
+      saved = null;
+    });
+  }
+
+  Widget _notice() {
+    final n = ziguaNotices[school]!;
+    return Card(
+      key: ValueKey('zg-notice-$school'),
+      child: ExpansionTile(
+        initiallyExpanded: true,
+        title: Text('${n['title']}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        children: [
+          if (n['lead'] != null) Align(alignment: Alignment.centerLeft, child: Text('${n['lead']}', style: const TextStyle(fontSize: 12))),
+          for (final (i, it) in (n['items'] as List).indexed)
+            Align(alignment: Alignment.centerLeft, child: Text('${i + 1}. $it', style: const TextStyle(fontSize: 12, height: 1.45))),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ziguaTopicById(topic);
+    final steps = method == 'number' ? castBranch('number', _number.text.trim()) : null;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('簡少年 · 紫微占卜（紫卦）'),
+        title: const Text('紫微占卦'),
         actions: [
           if (widget.store != null)
             IconButton(
@@ -108,314 +370,161 @@ class _DivinationPageState extends State<DivinationPage> with SingleTickerProvid
                 label: Text('${widget.store!.records.length}'),
                 child: const Icon(Icons.history_edu),
               ),
-              onPressed: () async {
-                await Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => DivinationRecordsPage(store: widget.store!)));
-                if (mounted) setState(() {});
-              },
+              onPressed: _openRecords,
             ),
-          IconButton(
-            tooltip: '占卜心法說明',
-            icon: const Icon(Icons.help_outline),
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('紫微占卜（紫卦速斷）心法'),
-                  content: const SingleChildScrollView(
-                    child: Text(
-                      '簡少年《紫微木木》Ch8-13、Ch24 專利心法：\n\n'
-                      '• 毋需八字：出門在外問事、或不知道對象出生時辰時，隨時起卦。\n'
-                      '• 心誠則靈：在心中默念具體問題（如：這筆合約能否簽署？這家公司可去嗎？）。\n'
-                      '• 全息太極：系統結合當下天體時空盤與心念取數立極，透過對應宮位與星曜四化，秒斷吉凶因果與具體行動方針！',
-                      style: TextStyle(fontSize: 13, height: 1.6),
-                    ),
-                  ),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('了解')),
-                  ],
-                ),
-              );
-            },
-          ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 頂部介紹卡片
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF23232C) : Colors.purple.shade50,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: dk(Colors.purple.shade200)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: dk(Colors.purple.shade100),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(Icons.auto_awesome, color: dk(Colors.purple.shade900), size: 24),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          '不需生辰八字 · 即問即斷',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '鎖定當下時空磁場與心念取數，直斷事情成敗與避坑指引',
-                          style: TextStyle(fontSize: 11, color: dk(Colors.black54)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // 1. 問事主題選擇
-            const Text('請選擇問事主題：', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: _topicList.map((item) {
-                final selected = _selectedTopic == item['topic'];
-                return ChoiceChip(
-                  avatar: Icon(item['icon'] as IconData, size: 16),
-                  label: Text(item['label'] as String),
-                  selected: selected,
-                  onSelected: (val) {
-                    if (val) {
-                      setState(() {
-                        _selectedTopic = item['topic'] as DivinationTopic;
-                        _result = null; // 切換主題清空舊結果
-                      });
-                    }
-                  },
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 14),
-
-            // 2. 問題描述輸入框
-            TextField(
-              controller: _questionCtrl,
-              decoration: InputDecoration(
-                labelText: '心中默念的具體問題（可選填）',
-                hintText: '例如：這份新工作的發展前途如何？',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                prefixIcon: const Icon(Icons.help_center_outlined),
-                isDense: true,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // 3. 隨機起卦按鈕與動畫
-            Center(
-              child: Column(
-                children: [
-                  InkWell(
-                    onTap: _isCasting ? null : _castDivination,
-                    borderRadius: BorderRadius.circular(50),
-                    child: RotationTransition(
-                      turns: _animController,
-                      child: Container(
-                        width: 88,
-                        height: 88,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            colors: [dk(Colors.purple.shade600), dk(Colors.deepPurple.shade900)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: dk(Colors.purple).withValues(alpha: 0.4),
-                              blurRadius: 16,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          _isCasting ? Icons.casino : Icons.auto_awesome,
-                          color: dk(Colors.amberAccent),
-                          size: 42,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    _isCasting ? '正在感應時空全息磁場...' : '點擊紫微靈珠 · 誠心起卦',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: _isCasting ? dk(Colors.purple) : dk(Colors.black87),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // 4. 占卜結果呈現卡片
-            if (_result != null) ...[
-              _buildResultCard(_result!, isDark),
-              if (widget.store != null) ...[
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  icon: Icon(_savedResult == null ? Icons.bookmark_add_outlined : Icons.bookmark),
-                  label: Text(_savedResult == null ? '存入占卦紀錄（分類、組別、標籤）' : '已存入占卦紀錄（點此修改）'),
-                  onPressed: () async {
-                    final base = _savedResult ??
-                        divinationToJson(_result!,
-                            topicLabel: _topicList.firstWhere(
-                                (t) => t['topic'] == _result!.topic)['label'] as String);
-                    final r = await DivinationSaveDialog.show(context, widget.store!, base,
-                        isEdit: _savedResult != null);
-                    if (r == null) return;
-                    await widget.store!.upsert(r);
-                    if (!context.mounted) return;
-                    setState(() => _savedResult = r);
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text('已存入占卦紀錄：${r['category']}'
-                            '${(r['group'] as String? ?? '').isEmpty ? '' : '／${r['group']}'}')));
-                  },
-                ),
-              ],
+      body: SafeArea(
+        child: ListView(key: const ValueKey('zg-list'), padding: const EdgeInsets.all(12), children: [
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'jian', label: Text('簡少年版（紫卦）'), icon: Icon(Icons.auto_awesome, key: ValueKey('zg-school-jian'))),
+              ButtonSegment(value: 'dageng', label: Text('大耕版'), icon: Icon(Icons.menu_book, key: ValueKey('zg-school-dageng'))),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildResultCard(DivinationResult res, bool isDark) {
-    final verdictColor = _getVerdictColor(res.verdict);
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E26) : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: verdictColor.withValues(alpha: 0.5), width: 1.8),
-        boxShadow: [
-          BoxShadow(
-            color: verdictColor.withValues(alpha: 0.12),
-            blurRadius: 16,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // 評級徽章大字
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: verdictColor,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  res.verdictTitle.split(' · ').first,
-                  style: TextStyle(
-                    color: dk(Colors.white),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  res.verdictTitle.split(' · ').last,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: verdictColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const Divider(height: 20),
-
-          // 問題與立極宮位
-          Text(
-            '問事：${res.question}',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+            selected: {school},
+            onSelectionChanged: (s) => _setSchool(s.first),
           ),
           const SizedBox(height: 6),
-          Text(
-            '時空立極：${zw.pn(res.focusPalaceName)}宮（${res.focusPalaceGan}${res.focusPalaceZhi}） · 取數第 ${res.numberChosen} 卦',
-            style: TextStyle(fontSize: 11, color: dk(Colors.black54)),
+          _notice(),
+          TextField(
+            key: const ValueKey('zg-question'),
+            controller: _question,
+            decoration: const InputDecoration(labelText: '① 定義問題（必填，越清楚越好）', hintText: '例如：下個月的業績如何？', isDense: true),
           ),
           const SizedBox(height: 10),
-
-          // 星曜標籤
-          Wrap(
-            spacing: 6,
-            children: [
-              for (final s in res.mainStars)
-                Chip(
-                  label: Text(s, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                  backgroundColor: dk(Colors.amber.shade100),
-                  visualDensity: VisualDensity.compact,
-                ),
-              for (final h in res.huaList)
-                Chip(
-                  label: Text(h, style: TextStyle(fontSize: 11, color: dk(Colors.white), fontWeight: FontWeight.bold)),
-                  backgroundColor: h.contains('忌') ? dk(Colors.red.shade700) : dk(Colors.green.shade700),
-                  visualDensity: VisualDensity.compact,
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // 白話解卦卡片
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF282834) : Colors.grey.shade50,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              res.plainExplanation,
-              style: const TextStyle(fontSize: 12.5, height: 1.6),
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // 大耕與簡少年行動指南
-          const Text('📋 大耕與簡少年避坑行動指南：',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 6),
-          for (final advice in res.actionAdvice)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                '• $advice',
-                style: const TextStyle(fontSize: 12, height: 1.4),
+          const Text('② 問題類型（決定事件宮）', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          Wrap(spacing: 4, runSpacing: 2, children: [
+            for (final x in ziguaTopics)
+              ChoiceChip(
+                key: ValueKey('zg-topic-${x.id}'),
+                label: Text(x.label, style: const TextStyle(fontSize: 12)),
+                selected: topic == x.id,
+                visualDensity: VisualDensity.compact,
+                onSelected: (_) => setState(() => topic = x.id),
               ),
+          ]),
+          if (topic == 'other')
+            Row(children: [
+              const Text('事件宮：', style: TextStyle(fontSize: 12)),
+              DropdownButton<String>(
+                key: const ValueKey('zg-palace'),
+                value: customPalace,
+                isDense: true,
+                items: [for (final p in zw.palaceNames) DropdownMenuItem(value: p, child: Text(zw.pn(p)))],
+                onChanged: (v) => setState(() => customPalace = v ?? customPalace),
+              ),
+              const Text('（一起看對宮）', style: TextStyle(fontSize: 11, color: _muted)),
+            ])
+          else
+            Text('事件宮：${zw.pn(t.palace)}${t.withPalaces.isEmpty ? '' : '；一起看：${t.withPalaces.map(zw.pn).join('、')}'}（${t.source}）',
+                style: const TextStyle(fontSize: 11.5, color: _muted)),
+          if (school == 'dageng') ...[
+            const SizedBox(height: 8),
+            const Text('問題的時間範圍', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            Wrap(spacing: 4, children: [
+              for (final (i, r) in ziguaRanges.indexed)
+                ChoiceChip(
+                  key: ValueKey('zg-range-$i'),
+                  label: Text(r, style: const TextStyle(fontSize: 12)),
+                  selected: range == r,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (_) => setState(() => range = r),
+                ),
+            ]),
+            if (range == '半年內' || range == '一年以上')
+              Text('大耕：盡可能問三個月內的事，唯有能力優異的占卦者才能推算到更長的時間。',
+                  key: const ValueKey('zg-range-warn'), style: TextStyle(fontSize: 11.5, color: ziguaToneColor('凶'))),
+          ],
+          const SizedBox(height: 10),
+          const Text('③ 起卦方式', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'zodiac', label: Text('生肖', key: ValueKey('zg-method-zodiac'))),
+              ButtonSegment(value: 'number', label: Text('數字', key: ValueKey('zg-method-number'))),
+              ButtonSegment(value: 'time', label: Text('時間（非教材）', key: ValueKey('zg-method-time'))),
+            ],
+            selected: {method},
+            onSelectionChanged: (s) => setState(() => method = s.first),
+          ),
+          const SizedBox(height: 6),
+          if (method == 'zodiac') ...[
+            const Text('針對這件事，直覺說出一個生肖（簡少年 Ch24 p122）：', style: TextStyle(fontSize: 12, color: _muted)),
+            Wrap(spacing: 4, children: [
+              for (final z in ziguaZodiac)
+                ChoiceChip(
+                  key: ValueKey('zg-zodiac-$z'),
+                  label: Text(z),
+                  selected: zodiac == z,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (_) => setState(() => zodiac = z),
+                ),
+            ]),
+          ] else if (method == 'number') ...[
+            const Text('直覺說出 3 位數，加總到 12 以內，從子位順數（簡少年 Ch24 p124）：', style: TextStyle(fontSize: 12, color: _muted)),
+            TextField(
+              key: const ValueKey('zg-number'),
+              controller: _number,
+              keyboardType: TextInputType.number,
+              maxLength: 3,
+              decoration: const InputDecoration(isDense: true, hintText: '例如 789', counterText: ''),
+              onChanged: (_) => setState(() {}),
             ),
-        ],
+            if (steps != null)
+              Text('${(steps['steps'] as List).join(' → ')}，從子位數到${zw.zhiChars[steps['branch'] as int]}',
+                  key: const ValueKey('zg-number-steps'), style: const TextStyle(fontSize: 12)),
+          ] else
+            const Text('用占卜當下的時間排盤（舊版做法，非教材做法），命宮照該盤。', style: TextStyle(fontSize: 12, color: _muted)),
+          const SizedBox(height: 10),
+          if (error != null) Text(error!, key: const ValueKey('zg-error'), style: TextStyle(color: ziguaToneColor('凶'))),
+          FilledButton.icon(
+            key: const ValueKey('zg-cast'),
+            icon: const Icon(Icons.auto_awesome),
+            label: const Text('起卦'),
+            onPressed: _cast,
+          ),
+          if (cast != null) ...[
+            const Divider(height: 24),
+            Text('問題：$castQuestion', style: const TextStyle(fontWeight: FontWeight.w700)),
+            if (widget.data == null)
+              const Text('教材資料未載入，無法解卦。')
+            else
+              FutureBuilder<ZiguaData>(
+                future: widget.data,
+                builder: (_, snap) => snap.data == null
+                    ? const Padding(padding: EdgeInsets.all(16), child: Text('教材載入中…'))
+                    : ZiguaResultView(
+                        key: ValueKey('zg-result-${cast!['seed']}-${cast!['method']}'),
+                        cast: cast!,
+                        data: snap.data!,
+                        question: castQuestion,
+                        settings: _settings,
+                        chartSchool: widget.chartSchool,
+                      ),
+              ),
+            if (widget.store != null && widget.data != null)
+              FutureBuilder<ZiguaData>(
+                future: widget.data,
+                builder: (_, snap) => snap.data == null
+                    ? const SizedBox.shrink()
+                    : OutlinedButton.icon(
+                        key: const ValueKey('zg-save'),
+                        icon: Icon(saved == null ? Icons.bookmark_add_outlined : Icons.bookmark),
+                        label: Text(saved == null ? '存入占卦紀錄（分類、組別、標籤）' : '已存入占卦紀錄（點此修改）'),
+                        onPressed: () async {
+                          final reading = ziguaRead(ziguaChart(cast!, widget.chartSchool), cast!, cast!['school'] as String, snap.data!);
+                          final now = DateTime.now();
+                          final base = saved ??
+                              ziguaRecordOf(cast!, reading, castQuestion, now.toUtc().toIso8601String(),
+                                  'div-${now.microsecondsSinceEpoch}');
+                          final r = await DivinationSaveDialog.show(context, widget.store!, base, isEdit: saved != null);
+                          if (r == null) return;
+                          await widget.store!.upsert(r);
+                          if (mounted) setState(() => saved = r);
+                        },
+                      ),
+              ),
+          ],
+        ]),
       ),
     );
   }

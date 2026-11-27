@@ -70,6 +70,40 @@ try {
   const ctl = await ev(`({ controlled: !!navigator.serviceWorker.controller, bar: !!document.getElementById('updateBar') })`);
   check('SW 接手、第一次安裝不顯示新版提示', ctl.controlled && !ctl.bar, JSON.stringify(ctl));
 
+  // 占卦走正式 HTML 入口與 SW，檢查數字輸入、存檔和重開後的兩派對照。
+  const zigua = await ev(`(async () => {
+    const click = (act, value) => document.querySelector('[data-act="' + act + '"]' +
+      (value ? '[data-v="' + value + '"]' : '')).click();
+    document.querySelector('#dock [data-g="2"]').click();
+    document.querySelector('[data-tool="divineBtn"]').click();
+    click('zgMethod', 'number');
+    document.getElementById('zgQ').value = '瀏覽器占卦測試';
+    const number = document.getElementById('zgNum');
+    number.value = '789';
+    number.dispatchEvent(new Event('input'));
+    const steps = document.getElementById('zgSteps').textContent;
+    click('zgCast');
+    for (let i = 0; !document.querySelector('[data-zg="board"]') && i < 100; i++)
+      await new Promise(resolve => setTimeout(resolve, 50));
+    const board = () => document.querySelector('[data-zg="board"]').innerHTML;
+    const original = board();
+    click('zgSave');
+    click('dsSave');
+    click('zgRecords');
+    click('dvOpen');
+    click('dvBoard');
+    click('zgCompare');
+    const result = {
+      steps, sameBoard: board() === original,
+      twoReadings: document.querySelectorAll('[data-zg^="reading-"]').length === 2,
+      cached: !!await caches.match(new URL('zigua.js', location.href)),
+    };
+    document.getElementById('close').click();
+    return result;
+  })()`);
+  check('真瀏覽器可起卦、重開原卦比較兩派，並快取新版引擎',
+    zigua?.steps === '789 → 24 → 6，從子位數到巳' && zigua.sameBoard && zigua.twoReadings && zigua.cached, JSON.stringify(zigua));
+
   // 3. 改 sw.js 版號 → 檢查更新 → 出現提示；按重新整理 → 提示消失
   const ancient = await ev(`(() => { document.getElementById('date').value='1600-01-01'; document.getElementById('time').value='12:00'; document.getElementById('place').value=''; document.getElementById('year').value='2026'; document.getElementById('form').dispatchEvent(new Event('submit', {bubbles:true,cancelable:true})); return {year:document.getElementById('year').value,hint:document.getElementById('hint').textContent,cells:document.querySelectorAll('.cell').length}; })()`);
   check('1600 年古例可排盤並回到出生農曆年', ancient.year === '1599' && ancient.cells === 12 && ancient.hint.includes('歷代官曆'), JSON.stringify(ancient));
