@@ -281,6 +281,8 @@ extension _LayoutUi on _ChartPageState {
         _ToolItem(Icons.bookmark_add, '儲存命盤', '存進命盤庫並設定分類', _saveCurrentChart, section: data),
         _ToolItem(Icons.folder_shared, '命盤庫（${_history.length}）', '已存的命盤、分類與同步', _openHistory,
             needChart: false, section: data),
+        _ToolItem(Icons.document_scanner_outlined, '他家命盤匯入', '貼上其他排盤軟體的生辰文字，核對國農曆與盤面後帶入排盤',
+            () => _openChartOcrImport(), needChart: false, section: data),
         _ToolItem(Icons.mic_none, '語音生辰輸入', '以國語、台語或英文口語說出生辰，快速排盤', () => _openVoiceBirth(),
             needChart: false, section: data),
         _ToolItem(Icons.table_view_outlined, '命盤資料管理', 'CSV／Excel (.xlsx) 批次匯入及比較合併疑似重複命盤', _openChartDataTools, needChart: false, section: data),

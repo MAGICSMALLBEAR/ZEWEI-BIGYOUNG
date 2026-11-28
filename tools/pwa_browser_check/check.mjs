@@ -320,6 +320,48 @@ try {
       undo:extra.recovery.some(r=>r.key==='duplicate'&&r.mergedInto==='retain')};
   })()`);
   check('手動合併命盤保留筆記、移轉關聯與快照原始生辰',merge?.kept&&merge?.related&&merge?.undo,JSON.stringify(merge));
+  const ocr = await ev(`(async () => {
+    __researchTool(4,'chartOcrBtn');
+    const modal=document.getElementById('chartOcrModal');
+    if(!modal||modal.style.display!=='flex') return {opened:false};
+    modal.querySelector('#coSample').click();
+    const apply=modal.querySelector('#coApply'), text=modal.textContent;
+    const verified=text.includes('盤面驗證')&&text.includes('閏五月二十')&&!apply.disabled&&apply.textContent==='套用排盤';
+    apply.click();
+    const v=(id)=>document.getElementById(id).value;
+    return {opened:true,verified,closed:modal.style.display==='none',
+      filled:v('date')==='1990-07-12'&&v('time')==='04:56'&&v('gender')==='男'&&v('place')==='',
+      hint:document.getElementById('hint').textContent.includes('「範例」')};
+  })()`);
+  check('他家命盤匯入：範例文字驗證一致、套用後填入生辰並取消出生地校正',ocr?.opened&&ocr?.verified&&ocr?.closed&&ocr?.filled&&ocr?.hint,JSON.stringify(ocr));
+  const ocrAi = await ev(`(async () => {
+    let applied = null, sent = null;
+    const c = Ziwei.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男');
+    const json = JSON.stringify({ center: '姓名：截圖君\\n陽曆：1990年7月12日 04:56\\n陽男',
+      palaces: c.palaces.map((p) => ({ branch: p.zhi, name: p.name, stars: p.stars.filter((s) => Ziwei.MAIN_STARS.includes(s)) })), unreadable: '' });
+    const fakeFetch = async (url, init) => {
+      sent = { url, headers: init.headers, body: JSON.parse(init.body) };
+      return new Response(JSON.stringify({ content: [{ type: 'text', text: json }], stop_reason: 'end_turn' }), { status: 200 });
+    };
+    const api = ChartOcr.openModal({ ai: { provider: 'anthropic', apiKey: 'browser-test-only' }, fetch: fakeFetch, onApply: (r) => { applied = r; } });
+    const canvas = document.createElement('canvas'); canvas.width = 2400; canvas.height = 1200;
+    const ctx = canvas.getContext('2d'); ctx.fillStyle = '#abc'; ctx.fillRect(0, 0, 2400, 1200);
+    const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+    const okLoad = await api.loadImage(new File([blob], 'shot.png', { type: 'image/png' }));
+    const thumb = !!document.querySelector('#coThumb');
+    const dims = api.state.image && [api.state.image.width, api.state.image.height];
+    await api.recognize();
+    const text = document.getElementById('chartOcrModal').textContent;
+    const img = sent && sent.body.messages[0].content[0];
+    const verified = text.includes('AI 讀到 12 宮、14 顆主星') && text.includes('盤面驗證') && document.getElementById('coText').value.includes('截圖君');
+    document.getElementById('coApply').click();
+    return { okLoad, thumb, dims, url: sent && sent.url, imgType: img && img.type + ':' + img.source.media_type,
+      browserHeader: sent && sent.headers['anthropic-dangerous-direct-browser-access'], verified, applied };
+  })()`);
+  check('他家命盤截圖：真瀏覽器縮圖、送 Claude 照抄、各宮主星驗證後套用',
+    ocrAi?.okLoad && ocrAi?.thumb && ocrAi?.dims?.[0] === 1600 && ocrAi?.dims?.[1] === 800 && ocrAi?.url === 'https://api.anthropic.com/v1/messages' &&
+    ocrAi?.imgType === 'image:image/jpeg' && ocrAi?.browserHeader === 'true' && ocrAi?.verified && ocrAi?.applied?.date === '1990-07-12' && ocrAi?.applied?.verified,
+    JSON.stringify(ocrAi));
   const v38 = await ev(`(async () => {
     // 1. 精確節氣交界比較（2026-02-04 04:00 立春前2分）
     document.getElementById('close').click();

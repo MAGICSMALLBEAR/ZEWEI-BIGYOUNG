@@ -318,6 +318,14 @@ class MainActivity: FlutterActivity() {
                             ))
                         }, 1107)
                     }
+                    "readImage" -> {
+                        // 他家命盤截圖：系統圖片選擇器（相簿、檔案）
+                        pending = result
+                        startActivityForResult(Intent.createChooser(Intent(Intent.ACTION_GET_CONTENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "image/*"
+                        }, "選擇命盤截圖"), 1110)
+                    }
                     "recognizeSpeech" -> {
                         pending = result
                         val lang = call.argument<String>("language") ?: "zh-TW"
@@ -436,7 +444,7 @@ class MainActivity: FlutterActivity() {
             cb.success(mapOf("played" to true, "seconds" to sec, "wantNote" to wantNote))
             return
         }
-        if (requestCode !in 1101..1107) return
+        if (requestCode !in 1101..1107 && requestCode != 1110) return
         val callback = pending ?: return
         val text = pendingText
         pending = null; pendingText = null
@@ -451,7 +459,7 @@ class MainActivity: FlutterActivity() {
             return
         }
         if (resultCode != Activity.RESULT_OK || data?.data == null) {
-            callback.success(if (requestCode == 1102 || requestCode == 1107) null else false); return
+            callback.success(if (requestCode == 1102 || requestCode == 1107 || requestCode == 1110) null else false); return
         }
         try {
             val uri = data.data!!
@@ -477,6 +485,19 @@ class MainActivity: FlutterActivity() {
                         val stream = contentResolver.openOutputStream(uri, "wt") ?: error("無法開啟目的檔案")
                         stream.use { it.write((text ?: "").toByteArray(Charsets.UTF_8)) }
                         runOnUiThread { callback.success(true) }
+                    } else if (requestCode == 1110) {
+                        val stream = contentResolver.openInputStream(uri) ?: error("無法讀取圖片")
+                        val bytes = ByteArrayOutputStream()
+                        stream.use { input ->
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val n = input.read(buffer); if (n < 0) break
+                                if (bytes.size() + n > 25 * 1024 * 1024) error("圖片超過 25 MB")
+                                bytes.write(buffer, 0, n)
+                            }
+                        }
+                        val raw = bytes.toByteArray()
+                        runOnUiThread { callback.success(raw) }
                     } else if (requestCode == 1107) {
                         val stream = contentResolver.openInputStream(uri) ?: error("無法讀取 Excel 檔")
                         val bytes = ByteArrayOutputStream()

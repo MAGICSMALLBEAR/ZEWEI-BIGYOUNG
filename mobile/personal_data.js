@@ -6,7 +6,7 @@
   const identity = (r) => r.id || 'legacy:' + [r.date, r.time, r.gender, r.place || ''].join('|') + ((r.twinOrder || r.twin || 1) > 1 ? '|birth:' + (r.twinOrder || r.twin) : '');
   function settings(raw) {
     const s = { ...(raw || {}) };
-    ['gemini_api_key', 'gemini', 'backupState', 'syncBaselines'].forEach(k => delete s[k]);
+    ['gemini_api_key', 'gemini', 'ai', 'ai_api_keys', 'backupState', 'syncBaselines'].forEach(k => delete s[k]);
     if (s.webdav) { s.webdav = { ...s.webdav }; delete s.webdav.pass; }
     return s;
   }

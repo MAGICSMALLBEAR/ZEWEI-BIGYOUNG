@@ -325,7 +325,7 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('以此版本取代目前本機資料（未勾選則為合併還原）'),
-                    subtitle: const Text('取代模式仍保留本機 Gemini 金鑰與 WebDAV 連線設定',
+                    subtitle: const Text('取代模式仍保留本機 AI 服務金鑰與 WebDAV 連線設定',
                         style: TextStyle(fontSize: 11)),
                     value: replaceMode,
                     onChanged: (v) => update(() => replaceMode = v == true),

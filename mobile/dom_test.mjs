@@ -101,6 +101,7 @@ global.ZiweiPractice = require('./practice.js');
   global.ZiweiPrefs = P;
 }
 {
+  global.ZiweiAiProviders = require('./ai_providers.js');
   const L = require('./learn.js');
   L.ai = L.make({ Z, pn: global.ZiweiPrefs.pn, palaceText: global.ZiweiPrefs.palaceText });
   global.ZiweiLearn = L;
@@ -271,6 +272,27 @@ check(store.toolOut.innerHTML.includes('💾 備份與還原') && store.toolOut.
   check(r.includes('沒有符合的功能'), '找不到時應提示換個說法');
   find('');
   check(store.toolOut.innerHTML.includes('📁 命盤與資料管理') && !store.toolOut.innerHTML.includes('找到'), '清空搜尋應回到分組清單');
+}
+// 他家命盤匯入：選單入口、帶入門派設定開窗，套用後填表、出生地改不校正並重新排盤
+{
+  check(store.toolOut.innerHTML.includes('data-tool="chartOcrBtn"'), '我的組應有他家命盤匯入');
+  const q = document.getElementById('toolQ');
+  q.value = '他家'; q.handlers.input();
+  check(store.toolOut.innerHTML.includes('data-tool="chartOcrBtn"'), '搜尋「他家」應找到他家命盤匯入');
+  q.value = ''; q.handlers.input();
+  const real = window.ChartOcr;
+  let opened = null;
+  window.ChartOcr = { openModal: (o) => { opened = o; } };
+  store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: 'chartOcrBtn' } } : null) } });
+  check(opened && opened.school && typeof opened.school.lateZi === 'string' && typeof opened.onApply === 'function', '他家命盤匯入應帶目前門派設定開窗');
+  const keep = { date: store.date.value, time: store.time.value, gender: store.gender.value, place: store.place.value };
+  opened.onApply({ date: '1985-10-28', time: '15:30', gender: '女', name: '甲', verified: true });
+  check(store.date.value === '1985-10-28' && store.time.value === '15:30' && store.gender.value === '女' && store.place.value === '',
+    '套用他家命盤應填入日期時間性別並取消出生地校正');
+  check(store.hint.textContent.includes('「甲」') && store.hint.textContent.includes('盤面驗證一致'), `套用後應提示帶入結果：${store.hint.textContent}`);
+  store.date.value = keep.date; store.time.value = keep.time; store.gender.value = keep.gender; store.place.value = keep.place;
+  store.form.handlers.submit({ preventDefault() {} });
+  window.ChartOcr = real;
 }
 store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: 'flyBtn' } } : null) } });
 check(store.flyBar.innerHTML.includes('飛星：命宮'), '分析→飛星應從命宮起畫飛星');
@@ -1154,7 +1176,7 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   document.getElementById('aiKey').value = '';
   document.getElementById('aiQ').value = '我適合創業嗎';
   act({ act: 'aiAsk' });
-  check(store.aiOut.innerHTML.includes('請先在上方填寫 Gemini API Key'), '沒有金鑰應提示');
+  check(store.aiOut.innerHTML.includes('請先填寫 Google Gemini 的 API Key'), '沒有金鑰應提示');
   document.getElementById('aiKey').value = 'KEY123';
   document.getElementById('aiModel').value = '';
   document.getElementById('aiRememberKey').checked = true;
@@ -1178,6 +1200,44 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   act({ act: 'aiQuick', v: '0' });
   await wait(10);
   check(!sent[2].includes('【相關教材條目】') && !store.aiOut.innerHTML.includes('引用的教材'), '關掉「附上教材」就不附');
+  // 多家 AI 服務：切到 Claude，請求送到 Anthropic（瀏覽器直連標頭、伺服器端備援），各家金鑰分開記
+  check(store.sheetContent.innerHTML.includes('id="aiProvider"') && store.sheetContent.innerHTML.includes('Anthropic Claude') &&
+    store.sheetContent.innerHTML.includes('OpenRouter'), 'AI 設定應列出多家服務');
+  document.getElementById('aiProvider').value = 'anthropic';
+  document.getElementById('aiProvider').onchange();
+  check(document.getElementById('aiKey').value === '', '換到 Claude 時不沿用 Gemini 的金鑰');
+  document.getElementById('aiKey').value = 'sk-ant-test';
+  document.getElementById('aiModel').value = '';
+  document.getElementById('aiRememberKey').checked = true;
+  act({ act: 'aiSaveKey' });
+  const aiConf = JSON.parse(localStorage.getItem('ziwei.ai'));
+  check(aiConf.provider === 'anthropic' && aiConf.keys.anthropic === 'sk-ant-test' && JSON.parse(localStorage.getItem('ziwei.gemini')).model === '',
+    '保存 Claude 設定：記住金鑰且不動 Gemini 設定');
+  let claudeReq;
+  globalThis.fetch = async (url, init) => { claudeReq = [url, init.headers, JSON.parse(init.body)];
+    return { status: 200, text: async () => JSON.stringify({ content: [{ type: 'text', text: 'Claude 的建議' }], stop_reason: 'end_turn' }) }; };
+  act({ act: 'aiQuick', v: '1' });
+  await wait(10);
+  check(claudeReq && claudeReq[0] === 'https://api.anthropic.com/v1/messages' && claudeReq[1]['x-api-key'] === 'sk-ant-test' &&
+    claudeReq[1]['anthropic-dangerous-direct-browser-access'] === 'true' && claudeReq[2].model === 'claude-opus-5-5' && claudeReq[2].fallbacks === 'default',
+    `Claude 請求網址、標頭與模型：${JSON.stringify(claudeReq && claudeReq[1])}`);
+  check(store.aiOut.innerHTML.includes('Claude 的建議'), 'Claude 回答應顯示');
+  document.getElementById('aiProvider').value = 'gemini';
+  document.getElementById('aiProvider').onchange();
+  check(document.getElementById('aiKey').value === 'KEY123', '切回 Gemini 帶回 Gemini 的金鑰');
+  document.getElementById('aiProvider').value = 'openai';
+  document.getElementById('aiProvider').onchange();
+  document.getElementById('aiKey').value = 'sk-x';
+  document.getElementById('aiModel').value = '';
+  document.getElementById('aiQ').value = '我適合創業嗎';
+  act({ act: 'aiAsk' });
+  check(store.aiOut.innerHTML.includes('請先填寫模型名稱'), 'OpenAI 沒填模型時應提示');
+  // 還原：切回 Gemini 並保存（後面的測試預設用 Gemini）
+  document.getElementById('aiProvider').value = 'gemini';
+  document.getElementById('aiProvider').onchange();
+  act({ act: 'aiSaveKey' });
+  check(JSON.parse(localStorage.getItem('ziwei.ai')).provider === 'gemini' && JSON.parse(localStorage.getItem('ziwei.ai')).keys.anthropic === 'sk-ant-test',
+    '切回 Gemini 保存：目前服務改回 Gemini，Claude 記住的金鑰仍保留');
   delete globalThis.fetch;
 }
 
@@ -1195,6 +1255,7 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
 
   localStorage.setItem('ziwei.prefs', '{}');
   localStorage.setItem('ziwei.gemini', JSON.stringify({ key: 'AIza-SHOULD-NOT-LEAK' }));
+  localStorage.setItem('ziwei.ai', JSON.stringify({ provider: 'gemini', keys: { anthropic: 'sk-ant-SHOULD-NOT-LEAK' } }));
   const out1 = await exportNow();
   const savedNow = JSON.parse(localStorage.getItem('ziwei.history')).filter((i) => i.saved).length;
   check(out1.format === 'tw.dageng.ziwei.backup' && out1.schema === 1 && out1.data.records.length === savedNow && savedNow > 0, '匯出格式與已存命盤數');

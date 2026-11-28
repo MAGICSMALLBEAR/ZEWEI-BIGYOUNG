@@ -368,6 +368,52 @@ IcuApi& GetIcu() {
   return api;
 }
 
+// 剪貼簿圖片（他家命盤截圖：LINE、剪取工具複製的圖）→ 可解碼的圖檔位元組。
+// 先找 PNG 格式（瀏覽器、剪取工具會放），沒有再把 CF_DIB 補上檔頭組成 BMP。
+bool ReadClipboardImage(HWND owner, std::vector<uint8_t>* out) {
+  if (!OpenClipboard(owner)) return false;
+  bool ok = false;
+  const UINT png_format = RegisterClipboardFormatW(L"PNG");
+  if (png_format != 0 && IsClipboardFormatAvailable(png_format)) {
+    HANDLE h = GetClipboardData(png_format);
+    const void* p = h ? GlobalLock(h) : nullptr;
+    if (p) {
+      const auto* bytes = static_cast<const uint8_t*>(p);
+      out->assign(bytes, bytes + GlobalSize(h));
+      GlobalUnlock(h);
+      ok = !out->empty();
+    }
+  }
+  if (!ok && IsClipboardFormatAvailable(CF_DIB)) {
+    HANDLE h = GetClipboardData(CF_DIB);
+    const void* p = h ? GlobalLock(h) : nullptr;
+    if (p) {
+      const SIZE_T dib_size = GlobalSize(h);
+      const auto* info = static_cast<const BITMAPINFOHEADER*>(p);
+      if (dib_size >= sizeof(BITMAPINFOHEADER) && info->biSize >= sizeof(BITMAPINFOHEADER)) {
+        // 像素資料前面：資訊標頭、BI_BITFIELDS 的三個色彩遮罩（僅舊式 40 位元組標頭）、調色盤
+        DWORD offset = info->biSize;
+        if (info->biSize == sizeof(BITMAPINFOHEADER) && info->biCompression == BI_BITFIELDS) offset += 12;
+        DWORD colors = info->biClrUsed;
+        if (colors == 0 && info->biBitCount <= 8) colors = 1u << info->biBitCount;
+        offset += colors * sizeof(RGBQUAD);
+        BITMAPFILEHEADER file = {};
+        file.bfType = 0x4D42;  // "BM"
+        file.bfSize = static_cast<DWORD>(sizeof(BITMAPFILEHEADER) + dib_size);
+        file.bfOffBits = static_cast<DWORD>(sizeof(BITMAPFILEHEADER) + offset);
+        const auto* head = reinterpret_cast<const uint8_t*>(&file);
+        const auto* body = static_cast<const uint8_t*>(p);
+        out->assign(head, head + sizeof(BITMAPFILEHEADER));
+        out->insert(out->end(), body, body + dib_size);
+        ok = true;
+      }
+      GlobalUnlock(h);
+    }
+  }
+  CloseClipboard();
+  return ok;
+}
+
 }  // namespace
 
 DeviceChannel::DeviceChannel(
@@ -449,6 +495,33 @@ void DeviceChannel::HandleCall(
     }
     std::string text(reinterpret_cast<const char*>(data.data()), data.size());
     result->Success(flutter::EncodableValue(text));
+    return;
+  }
+
+  if (method == "readImage") {
+    const std::wstring filter = MakeFilter(
+        L"圖片 (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp)", L"*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp");
+    std::wstring path;
+    if (!PickOpenFile(window_, filter.c_str(), &path)) {
+      result->Success();
+      return;
+    }
+    std::vector<uint8_t> data;
+    if (!ReadAllBytes(path, &data)) {
+      result->Error("io", "無法讀取圖片");
+      return;
+    }
+    result->Success(flutter::EncodableValue(data));
+    return;
+  }
+
+  if (method == "readClipboardImage") {
+    std::vector<uint8_t> data;
+    if (!ReadClipboardImage(window_, &data)) {
+      result->Success();  // 剪貼簿沒有圖片
+      return;
+    }
+    result->Success(flutter::EncodableValue(data));
     return;
   }
 

@@ -15,7 +15,7 @@
     'boardDensity', 'boardTheme', 'quickBar', 'quickButtons', 'displayNames',
     'showPalaceAges', 'showDirections', 'boardFont', 'hiddenStarGroups', 'boardMode', 'boardLayout', 'selfHuaDisplay', 'selfHuaBadgeStyle'];
   /** 只存在本機、不進備份的設定（App 與 PWA） */
-  const SECRET_KEYS = ['gemini_api_key', 'gemini_model', 'gemini', 'backupState', 'syncBaselines'];
+  const SECRET_KEYS = ['gemini_api_key', 'gemini_model', 'gemini', 'ai', 'ai_api_keys', 'backupState', 'syncBaselines'];
   const PALACE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
   const SCHOOL_DEFAULT = {

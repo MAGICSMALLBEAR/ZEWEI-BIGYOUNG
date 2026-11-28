@@ -146,9 +146,9 @@ extension _RecordFeatures on _ChartPageState {
         }
         _message(encrypted
             ? '已儲存密碼加密備份（AES-256），包含 ${_history.length} 筆命盤與學習紀錄'
-                '（不含 Gemini API Key 與 WebDAV 密碼）'
+                '（不含 AI 服務金鑰與 WebDAV 密碼）'
             : '備份已儲存，包含 ${_history.length} 筆命盤與學習紀錄'
-                '（不含 Gemini API Key 與 WebDAV 密碼，換機後需重新填寫）');
+                '（不含 AI 服務金鑰與 WebDAV 密碼，換機後需重新填寫）');
       }
     } on MissingPluginException {
       final payload = encrypted

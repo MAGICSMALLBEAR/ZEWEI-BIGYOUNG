@@ -16,6 +16,8 @@ class LibraryRepository {
         if (data.settings['gemini_api_key'] is String &&
             (data.settings['gemini_api_key'] as String).isNotEmpty)
           'gemini_api_key': data.settings['gemini_api_key'] as String,
+        if (data.settings['ai_api_keys'] is Map && (data.settings['ai_api_keys'] as Map).isNotEmpty)
+          'ai_api_keys': jsonEncode(data.settings['ai_api_keys']),
         if (data.settings['webdav'] is Map &&
             (data.settings['webdav'] as Map)['pass'] is String &&
             ((data.settings['webdav'] as Map)['pass'] as String).isNotEmpty)
@@ -70,6 +72,16 @@ class LibraryRepository {
     data.settings.remove('gemini_api_key');
     if (values['gemini_api_key'] != null) {
       data.settings['gemini_api_key'] = values['gemini_api_key'];
+    }
+    data.settings.remove('ai_api_keys');
+    final aiKeys = values['ai_api_keys'];
+    if (aiKeys != null) {
+      try {
+        final m = jsonDecode(aiKeys);
+        if (m is Map && m.isNotEmpty) data.settings['ai_api_keys'] = Map<String, dynamic>.from(m);
+      } on FormatException {
+        // 憑證區內容損壞時當作沒有，使用者重填即可
+      }
     }
     if (values['webdav_pass'] != null ||
         values['webdav_encrypt_pass'] != null) {
@@ -136,7 +148,8 @@ class LibraryRepository {
         clean = raw.replaceAllMapped(
             RegExp(
                 r'("(?:gemini_api_key|pass|encryptPass|pinHash)"\s*:\s*)"(?:\\.|[^"\\])*"'),
-            (m) => '${m[1]}""');
+            (m) => '${m[1]}""').replaceAllMapped(
+            RegExp(r'("ai_api_keys"\s*:\s*)\{[^{}]*\}'), (m) => '${m[1]}{}');
       }
       if (clean == raw) continue;
       final temp = File('${entry.path}.private');

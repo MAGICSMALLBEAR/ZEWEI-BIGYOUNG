@@ -346,14 +346,17 @@ class LibraryData {
     return list;
   }
 
-  /// 只存在本機、不進備份檔的設定：Gemini API Key、WebDAV 密碼／加密密碼、App 啟動鎖雜湊。
+  /// 只存在本機、不進備份檔的設定：Gemini 與其他 AI 服務的 API Key、WebDAV 密碼／加密密碼、App 啟動鎖雜湊。
   /// 備份檔會被分享或上傳到雲端，帶著金鑰或憑證等於外洩。
   static const geminiKeySetting = 'gemini_api_key';
+  static const aiKeysSetting = 'ai_api_keys';
   static const webdavSetting = 'webdav';
   static const appLockSetting = 'appLock';
 
   static Map<String, dynamic> diskSettings(Map<String, dynamic> s) {
-    final out = Map<String, dynamic>.from(s)..remove(geminiKeySetting);
+    final out = Map<String, dynamic>.from(s)
+      ..remove(geminiKeySetting)
+      ..remove(aiKeysSetting);
     final dav = out[webdavSetting];
     if (dav is Map) {
       out[webdavSetting] = Map<String, dynamic>.from(dav)
@@ -380,6 +383,7 @@ class LibraryData {
     final out = Map<String, dynamic>.from(incoming);
     final key = local[geminiKeySetting];
     if (key is String && key.isNotEmpty) out[geminiKeySetting] = key;
+    if (local[aiKeysSetting] is Map) out[aiKeysSetting] = local[aiKeysSetting];
     if (local[webdavSetting] is Map) out[webdavSetting] = local[webdavSetting];
     for (final key in ['backupState', 'syncBaselines', appLockSetting]) {
       if (local.containsKey(key)) {
@@ -517,7 +521,8 @@ class LibraryData {
         final old =
             LibraryData.fromJson(jsonDecode(await f.readAsString()) as Map);
         final oldSettings = Map<String, dynamic>.from(old.settings)
-          ..remove(geminiKeySetting);
+          ..remove(geminiKeySetting)
+          ..remove(aiKeysSetting);
         if (oldSettings[webdavSetting] is Map) {
           oldSettings[webdavSetting] =
               Map<String, dynamic>.from(oldSettings[webdavSetting] as Map)

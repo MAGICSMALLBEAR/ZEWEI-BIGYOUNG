@@ -177,7 +177,7 @@ void main() {
     await _tap(tester, find.textContaining('測試命主').first);
 
     await openTool(tester, 'AI 助教');
-    await _tap(tester, find.text('Gemini 智能問答').last);
+    await _tap(tester, find.text('AI 智能問答').last);
     expect(find.byKey(const ValueKey('ai-with-insights')), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).last, '今年工作運如何？');

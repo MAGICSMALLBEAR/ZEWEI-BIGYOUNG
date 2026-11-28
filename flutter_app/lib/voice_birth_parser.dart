@@ -109,10 +109,13 @@ class VoiceBirthParser {
     '9': 9,
   };
 
-  /// 時辰地支對照預設時間
+  /// 時辰地支對照預設時間（依序比對，較長的「早子／夜子／晚子」須排在「子」前面）。
+  /// 單說「子時」排當天 0 點：若排 23 點，門派設「晚子時隔日」時日期會多跳一天。
   static const Map<String, int> _zhiHours = {
     '早子': 0,
-    '子': 23,
+    '夜子': 23,
+    '晚子': 23,
+    '子': 0,
     '丑': 2,
     '寅': 4,
     '卯': 6,
@@ -124,8 +127,15 @@ class VoiceBirthParser {
     '酉': 18,
     '戌': 20,
     '亥': 22,
-    '夜子': 23,
   };
+
+  /// 「閏」字且該年確實閏這個月才算閏月，避免把不存在的閏月送進換算
+  static bool _isLeap(String raw, int year, int month) =>
+      raw.contains('閏') && zw.leapMonthOf(year) == month;
+
+  /// 性別判斷前先拿掉含「女／男」但不是性別的詞（例如宮名「子女」）
+  static String _stripGenderNoise(String raw) =>
+      raw.replaceAll('子女', '').replaceAll('男女', '');
 
   /// 英文月份縮寫對照
   static const Map<String, int> _enMonths = {
@@ -239,7 +249,7 @@ class VoiceBirthParser {
     var raw = s;
     final isLunar =
         raw.contains('農曆') || raw.contains('陰曆') || raw.contains('舊曆');
-    var gender = _extractGender(raw);
+    var gender = _extractGender(_stripGenderNoise(raw));
 
     final year = _extractYear(raw);
     final month = _extractMonth(raw);
@@ -249,7 +259,7 @@ class VoiceBirthParser {
     // 處理農曆換算
     if (isLunar && year != null && month != null && day != null) {
       try {
-        final solar = zw.solarFromLunar(year, month, day, leap: false);
+        final solar = zw.solarFromLunar(year, month, day, leap: _isLeap(raw, year, month));
         return BirthParseResult(
           year: solar.year,
           month: solar.month,
@@ -282,7 +292,7 @@ class VoiceBirthParser {
     var raw = s.trim();
     final isLunar =
         raw.contains('農曆') || raw.contains('陰曆') || raw.contains('舊曆');
-    var gender = _extractTaiwaneseGender(raw);
+    var gender = _extractTaiwaneseGender(_stripGenderNoise(raw));
 
     final year = _extractYear(raw);
     final month = _extractMonth(raw);
@@ -292,7 +302,7 @@ class VoiceBirthParser {
     // 處理農曆換算
     if (isLunar && year != null && month != null && day != null) {
       try {
-        final solar = zw.solarFromLunar(year, month, day, leap: false);
+        final solar = zw.solarFromLunar(year, month, day, leap: _isLeap(raw, year, month));
         return BirthParseResult(
           year: solar.year,
           month: solar.month,

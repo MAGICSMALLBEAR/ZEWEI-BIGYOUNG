@@ -22,10 +22,12 @@
     '九': 9, '玖': 9, '9': 9
   };
 
+  // 依序比對：較長的「早子／夜子／晚子」須排在「子」前面。
+  // 單說「子時」排當天 0 點：若排 23 點，門派設「晚子時隔日」時日期會多跳一天。
   const ZHI_HOURS = {
-    '早子': 0, '子': 23, '丑': 2, '寅': 4, '卯': 6, '辰': 8,
+    '早子': 0, '夜子': 23, '晚子': 23, '子': 0, '丑': 2, '寅': 4, '卯': 6, '辰': 8,
     '巳': 10, '午': 12, '未': 14, '申': 16, '酉': 18, '戌': 20,
-    '亥': 22, '夜子': 23
+    '亥': 22
   };
 
   const EN_MONTHS = {
@@ -370,7 +372,8 @@
 
     const isTw = preferredLang === 'tw' || (preferredLang === 'auto' && detectTaiwanese(clean));
     const isLunar = clean.includes('農曆') || clean.includes('陰曆') || clean.includes('舊曆');
-    const gender = extractGender(clean);
+    // 宮名「子女」等詞含「女」但不是性別，判斷前先拿掉
+    const gender = extractGender(clean.replace(/子女|男女/g, ''));
     let year = extractYear(clean);
     let month = extractMonth(clean);
     let day = extractDay(clean);
@@ -379,7 +382,8 @@
     // 農曆轉公曆換算
     if (isLunar && year && month && day && Ziwei && Ziwei.solarFromLunar) {
       try {
-        const sol = Ziwei.solarFromLunar(year, month, day, false);
+        const leap = clean.includes('閏') && !!Ziwei.leapMonthOf && Ziwei.leapMonthOf(year) === month;
+        const sol = Ziwei.solarFromLunar(year, month, day, leap);
         if (sol && sol.y && sol.m && sol.d) {
           return buildResult({
             year: sol.y, month: sol.m, day: sol.d,

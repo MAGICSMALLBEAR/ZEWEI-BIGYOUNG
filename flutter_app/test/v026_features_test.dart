@@ -427,7 +427,7 @@ void main() {
       memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2, 'gemini_api_key': 'KEY'});
       await start(tester);
       await openTool(tester, 'AI 助教');
-      await tap(tester, find.text('Gemini 智能問答').last);
+      await tap(tester, find.text('AI 智能問答').last);
       await tester.enterText(find.byType(TextField).last, '我適合創業嗎？');
       await tap(tester, find.byIcon(Icons.send));
       await settle(tester);

@@ -1716,7 +1716,7 @@
   }
 
   // ---------------------------------------------------------- AI 助教：三師本地論斷、Gemini 多輪問答（金鑰只存在這台裝置）
-  function openAi(tab, custom) {
+  function aiFeature() {
     if (!aiUi) {
       const feature = window.ZiweiAiUi || (typeof require === 'function' ? require('./ai_ui.js') : null);
       aiUi = feature.create({ $, store, escHtml, ptext, pn, srcHtml, showSheet, loadTeachers,
@@ -1725,8 +1725,9 @@
         saveSnapshot: (row) => personal().saveSnapshot(row),
         currentEventOwner, palaceNotes, view: () => state, setAction: (fn) => { state.sheetAct = fn; } });
     }
-    return aiUi.open(tab, custom);
+    return aiUi;
   }
+  function openAi(tab, custom) { return aiFeature().open(tab, custom); }
 
   /** 點中宮：完整命盤資料（命主身主、來因、斗君、門派） */
   function openChartInfo() {
@@ -2215,6 +2216,7 @@
       ['copyChartTextBtn', '複製命盤給 AI', '整張盤與目前運限轉成文字，貼到 ChatGPT、Claude 等提問', '🤖 AI 智能解讀']]],
     ['我的', '👤', [
       ['histBtn', '命盤庫', '存過的命盤，點一筆重新排盤', '📁 命盤與資料管理'],
+      ['chartOcrBtn', '他家命盤匯入', '貼上其他排盤軟體的生辰文字，核對國農曆與盤面後帶入排盤', '📁 命盤與資料管理'],
       ['voiceBirthBtn', '語音生辰輸入', '以國語、台語或英文口語說出生辰，快速排盤', '📁 命盤與資料管理'],
       ['chartDataToolsBtn', '命盤資料管理', 'CSV／Excel (.xlsx) 批次匯入與疑似重複命盤整理', '📁 命盤與資料管理'],
       ['batchLibraryBtn', '命盤庫批次管理', '批次分類、標籤與指定命盤匯出', '📁 命盤與資料管理'],
@@ -2284,11 +2286,12 @@
     '看盤題庫': '練習 題目 測驗 考試',
     '講義範例盤練習': '範例盤 練習 簡少年 實戰',
     '我的書籤與筆記': '書籤 劃線 重點 影片筆記',
-    'AI 助教': '問問題 人工智慧 Gemini',
+    'AI 助教': '問問題 人工智慧 Gemini Claude ChatGPT OpenAI',
     '複製命盤給 AI': 'ChatGPT Claude 文字',
     '儲存命盤': '存檔 存盤',
     '命盤庫': '命盤紀錄 已存 分類 同步',
     '語音生辰輸入': '語音 說話 台語 英文',
+    '他家命盤匯入': '他家 其他軟體 截圖 辨識 OCR 貼上生辰',
     '命盤資料管理': 'CSV Excel 匯入 重複',
     '命盤庫批次管理': '批次 標籤 分類 匯出',
     '回收桶與操作復原': '誤刪 復原 還原',
@@ -2369,6 +2372,7 @@
     if (id === 'eventLogBtn') { state.eventOwnerOverride = null; state.eventSnapshotOverride = null; state.eventChartOverride = null; openEventLogModal(); return; }
     if (id === 'reportExportBtn') { openExportReportModal(); return; }
     if (id === 'voiceBirthBtn') { if (window.VoiceBirth) window.VoiceBirth.openVoiceBirthModal(); return; }
+    if (id === 'chartOcrBtn') { openChartOcr(); return; }
     if (id === 'dailyBtn') { openDaily(); return; }
     if (id === 'linkBtn') { openLink(); return; }
     const b = $(id);
@@ -5781,6 +5785,25 @@
     return { ...readSchoolStore(), twinOrder: twin === undefined ? (state.twin || 1) : twin };
   }
 
+  /** 他家命盤匯入：核對後的生辰是他家盤的時辰，出生地改為不校正，以免真太陽時讓時辰跳格 */
+  function openChartOcr() {
+    if (!window.ChartOcr) return;
+    window.ChartOcr.openModal({
+      school: readSchoolStore(),
+      ai: aiFeature().currentSettings(),
+      onApply: (r) => {
+        const hadPlace = !!$('place').value;
+        $('date').value = r.date;
+        $('time').value = r.time;
+        $('gender').value = r.gender;
+        $('place').value = NO_FIX;
+        state.twin = 1;
+        submit({ preventDefault() {} });
+        $('hint').textContent = '已帶入' + (r.name ? '「' + r.name + '」' : '他家命盤') + '的生辰' + (r.verified ? '，盤面驗證一致' : '') +
+          (hadPlace ? '；已取消出生地真太陽時校正，與他家盤時辰一致' : '');
+      },
+    });
+  }
   function submit(ev) {
     if (ev) ev.preventDefault();
     const dateStr = $('date').value;

@@ -54,7 +54,7 @@ for (const s of DATA.search) {
       return { status: 200, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: '好' }] } }] }) }; } });
   eq([ok, seen], ['好', ['https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', 'K', 8192]], 'askGemini 成功');
   const bad = await ai.askGemini({ chart, prompt: '問', apiKey: 'K', model: '', fetch: async () => ({ status: 404, text: async () => '{"error":{"message":"gone"}}' }) });
-  eq(bad.startsWith('API 呼叫失敗（狀態碼 404，模型 gemini-flash-latest）：gone') && bad.includes('不存在或已退役'), true, 'askGemini 404');
+  eq(bad.startsWith('API 呼叫失敗（狀態碼 404，Google Gemini／gemini-flash-latest）：gone') && bad.includes('不存在或已退役'), true, 'askGemini 404');
   const boom = await ai.askGemini({ chart, prompt: '問', apiKey: 'K', fetch: async () => { throw new Error('offline'); } });
   eq(boom, '請求發生例外：offline', 'askGemini 例外');
 

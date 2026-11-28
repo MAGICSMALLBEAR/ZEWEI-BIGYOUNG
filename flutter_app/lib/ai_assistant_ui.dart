@@ -7,6 +7,7 @@ import 'tts_service.dart';
 import 'ziwei.dart' as zw;
 import 'kb.dart';
 import 'ai_assistant.dart';
+import 'ai_providers.dart';
 import 'ai_context.dart';
 import 'lecture_pages.dart';
 import 'library_data.dart';
@@ -104,6 +105,28 @@ class _AiAssistantPageState extends State<AiAssistantPage>
   late TabController _tabController;
   final TextEditingController _apiKeyController = TextEditingController();
   final TextEditingController _modelController = TextEditingController();
+  final TextEditingController _baseUrlController = TextEditingController();
+
+  /// 目前選的 AI 服務（下拉選單；按「保存」才寫入設定）
+  late String _providerId = AiSettingsStore.currentProvider(widget.libraryData.settings).id;
+  bool _loadingModels = false;
+
+  AiProvider get _provider => aiProviderById(_providerId);
+  AiSettings get _aiSettings => AiSettings(
+        provider: _provider,
+        apiKey: _apiKeyController.text,
+        model: _modelController.text,
+        baseUrl: _baseUrlController.text,
+      );
+
+  /// 把某家服務已存的金鑰、模型、網址帶進輸入框
+  void _loadProvider(String id) {
+    final saved = AiSettingsStore.read(widget.libraryData.settings, id);
+    _providerId = id;
+    _apiKeyController.text = saved.apiKey;
+    _modelController.text = saved.model;
+    _baseUrlController.text = saved.baseUrl;
+  }
   final TextEditingController _promptController = TextEditingController();
 
   bool _isLoading = false;
@@ -145,9 +168,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       vsync: this,
       initialIndex: widget.initialTab.clamp(0, 1),
     );
-    final savedKey = widget.libraryData.settings['gemini_api_key'] ?? '';
-    _apiKeyController.text = savedKey;
-    _modelController.text = widget.libraryData.settings['gemini_model'] ?? '';
+    _loadProvider(_providerId);
     if (widget.initialPrompt != null && widget.initialPrompt!.isNotEmpty) {
       _promptController.text = widget.initialPrompt!;
     }
@@ -160,28 +181,25 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     _tabController.dispose();
     _apiKeyController.dispose();
     _modelController.dispose();
+    _baseUrlController.dispose();
     _promptController.dispose();
     super.dispose();
   }
 
-  void _saveApiKey(String key) async {
+  void _saveApiKey() async {
     final previous = Map<String, dynamic>.from(widget.libraryData.settings);
     try {
-      widget.libraryData.settings['gemini_api_key'] = key.trim();
-      final model = _modelController.text.trim();
-      if (model.isEmpty) {
-        widget.libraryData.settings.remove('gemini_model');
-      } else {
-        widget.libraryData.settings['gemini_model'] = model;
-      }
+      final s = _aiSettings;
+      AiSettingsStore.write(widget.libraryData.settings, s);
       if (widget.onSaveLibrary != null) {
         await widget.onSaveLibrary!(widget.libraryData);
       }
       if (!mounted) return;
+      final model = s.resolvedModel;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
             content: Text(
-                '已保存 Gemini 設定（模型：${AiAssistantEngine.normalizeModel(model)}）')),
+                '已保存 ${s.provider.label} 設定（模型：${model.isEmpty ? '尚未填寫' : model}）')),
       );
     } catch (e) {
       widget.libraryData.settings = previous;
@@ -199,12 +217,59 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     });
   }
 
+  /// 載入目前服務的模型清單，挑一個填入模型欄
+  Future<void> _pickModel() async {
+    if (_loadingModels) return;
+    setState(() => _loadingModels = true);
+    List<String> models;
+    try {
+      models = await AiProviders.listModels(_aiSettings);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loadingModels = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('$e'.replaceFirst('Bad state: ', ''))));
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _loadingModels = false);
+    if (models.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('這家服務沒有回傳可用的模型')));
+      return;
+    }
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text('${_provider.label} 可用模型（${models.length}）'),
+        children: [
+          SizedBox(
+            width: 420,
+            height: 420,
+            child: ListView(children: [
+              for (final m in models)
+                ListTile(
+                  dense: true,
+                  title: Text(m),
+                  selected: m == _aiSettings.resolvedModel,
+                  onTap: () => Navigator.pop(ctx, m),
+                ),
+            ]),
+          ),
+        ],
+      ),
+    );
+    if (picked != null && mounted) setState(() => _modelController.text = picked);
+  }
+
   void _askGemini(String prompt, {bool preview = false}) async {
     if (_isLoading) return;
-    final key = _apiKeyController.text.trim();
-    if (!preview && key.isEmpty) {
+    final settings = _aiSettings;
+    final problem = settings.problem;
+    if (!preview && problem != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('請先在上方填寫 Gemini API Key')),
+        SnackBar(content: Text(problem)),
       );
       return;
     }
@@ -244,7 +309,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('預覽送往 Gemini 的內容'),
+          title: Text('預覽送往 ${settings.provider.label} 的內容'),
           content: SizedBox(
             width: 640,
             child: SingleChildScrollView(
@@ -268,7 +333,8 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       'id': 'ai-${DateTime.now().microsecondsSinceEpoch}',
       'profile': widget.profile ?? 'temporary',
       'question': prompt,
-      'model': AiAssistantEngine.normalizeModel(_modelController.text),
+      'provider': settings.provider.id,
+      'model': settings.resolvedModel,
       'school': widget.chart.school.toJson(),
       'effectiveBirth': DateTime.utc(widget.chart.birthY, widget.chart.birthM,
               widget.chart.birthD, widget.chart.hour, widget.chart.minute)
@@ -308,11 +374,10 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     final request = RequestCancellation();
     _request = request;
 
-    final res = await AiAssistantEngine.askGemini(
-      apiKey: key,
+    final reply = await AiAssistantEngine.ask(
+      settings: settings,
       userPrompt: prompt,
       chart: widget.chart,
-      model: _modelController.text,
       context: ctx,
       chartDoc: widget.chartDoc,
       extraDoc: extra,
@@ -325,7 +390,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
 
     if (!mounted || _request != request) return;
     _request = null;
-    final isErr = res.startsWith('API 呼叫失敗') || res.startsWith('請求發生例外');
+    final res = reply.text, isErr = reply.error;
     setState(() {
       _turns.add(_ChatTurnData(
         question: prompt,
@@ -411,7 +476,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
           controller: _tabController,
           tabs: const [
             Tab(icon: Icon(Icons.psychology_alt), text: '三師本地智慧'),
-            Tab(icon: Icon(Icons.smart_toy), text: 'Gemini 智能問答'),
+            Tab(icon: Icon(Icons.smart_toy), text: 'AI 智能問答'),
           ],
         ),
       ),
@@ -752,67 +817,132 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                     const SizedBox(width: 6),
                     const Expanded(
                       child: Text(
-                        'Gemini API Key 設定 (自備金鑰 BYOK)',
+                        'AI 服務設定（自備金鑰 BYOK）',
                         style: TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 13),
                       ),
                     ),
-                    TextButton.icon(
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    if (_provider.id == 'gemini')
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () => _showApiKeyTutorialDialog(context),
+                        icon: const Icon(Icons.help_outline, size: 14),
+                        label: const Text('如何免費取得？',
+                            style: TextStyle(fontSize: 11)),
                       ),
-                      onPressed: () => _showApiKeyTutorialDialog(context),
-                      icon: const Icon(Icons.help_outline, size: 14),
-                      label:
-                          const Text('如何免費取得？', style: TextStyle(fontSize: 11)),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _apiKeyController,
-                        obscureText: true,
-                        decoration: const InputDecoration(
-                          hintText: '填入 Google AI Studio API Key',
-                          hintStyle: TextStyle(fontSize: 12),
-                          isDense: true,
-                          contentPadding:
-                              EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
-                      onPressed: () => _saveApiKey(_apiKeyController.text),
-                      child: const Text('保存'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _modelController,
+                DropdownButtonFormField<String>(
+                  key: const ValueKey('ai-provider'),
+                  initialValue: _providerId,
+                  isExpanded: true,
                   decoration: const InputDecoration(
-                    labelText: '模型（留空用預設 ${AiAssistantEngine.defaultModel}）',
+                    labelText: 'AI 服務',
                     labelStyle: TextStyle(fontSize: 12),
-                    hintText: '例如 gemini-2.5-flash、gemini-flash-latest',
-                    hintStyle: TextStyle(fontSize: 12),
                     isDense: true,
                     contentPadding:
                         EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     border: OutlineInputBorder(),
                   ),
+                  items: [
+                    for (final p in aiProviders)
+                      DropdownMenuItem(
+                          value: p.id,
+                          child: Text(p.label,
+                              style: const TextStyle(fontSize: 13))),
+                  ],
+                  onChanged: (v) {
+                    if (v == null || v == _providerId) return;
+                    setState(() => _loadProvider(v));
+                  },
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey('ai-key'),
+                        controller: _apiKeyController,
+                        obscureText: true,
+                        decoration: InputDecoration(
+                          hintText: _provider.keyOptional
+                              ? 'API Key（可留空）'
+                              : '填入 ${_provider.label} 的 API Key',
+                          hintStyle: const TextStyle(fontSize: 12),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 8),
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      key: const ValueKey('ai-save'),
+                      onPressed: _saveApiKey,
+                      child: const Text('保存'),
+                    ),
+                  ],
+                ),
+                if (_provider.baseUrl.isEmpty) ...[
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const ValueKey('ai-base-url'),
+                    controller: _baseUrlController,
+                    decoration: const InputDecoration(
+                      labelText: '服務網址',
+                      labelStyle: TextStyle(fontSize: 12),
+                      hintText: 'http://localhost:11434/v1',
+                      hintStyle: TextStyle(fontSize: 12),
+                      isDense: true,
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                TextField(
+                  key: const ValueKey('ai-model'),
+                  controller: _modelController,
+                  decoration: InputDecoration(
+                    labelText: _provider.defaultModel.isEmpty
+                        ? '模型'
+                        : '模型（留空用預設 ${_provider.defaultModel}）',
+                    labelStyle: const TextStyle(fontSize: 12),
+                    hintText: _provider.modelHint,
+                    hintStyle: const TextStyle(fontSize: 12),
+                    isDense: true,
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      key: const ValueKey('ai-load-models'),
+                      tooltip: '載入模型清單',
+                      icon: _loadingModels
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.format_list_bulleted, size: 18),
+                      onPressed: _loadingModels ? null : _pickModel,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'API Key 僅保存在本機，發問時直接對接 Google 伺服器，安全無外洩風險。',
-                  style: TextStyle(fontSize: 11, color: Colors.grey),
+                Text(
+                  [
+                    _provider.keyHint,
+                    if (_provider.note.isNotEmpty) _provider.note,
+                    'API Key 只存在這台裝置的系統安全憑證區，不會進備份；發問時直接連到 ${_provider.label}，不經第三方中轉。',
+                  ].join('\n'),
+                  style: const TextStyle(fontSize: 11, color: Colors.grey),
                 ),
               ],
             ),

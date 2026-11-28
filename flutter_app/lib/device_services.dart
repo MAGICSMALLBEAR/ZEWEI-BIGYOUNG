@@ -28,6 +28,12 @@ class DeviceServices {
       channel.invokeMethod<String>('readBackup', csv ? {'csv': true} : null);
   static Future<Uint8List?> readXlsx() =>
       channel.invokeMethod<Uint8List>('readXlsx');
+  /// 選一張圖片（他家命盤截圖）；取消回傳 null。iOS 從「照片」選、Android 用系統圖片選擇器、Windows 開檔
+  static Future<Uint8List?> readImage() =>
+      channel.invokeMethod<Uint8List>('readImage');
+  /// 剪貼簿裡的圖片（目前只有 Windows）；沒有圖片回傳 null
+  static Future<Uint8List?> readClipboardImage() =>
+      channel.invokeMethod<Uint8List>('readClipboardImage');
   static Future<bool> chooseVideoFolder() async =>
       await channel.invokeMethod<bool>('chooseVideoFolder') ?? false;
   static Future<bool> chooseVideo(int episode) async =>

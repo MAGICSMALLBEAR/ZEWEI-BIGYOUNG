@@ -3,6 +3,7 @@ import AVKit
 import CoreLocation
 import Flutter
 import LocalAuthentication
+import PhotosUI
 import Speech
 import UIKit
 import UniformTypeIdentifiers
@@ -19,6 +20,8 @@ import Security
   private var pendingKind = ""
   private var pendingEpisode = 0
   private var pendingTemp: URL?
+  /// 他家命盤截圖：從「照片」選圖（PHPicker 不需要相簿權限）
+  private var pendingImage: FlutterResult?
   private var ttsChannel: FlutterMethodChannel?
   private let synth = AVSpeechSynthesizer()
   private var currentUtterance: AVSpeechUtterance?
@@ -380,6 +383,14 @@ import Security
     case "readXlsx":
       let xlsxType = UTType(filenameExtension: "xlsx") ?? .data
       pick(kind: "readXlsx", types: [xlsxType, .data], asCopy: true, result)
+    case "readImage":
+      var config = PHPickerConfiguration()
+      config.filter = .images
+      config.selectionLimit = 1
+      let picker = PHPickerViewController(configuration: config)
+      picker.delegate = self
+      pendingImage = result
+      top?.present(picker, animated: true)
     case "chooseVideoFolder":
       pick(kind: "videoFolder", types: [.folder], asCopy: false, result)
     case "chooseVideo":
@@ -800,6 +811,29 @@ import Security
     if tooMany {
       try? FileManager.default.removeItem(at: url)
       throw NSError(domain: "ziwei", code: 4, userInfo: [NSLocalizedDescriptionKey: "報告頁數過多"])
+    }
+  }
+}
+
+// 他家命盤截圖：回傳 JPEG 位元組（經 UIImage 重新編碼，HEIC 也能讀，拍攝位置等中繼資料一併去除）
+extension AppDelegate: PHPickerViewControllerDelegate {
+  func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+    picker.dismiss(animated: true)
+    guard let result = pendingImage else { return }
+    pendingImage = nil
+    guard let provider = results.first?.itemProvider, provider.canLoadObject(ofClass: UIImage.self) else {
+      result(nil)
+      return
+    }
+    provider.loadObject(ofClass: UIImage.self) { object, error in
+      let data = (object as? UIImage)?.jpegData(compressionQuality: 0.9)
+      DispatchQueue.main.async {
+        if let data = data {
+          result(FlutterStandardTypedData(bytes: data))
+        } else {
+          result(FlutterError(code: "image", message: error?.localizedDescription ?? "無法讀取這張圖片", details: nil))
+        }
+      }
     }
   }
 }

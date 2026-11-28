@@ -119,6 +119,12 @@ extension _TopicFormUi on _ChartPageState {
             tooltip: '語音輸入生辰（支援國語、台語、英文）',
             onPressed: _openVoiceBirth,
           ),
+          ActionChip(
+            avatar: const Icon(Icons.document_scanner_outlined, size: 16),
+            label: const Text('他家命盤'),
+            tooltip: '貼上其他排盤軟體的生辰文字，核對後帶入',
+            onPressed: _openChartOcrImport,
+          ),
           DropdownButton<int>(
             key: const ValueKey('birth-order'),
             value: _twinOrder,

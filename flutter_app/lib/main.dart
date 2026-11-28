@@ -88,6 +88,8 @@ import 'group_synastry.dart';
 import 'group_synastry_ui.dart';
 import 'webdav_sync_ui.dart';
 import 'voice_birth_ui.dart';
+import 'chart_ocr_ui.dart';
+import 'ai_providers.dart';
 import 'flying_painter.dart';
 import 'flying_table_ui.dart';
 import 'sihua_trace.dart';
@@ -1023,6 +1025,27 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
       _birthTime = picked;
       _rebuild();
     }
+  }
+
+  /// 他家命盤匯入：核對後的生辰是他家盤的時辰，取消出生地真太陽時校正以免時辰跳格
+  Future<void> _openChartOcrImport() async {
+    final out = await ChartOcrImportDialog.show(context, school: _school, ai: AiSettingsStore.read(_library.settings));
+    if (out == null || !mounted) return;
+    final hadPlace = _place.isNotEmpty;
+    setState(() {
+      _birthDate = out.date;
+      _birthTime = out.time;
+      _gender = out.gender;
+      _place = '';
+      _twinOrder = 1;
+    });
+    _rebuild();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('已帶入${out.name != null ? '「${out.name}」' : '他家命盤'}的生辰'
+          '${out.verified ? '，盤面驗證一致' : ''}${hadPlace ? '；已取消出生地真太陽時校正，與他家盤時辰一致' : ''}'),
+      duration: const Duration(seconds: 4),
+    ));
   }
 
   Future<void> _openVoiceBirth() async {

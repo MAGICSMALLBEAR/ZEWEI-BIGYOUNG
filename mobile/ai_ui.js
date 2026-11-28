@@ -11,6 +11,8 @@
       set sheetAct(fn) { deps.setAction(fn); },
     };
     let aiRequest = null, geminiSessionKey = null, loadingTimer = null;
+    /** 其他服務本次使用的金鑰（未勾選記住時只存在記憶體） */
+    const sessionKeys = {};
     let contextStart = 0, contextPolicy = null;
   const AI_QUICK = ['請綜合三位老師的角度，分析我適合創業還是當上班族？', '我的正緣何時會出現？另一半大概是什麼樣的性格？',
     '我命盤中的化忌在哪裡？該如何轉化為成功的動力？', '今年運勢中，我最需要防範的三個盲點是什麼？'];
@@ -20,6 +22,50 @@
       if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
       return { ...v, key: geminiSessionKey === null ? v.key : geminiSessionKey, rememberKey: v.rememberKey === true || (v.rememberKey == null && !!v.key) };
     } catch (e) { return { key: geminiSessionKey || '' }; }
+  }
+
+  const AP = () => window.ZiweiAiProviders;
+
+  /** 其他 AI 服務的設定（ziwei.ai）：目前服務、各家模型、自訂網址、記住的金鑰；Gemini 沿用 ziwei.gemini */
+  function aiStore() {
+    try {
+      const v = JSON.parse(store('ziwei.ai') || '{}');
+      return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    } catch (e) { return {}; }
+  }
+
+  /** 某家服務已存的設定 → { provider, apiKey, model, baseUrl, rememberKey } */
+  function savedAiSettings(id) {
+    if (id === 'gemini') {
+      const g = gemini();
+      return { provider: 'gemini', apiKey: g.key || '', model: g.model || '', baseUrl: '', rememberKey: !!g.rememberKey };
+    }
+    const v = aiStore();
+    const keys = v.keys && typeof v.keys === 'object' ? v.keys : {};
+    const models = v.models && typeof v.models === 'object' ? v.models : {};
+    return { provider: id, apiKey: sessionKeys[id] != null ? sessionKeys[id] : (keys[id] || ''), model: models[id] || '',
+      baseUrl: v.baseUrl || '', rememberKey: v.rememberKey === true };
+  }
+
+  /** 畫面上目前填的設定 */
+  function formAiSettings() {
+    return { provider: $('aiProvider') ? $('aiProvider').value : 'gemini', apiKey: String($('aiKey').value || '').trim(),
+      model: String($('aiModel').value || '').trim(), baseUrl: $('aiBaseUrl') ? String($('aiBaseUrl').value || '').trim() : '' };
+  }
+
+  /** 換服務時把該家已存的值帶進欄位，並更新提示 */
+  function fillAiProvider(id) {
+    const p = AP().byId(id), v = savedAiSettings(p.id);
+    $('aiKey').value = v.apiKey;
+    $('aiKey').placeholder = p.keyOptional ? 'API Key（可留空）' : '填入 ' + p.label + ' 的 API Key';
+    $('aiModel').value = v.model;
+    $('aiModel').placeholder = p.defaultModel ? '模型（留空用預設 ' + p.defaultModel + '）' : '模型（' + p.modelHint + '）';
+    if ($('aiBaseUrl')) $('aiBaseUrl').value = v.baseUrl;
+    if ($('aiBaseUrlRow')) $('aiBaseUrlRow').style.display = p.baseUrl ? 'none' : '';
+    $('aiRememberKey').checked = !!v.rememberKey;
+    if ($('aiKeyHelpBtn')) $('aiKeyHelpBtn').style.display = p.id === 'gemini' ? '' : 'none';
+    if ($('aiProviderNote')) $('aiProviderNote').textContent = [p.keyHint, p.note].filter(Boolean).join('　');
+    if ($('aiKeyNotice')) $('aiKeyNotice').textContent = '記住金鑰會存入此瀏覽器，不會匯出到備份；發問時直接連到 ' + p.label + '，不經第三方中轉。';
   }
 
   function showApiKeyTutorial() {
@@ -158,22 +204,28 @@
     let html = '<h2>' + escHtml((curCustom && curCustom.title) || 'AI 智能解讀助教') + '</h2>' +
       mentorCard +
       (curCustom && curCustom.note ? '<p class="meta">' + escHtml(curCustom.note) + '</p>' : '') +
-      '<div class="dsrow">' + [['local', '三師本地智慧'], ['gemini', 'Gemini 智能問答']]
+      '<div class="dsrow">' + [['local', '三師本地智慧'], ['gemini', 'AI 智能問答']]
       .map(([v, l]) => '<button type="button" class="pchip' + (v === tab ? ' on' : '') + '" data-act="aiTab" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
     if (tab === 'local') {
       const r = window.ZiweiLearn.ai.localReadings(chart);
       html += '<p class="meta">本地免聯網推論：結合大耕老師格局架構、簡少年行動指引與吳明光三方四正判斷式。</p>' +
         Object.keys(r).map((k) => '<div class="tch"><span class="k">' + k + '</span><span class="v" style="white-space:pre-wrap">' + escHtml(r[k]) + '</span></div>').join('');
     } else {
+      const curId = AP().byId(aiStore().provider).id;
       html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;">' +
-        '<h3 style="margin:0;">Gemini API Key（自備金鑰）</h3>' +
-        '<button type="button" class="mini" data-act="aiKeyHelp" style="font-size:11px;color:#673ab7;cursor:pointer;">如何免費取得？</button>' +
+        '<h3 style="margin:0;">AI 服務設定（自備金鑰）</h3>' +
+        '<button type="button" class="mini" id="aiKeyHelpBtn" data-act="aiKeyHelp" style="font-size:11px;color:#673ab7;cursor:pointer;">如何免費取得？</button>' +
         '</div>' +
-        '<div class="synform"><input id="aiKey" type="password" autocomplete="off" placeholder="填入 Google AI Studio API Key" value="' + escHtml(g.key || '') + '"></div>' +
-        '<div class="synform"><input id="aiModel" placeholder="模型（留空用預設 ' + window.ZiweiLearn.DEFAULT_MODEL + '）" value="' + escHtml(g.model || '') + '"></div>' +
-        '<label class="row"><input type="checkbox" id="aiRememberKey"' + (g.rememberKey ? ' checked' : '') + '> 在這台瀏覽器記住金鑰（未勾選則關閉頁面後清除）</label>' +
+        '<div class="synform"><select id="aiProvider" aria-label="AI 服務">' +
+        AP().PROVIDERS.map((p) => '<option value="' + p.id + '"' + (p.id === curId ? ' selected' : '') + '>' + escHtml(p.label) + '</option>').join('') +
+        '</select></div>' +
+        '<div class="synform"><input id="aiKey" type="password" autocomplete="off"></div>' +
+        '<div class="synform" id="aiBaseUrlRow"><input id="aiBaseUrl" placeholder="服務網址，例如 http://localhost:11434/v1"></div>' +
+        '<div class="synform"><input id="aiModel"><button type="button" class="mini" data-act="aiLoadModels" id="aiLoadModels">載入模型清單</button></div>' +
+        '<div id="aiModelList"></div>' +
+        '<label class="row"><input type="checkbox" id="aiRememberKey"> 在這台瀏覽器記住金鑰（未勾選則關閉頁面後清除）</label>' +
         '<button type="button" class="mini" data-act="aiSaveKey">保存</button>' +
-        '<p class="meta">記住金鑰會存入此瀏覽器，不會匯出到備份；發問時直接連到 Google。</p>' +
+        '<p class="meta" id="aiProviderNote"></p><p class="meta" id="aiKeyNotice"></p>' +
         '<h3>快捷提問</h3><div class="dsrow">' + quickList.map((q, i) => '<button type="button" class="pchip" data-act="aiQuick" data-v="' + i + '">' + escHtml(q) + '</button>').join('') + '</div>' +
         '<div class="synform"><textarea id="aiQ" rows="3" placeholder="請教 AI 助教關於本盤之任何問題（送出後可繼續追問）..." style="flex:1;padding:6px;"></textarea></div>' +
         '<label class="row"><input type="checkbox" id="aiRefs"' + ((curCustom && curCustom.noRefs) || state.aiNoRefs ? '' : ' checked') + '> 附上三師教材與本盤格局（回答會標註引用了哪條教材）</label>' +
@@ -192,6 +244,10 @@
     }
     showSheet(html);
     if (tab === 'gemini') {
+      const curProvider = AP().byId(aiStore().provider).id;
+      $('aiProvider').value = curProvider;
+      fillAiProvider(curProvider);
+      $('aiProvider').onchange = () => { $('aiModelList').innerHTML = ''; fillAiProvider($('aiProvider').value); };
       for (const id of ['aiRefs', 'aiInsights']) {
         if ($(id)) $(id).onchange = () => {
           if (aiRequest) aiRequest.abort();
@@ -214,11 +270,38 @@
     state.sheetAct = (d) => {
       if (d.act === 'aiTab') openAi(d.v, state.aiCustom);
       else if (d.act === 'aiSaveKey') {
-        const key = String($('aiKey').value || '').trim();
+        const f = formAiSettings(), p = AP().byId(f.provider);
         const rememberKey = $('aiRememberKey').checked === true;
-        store('ziwei.gemini', JSON.stringify({ ...(rememberKey ? { key } : {}), rememberKey, model: String($('aiModel').value || '').trim() }));
-        geminiSessionKey = key;
-        $('aiOut').innerHTML = '<p class="meta">已保存 Gemini 設定（模型：' + escHtml(window.ZiweiLearn.normalizeModel($('aiModel').value)) + '）</p>';
+        const v = aiStore();
+        v.provider = p.id;
+        if (p.id === 'gemini') {
+          store('ziwei.gemini', JSON.stringify({ ...(rememberKey ? { key: f.apiKey } : {}), rememberKey, model: f.model }));
+          geminiSessionKey = f.apiKey;
+        } else {
+          const keys = { ...(v.keys || {}) }, models = { ...(v.models || {}) };
+          if (rememberKey && f.apiKey) keys[p.id] = f.apiKey; else delete keys[p.id];
+          if (f.model) models[p.id] = f.model; else delete models[p.id];
+          v.keys = keys; v.models = models; v.rememberKey = rememberKey;
+          if (!p.baseUrl) { if (f.baseUrl) v.baseUrl = f.baseUrl; else delete v.baseUrl; }
+          sessionKeys[p.id] = f.apiKey;
+        }
+        store('ziwei.ai', JSON.stringify(v));
+        const model = AP().settings(f).resolvedModel;
+        $('aiOut').innerHTML = '<p class="meta">已保存 ' + escHtml(p.label) + ' 設定（模型：' + escHtml(model || '尚未填寫') + '）</p>';
+      } else if (d.act === 'aiLoadModels') {
+        const f = formAiSettings(), btn = $('aiLoadModels');
+        btn.disabled = true; btn.textContent = '載入中…';
+        AP().listModels(f).then((list) => {
+          $('aiModelList').innerHTML = list.length
+            ? '<details open><summary>' + escHtml(AP().byId(f.provider).label) + ' 可用模型（' + list.length + '）</summary><div class="dsrow">' +
+              list.map((m) => '<button type="button" class="pchip" data-act="aiPickModel" data-v="' + escHtml(m) + '">' + escHtml(m) + '</button>').join('') + '</div></details>'
+            : '<p class="meta">這家服務沒有回傳可用的模型</p>';
+        }).catch((e) => {
+          $('aiModelList').innerHTML = '<p class="meta" style="color:var(--accent)">' + escHtml(e && e.message ? e.message : e) + '</p>';
+        }).finally(() => { btn.disabled = false; btn.textContent = '載入模型清單'; });
+      } else if (d.act === 'aiPickModel') {
+        $('aiModel').value = d.v;
+        $('aiModelList').innerHTML = '';
       } else if (d.act === 'aiSaveSnapshot') {
         const turn = state.aiChat[+d.v];
         if (!turn || turn.role !== 'model' || !turn.snapshot) return;
@@ -262,8 +345,11 @@
   }
 
   async function aiAsk(prompt, preview = false) {
-    const key = String($('aiKey').value || '').trim();
-    if (!preview && !key) { $('aiOut').innerHTML = '<p class="meta" style="color:var(--accent)">請先在上方填寫 Gemini API Key</p>'; return; }
+    const aiSettings = formAiSettings();
+    const aiProblem = AP().problem(aiSettings), aiLabel = AP().byId(aiSettings.provider).label;
+    if (!preview && aiProblem) { $('aiOut').innerHTML = '<p class="meta" style="color:var(--accent)">' + escHtml(aiProblem) + '</p>'; return; }
+    // 未按「保存」也用本次填的金鑰（只存在記憶體）
+    if (aiSettings.provider === 'gemini') geminiSessionKey = aiSettings.apiKey; else sessionKeys[aiSettings.provider] = aiSettings.apiKey;
     if (aiRequest) aiRequest.abort();
     const request = new AbortController();
     aiRequest = request;
@@ -351,21 +437,20 @@
     if (preview) {
       aiRequest = null;
       if (String($('aiQ').value || '').trim() !== prompt) return;
-      $('aiPreviewOut').innerHTML = '<details open><summary>預覽送往 Gemini 的內容</summary><div style="white-space:pre-wrap">' +
+      $('aiPreviewOut').innerHTML = '<details open><summary>預覽送往 ' + escHtml(aiLabel) + ' 的內容</summary><div style="white-space:pre-wrap">' +
         escHtml([...histPayload.map(h => (h.role === 'user' ? '先前提問' : '先前回答') + '\n' + h.text), '本次提問\n' + sentText].join('\n\n')) + '</div></details>';
       return;
     }
     const capturedInput = deps.snapshotInput();
     const savedContext = { id: 'ai-' + Date.now() + '-' + Math.random().toString(36).slice(2), profile: capturedInput.id,
-      input: capturedInput, question: prompt, model: window.ZiweiLearn.normalizeModel($('aiModel').value),
+      input: capturedInput, question: prompt, provider: aiSettings.provider, model: AP().settings(aiSettings).resolvedModel,
       school: { ...capturedInput.school }, mode: custom?.title || '本命問答', chartDoc: chartDoc || '',
       effectiveBirth: new Date(Date.UTC(state.chart.birthSolar.y, state.chart.birthSolar.m - 1, state.chart.birthSolar.d, state.chart.birthSolar.h, state.chart.birthSolar.mi)).toISOString(),
       overlayYear: state.ov?.year || null, withRefs, withInsights, requestPrompt: sentText, history: histPayload, refs: ctx?.refs || [] };
-    const res = await window.ZiweiLearn.ai.askGemini({
+    const reply = await window.ZiweiLearn.ai.askAi({
+      settings: aiSettings,
       chart: state.chart,
       prompt,
-      apiKey: key,
-      model: $('aiModel').value,
       context: ctx,
       chartDoc,
       extraDoc,
@@ -375,7 +460,8 @@
     if (loadingTimer) { clearInterval(loadingTimer); loadingTimer = null; }
     if (aiRequest !== request) return;
     aiRequest = null;
-    if (/^(API 呼叫失敗|請求發生例外)/.test(String(res))) {
+    const res = reply.text;
+    if (reply.error) {
       $('aiOut').innerHTML = ptext(prevHtml + '<div class="tch"><span class="k">連線提示</span><span class="v" style="white-space:pre-wrap">' + escHtml(res) + '</span></div>');
       const mentorStatus = $('aiMentorStatus');
       if (mentorStatus) mentorStatus.textContent = '連線遭遇狀況，請檢查金鑰或網路連線。';
@@ -395,7 +481,9 @@
     $('aiOut').innerHTML = ptext(renderAiChatHtml());
   }
 
-    return { open: openAi, cancel() { if (aiRequest) aiRequest.abort(); aiRequest = null; } };
+    return { open: openAi, cancel() { if (aiRequest) aiRequest.abort(); aiRequest = null; },
+      /** 目前選定的 AI 服務設定（含本次未記住的金鑰）：給他家命盤匯入看圖用 */
+      currentSettings() { return savedAiSettings(AP().byId(aiStore().provider).id); } };
   }
   const api = { create };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'ai_providers.dart';
 import 'network_request.dart';
 import 'ai_context.dart';
 import 'chart_text.dart' as ctext;
@@ -119,31 +120,46 @@ $userPrompt
       c == null ? '' : '\n每個論點後面用 [T編號] 標註依據的教材條目；最後一行寫「引用：」列出用到的編號（例如「引用：T1、T3」）。';
 
   /// 解析 Gemini 回應：合併非思考段落；截斷、無回答、被安全過濾時給說明
-  static String responseText(Map<String, dynamic> json) {
-    final candidates = json['candidates'] as List?;
-    if (candidates != null && candidates.isNotEmpty) {
-      final cand = candidates[0] as Map<String, dynamic>;
-      final parts = (cand['content'] as Map?)?['parts'] as List?;
-      final text = [
-        for (final p in parts ?? const [])
-          if (p is Map && p['text'] is String && p['thought'] != true) p['text'] as String
-      ].join();
-      if (text.isNotEmpty) {
-        return cand['finishReason'] == 'MAX_TOKENS' ? '$text\n\n（回答過長，已被截斷）' : text;
-      }
-      final reason = cand['finishReason'];
-      if (reason != null) return '未能取得有效回答（結束原因：$reason），請換個問法再試。';
-    }
-    final block = (json['promptFeedback'] as Map?)?['blockReason'];
-    if (block != null) return '提問被 Gemini 安全過濾擋下（$block），請換個問法再試。';
+  static String responseText(Map<String, dynamic> json) => AiProviders.geminiText(json);
 
-    return '未能取得有效回答，請稍後重試。';
-  }
-
-  /// 測試用：設定後改用這個函式送出（回傳狀態碼與回應本文），不連網
+  /// 測試用：設定後改用這個函式送出（回傳狀態碼與回應本文），不連網。
+  /// 參數為（網址、金鑰、請求本文）；各家服務都會經過這裡，金鑰取自該服務的認證標頭。
   static Future<(int, String)> Function(Uri url, String apiKey, String body)? debugTransport;
 
-  /// 呼叫 Google Gemini API 進行深度論命（支援多輪對話 history: [{role, text}]）
+  /// 一律送給目前選定的 AI 服務（Gemini、Claude、OpenAI 相容…）的完整提問；支援多輪對話 history: [{role, text}]
+  static Future<AiReply> ask({
+    required AiSettings settings,
+    required String userPrompt,
+    required zw.Chart chart,
+    AiContext? context,
+    String? chartDoc,
+    String? extraDoc,
+    List<Map<String, String>> history = const [],
+    RequestCancellation? cancellation,
+    Duration timeout = const Duration(seconds: 90),
+  }) {
+    final prompt = history.isEmpty
+        ? buildPrompt(chart, userPrompt, context, chartDoc, extraDoc)
+        : buildFollowUpPrompt(userPrompt, context);
+    final messages = [
+      for (final h in history) AiMessage(h['role'] == 'model' ? 'model' : 'user', h['text'] ?? ''),
+      AiMessage('user', prompt),
+    ];
+    final t = debugTransport;
+    return AiProviders.chat(settings, messages,
+        cancellation: cancellation,
+        timeout: timeout,
+        transport: t == null
+            ? null
+            : (r) => t(
+                r.url,
+                r.headers['x-goog-api-key'] ??
+                    r.headers['x-api-key'] ??
+                    (r.headers['Authorization'] ?? '').replaceFirst('Bearer ', ''),
+                r.body ?? ''));
+  }
+
+  /// 呼叫 Google Gemini（保留給舊呼叫端；等同 [ask] 選 Gemini）
   static Future<String> askGemini({
     required String apiKey,
     required String userPrompt,
@@ -155,73 +171,19 @@ $userPrompt
     List<Map<String, String>> history = const [],
     RequestCancellation? cancellation,
     Duration timeout = const Duration(seconds: 90),
-  }) async {
-    final modelName = normalizeModel(model);
-
-    try {
-      final url = Uri.parse(
-          'https://generativelanguage.googleapis.com/v1beta/models/${Uri.encodeComponent(modelName)}:generateContent');
-
-      final contextPrompt = history.isEmpty
-          ? buildPrompt(chart, userPrompt, context, chartDoc, extraDoc)
-          : buildFollowUpPrompt(userPrompt, context);
-
-      final contents = history.isEmpty
-          ? [
-              {
-                'parts': [
-                  {'text': contextPrompt}
-                ]
-              }
-            ]
-          : [
-              for (final h in history)
-                {
-                  'role': h['role'] ?? 'user',
-                  'parts': [
-                    {'text': h['text'] ?? ''}
-                  ]
-                },
-              {
-                'role': 'user',
-                'parts': [
-                  {'text': contextPrompt}
-                ]
-              }
-            ];
-
-      final requestBody = jsonEncode({
-        'contents': contents,
-        'generationConfig': {
-          'temperature': 0.7,
-          // 2.5 以後的 Flash 會先「思考」再回答，思考也算輸出額度，給寬一點以免被截斷
-          'maxOutputTokens': 8192,
-        }
-      });
-
-      if (debugTransport != null) {
-        final operation = debugTransport!(url, apiKey, requestBody).timeout(timeout);
-        final (code, body) = await (cancellation?.bind(operation) ?? operation);
-        if (code != 200) return 'API 呼叫失敗（狀態碼 $code，模型 $modelName）：${extractApiError(body)}';
-        return responseText(jsonDecode(body) as Map<String, dynamic>);
-      }
-      final resp = await requestText(url, method: 'POST', body: requestBody,
-          headers: {'Content-Type': 'application/json; charset=utf-8', 'x-goog-api-key': apiKey},
-          timeout: timeout, maxBytes: 4 * 1024 * 1024, cancellation: cancellation);
-      final respBody = resp.body;
-      if (resp.status != 200) {
-        final msg = extractApiError(respBody);
-        final hint = resp.status == 404
-            ? '\n\n模型「$modelName」不存在或已退役，請在上方「模型」欄改填其他名稱（留空則用預設 $defaultModel）。'
-            : '';
-        return 'API 呼叫失敗（狀態碼 ${resp.status}，模型 $modelName）：$msg$hint';
-      }
-
-      return responseText(jsonDecode(respBody) as Map<String, dynamic>);
-    } catch (e) {
-      return '請求發生例外：$e';
-    }
-  }
+  }) async =>
+      (await ask(
+        settings: AiSettings(provider: aiProviderById('gemini'), apiKey: apiKey, model: model ?? ''),
+        userPrompt: userPrompt,
+        chart: chart,
+        context: context,
+        chartDoc: chartDoc,
+        extraDoc: extraDoc,
+        history: history,
+        cancellation: cancellation,
+        timeout: timeout,
+      ))
+          .text;
 }
 
 extension _StringExt on String {

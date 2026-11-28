@@ -22,20 +22,11 @@
     return body;
   }
 
+  /** 多家 AI 服務層：瀏覽器用 window.ZiweiAiProviders（index.html 先載 ai_providers.js），node 用 require */
+  const providers = () => root.ZiweiAiProviders || require('./ai_providers.js');
+
   /** Gemini 回應：合併非思考段落；截斷、無回答、被安全過濾時給說明 */
-  function responseText(json) {
-    const cands = json && json.candidates;
-    if (Array.isArray(cands) && cands.length) {
-      const cand = cands[0] || {};
-      const parts = (cand.content && cand.content.parts) || [];
-      const text = parts.filter((p) => p && typeof p.text === 'string' && p.thought !== true).map((p) => p.text).join('');
-      if (text) return cand.finishReason === 'MAX_TOKENS' ? text + '\n\n（回答過長，已被截斷）' : text;
-      if (cand.finishReason != null) return '未能取得有效回答（結束原因：' + cand.finishReason + '），請換個問法再試。';
-    }
-    const block = json && json.promptFeedback && json.promptFeedback.blockReason;
-    if (block != null) return '提問被 Gemini 安全過濾擋下（' + block + '），請換個問法再試。';
-    return '未能取得有效回答，請稍後重試。';
-  }
+  const responseText = (json) => providers().geminiText(json);
 
   // ---------------------------------------------------------------- 教材全文搜尋（同 search_index.dart）
   function sourceText(raw) {
@@ -161,66 +152,27 @@
         '請延續上面的命盤與前文對話脈絡回答，說明依據哪一宮、哪些星與四化；給出溫暖、具體、富有智慧且可落實的繁體中文解答。' + citeRule + '\n');
     }
 
-    /** 呼叫 Gemini（瀏覽器 fetch；金鑰放 header；支援多輪 history） */
-    async function askGemini(opts) {
-      const controller = new AbortController();
-      let rejectAbort;
-      const aborted = new Promise((_, reject) => { rejectAbort = reject; });
-      const cancel = () => { controller.abort(); rejectAbort(new Error('已取消連線')); };
-      const timer = setTimeout(() => { controller.abort(); rejectAbort(new Error('連線逾時，請稍後重試')); }, opts.timeoutMs || 90000);
-      if (opts.signal) { if (opts.signal.aborted) cancel(); else opts.signal.addEventListener('abort', cancel, { once: true }); }
-      const model = normalizeModel(opts.model);
-      const fetchFn = opts.fetch || root.fetch;
+    /**
+     * 問目前選定的 AI 服務（Gemini、Claude、OpenAI 相容…；瀏覽器 fetch，金鑰放 header；支援多輪 history）→ { text, error }
+     * opts：{ settings: { provider, apiKey, model, baseUrl }, chart, prompt, context, chartDoc, extraDoc, history, signal, fetch, timeoutMs, maxBytes }
+     */
+    async function askAi(opts) {
       const history = Array.isArray(opts.history) ? opts.history : [];
       const text = history.length
         ? buildFollowUpPrompt(opts.prompt, opts.context)
         : buildPrompt(opts.chart, opts.prompt, opts.context, opts.chartDoc, opts.extraDoc);
-      const contents = history.length
-        ? [...history.map((h) => ({ role: h.role || 'user', parts: [{ text: String(h.text || '') }] })), { role: 'user', parts: [{ text }] }]
-        : [{ parts: [{ text }] }];
-      try {
-        const resp = await Promise.race([aborted, fetchFn('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-          method: 'POST',
-          signal: controller.signal,
-          headers: { 'Content-Type': 'application/json; charset=utf-8', 'x-goog-api-key': opts.apiKey },
-          body: JSON.stringify({ contents, generationConfig: { temperature: 0.7, maxOutputTokens: 8192 } }),
-        })]);
-        const body = await Promise.race([aborted, (async () => {
-          const max = opts.maxBytes || 4 * 1024 * 1024;
-          if (resp.headers && Number(resp.headers.get('Content-Length')) > max) throw new Error('回應超過允許大小');
-          if (!resp.body || !resp.body.getReader) {
-            const text = await resp.text();
-            if (new TextEncoder().encode(text).length > max) throw new Error('回應超過允許大小');
-            return text;
-          }
-          const reader = resp.body.getReader(), decoder = new TextDecoder();
-          let size = 0, text = '';
-          try {
-            while (true) {
-              const chunk = await reader.read();
-              if (chunk.done) break;
-              size += chunk.value.byteLength;
-              if (size > max) throw new Error('回應超過允許大小');
-              text += decoder.decode(chunk.value, { stream: true });
-            }
-            return text + decoder.decode();
-          } finally { reader.cancel().catch(() => {}); }
-        })()]);
-        if (resp.status !== 200) {
-          const hint = resp.status === 404 ? '\n\n模型「' + model + '」不存在或已退役，請改填其他模型名稱（留空則用預設 ' + DEFAULT_MODEL + '）。' : '';
-          return 'API 呼叫失敗（狀態碼 ' + resp.status + '，模型 ' + model + '）：' + extractApiError(body) + hint;
-        }
-        return responseText(JSON.parse(body));
-      } catch (e) {
-        return '請求發生例外：' + (e && e.message ? e.message : e);
-      } finally {
-        clearTimeout(timer);
-        if (opts.signal) opts.signal.removeEventListener('abort', cancel);
-        controller.abort();
-      }
+      const messages = [...history.map((h) => ({ role: h.role === 'model' ? 'model' : 'user', text: String(h.text || '') })), { role: 'user', text }];
+      return providers().chat(opts.settings, messages,
+        { fetch: opts.fetch, signal: opts.signal, timeoutMs: opts.timeoutMs, maxBytes: opts.maxBytes });
     }
 
-    return { localReadings, buildPrompt, buildFollowUpPrompt, askGemini };
+    /** 呼叫 Google Gemini（保留給舊呼叫端；等同 askAi 選 Gemini），回傳文字 */
+    async function askGemini(opts) {
+      const r = await askAi({ ...opts, settings: { provider: 'gemini', apiKey: opts.apiKey, model: opts.model } });
+      return r.text;
+    }
+
+    return { localReadings, buildPrompt, buildFollowUpPrompt, askAi, askGemini };
   }
 
   const api = { DEFAULT_MODEL, normalizeModel, extractApiError, responseText, sourceText, searchIndexFrom, matches, snippet, make };
