@@ -25,6 +25,8 @@ constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 constexpr const wchar_t kGetPreferredBrightnessRegKey[] =
   L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
 constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme";
+constexpr const wchar_t kWindowPlacementRegKey[] =
+  L"Software\\tw.dageng.ziwei\\Window";
 
 // The number of Win32Window objects that currently exist.
 static int g_active_window_count = 0;
@@ -123,34 +125,60 @@ Win32Window::~Win32Window() {
 bool Win32Window::Create(const std::wstring& title,
                          const Point& origin,
                          const Size& size) {
-  Destroy();
-
-  const wchar_t* window_class =
-      WindowClassRegistrar::GetInstance()->GetWindowClass();
-
   const POINT target_point = {static_cast<LONG>(origin.x),
                               static_cast<LONG>(origin.y)};
   HMONITOR monitor = MonitorFromPoint(target_point, MONITOR_DEFAULTTONEAREST);
   UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
   double scale_factor = dpi / 96.0;
 
+  RECT bounds{};
+  bounds.left = Scale(origin.x, scale_factor);
+  bounds.top = Scale(origin.y, scale_factor);
+  bounds.right = bounds.left + Scale(size.width, scale_factor);
+  bounds.bottom = bounds.top + Scale(size.height, scale_factor);
+  return CreatePhysicalRect(title, bounds, false);
+}
+
+bool Win32Window::CreatePhysicalRect(const std::wstring& title,
+                                     const RECT& bounds,
+                                     bool maximized) {
+  Destroy();
+  start_maximized_ = maximized;
+  normal_rect_ = bounds;
+  has_normal_rect_ = true;
+
+  const wchar_t* window_class =
+      WindowClassRegistrar::GetInstance()->GetWindowClass();
+
   HWND window = CreateWindow(
       window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
-      Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
-      Scale(size.width, scale_factor), Scale(size.height, scale_factor),
+      bounds.left, bounds.top,
+      bounds.right - bounds.left, bounds.bottom - bounds.top,
       nullptr, nullptr, GetModuleHandle(nullptr), this);
 
   if (!window) {
     return false;
   }
 
-  UpdateTheme(window);
+  ApplyTheme(window);
 
   return OnCreate();
 }
 
+void Win32Window::SetThemeMode(const std::string& mode) {
+  if (mode == "light" || mode == "dark" || mode == "system") {
+    theme_mode_ = mode;
+  } else {
+    theme_mode_ = "system";
+  }
+  if (window_handle_ != nullptr) {
+    ApplyTheme(window_handle_);
+  }
+}
+
 bool Win32Window::Show() {
-  return ShowWindow(window_handle_, SW_SHOWNORMAL);
+  return ShowWindow(window_handle_,
+                    start_maximized_ ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
 }
 
 // static
@@ -179,6 +207,35 @@ Win32Window::MessageHandler(HWND hwnd,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
   switch (message) {
+    case WM_GETMINMAXINFO: {
+      auto* mmi = reinterpret_cast<MINMAXINFO*>(lparam);
+      HMONITOR monitor = hwnd
+          ? MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
+          : MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY);
+      UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
+      double scale_factor = dpi / 96.0;
+      mmi->ptMinTrackSize.x = Scale(960, scale_factor);
+      mmi->ptMinTrackSize.y = Scale(640, scale_factor);
+      return 0;
+    }
+
+    case WM_MOVE: {
+      if (hwnd && !IsIconic(hwnd) && !IsZoomed(hwnd)) {
+        RECT rc{};
+        if (GetWindowRect(hwnd, &rc)) {
+          normal_rect_ = rc;
+          has_normal_rect_ = true;
+        }
+      }
+      return 0;
+    }
+
+    case WM_CLOSE:
+      if (hwnd) {
+        SaveWindowPlacement(hwnd);
+      }
+      break;
+
     case WM_DESTROY:
       window_handle_ = nullptr;
       Destroy();
@@ -198,6 +255,13 @@ Win32Window::MessageHandler(HWND hwnd,
       return 0;
     }
     case WM_SIZE: {
+      if (hwnd && !IsIconic(hwnd) && !IsZoomed(hwnd)) {
+        RECT rc{};
+        if (GetWindowRect(hwnd, &rc)) {
+          normal_rect_ = rc;
+          has_normal_rect_ = true;
+        }
+      }
       RECT rect = GetClientArea();
       if (child_content_ != nullptr) {
         // Size and position the child window.
@@ -214,7 +278,7 @@ Win32Window::MessageHandler(HWND hwnd,
       return 0;
 
     case WM_DWMCOLORIZATIONCOLORCHANGED:
-      UpdateTheme(hwnd);
+      ApplyTheme(hwnd);
       return 0;
   }
 
@@ -272,17 +336,56 @@ void Win32Window::OnDestroy() {
   // No-op; provided for subclasses.
 }
 
-void Win32Window::UpdateTheme(HWND const window) {
-  DWORD light_mode;
-  DWORD light_mode_size = sizeof(light_mode);
-  LSTATUS result = RegGetValue(HKEY_CURRENT_USER, kGetPreferredBrightnessRegKey,
-                               kGetPreferredBrightnessRegValue,
-                               RRF_RT_REG_DWORD, nullptr, &light_mode,
-                               &light_mode_size);
-
-  if (result == ERROR_SUCCESS) {
-    BOOL enable_dark_mode = light_mode == 0;
-    DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE,
-                          &enable_dark_mode, sizeof(enable_dark_mode));
+void Win32Window::ApplyTheme(HWND const window) {
+  BOOL enable_dark_mode = FALSE;
+  if (theme_mode_ == "dark") {
+    enable_dark_mode = TRUE;
+  } else if (theme_mode_ == "light") {
+    enable_dark_mode = FALSE;
+  } else {
+    DWORD light_mode = 1;
+    DWORD light_mode_size = sizeof(light_mode);
+    LSTATUS result = RegGetValue(HKEY_CURRENT_USER, kGetPreferredBrightnessRegKey,
+                                 kGetPreferredBrightnessRegValue,
+                                 RRF_RT_REG_DWORD, nullptr, &light_mode,
+                                 &light_mode_size);
+    if (result == ERROR_SUCCESS) {
+      enable_dark_mode = light_mode == 0;
+    }
   }
+  DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE,
+                        &enable_dark_mode, sizeof(enable_dark_mode));
+}
+
+void Win32Window::SaveWindowPlacement(HWND const window) {
+  WINDOWPLACEMENT wp{};
+  wp.length = sizeof(wp);
+  if (!GetWindowPlacement(window, &wp)) {
+    return;
+  }
+  RECT save_rc = wp.rcNormalPosition;
+  if (!IsIconic(window) && !IsZoomed(window)) {
+    GetWindowRect(window, &save_rc);
+  } else if (has_normal_rect_) {
+    save_rc = normal_rect_;
+  }
+  const DWORD left = static_cast<DWORD>(save_rc.left);
+  const DWORD top = static_cast<DWORD>(save_rc.top);
+  const DWORD width = static_cast<DWORD>(save_rc.right - save_rc.left);
+  const DWORD height = static_cast<DWORD>(save_rc.bottom - save_rc.top);
+  const DWORD maximized = (wp.showCmd == SW_SHOWMAXIMIZED) ? 1 : 0;
+  if (width < 400 || height < 300) {
+    return;
+  }
+  HKEY key = nullptr;
+  if (RegCreateKeyExW(HKEY_CURRENT_USER, kWindowPlacementRegKey, 0, nullptr, 0,
+                      KEY_WRITE, nullptr, &key, nullptr) != ERROR_SUCCESS) {
+    return;
+  }
+  RegSetValueExW(key, L"Left", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&left), sizeof(left));
+  RegSetValueExW(key, L"Top", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&top), sizeof(top));
+  RegSetValueExW(key, L"Width", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&width), sizeof(width));
+  RegSetValueExW(key, L"Height", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&height), sizeof(height));
+  RegSetValueExW(key, L"Maximized", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&maximized), sizeof(maximized));
+  RegCloseKey(key);
 }

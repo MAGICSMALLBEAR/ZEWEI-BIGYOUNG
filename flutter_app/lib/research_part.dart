@@ -165,12 +165,19 @@ extension _ResearchFeatures on _ChartPageState {
         builder: (_) => ChartDataToolsPage(
               library: () => _library,
               resolvePlace: _csvPlace,
-              readCsv: Platform.isAndroid || Platform.isIOS
+              readCsv: Platform.isAndroid || Platform.isIOS || Platform.isWindows
                   ? () => DeviceServices.readBackup(csv: true)
                   : null,
               readXlsx: () async {
                 if (Platform.isAndroid || Platform.isIOS) {
                   return DeviceServices.readXlsx();
+                }
+                if (Platform.isWindows) {
+                  try {
+                    return await DeviceServices.readXlsx();
+                  } on MissingPluginException {
+                    // 測試環境退回手動輸入路徑
+                  }
                 }
                 if (!mounted) return null;
                 final fields = await showDialog<Map<String, String>>(
@@ -215,11 +222,13 @@ extension _ResearchFeatures on _ChartPageState {
 
   Future<void> _saveResearchText(
       String filename, String text, String mime) async {
-    if (!Platform.isWindows) {
+    try {
       if (await DeviceServices.saveText(filename, text, mime: mime)) {
         _message('檔案已儲存');
       }
       return;
+    } on MissingPluginException {
+      if (!Platform.isWindows) rethrow;
     }
     final dir = await getDownloadsDirectory();
     if (dir == null) throw StateError('找不到下載資料夾');

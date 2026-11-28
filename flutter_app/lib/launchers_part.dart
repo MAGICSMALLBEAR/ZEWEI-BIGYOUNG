@@ -51,6 +51,71 @@ extension _LaunchersUi on _ChartPageState {
     );
   }
 
+  Future<void> _openPerpetualCalendar() async {
+    await _almanacReady;
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PerpetualCalendarPage(
+          initialProMode: _library.settings['calendarProMode'] == true,
+          onProModeChanged: (pro) async {
+            _library.settings = {..._library.settings, 'calendarProMode': pro};
+            await _persistLibrary();
+          },
+          records: _history,
+          events: _library.events,
+          hasChart: _chart != null,
+          almanac: AlmanacTable.instance,
+          onCreateChart: (y, m, d, hour, minute) {
+            _refresh(() {
+              _birthDate = DateTime(y, m, d);
+              _birthTime = TimeOfDay(hour: hour, minute: minute);
+              _activeRecord = {};
+              _rebuild();
+            });
+          },
+          onOpenDailyChart: (lunar) {
+            _refresh(() {
+              _year = lunar.year;
+              _yearCtrl.text = '${lunar.year}';
+              _fm = lunar.month;
+              _fmLeap = lunar.isLeap;
+              _fd = lunar.day;
+              _fh = null;
+              _periodTab = '流日';
+              _rebuild();
+            });
+          },
+          onOpenDivination: _openDivination,
+          onOpenZeri: _chart == null ? null : _openZeri,
+          onExportIcs: (year, ics) async {
+            final name = 'ziwei-terms-$year.ics';
+            try {
+              if (!kIsWeb && Platform.isWindows) {
+                try {
+                  if (await DeviceServices.saveText(name, ics, mime: 'text/calendar')) {
+                    _message('節氣行事曆已儲存');
+                  }
+                  return;
+                } on MissingPluginException {
+                  // 測試環境退回 SharePlus
+                }
+              }
+              final dir = await getTemporaryDirectory();
+              final f = await File('${dir.path}/$name').writeAsString(ics);
+              await SharePlus.instance.share(ShareParams(
+                files: [XFile(f.path, mimeType: 'text/calendar')],
+                text: '$year 年二十四節氣與天赦日行事曆',
+              ));
+            } catch (e) {
+              _message('無法匯出節氣行事曆：$e');
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   void _openFortuneCalendar() {
     if (_chart == null) return;
     Navigator.of(context).push(
@@ -342,6 +407,45 @@ extension _LaunchersUi on _ChartPageState {
               await _persistLibrary();
             } catch (_) {}
           },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openEncyclopedia({int initialTab = 0}) async {
+    final encyRaw = await rootBundle.loadString('assets/classical_encyclopedia.json');
+    final exRaw = await rootBundle.loadString('assets/jian_examples.json');
+    final basePat = _effectivePatterns ??
+        _patterns ??
+        jsonDecode(await rootBundle.loadString('assets/patterns.json')) as Map<String, dynamic>;
+    final examples =
+        ((jsonDecode(exRaw) as Map<String, dynamic>)['examples'] as List? ?? const [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => EncyclopediaHubPage(
+          encyclopedia: EncyclopediaData.fromJsonString(encyRaw),
+          basePatterns: basePat,
+          teachers: _teachAll,
+          examples: examples,
+          records: _history,
+          events: _library.events,
+          learning: () => _library.learning,
+          onSaveLearning: () async {
+            await _persistLibrary();
+          },
+          chart: _chart,
+          chartOfRecord: _recordChart,
+          onLoadInput: _applyInput,
+          onFocusPalace: (idx) {
+            _refresh(() {
+              _selected = idx;
+              _flyingSource = null;
+            });
+          },
+          initialTab: initialTab,
         ),
       ),
     );

@@ -98,7 +98,8 @@ class FlyingLinesPainter extends CustomPainter {
                 color: Colors.white,
                 fontSize: size,
                 fontWeight: FontWeight.bold,
-                fontFamily: 'PingFang TC')),
+                fontFamily: 'PingFang TC',
+                fontFamilyFallback: const ['Noto Sans TC', 'Microsoft JhengHei UI'])),
         textDirection: TextDirection.ltr,
       )..layout();
 

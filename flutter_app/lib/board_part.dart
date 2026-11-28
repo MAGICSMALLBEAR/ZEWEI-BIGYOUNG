@@ -3,6 +3,21 @@ part of 'main.dart';
 // 盤面：十二宮格、宮格外觀、中宮（自 main.dart 拆出；與 _ChartPageState 共用狀態）
 
 extension _BoardUi on _ChartPageState {
+  void _setBoardZoom(double s) {
+    s = s.clamp(1.0, 3.0);
+    if (s <= 1.01) {
+      _zoomCtrl.value = Matrix4.identity();
+      _refresh(() => _zoomed = false);
+      return;
+    }
+    final w = _boardW > 0 ? _boardW : 520.0;
+    final h = _boardH > 0 ? _boardH : 650.0;
+    _zoomCtrl.value = Matrix4.identity()
+      ..translateByDouble(-(s - 1) * w / 2, -(s - 1) * h / 2, 0, 1)
+      ..scaleByDouble(s, s, s, 1);
+    _refresh(() => _zoomed = true);
+  }
+
   Widget _buildChart(Kb kb) {
     final chart = _chart;
     if (chart == null) return const SizedBox.shrink();
@@ -23,14 +38,9 @@ extension _BoardUi on _ChartPageState {
         final ch = cw * 1.25;
         final pal = _palette;
         final boardW = cw * 4 + pad * 2, boardH = ch * 4 + pad * 2;
-        void zoomTo(double s) {
-          s = s.clamp(1.0, 3.0);
-          _zoomCtrl.value = Matrix4.identity()
-            ..translateByDouble(
-                -(s - 1) * boardW / 2, -(s - 1) * boardH / 2, 0, 1)
-            ..scaleByDouble(s, s, s, 1);
-          _refresh(() => _zoomed = s > 1.01);
-        }
+        _boardW = boardW;
+        _boardH = boardH;
+        void zoomTo(double s) => _setBoardZoom(s);
 
         final scale = _zoomCtrl.value.getMaxScaleOnAxis();
         return Column(mainAxisSize: MainAxisSize.min, children: [

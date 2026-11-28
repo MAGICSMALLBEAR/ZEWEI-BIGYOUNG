@@ -240,9 +240,29 @@ extension _ShareUi on _ChartPageState {
       return;
     }
 
+    final fileName =
+        'ziwei-$selectedTemplate-${_privacyMode ? 'anonymous' : _birthDate.toIso8601String().substring(0, 10)}.png';
+    if (!kIsWeb && Platform.isWindows) {
+      try {
+        final saved = await DeviceServices.saveBytes(fileName, bytes, mime: 'image/png');
+        if (saved != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('命盤圖已儲存：$saved'),
+              action: SnackBarAction(
+                label: '開啟資料夾',
+                onPressed: () => DeviceServices.openPath(saved, reveal: true),
+              ),
+            ),
+          );
+        }
+        return;
+      } on MissingPluginException {
+        // 測試或未接原生通道時退回 SharePlus
+      }
+    }
     final dir = await getTemporaryDirectory();
-    final file = File(
-        '${dir.path}/ziwei-$selectedTemplate-${_privacyMode ? 'anonymous' : _birthDate.toIso8601String().substring(0, 10)}.png');
+    final file = File('${dir.path}/$fileName');
     await file.writeAsBytes(bytes);
     await SharePlus.instance.share(ShareParams(files: [XFile(file.path)],
         text: '紫微斗數命盤${_privacyMode ? '（隱私遮罩）' : ''}'));

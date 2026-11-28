@@ -1,4 +1,4 @@
-﻿// Microsoft Visual C++ generated resource script.
+// Microsoft Visual C++ generated resource script.
 //
 #pragma code_page(65001)
 #include "resource.h"
@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "{{organization}}" "\0"
-            VALUE "FileDescription", "ziwei" "\0"
+            VALUE "CompanyName", "Ziwei Study" "\0"
+            VALUE "FileDescription", "Ziwei Doushu Desktop" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "ziwei" "\0"
-            VALUE "LegalCopyright", "Copyright (C) {{year}} {{organization}}. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Personal Study Project" "\0"
             VALUE "OriginalFilename", "ziwei.exe" "\0"
-            VALUE "ProductName", "ziwei" "\0"
+            VALUE "ProductName", "Ziwei Doushu" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

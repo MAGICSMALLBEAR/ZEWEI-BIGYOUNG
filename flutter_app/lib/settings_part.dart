@@ -213,6 +213,19 @@ extension _SettingsUi on _ChartPageState {
           subtitle: const Text('盤面上方的四個大按鈕（預設今年感情、今年財運、適合什麼工作、今天宜忌）',
               style: TextStyle(fontSize: 11)),
         ),
+        SwitchListTile(
+          key: const ValueKey('calendar-banner-switch'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          value: _showCalendarBanner,
+          onChanged: (v) async {
+            await _setCalendarBanner(v);
+            setSheet(() {});
+          },
+          title: const Text('首頁今日曆訊列'),
+          subtitle: const Text('顯示今日國農曆、干支與二十四節氣，點一下開萬年曆',
+              style: TextStyle(fontSize: 11)),
+        ),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(

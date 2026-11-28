@@ -8,10 +8,11 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart'
-    show rootBundle, MissingPluginException, Clipboard, ClipboardData, KeyDownEvent, KeyRepeatEvent, KeyEvent, LogicalKeyboardKey,
+    show rootBundle, MissingPluginException, Clipboard, ClipboardData, HardwareKeyboard, KeyDownEvent, KeyRepeatEvent, KeyEvent, LogicalKeyboardKey,
         SystemChrome, SystemUiMode;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -21,6 +22,8 @@ import 'center_panel.dart';
 import 'center_settings_ui.dart';
 import 'extra.dart' as ex;
 import 'kb.dart';
+import 'encyclopedia.dart';
+import 'encyclopedia_ui.dart';
 import 'lecture_pages.dart';
 import 'study_marks.dart';
 import 'study_marks_ui.dart';
@@ -109,6 +112,8 @@ import 'cities.dart';
 import 'career_fit.dart';
 import 'natal_topics.dart';
 import 'almanac.dart';
+import 'perpetual_calendar.dart' as pc;
+import 'perpetual_calendar_ui.dart';
 import 'leap_rule.dart';
 import 'chart_link.dart';
 import 'chart_text.dart' as ctext;
@@ -175,20 +180,45 @@ final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier<ThemeMode>(ThemeMod
 /// 盤面主題：App 主色與頁面底色跟著主題（淺深各一組）
 final ValueNotifier<String> boardThemeNotifier = ValueNotifier<String>('default');
 
+/// 桌面版支援滑鼠拖曳水平／垂直捲動列（保留觸控與觸控板支援）
+class _DesktopScrollBehavior extends MaterialScrollBehavior {
+  const _DesktopScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => const {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.unknown,
+      };
+}
+
 /// 套用存檔裡的深淺色與盤面主題（載入命盤庫、還原備份、配色頁變更時呼叫）
 void applyAppearance(Map<String, dynamic> settings) {
-  themeNotifier.value = switch (themeModeOf(settings)) {
+  final mode = themeModeOf(settings);
+  themeNotifier.value = switch (mode) {
     'light' => ThemeMode.light,
     'dark' => ThemeMode.dark,
     _ => ThemeMode.system,
   };
   boardThemeNotifier.value = themeOf(settings);
+  if (!kIsWeb && Platform.isWindows) {
+    DeviceServices.setWindowTheme(mode);
+  }
 }
 
 class ZiweiApp extends StatelessWidget {
   const ZiweiApp({super.key, this.loadLibrary, this.saveLibrary});
   final Future<LibraryData> Function()? loadLibrary;
   final Future<void> Function(LibraryData)? saveLibrary;
+
+  static const _desktopFontFallback = <String>[
+    'Noto Sans TC',
+    'Microsoft JhengHei UI',
+    'Microsoft JhengHei',
+    'Segoe UI',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -199,10 +229,14 @@ class ZiweiApp extends StatelessWidget {
         final prefs = displayNotifier.value;
         final light = boardPalette(boardThemeNotifier.value, false);
         final dark = boardPalette(boardThemeNotifier.value, true);
-        // 系統預設時沿用原本的字型設定（iOS 蘋方，其他平台由系統退回）
-        final family = prefs.font.family ?? 'PingFang TC';
+        // 系統預設：Windows 優先使用內建思源黑體，其餘維持原本設定（iOS 蘋方）
+        final defaultFamily = !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
+            ? 'Noto Sans TC'
+            : 'PingFang TC';
+        final family = prefs.font.family ?? defaultFamily;
         return MaterialApp(
           title: '紫微斗數',
+          scrollBehavior: const _DesktopScrollBehavior(),
           themeMode: themeMode,
           // 字級：在系統字級之上再乘一個倍率
           builder: (context, child) {
@@ -220,6 +254,7 @@ class ZiweiApp extends StatelessWidget {
             useMaterial3: true,
             scaffoldBackgroundColor: light.page,
             fontFamily: family,
+            fontFamilyFallback: _desktopFontFallback,
           ),
           darkTheme: ThemeData(
             colorSchemeSeed: dark.accent,
@@ -229,6 +264,7 @@ class ZiweiApp extends StatelessWidget {
             cardColor: Color.lerp(dark.page, Colors.white, 0.05),
             dialogTheme: DialogThemeData(backgroundColor: Color.lerp(dark.page, Colors.white, 0.07)),
             fontFamily: family,
+            fontFamilyFallback: _desktopFontFallback,
           ),
           home: ChartPage(loadLibrary: loadLibrary, saveLibrary: saveLibrary),
         );
@@ -330,7 +366,15 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   /// 盤面縮放（手機雙指縮放；桌面用＋－鈕）
   final _zoomCtrl = TransformationController();
   bool _zoomed = false;
+  double _boardW = 0;
+  double _boardH = 0;
   bool _boardFullscreen = false; // 全螢幕看盤
+  bool _showLeftPane = true;
+  bool _showRightPane = true;
+  double? _leftPaneWidth;
+  double? _rightPaneWidth;
+  final ScrollController _leftPaneScroll = ScrollController();
+  final ScrollController _rightPaneScroll = ScrollController();
   /// 畫筆標註（筆跡存在命盤紀錄 annotations）
   final _annot = AnnotationController();
   String? _annotKey;
@@ -444,9 +488,25 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
     });
   }
 
-  // 門派設定存在 App 文件夾的小檔案（不另外引入設定套件）；舊版只存庚干在 geng.txt
-  Future<String> _docDir() async =>
-      (await getApplicationDocumentsDirectory()).path;
+  // 門派設定存在 App 資料夾（Windows 正式桌面版使用 ApplicationSupport，若舊文件夾已有資料則沿用）
+  Future<String> _docDir() async {
+    if (!kIsWeb &&
+        Platform.isWindows &&
+        !Platform.environment.containsKey('FLUTTER_TEST')) {
+      final support = await getApplicationSupportDirectory();
+      if (File('${support.path}/library.json').existsSync()) {
+        return support.path;
+      }
+      try {
+        final docs = await getApplicationDocumentsDirectory();
+        if (File('${docs.path}/library.json').existsSync()) {
+          return docs.path;
+        }
+      } catch (_) {}
+      return support.path;
+    }
+    return (await getApplicationDocumentsDirectory()).path;
+  }
 
   Future<void> _setSchool(zw.School s) async {
     _school = s;
@@ -866,6 +926,8 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
       CompanionController.instance.onPersist = null;
     }
     _yearCtrl.dispose();
+    _leftPaneScroll.dispose();
+    _rightPaneScroll.dispose();
     _annot.dispose();
     _zoomCtrl.dispose();
     _libraryRevision.dispose();
@@ -1003,18 +1065,30 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) _setBoardFullscreen(false);
         },
-        child: Scaffold(
-          key: const ValueKey('board-fullscreen'),
-          backgroundColor: _palette.board,
-          body: SafeArea(
-            child: FutureBuilder<Kb>(
-              future: _kbFuture,
-              builder: (context, snapshot) => !snapshot.hasData
-                  ? const SizedBox.shrink()
-                  : Column(children: [
-                      _annotationBar(),
-                      Expanded(child: Center(child: _buildChart(snapshot.data!))),
-                    ]),
+        child: Focus(
+          autofocus: true,
+          onKeyEvent: (node, e) {
+            if (e is! KeyDownEvent) return KeyEventResult.ignored;
+            if (e.logicalKey == LogicalKeyboardKey.escape ||
+                e.logicalKey == LogicalKeyboardKey.f11) {
+              _setBoardFullscreen(false);
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          },
+          child: Scaffold(
+            key: const ValueKey('board-fullscreen'),
+            backgroundColor: _palette.board,
+            body: SafeArea(
+              child: FutureBuilder<Kb>(
+                future: _kbFuture,
+                builder: (context, snapshot) => !snapshot.hasData
+                    ? const SizedBox.shrink()
+                    : Column(children: [
+                        _annotationBar(),
+                        Expanded(child: Center(child: _buildChart(snapshot.data!))),
+                      ]),
+              ),
             ),
           ),
         ),
@@ -1031,7 +1105,27 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
               icon: const Icon(Icons.lock_outline),
               onPressed: () => setState(() => _appLocked = true),
             ),
-          if (_wide) _saveButton(icon: true),
+          if (_wide) ...[
+            IconButton(
+              key: const ValueKey('wide-toggle-left'),
+              tooltip: _showLeftPane ? '收合左側面板（Ctrl+B）' : '顯示左側面板（Ctrl+B）',
+              icon: Icon(_showLeftPane ? Icons.view_sidebar : Icons.view_sidebar_outlined),
+              onPressed: () => setState(() => _showLeftPane = !_showLeftPane),
+            ),
+            IconButton(
+              key: const ValueKey('wide-toggle-right'),
+              tooltip: _showRightPane ? '收合右側解讀（Ctrl+I）' : '顯示右側解讀（Ctrl+I）',
+              icon: Icon(_showRightPane ? Icons.vertical_split : Icons.vertical_split_outlined),
+              onPressed: () => setState(() => _showRightPane = !_showRightPane),
+            ),
+            IconButton(
+              key: const ValueKey('wide-fullscreen-btn'),
+              tooltip: '命盤全螢幕（F11）',
+              icon: const Icon(Icons.fullscreen),
+              onPressed: _chart == null ? null : () => _setBoardFullscreen(true),
+            ),
+            _saveButton(icon: true),
+          ],
           IconButton(
               tooltip: '教材全文搜尋',
               icon: const Icon(Icons.search),
@@ -1084,6 +1178,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
                       child: Column(
                         children: [
                           _buildBirthSummary(kb),
+                          _calendarBanner(),
                           if (_error != null)
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 16),

@@ -29,11 +29,67 @@ const Map<String, IconData> _topicIcons = {
 
 extension _QuickUi on _ChartPageState {
   bool get _showQuickBar => _library.settings['quickBar'] != false;
+  bool get _showCalendarBanner => _library.settings['calendarBanner'] != false;
 
   Future<void> _setQuickBar(bool v) async {
     _library.settings = {..._library.settings, 'quickBar': v};
     await _persistLibrary();
     _refresh(() {});
+  }
+
+  Future<void> _setCalendarBanner(bool v) async {
+    _library.settings = {..._library.settings, 'calendarBanner': v};
+    await _persistLibrary();
+    _refresh(() {});
+  }
+
+  Widget _calendarBanner() {
+    if (!_showCalendarBanner) return const SizedBox.shrink();
+    final now = DateTime.now();
+    final info = pc.dayInfo(now.year.clamp(1600, 2600), now.month, now.day);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final term = info.termToday != null
+        ? '今日交${info.termToday!.name}'
+        : '距${info.nextTerm.name}${info.daysToNextTerm}天';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      child: Material(
+        color: isDark ? const Color(0xFF1F2128) : const Color(0xFFF6F1E9),
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          key: const ValueKey('home-calendar-banner'),
+          borderRadius: BorderRadius.circular(10),
+          onTap: _openPerpetualCalendar,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 5, 4, 5),
+            child: Row(children: [
+              Icon(Icons.event_note_outlined, size: 16, color: dk(const Color(0xFF8A6D3B))),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '${now.month}/${now.day}（${info.weekdayName}）· 農曆${pc.lunarMonthText(info.lunar.month, info.lunar.isLeap)}${pc.lunarDayText(info.lunar.day)} · ${info.dayGz}日 · $term${info.isTianShe ? ' · ★天赦' : ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('home-calendar-banner-hide'),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                tooltip: '收起今日曆訊列（可在門派與盤面設定打開）',
+                icon: Icon(Icons.close, size: 14, color: dk(const Color(0xFF8A8378))),
+                onPressed: () {
+                  _setCalendarBanner(false);
+                  _message('已收起首頁今日曆訊列，可在「門派與盤面設定」重新開啟');
+                },
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 
   /// 可放在首頁的按鈕：14 個流年主題、6 個本命主題、今天宜忌

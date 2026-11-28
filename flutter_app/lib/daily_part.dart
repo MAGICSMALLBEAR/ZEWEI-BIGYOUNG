@@ -103,6 +103,17 @@ extension _DailyUi on _ChartPageState {
         },
         onShareIcs: (name, ics) async {
           try {
+            if (!kIsWeb && Platform.isWindows) {
+              try {
+                if (await DeviceServices.saveText(name, ics,
+                    mime: 'text/calendar')) {
+                  _message('流日行事曆已儲存');
+                }
+                return;
+              } on MissingPluginException {
+                // 測試環境退回 SharePlus
+              }
+            }
             final dir = await getTemporaryDirectory();
             final file = File('${dir.path}/$name');
             await file.writeAsString(ics);

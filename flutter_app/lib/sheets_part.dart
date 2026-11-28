@@ -8,6 +8,7 @@ extension _SheetsUi on _ChartPageState {
       showModalBottomSheet<T>(
         context: context,
         isScrollControlled: true,
+        constraints: _wide ? const BoxConstraints(maxWidth: 760) : null,
         builder: (context) => StatefulBuilder(
           builder: (context, setSheet) => DraggableScrollableSheet(
             expand: false,

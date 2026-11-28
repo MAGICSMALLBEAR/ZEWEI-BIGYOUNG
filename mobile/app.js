@@ -712,6 +712,7 @@
     info.onclick = openChartInfo;
     renderPeriodBar();
     renderSummary();
+    renderCalBanner();
     renderQuick();
     if (window.ZiweiCompanion) {
       window.ZiweiCompanion.chart = chart;
@@ -1896,6 +1897,7 @@
   function setPrefs(patch) {
     store('ziwei.prefs', JSON.stringify({ ...prefs(), ...patch }));
     applyPrefs();
+    renderCalBanner();
     if (state.chart) draw();
   }
 
@@ -2165,6 +2167,7 @@
       ['collisionRadarBtn', '三代吉煞重疊雷達', '大限／流年／流月三代四化疊沖、煞星重逢、夾忌與歲前引動掃描'],
       ['timeStackBtn', '時間疊盤解析', '大限到流時三張盤一組，看宮位、星曜、四化疊併的參考解析'],
       ['calBtn', '運勢日曆', '月曆視圖、流日疊宮四化、每日宜忌與十二時辰走勢'],
+      ['perpetualCalBtn', '萬年曆', '1600–2600 年國農曆、精確二十四節氣、黃曆神煞、十二時辰與干支反查（一般／命理師雙模式）'],
       ['zeriBtn', '擇日', '依命盤替簽約、搬家、求職等事挑日子與時辰'],
       ['fortuneBtn', '大運走勢', '一生大限與流年起伏走勢圖'],
       ['yingqiBtn', '應期查詢', '掃描未來 10 年流年流月，列出最強祿忌引動年月'],
@@ -2201,6 +2204,7 @@
     ['學習', '📚', [
       ['companionBtn', '導覽伴侶工坊', '選擇小耕、文曲喵、阿龜等 7 款導覽人物或守護寵物', '🧭 導覽與伴侶'],
       ['companionTourBtn', '小耕童子新手村導覽', '逐步帶領認識命盤、生辰輸入、運限疊盤與伴侶錦囊功能', '🧭 導覽與伴侶'],
+      ['encyclopediaBtn', '紫微百科與驗證', '92 古書格局（原文／白話／劃線）、初識命盤、南北派對照與樣本統計驗證', '📚 教材與學習'],
       ['lecBtn', '課程', '吳明光課程大綱、收藏、已讀、筆記與影片跳播', '📚 教材與學習'],
       ['kbSearchBtn', '教材全文搜尋', '搜尋星曜、宮位、課程或逐字稿', '📚 教材與學習'],
       ['studyCardsBtn', '教材複習卡與錯題本', '從教材確認問答卡，安排到期複習', '📚 教材與學習'],
@@ -2240,6 +2244,7 @@
     '三代吉煞重疊雷達': '碰撞 疊沖 雙忌 三忌 疊祿 夾忌',
     '時間疊盤解析': '疊宮 疊盤 疊併 大限 流年 流月 流日 流時 尺度',
     '運勢日曆': '流日 每天 吉凶 時辰 月曆',
+    '萬年曆': '國曆 農曆 二十四節氣 黃曆 農民曆 干支 胎神 彭祖 二十八宿 天赦日 生肖 年齡 換算 反查',
     '擇日': '挑日子 搬家 簽約 求職 黃曆 農民曆',
     '大運走勢': '大限 一生 曲線 起伏',
     '應期查詢': '什麼時候 應驗 時間點 引動',
@@ -2272,6 +2277,7 @@
     '紫微牌卡': '抽牌 牌卡 占卜',
     '導覽伴侶工坊': '伴侶 寵物 角色 小耕',
     '小耕童子新手村導覽': '新手 教學 導覽',
+    '紫微百科與驗證': '小百科 古書 92 格局 南派 北派 統計 學理驗證 劃線',
     '課程': '影片 講義 老師',
     '教材全文搜尋': '搜尋 講義 逐字稿',
     '教材複習卡與錯題本': '複習 問答 錯題',
@@ -2345,6 +2351,7 @@
     if (id === 'appearanceBtn') { openAppearance(); return; }
     if (id === 'companionBtn') { if (window.ZiweiCompanion) window.ZiweiCompanion.openSwitchModal(); return; }
     if (id === 'companionTourBtn') { if (window.ZiweiCompanion) window.ZiweiCompanion.startOnboardingTour({ force: true }); return; }
+    if (id === 'encyclopediaBtn') { openEncyclopediaModal(); return; }
     if (id === 'flyTableBtn') { openFlyTable(); return; }
     if (id === 'patternOverviewBtn') { openPatternOverview(); return; }
     if (id === 'kbSearchBtn') { openKbSearch(); return; }
@@ -2524,6 +2531,7 @@
       '<label><input type="checkbox" id="schDirections"' + (prefs().showDirections ? ' checked' : '') + '> 盤外圍標示方位（上南下北、左東右西；完整盤預設開啟）</label>' +
       '<label><input type="checkbox" id="schExtendedStars"' + (prefs().showExtendedStars ? ' checked' : '') + '> 顯示延伸古法小星（月馬、副截空、副旬空、月破、天赦、劫煞）</label>' +
       '<label>首頁四個問題（今年感情、今年財運、適合什麼工作、今天宜忌）' + sel('schQuick', { on: '顯示', off: '不顯示' }, prefs().quickBar === false ? 'off' : 'on').replace(/>(on|off)：/g, '>') + '</label>' +
+      '<label><input type="checkbox" id="schCalBanner"' + (prefs().calendarBanner !== false ? ' checked' : '') + '> 首頁今日曆訊列（國農曆、干支與節氣，點一下開萬年曆）</label>' +
       quickKeys().map((k, i) => '<label>首頁按鈕 ' + (i + 1) + '<select id="schQ' + i + '">' + quickChoices().map((c) =>
         '<option value="' + escHtml(c.key) + '"' + (c.key === k ? ' selected' : '') + '>' + escHtml(c.label + '（' + c.sub + '）') + '</option>').join('') + '</select></label>').join('') +
       '<div style="margin-top:10px"><button type="button" class="btn secondary" id="schReset">恢復大耕預設</button></div>' +
@@ -2569,6 +2577,7 @@
     $('schDirections').addEventListener('change', () => { setPrefs({ showDirections: $('schDirections').checked }); setBoardZoom(state.zoom || 1); });
     $('schExtendedStars').addEventListener('change', () => { setPrefs({ showExtendedStars: $('schExtendedStars').checked }); if (state.chart) draw(); });
     $('schQuick').addEventListener('change', () => setPrefs({ quickBar: $('schQuick').value !== 'off' }));
+    if ($('schCalBanner')) $('schCalBanner').addEventListener('change', () => setPrefs({ calendarBanner: $('schCalBanner').checked }));
     [0, 1, 2, 3].forEach((i) => $('schQ' + i).addEventListener('change', () => {
       setPrefs({ quickButtons: [0, 1, 2, 3].map((k) => $('schQ' + k).value), quickBar: true });
     }));
@@ -4494,6 +4503,695 @@
     renderCalendar();
   }
 
+  // ---------------------------------------------------------- 首頁今日曆訊列 & 萬年曆（一般／命理師雙模式）
+  function renderCalBanner() {
+    const box = $('calBanner');
+    if (!box) return;
+    const PC = window.PerpetualCalendar;
+    if (!PC || prefs().calendarBanner === false) { box.innerHTML = ''; return; }
+    const now = new Date();
+    const y = Math.max(1600, Math.min(2600, now.getFullYear()));
+    const m = now.getMonth() + 1;
+    const d = now.getDate();
+    const info = PC.dayInfo(y, m, d);
+    const term = info.termToday ? ('今日交' + info.termToday.name) : ('距' + info.nextTerm.name + info.daysToNextTerm + '天');
+    const txt = m + '/' + d + '（' + info.weekdayName + '）· 農曆' + PC.lunarMonthText(info.lunar.month, info.lunar.isLeap) + PC.lunarDayText(info.lunar.day) +
+      ' · ' + info.dayGz + '日 · ' + term + (info.isTianShe ? ' · ★天赦' : '');
+    box.innerHTML = '<div class="pcal-banner" id="calBannerBtn"><span class="pcal-btxt">📆 ' + escHtml(txt) +
+      '</span><button type="button" class="pcal-bhid" id="calBannerHide" title="收起（可在門派與盤面設定打開）">×</button></div>';
+    if ($('calBannerBtn')) {
+      $('calBannerBtn').onclick = (e) => {
+        if (e && e.target && e.target.id === 'calBannerHide') return;
+        openPerpetualCalendarModal();
+      };
+    }
+    if ($('calBannerHide')) {
+      $('calBannerHide').onclick = (e) => {
+        if (e && e.stopPropagation) e.stopPropagation();
+        setPrefs({ calendarBanner: false });
+        $('hint').textContent = '已收起首頁今日曆訊列，可在「門派與盤面設定」重新打開';
+      };
+    }
+  }
+
+  async function openEncyclopediaModal(initialTab) {
+    const E = window.ZiweiEncyclopedia;
+    const raw = window.CLASSICAL_ENCYCLOPEDIA;
+    const SM = window.ZiweiStudyMarks;
+    const T = window.ZiweiTools;
+    const basePat = (typeof patternsData === 'function' ? patternsData() : null) || window.PATTERNS || { groups: {}, patterns: [] };
+    if (!E || !raw) { showSheet('<p>紫微百科資料尚未載入</p>'); return; }
+
+    let examples = (window.ZiweiJianExamples && window.ZiweiJianExamples.examples) || [];
+    if (!examples.length) {
+      try {
+        const d = await practiceExamples();
+        examples = (d && d.examples) || [];
+      } catch (_) {}
+    }
+
+    let tab = typeof initialTab === 'number' ? initialTab : 0; // 0: 小百科, 1: 統計, 2: 學理驗證
+    let view = 'hub'; // hub | classics | detail | intro | sn | marks
+    let query = '';
+    let byStar = false;
+    let activeKey = (raw.chapters && raw.chapters[0] && raw.chapters[0].id) || 'taiwei';
+    let curPattern = raw.patterns[0];
+    let sampleSource = history().length ? 'records' : 'examples';
+    let statDim = '92 古書格局出現排行';
+    let expandedStat = null;
+    let verifyPid = raw.patterns[0].id;
+
+    const currentHits = state.chart ? E.matchClassicalPatterns(Z, state.chart, raw, basePat, { includeBorrowed: true }) : [];
+    const hitById = {};
+    currentHits.forEach((h) => { (hitById[h.pattern.id] || (hitById[h.pattern.id] = [])).push(h); });
+
+    function getSamples(src) {
+      if (src === 'examples') {
+        return E.chartsFromExamples(Z, examples, currentSchool());
+      }
+      const out = [];
+      history().forEach((r) => {
+        try {
+          const ch = chartOfInput(r);
+          out.push({ id: r.id || (r.date + '|' + r.time + '|' + r.gender), title: (r.name || '').trim() || (r.date + ' ' + r.time), subtitle: r.date + ' ' + r.time + ' ' + r.gender, chart: ch, record: r });
+        } catch (_) {}
+      });
+      return out;
+    }
+
+    function render() {
+      const L = learning();
+      const clsMarks = SM ? E.allClassicMarks(SM, L, raw) : [];
+      const markedIdx = new Set(clsMarks.map((x) => +x.entry[1].page));
+
+      let html = '<h2>📖 紫微百科與驗證</h2>';
+      if (view === 'hub') {
+        html += '<div class="ency-tabs">' +
+          '<button type="button" id="encyTab0" class="' + (tab === 0 ? 'on' : '') + '">小百科</button>' +
+          '<button type="button" id="encyTab1" class="' + (tab === 1 ? 'on' : '') + '">統計</button>' +
+          '<button type="button" id="encyTab2" class="' + (tab === 2 ? 'on' : '') + '">學理驗證</button>' +
+          '</div>';
+      }
+
+      if (view === 'hub' && tab === 0) {
+        const hitN = Object.keys(hitById).length;
+        html += '<div class="ency-card pri" id="encyGoClassics">' +
+          '<div class="ency-card-t"><span>紫微斗數—古書格局</span><span>›</span></div>' +
+          '<div class="ency-card-s">' + raw.patterns.length + ' 格・古書原文與白話・名家怎麼看' + (hitN ? '（本盤命中 ' + hitN + ' 格）' : '') + (clsMarks.length ? '・已劃線 ' + clsMarks.length + ' 筆' : '') + '</div>' +
+          '<div class="ency-chips"><span class="ency-chip">日月反背</span><span class="ency-chip">馬頭帶箭</span><span class="ency-chip">石中隱玉</span><span class="ency-chip dash">+' + (raw.patterns.length - 3) + ' 格</span></div>' +
+          '</div>' +
+          '<div class="ency-card" id="encyGoIntro">' +
+          '<div class="ency-card-t"><span>紫微斗數—初識命盤</span><span>›</span></div>' +
+          '<div class="ency-card-s">8 段・排盤原理與基本盤構預覽（第二階段將新增互動教具）</div>' +
+          '<div class="ency-chips">' + E.INTRO_SECTIONS.map((s) => '<span class="ency-chip">' + escHtml(s.title) + '</span>').join('') + '</div>' +
+          '</div>' +
+          '<div class="ency-card" id="encyGoSn">' +
+          '<div class="ency-card-t"><span>紫微斗數—初探南派・北派</span><span>›</span></div>' +
+          '<div class="ency-card-s">4 段・兩大系統・同一張盤・派別地圖・共同古籍</div>' +
+          '<div class="ency-chips"><span class="ency-chip">兩大系統</span><span class="ency-chip">同一張盤</span><span class="ency-chip">派別地圖</span><span class="ency-chip">共同古籍</span></div>' +
+          '</div>';
+      } else if (view === 'hub' && tab === 1) {
+        const samples = getSamples(sampleSource);
+        const dims = ['92 古書格局出現排行', ...Object.keys(T.STAT_DIMENSIONS)];
+        html += '<div class="synform">' +
+          '<button type="button" class="chip' + (sampleSource === 'records' ? ' on' : '') + '" id="encySrcRec">我的命盤庫（' + history().length + '）</button>' +
+          '<button type="button" class="chip' + (sampleSource === 'examples' ? ' on' : '') + '" id="encySrcEx">講義 60 範例盤（' + examples.length + '）</button>' +
+          '</div>' +
+          '<div class="synform"><select id="encyStatDim">' + dims.map((d) => opt(d, d, d === statDim)).join('') + '</select></div>' +
+          '<p class="meta">樣本共 ' + samples.length + ' 張命盤</p>';
+        if (samples.length && statDim === '92 古書格局出現排行') {
+          const rows = E.patternFrequencyStats(Z, samples, raw, basePat);
+          rows.forEach((r) => {
+            html += '<div class="statrow" style="cursor:pointer" data-epstat="' + escHtml(r.pattern.id) + '">' +
+              '<span>' + escHtml(r.pattern.name) + '（' + escHtml(r.pattern.kind) + '）</span>' +
+              '<span class="bar"><i style="width:' + Math.round(r.ratio * 100) + '%"></i></span>' +
+              '<span>' + r.count + '／' + r.total + '</span></div>';
+            if (expandedStat === r.pattern.id) {
+              const vr = E.verifyClassicalPattern(Z, r.pattern, samples, raw, basePat, readAllEvents());
+              html += '<div class="synform">' + vr.matches.slice(0, 16).map((m, i) => '<button type="button" class="chip" data-eload="' + escHtml(r.pattern.id) + '" data-idx="' + i + '">' + escHtml(m.sample.title) + '</button>').join('') + '</div>';
+            }
+          });
+        } else if (samples.length) {
+          const rows = T.distribution(samples.map((s) => s.chart), statDim);
+          rows.forEach((r) => {
+            html += '<div class="statrow" style="cursor:pointer" data-edstat="' + escHtml(r.value) + '">' +
+              '<span>' + escHtml(r.value) + '</span>' +
+              '<span class="bar"><i style="width:' + Math.round(r.ratio * 100) + '%"></i></span>' +
+              '<span>' + r.count + '／' + r.total + '</span></div>';
+            if (expandedStat === r.value) {
+              const fn = T.STAT_DIMENSIONS[statDim];
+              const list = samples.filter((s) => fn && fn(s.chart).includes(r.value)).slice(0, 16);
+              html += '<div class="synform">' + list.map((s) => '<button type="button" class="chip" data-eloadrec="' + escHtml(s.id) + '">' + escHtml(s.title) + '</button>').join('') + '</div>';
+            }
+          });
+        }
+      } else if (view === 'hub' && tab === 2) {
+        const samples = getSamples(sampleSource);
+        const target = raw.patterns.find((x) => x.id === verifyPid) || raw.patterns[0];
+        const vr = E.verifyClassicalPattern(Z, target, samples, raw, basePat, readAllEvents());
+        const savedNote = E.readTheoryNote(L, target.id);
+        const curVerdict = (savedNote && savedNote.verdict) || '待驗證';
+        const curNoteTxt = (savedNote && savedNote.note) || '';
+        html += '<div class="synform">' +
+          '<button type="button" class="chip' + (sampleSource === 'records' ? ' on' : '') + '" id="encySrcRec">我的命盤庫（' + history().length + '）</button>' +
+          '<button type="button" class="chip' + (sampleSource === 'examples' ? ' on' : '') + '" id="encySrcEx">講義 60 範例盤（' + examples.length + '）</button>' +
+          '</div>' +
+          '<div class="synform"><select id="encyVerifySel">' + raw.patterns.map((x) => '<option value="' + escHtml(x.id) + '"' + (x.id === target.id ? ' selected' : '') + '>' + x.index + '. ' + escHtml(x.name) + '（' + escHtml(x.kind) + '）</option>').join('') + '</select></div>' +
+          '<div class="ency-box"><b>' + escHtml(target.name) + '</b>・命中 ' + vr.matchedCount + '／' + vr.totalSamples + '（' + (vr.rate * 100).toFixed(1) + '%）<p class="meta" style="margin:4px 0 0">條件：' + escHtml(target.condition) + '</p></div>' +
+          '<div class="ency-box"><b>實證結論（存入學習紀錄）</b><div class="synform" style="margin-top:6px">' +
+          E.THEORY_VERDICTS.map((v) => '<button type="button" class="chip' + (curVerdict === v ? ' on' : '') + '" data-everdict="' + escHtml(v) + '">' + escHtml(v) + '</button>').join('') +
+          '</div><textarea id="encyVNote" rows="2" style="width:100%;margin-top:6px" placeholder="記錄此格局應驗與例外條件…">' + escHtml(curNoteTxt) + '</textarea>' +
+          '<div style="text-align:right;margin-top:6px"><button type="button" class="go" id="encyVSave">儲存驗證結論</button></div></div>' +
+          '<h3>命中命盤清單（' + vr.matchedCount + '）</h3>' +
+          (vr.matches.length ? vr.matches.map((m, i) => '<button type="button" class="cand" data-vload="' + i + '"><b>' + escHtml(m.sample.title) + '</b>　' + escHtml(m.sample.subtitle) + '｜落點：' + escHtml(m.palaces.join('、')) + (m.events.length ? '<br>📌 事件：' + escHtml(m.events.map((e) => e.year + ' ' + e.title).join('；')) : '') + '</button>').join('') : '<p class="meta">目前樣本尚未出現符合此格的命盤。</p>');
+      } else if (view === 'classics') {
+        const groups = byStar ? E.groupByStar(raw, query) : E.groupByChapter(raw, query);
+        html += '<div class="synform"><button type="button" class="chip" id="encyBackHub">‹ 返回小百科</button>' +
+          '<button type="button" class="chip' + (!byStar ? ' on' : '') + '" id="encyModeBook">古書</button>' +
+          '<button type="button" class="chip' + (byStar ? ' on' : '') + '" id="encyModeStar">主星</button>' +
+          '<button type="button" class="chip" id="encyMyMarksBtn">🟡 我的劃線（' + clsMarks.length + '）</button></div>' +
+          '<div class="synform"><input id="encyQ" type="search" placeholder="搜尋 ' + raw.patterns.length + ' 格" value="' + escHtml(query) + '"></div>' +
+          '<div class="ency-split"><div class="ency-nav">' +
+          groups.map((g) => '<button type="button" class="' + (activeKey === g.key ? 'on' : '') + '" data-enav="' + escHtml(g.key) + '">' + escHtml(g.shortLabel) + ' (' + g.patterns.length + ')</button>').join('') +
+          '</div><div>' +
+          groups.map((g) => '<div id="esec_' + escHtml(g.key) + '" style="margin-bottom:14px"><div class="ency-card-t"><span>' + escHtml(g.label) + '</span><span class="meta">' + g.patterns.length + ' 格</span></div><div class="ency-grid">' +
+            g.patterns.map((cp) => '<button type="button" class="ency-pbtn' + (hitById[cp.id] ? ' hit' : '') + '" data-epat="' + escHtml(cp.id) + '">' + (markedIdx.has(cp.index) ? '🟡 ' : '') + escHtml(cp.name) + (hitById[cp.id] ? ' ★' : '') + '</button>').join('') +
+            '</div></div>').join('') +
+          '</div></div>';
+      } else if (view === 'detail' && curPattern) {
+        const cp = curPattern;
+        const ch = raw.chapters.find((c) => c.id === cp.chapter);
+        const hits = hitById[cp.id] || [];
+        const marks = SM ? E.marksForClassicalPattern(SM, L, cp) : [];
+        const fullTxt = E.patternFullText(cp);
+        const segs = SM ? SM.segments(fullTxt, marks.map((m) => m[1])) : [{ text: fullTxt, color: null }];
+        const tLinks = E.linkTeacherEntries(cp, teachEntries());
+        html += '<div class="synform"><button type="button" class="chip" id="encyBackCls">‹ 返回古書格局</button>' +
+          '<button type="button" class="chip" id="encyBmBtn">' + (marks.some(([k]) => SM && k === SM.bookmarkKey(E.CLASSIC_BOOK_ID, cp.index)) ? '★ 已書籤' : '☆ 書籤') + '</button></div>' +
+          '<h3>' + escHtml(cp.name) + '（' + escHtml(ch ? ch.short : cp.chapter) + '・' + escHtml(cp.kind) + '）</h3>' +
+          (hits.length ? '<div class="ency-box" style="border-color:#b3862c"><b>本盤命中！</b> 落於：' + escHtml(hits.map((h) => h.palaceName).join('、')) + '</div>' : '') +
+          '<div class="ency-box"><b>古書原文</b><p style="margin:4px 0 0">' + escHtml(cp.original) + '</p></div>' +
+          '<div class="ency-box"><b>白話翻譯</b><p style="margin:4px 0 0">' + escHtml(cp.plain) + '</p></div>' +
+          '<div class="ency-box"><b>成格條件</b><p style="margin:4px 0 0">' + escHtml(cp.condition) + '</p></div>' +
+          '<div class="ency-box"><b>名家怎麼看</b><p style="margin:4px 0 0">' + escHtml(cp.mastersView) + '</p></div>' +
+          '<div class="ency-box"><b>劃線與個人筆記</b>' +
+          (marks.length ? '<div style="margin:6px 0;line-height:1.6">' + segs.map((s) => s.color ? '<mark class="ency-hl-' + escHtml(s.color) + '">' + escHtml(s.text) + '</mark>' : escHtml(s.text).replace(/\n/g, '<br>')).join('') + '</div>' : '') +
+          marks.map(([k, v]) => '<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:4px 0"><span>' + escHtml(v.kind === 'bookmark' ? '🔖 書籤：' + (v.note || cp.name) : '🖍 ' + v.quote + (v.note ? '（' + v.note + '）' : '')) + '</span><button type="button" class="chip" data-delmark="' + escHtml(k) + '">刪</button></div>').join('') +
+          '<div class="synform" style="margin-top:8px"><input id="encyHlQuote" value="' + escHtml(cp.original) + '" placeholder="輸入本頁欲劃線文句"><input id="encyHlNote" placeholder="筆記（選填）"><select id="encyHlColor"><option value="yellow">黃</option><option value="green">綠</option><option value="pink">粉</option></select><button type="button" class="go" id="encyHlSave">儲存劃線</button></div></div>' +
+          (tLinks.length ? '<div class="ency-box"><b>三位老師教材自動串聯</b>' + tLinks.map((t) => '<p style="margin:6px 0 0"><b>' + escHtml(t.teacher + '・' + t.title) + '</b><br>' + escHtml(t.summary) + '</p>').join('') + '</div>' : '');
+      } else if (view === 'marks') {
+        html += '<div class="synform"><button type="button" class="chip" id="encyBackCls">‹ 返回古書格局</button></div><h3>古書格局・我的劃線與筆記</h3>' +
+          (clsMarks.length ? clsMarks.map((x) => {
+            const [k, v] = x.entry;
+            return '<div class="ency-box" style="display:flex;justify-content:space-between;gap:8px"><div style="cursor:pointer;flex:1" data-jumpMark="' + escHtml(x.pattern ? x.pattern.id : '') + '"><b>' + escHtml(x.pattern ? x.pattern.name : ('#' + v.page)) + '</b><br>' + escHtml(v.kind === 'bookmark' ? (v.note || '書籤') : (v.quote + (v.note ? '｜' + v.note : ''))) + '</div><button type="button" class="chip" data-delmark="' + escHtml(k) + '">刪</button></div>';
+          }).join('') : '<p class="meta">尚未建立任何古書格局劃線。</p>');
+      } else if (view === 'intro') {
+        html += '<div class="synform"><button type="button" class="chip" id="encyBackHub">‹ 返回小百科</button><button type="button" class="chip" id="encyGoSn2">初探南派・北派 ›</button></div>' +
+          '<h3>紫微斗數—初識命盤（8 段摘要預覽）</h3>' +
+          E.INTRO_SECTIONS.map((s) => '<div class="ency-box"><b>' + escHtml(s.title) + '</b><p style="margin:4px 0">' + escHtml(s.subtitle) + '</p><p class="meta" style="margin:0">' + escHtml(s.coreFormula) + '<br>' + escHtml(s.previewNote) + '</p></div>').join('');
+      } else if (view === 'sn') {
+        const sampleChart = state.chart || Z.chartFromSolar({ y: 1990, m: 5, d: 15, h: 10, mi: 0 }, '男', schoolOpts());
+        const sn = E.analyzeSouthNorth(Z, T, sampleChart, raw, basePat);
+        html += '<div class="synform"><button type="button" class="chip" id="encyBackHub">‹ 返回小百科</button></div>' +
+          '<h3>紫微斗數—初探南派・北派</h3>' +
+          '<div class="ency-box"><b>兩大系統</b><table class="ency-tbl"><tr><th>比較項</th><th>南派（三合派）</th><th>北派（四化・飛星派）</th></tr>' +
+          E.SOUTH_NORTH_SYSTEM_TABLE.map((r) => '<tr><td><b>' + escHtml(r.aspect) + '</b></td><td>' + escHtml(r.south) + '</td><td>' + escHtml(r.north) + '</td></tr>').join('') +
+          '</table>' + E.SOUTH_NORTH_DETAIL_COMPARE.map(([k, v]) => '<p style="margin:6px 0 0"><b>' + escHtml(k) + '：</b>' + escHtml(v) + '</p>').join('') + '</div>' +
+          '<div class="ency-box"><b>同一張盤' + (state.chart ? '（目前命盤）' : '（示範盤）') + '</b><p class="meta">' + escHtml(sn.chartSummary) + '</p>' +
+          '<p><b>南派視角：</b>命宮 ' + escHtml(sn.mingBrightnessSummary) + '；' + escHtml(sn.shenInfo) + '；格局：' + escHtml(sn.matchedClassics.length ? sn.matchedClassics.map((h) => h.pattern.name).join('、') : '以三方星情論斷') + '</p>' +
+          '<p><b>北派視角：</b>來因宮 ' + escHtml(sn.laiyinPalace) + '；' + escHtml(sn.natalHuaRows.join('；')) + '</p>' +
+          '<p class="meta"><b>合參：</b>' + escHtml(sn.synthesisComment) + '</p></div>' +
+          '<div class="ency-box"><b>派別地圖</b>' + E.SOUTH_NORTH_SCHOOL_MAP.map((m) => '<p style="margin:6px 0 0"><b>' + escHtml(m.group + '｜' + m.name) + '</b>：' + escHtml(m.focus + ' — ' + m.notes) + '</p>').join('') + '</div>' +
+          '<div class="ency-box"><b>共同古籍</b>' + E.COMMON_CLASSIC_BOOKS.map((b) => '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0"><span><b>' + escHtml(b.title) + '</b>（' + escHtml(b.era) + '）</span><button type="button" class="chip" data-echap="' + escHtml(b.chapterId) + '">看格局 ›</button></div>').join('') + '</div>';
+      }
+
+      showSheet(html);
+      const bind = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+      bind('encyTab0', () => { tab = 0; render(); });
+      bind('encyTab1', () => { tab = 1; render(); });
+      bind('encyTab2', () => { tab = 2; render(); });
+      bind('encyGoClassics', () => { view = 'classics'; render(); });
+      bind('encyGoIntro', () => { view = 'intro'; render(); });
+      bind('encyGoSn', () => { view = 'sn'; render(); });
+      bind('encyGoSn2', () => { view = 'sn'; render(); });
+      bind('encyBackHub', () => { view = 'hub'; render(); });
+      bind('encyBackCls', () => { view = 'classics'; render(); });
+      bind('encyModeBook', () => { byStar = false; render(); });
+      bind('encyModeStar', () => { byStar = true; render(); });
+      bind('encyMyMarksBtn', () => { view = 'marks'; render(); });
+      bind('encySrcRec', () => { sampleSource = 'records'; expandedStat = null; render(); });
+      bind('encySrcEx', () => { sampleSource = 'examples'; expandedStat = null; render(); });
+      if ($('encyStatDim')) $('encyStatDim').onchange = () => { statDim = $('encyStatDim').value; expandedStat = null; render(); };
+      if ($('encyVerifySel')) $('encyVerifySel').onchange = () => { verifyPid = $('encyVerifySel').value; render(); };
+      if ($('encyQ')) $('encyQ').oninput = () => { query = $('encyQ').value; render(); const q = $('encyQ'); if (q) { q.focus(); try { q.setSelectionRange(query.length, query.length); } catch (_) {} } };
+
+      const content = $('sheetContent');
+      if (!content) return;
+      content.querySelectorAll('[data-enav]').forEach((el) => {
+        el.onclick = () => { activeKey = el.getAttribute('data-enav'); render(); const sec = $('esec_' + activeKey); if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      });
+      content.querySelectorAll('[data-epat]').forEach((el) => {
+        el.onclick = () => { const pid = el.getAttribute('data-epat'); curPattern = raw.patterns.find((p) => p.id === pid); view = 'detail'; render(); };
+      });
+      content.querySelectorAll('[data-epstat]').forEach((el) => {
+        el.onclick = () => { const pid = el.getAttribute('data-epstat'); expandedStat = expandedStat === pid ? null : pid; render(); };
+      });
+      content.querySelectorAll('[data-edstat]').forEach((el) => {
+        el.onclick = () => { const val = el.getAttribute('data-edstat'); expandedStat = expandedStat === val ? null : val; render(); };
+      });
+      const sampleInputOf = (s) => {
+        if (s.record) return s.record;
+        const ch = s.chart;
+        const bs = ch.birthSolar || { y: ch.birthY, m: ch.birthM, d: ch.birthD, h: ch.birthH || 0, mi: 0 };
+        const p2 = (n) => String(n).padStart(2, '0');
+        return { date: bs.y + '-' + p2(bs.m) + '-' + p2(bs.d), time: ch.birthTime || (p2(bs.h || 0) + ':' + p2(bs.mi || 0)), gender: ch.gender, place: '' };
+      };
+      content.querySelectorAll('[data-eload]').forEach((el) => {
+        el.onclick = () => {
+          const samples = getSamples(sampleSource);
+          const pid = el.getAttribute('data-eload');
+          const target = raw.patterns.find((x) => x.id === pid);
+          if (!target) return;
+          const vr = E.verifyClassicalPattern(Z, target, samples, raw, basePat, readAllEvents());
+          const m = vr.matches[+el.getAttribute('data-idx')];
+          if (!m) return;
+          closeSheet();
+          applyInput(sampleInputOf(m.sample));
+        };
+      });
+      content.querySelectorAll('[data-eloadrec]').forEach((el) => {
+        el.onclick = () => {
+          const samples = getSamples(sampleSource);
+          const s = samples.find((x) => x.id === el.getAttribute('data-eloadrec'));
+          if (!s) return;
+          closeSheet();
+          applyInput(sampleInputOf(s));
+        };
+      });
+      content.querySelectorAll('[data-echap]').forEach((el) => {
+        el.onclick = () => { activeKey = el.getAttribute('data-echap'); byStar = false; view = 'classics'; render(); };
+      });
+      content.querySelectorAll('[data-jumpMark]').forEach((el) => {
+        el.onclick = () => { const pid = el.getAttribute('data-jumpMark'); if (!pid) return; curPattern = raw.patterns.find((p) => p.id === pid); view = 'detail'; render(); };
+      });
+      content.querySelectorAll('[data-delmark]').forEach((el) => {
+        el.onclick = () => {
+          const k = el.getAttribute('data-delmark');
+          const v = learning()[k];
+          if (v && SM) putLearning(k, SM.removed(v));
+          render();
+        };
+      });
+      content.querySelectorAll('[data-everdict]').forEach((el) => {
+        el.onclick = () => {
+          const target = raw.patterns.find((x) => x.id === verifyPid) || raw.patterns[0];
+          const v = el.getAttribute('data-everdict');
+          const noteEl = $('encyVNote');
+          putLearning(E.theoryNoteKey(target.id), E.buildTheoryNoteValue(target.id, v, noteEl ? noteEl.value : ''));
+          render();
+        };
+      });
+      bind('encyVSave', () => {
+        const target = raw.patterns.find((x) => x.id === verifyPid) || raw.patterns[0];
+        const prev = E.readTheoryNote(learning(), target.id);
+        const noteEl = $('encyVNote');
+        putLearning(E.theoryNoteKey(target.id), E.buildTheoryNoteValue(target.id, (prev && prev.verdict) || '待驗證', noteEl ? noteEl.value : ''));
+        render();
+      });
+      content.querySelectorAll('[data-vload]').forEach((el) => {
+        el.onclick = () => {
+          const samples = getSamples(sampleSource);
+          const target = raw.patterns.find((x) => x.id === verifyPid) || raw.patterns[0];
+          const vr = E.verifyClassicalPattern(Z, target, samples, raw, basePat, readAllEvents());
+          const idx = +el.getAttribute('data-vload');
+          const m = vr.matches[idx];
+          if (!m) return;
+          closeSheet();
+          applyInput(sampleInputOf(m.sample));
+        };
+      });
+      bind('encyBmBtn', () => {
+        if (!SM || !curPattern) return;
+        const k = SM.bookmarkKey(E.CLASSIC_BOOK_ID, curPattern.index);
+        const old = learning()[k];
+        if (old && !old.deleted) putLearning(k, SM.removed(old));
+        else putLearning(...SM.bookmark(E.CLASSIC_BOOK_ID, curPattern.index, curPattern.name));
+        render();
+      });
+      bind('encyHlSave', () => {
+        if (!SM || !curPattern) return;
+        const q = ($('encyHlQuote') && $('encyHlQuote').value) || '';
+        const n = ($('encyHlNote') && $('encyHlNote').value) || '';
+        const c = ($('encyHlColor') && $('encyHlColor').value) || 'yellow';
+        try {
+          putLearning(...SM.highlight(E.patternFullText(curPattern), E.CLASSIC_BOOK_ID, curPattern.index, q, 0, c, n));
+          render();
+        } catch (err) { alert(err && err.message ? err.message : String(err)); }
+      });
+    }
+
+    render();
+  }
+
+  function openPerpetualCalendarModal() {
+    const PC = window.PerpetualCalendar;
+    if (!PC) return;
+    const now = new Date();
+    let proMode = prefs().calendarProMode === true;
+    let displayYear = Math.max(1600, Math.min(2600, now.getFullYear()));
+    let displayMonth = now.getMonth() + 1;
+    let selectedDay = now.getDate();
+    let tab = 0; // 0: 月曆, 1: 節氣, 2: 工具/找吉日, 3: 命理工具
+    let monthFilter = 'none';
+    let monthGzQuery = '';
+    let showBirthdays = true;
+    let showEvents = true;
+
+    let convSY = displayYear, convSM = displayMonth, convSD = selectedDay;
+    const initL = Z.toLunar({ y: convSY, m: convSM, d: convSD });
+    let convLY = initL.year, convLM = initL.month, convLD = initL.day, convLLeap = initL.isLeap, convMsg = '';
+    let diffA = displayYear + '-' + String(displayMonth).padStart(2, '0') + '-' + String(selectedDay).padStart(2, '0');
+    const dtB = new Date(Date.UTC(displayYear, displayMonth - 1, selectedDay) + 100 * 86400000);
+    let diffB = dtB.getUTCFullYear() + '-' + String(dtB.getUTCMonth() + 1).padStart(2, '0') + '-' + String(dtB.getUTCDate()).padStart(2, '0');
+    let offsetDays = 100;
+    let ageZodiacFilter = '';
+
+    let yiKeyword = '', avoidZodiac = '', avoidTaboo = true, huangDaoOnly = false, weekendOnly = false, spanDays = 90;
+    let gzYear = '', gzMonth = '', gzDay = '甲子', gzStart = 1950, gzEnd = 2050, gzHits = [];
+
+    const readEvents = () => {
+      try {
+        const ex = readAppExtra();
+        return Array.isArray(ex.events) ? ex.events : [];
+      } catch (_) { return []; }
+    };
+
+    const matchesFilter = (item) => {
+      if (monthFilter === 'tianshe') return item.isTianShe;
+      if (monthFilter === 'huangdao') return item.isHuangDao;
+      if (monthFilter === 'term') return !!item.termToday;
+      if (monthFilter === 'gz') return !!monthGzQuery.trim() && item.dayGz.includes(monthGzQuery.trim());
+      return false;
+    };
+
+    function render() {
+      readyAlmanac(() => !!$('pcalRoot'), render);
+      const grid = PC.monthGrid(displayYear, displayMonth);
+      const selected = grid.find((x) => x && x.d === selectedDay) || PC.dayInfo(displayYear, displayMonth, selectedDay);
+      const marks = PC.monthPersonalMarkers(
+        displayYear,
+        displayMonth,
+        showBirthdays ? history() : [],
+        showEvents ? readEvents() : []
+      );
+      const tabs = proMode ? ['月曆', '24 節氣', '黃曆找吉日', '命理工具'] : ['月曆', '24 節氣', '常用工具'];
+      if (!proMode && tab > 2) tab = 2;
+
+      let html = '<div id="pcalRoot"><div class="pcal-top">' +
+        '<h2 style="margin:0">📆 萬年曆</h2>' +
+        '<div style="display:flex;gap:6px;align-items:center">' +
+        '  <div class="pcal-seg">' +
+        '    <button type="button" id="pcalModeGen" class="' + (!proMode ? 'on' : '') + '">一般</button>' +
+        '    <button type="button" id="pcalModePro" class="' + (proMode ? 'on' : '') + '">命理師</button>' +
+        '  </div>' +
+        '  <button type="button" class="mini" id="pcalTodayBtn">今天</button>' +
+        '</div></div>';
+
+      html += '<div class="dsrow" style="margin-bottom:8px">' +
+        tabs.map((t, i) => '<button type="button" class="pchip' + (tab === i ? ' on' : '') + '" data-pcal-tab="' + i + '">' + t + '</button>').join('') +
+        '</div>';
+
+      if (tab === 0) {
+        const firstDay = grid.find(Boolean);
+        let left = '<div class="cal-header">' +
+          '<button type="button" class="mini" id="pcalPrevM">◀ 上月</button>' +
+          '<div style="text-align:center"><b id="pcalTitle">' + displayYear + ' 年 ' + displayMonth + ' 月（' + PC.minguoYearLabel(displayYear) + '）</b>' +
+          '<div class="meta">' + escHtml(firstDay.baziYearGz + '年・屬' + firstDay.zodiac) + '</div></div>' +
+          '<button type="button" class="mini" id="pcalNextM">下月 ▶</button>' +
+          '</div>';
+        left += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;align-items:center">' +
+          '<input id="pcalJumpY" type="number" min="1600" max="2600" value="' + displayYear + '" style="width:78px">' +
+          '<select id="pcalJumpM">' + Array.from({ length: 12 }, (_, i) => '<option value="' + (i + 1) + '"' + (displayMonth === i + 1 ? ' selected' : '') + '>' + (i + 1) + '月</option>').join('') + '</select>' +
+          '<button type="button" class="mini" id="pcalJumpGo">跳轉</button>' +
+          '<label style="font-size:11px"><input type="checkbox" id="pcalShowBd"' + (showBirthdays ? ' checked' : '') + '> 親友生日</label>' +
+          '<label style="font-size:11px"><input type="checkbox" id="pcalShowEv"' + (showEvents ? ' checked' : '') + '> 事件日誌</label>' +
+          '</div>';
+        if (proMode) {
+          left += '<div class="dsrow" style="margin-bottom:6px">' +
+            [['tianshe', '天赦日'], ['huangdao', '黃道日'], ['term', '節氣日'], ['gz', '指定日干支']].map(([k, lbl]) =>
+              '<button type="button" class="pchip' + (monthFilter === k ? ' on' : '') + '" data-pcal-flt="' + k + '">' + lbl + '</button>'
+            ).join('') +
+            (monthFilter === 'gz' ? '<input id="pcalGzQ" placeholder="例：甲子" value="' + escHtml(monthGzQuery) + '" style="width:76px">' : '') +
+            '</div>';
+        }
+        left += '<div class="cal-weekdays"><span style="color:#c62828">日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span style="color:#c62828">六</span></div>';
+        left += '<div class="cal-grid">';
+        grid.forEach((it) => {
+          if (!it) { left += '<div></div>'; return; }
+          const isSel = it.d === selectedDay;
+          const isToday = it.y === now.getFullYear() && it.m === (now.getMonth() + 1) && it.d === now.getDate();
+          const hit = proMode && matchesFilter(it);
+          const dm = marks[it.d] || [];
+          const sub = it.termToday ? it.termToday.name : (it.festivals[0] || it.lunarShort);
+          const cls = ['pcal-cell', isSel ? 'sel' : '', hit ? 'hit' : '', isToday ? 'today' : ''].filter(Boolean).join(' ');
+          left += '<div class="' + cls + '" data-pcal-day="' + it.d + '">' +
+            '<div><b style="color:' + (it.isWeekend ? '#c62828' : 'inherit') + '">' + it.d + '</b>' +
+            (it.isTianShe ? '<span style="color:#2e7d32;font-size:9px">★</span>' : '') +
+            (dm.length ? '<span style="color:#1565c0;font-size:9px">●</span>' : '') +
+            '</div>' +
+            '<div class="pcal-sub" style="color:' + (it.termToday ? (it.termToday.isJie ? '#c62828' : '#1565c0') : 'var(--muted)') + '">' + escHtml(sub) + '</div>' +
+            (proMode ? '<div class="pcal-gz">' + escHtml(it.dayGz + (it.tabooTags[0] ? ' ' + it.tabooTags[0] : (it.almanac ? ' ' + it.almanac.zhiXing : ''))) + '</div>' : '') +
+            '</div>';
+        });
+        left += '</div>';
+
+        const a = selected.almanac;
+        const dm = marks[selected.d] || [];
+        const tags = [
+          ...selected.festivals.map((x) => '<span class="pill">' + escHtml(x) + '</span>'),
+          ...(proMode ? selected.baiBaiTags.map((x) => '<span class="pill">' + escHtml(x) + '</span>') : []),
+          ...(selected.seasonTag ? ['<span class="pill">' + escHtml(selected.seasonTag) + '</span>'] : []),
+          ...selected.auspiciousTags.map((x) => '<span class="pill" style="color:#2e7d32">' + escHtml(x) + '</span>'),
+          ...(proMode ? selected.tabooTags.map((x) => '<span class="pill" style="color:#c62828">' + escHtml(x) + '</span>') : []),
+        ].join(' ');
+        let right = '<div class="cal-detail-card">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center"><b>' +
+          selected.y + '年' + selected.m + '月' + selected.d + '日 星期' + selected.weekdayName + '</b>' +
+          '<span>' + escHtml(selected.moonPhase) + '</span></div>' +
+          '<p class="meta">' + escHtml(selected.minguoText + ' · 第' + selected.weekOfYear + '週（全年第' + selected.dayOfYear + '天）· ' + selected.constellation) + '</p>' +
+          '<p><b>農曆 ' + escHtml(selected.lunarFull) + '</b>（屬' + escHtml(selected.zodiac) + '・' + (selected.lunarMonthDays === 30 ? '大月' : '小月') + '）</p>' +
+          '<p style="background:rgba(138,109,59,0.08);padding:6px 8px;border-radius:6px;font-size:12px"><b>節氣：</b>' + escHtml(selected.termProgressText) + '</p>' +
+          (tags ? '<p>' + tags + '</p>' : '') +
+          (dm.length ? '<p style="font-size:12px;color:#1565c0">' + dm.map((x) => (x.isBirthday ? '🎂 ' : '📌 ') + escHtml(x.label)).join('<br>') + '</p>' : '');
+        if (!proMode) {
+          right += '<p><b>干支：</b>' + escHtml(selected.baziYearGz + '年 ' + selected.baziMonthGz + '月 ' + selected.dayGz + '日') + '</p>';
+          if (a) {
+            right += '<p><b>黃曆：</b>' + escHtml(a.zhiXing + '日 · ' + a.tianShen + (a.huangDao ? '黃道' : '黑道') + ' · ' + a.chong + ' ' + a.sha) + '</p>' +
+              '<p class="alm-yi"><b>宜：</b>' + escHtml(a.yi.join('、')) + '</p>' +
+              '<p class="alm-ji"><b>忌：</b>' + escHtml(a.ji.join('、')) + '</p>';
+          }
+          right += '<p><b>吉神方位：</b>財神' + escHtml(selected.caiDir) + ' · 喜神' + escHtml(selected.xiDir) + ' · 福神' + escHtml(selected.fuDir) + '</p>';
+        } else {
+          right += '<p><b>八字軌：</b>' + escHtml(selected.baziYearGz + '年 ' + selected.baziMonthGz + '月 ' + selected.dayGz + '日') + '（立春／交節換）<br>' +
+            '<b>農曆軌：</b>' + escHtml(selected.lunarYearGz + '年 ' + selected.lunarMonthGz + '月 ' + selected.dayGz + '日') + '（正月初一換）<br>' +
+            '<b>納音・旬空：</b>' + escHtml(selected.dayNayin + ' · 空亡 ' + selected.xunKong) + '<br>' +
+            '<b>二十八宿：</b>' + escHtml(selected.mansionName + '（' + selected.mansionGroup + '・' + (selected.mansionLucky ? '吉' : '凶') + '）') + '</p>';
+          if (a) {
+            right += '<p><b>黃曆：</b>' + escHtml(a.zhiXing + '日 · ' + a.tianShen + (a.huangDao ? '黃道' : '黑道') + ' · ' + a.chong + ' ' + a.sha) + '</p>' +
+              '<p class="alm-yi"><b>宜：</b>' + escHtml(a.yi.join('、')) + '</p>' +
+              '<p class="alm-ji"><b>忌：</b>' + escHtml(a.ji.join('、')) + '</p>';
+          }
+          right += '<p><b>吉神方位：</b>財' + escHtml(selected.caiDir) + ' · 喜' + escHtml(selected.xiDir) + ' · 福' + escHtml(selected.fuDir) +
+            ' · 陽貴' + escHtml(selected.yangGui) + ' · 陰貴' + escHtml(selected.yinGui) + ' · 太歲' + escHtml(selected.taisuiDir) + '（歲破' + escHtml(selected.suipoDir) + '）<br>' +
+            '<b>胎神：</b>' + escHtml(selected.taishen) + '<br>' +
+            '<b>彭祖百忌：</b>' + escHtml(selected.pengzu) + '</p>';
+          right += '<b>五鼠遁十二時辰</b><div class="pcal-hours">' + selected.hours.map((h) =>
+            '<div class="pcal-hr ' + (h.hasSolarTerm ? 'tm' : (h.isHuangDao ? 'hd' : '')) + '"><b>' + Z.ZHI[h.zhiIndex] + '時 ' + escHtml(h.ganZhi) + '</b><br>' +
+            '<span class="meta">' + escHtml(h.range + '・' + h.tianShen) + (h.hasSolarTerm ? ('<br>★' + escHtml(h.solarTermText)) : '') + '</span></div>'
+          ).join('') + '</div>';
+        }
+        right += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
+          '<button type="button" class="go" id="pcalCreateChart">以此日排新盤</button>' +
+          (state.chart ? '<button type="button" class="mini" id="pcalGoDaily">看此日流日</button>' : '') +
+          '<button type="button" class="mini" id="pcalGoDivine">紫微占卦</button>' +
+          (state.chart ? '<button type="button" class="mini" id="pcalGoZeri">開擇日</button>' : '') +
+          '</div></div>';
+
+        html += '<div class="pcal-split"><div>' + left + '</div><div>' + right + '</div></div>';
+      } else if (tab === 1) {
+        const rows = PC.yearSolarTerms(displayYear);
+        html += '<div class="cal-header"><button type="button" class="mini" id="pcalPrevY">◀ 前一年</button>' +
+          '<b>' + displayYear + ' 年（' + PC.minguoYearLabel(displayYear) + '）二十四節氣</b>' +
+          '<button type="button" class="mini" id="pcalNextY">下一年 ▶</button>' +
+          (proMode ? '<button type="button" class="mini" id="pcalExportIcs">匯出 .ics</button>' : '') +
+          '</div><p class="meta">東八區（UTC+8）交節時刻；紅底標記為八字換月「節」。點選可跳至該月月曆。</p>' +
+          rows.map((r) =>
+            '<div class="tool" data-pcal-jump="' + r.dateText + '"><b>' + (r.isJie ? '🔴 ' : '🔵 ') + escHtml(r.name) + '　' + r.dateText + ' ' + r.timeText + '</b>' +
+            '<small>農曆 ' + escHtml(r.lunarText) + '</small></div>'
+          ).join('');
+      } else if (proMode && tab === 2) {
+        const hits = PC.searchAuspiciousDays({
+          startY: now.getFullYear(), startM: now.getMonth() + 1, startD: now.getDate(),
+          spanDays, yiKeyword, avoidZodiac, avoidTaboo, huangDaoOnly, weekendOnly,
+        });
+        html += '<h3>純黃曆條件找吉日（不綁命盤）</h3>' +
+          '<div class="dsrow" style="margin-bottom:8px">' +
+          ['', '嫁娶', '入宅', '開市', '交易', '簽約', '出行', '動土', '求醫', '天赦日'].map((k) =>
+            '<button type="button" class="pchip' + (yiKeyword === k ? ' on' : '') + '" data-pcal-yi="' + k + '">' + (k || '全部吉日') + '</button>'
+          ).join('') + '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center">' +
+          '<label>避沖 <select id="pcalAvoidZ"><option value="">不限</option>' + PC.ZODIACS.map((z) => '<option value="' + z + '"' + (avoidZodiac === z ? ' selected' : '') + '>屬' + z + '</option>').join('') + '</select></label>' +
+          '<label>範圍 <select id="pcalSpan">' + [30, 90, 180].map((s) => '<option value="' + s + '"' + (spanDays === s ? ' selected' : '') + '>未來 ' + s + ' 天</option>').join('') + '</select></label>' +
+          '<label><input type="checkbox" id="pcalAvoidTaboo"' + (avoidTaboo ? ' checked' : '') + '> 避忌日</label>' +
+          '<label><input type="checkbox" id="pcalHdOnly"' + (huangDaoOnly ? ' checked' : '') + '> 僅黃道</label>' +
+          '<label><input type="checkbox" id="pcalWkOnly"' + (weekendOnly ? ' checked' : '') + '> 僅週末</label>' +
+          '</div><p class="meta">找到 ' + hits.length + ' 天：</p>' +
+          hits.map((h) => '<div class="tool" data-pcal-jump="' + h.dateText + '"><b>' + h.dateText + '（週' + h.weekdayName + '）· ' + escHtml(h.lunarFull) + ' · ' + escHtml(h.dayGz) + '日' + (h.isTianShe ? ' ★天赦' : '') + '</b>' +
+            '<small>' + escHtml(h.almanac ? (h.almanac.summary + '｜宜：' + h.almanac.yi.slice(0, 8).join('、')) : '') + '</small></div>').join('');
+      } else {
+        const diff = (() => {
+          const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(diffA);
+          const b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(diffB);
+          return a && b ? PC.daysBetween(+a[1], +a[2], +a[3], +b[1], +b[2], +b[3]) : 0;
+        })();
+        const aM = /^(\d{4})-(\d{2})-(\d{2})$/.exec(diffA);
+        const sh = aM ? PC.offsetDate(+aM[1], +aM[2], +aM[3], offsetDays) : { y: displayYear, m: displayMonth, d: selectedDay };
+        const shInfo = PC.dayInfo(sh.y, sh.m, sh.d);
+        const ages = PC.zodiacAgeTable(displayYear, 90).filter((r) => !ageZodiacFilter || r.zodiac === ageZodiacFilter);
+
+        html += '<div class="cal-detail-card"><b>國曆 ⇄ 農曆雙向換算</b>' +
+          '<div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0">' +
+          '<input id="pcalCSY" type="number" value="' + convSY + '" style="width:70px">' +
+          '<input id="pcalCSM" type="number" value="' + convSM + '" style="width:46px">' +
+          '<input id="pcalCSD" type="number" value="' + convSD + '" style="width:46px">' +
+          '<button type="button" class="mini" id="pcalToLunar">轉農曆</button></div>' +
+          '<div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0;align-items:center">' +
+          '<input id="pcalCLY" type="number" value="' + convLY + '" style="width:70px">' +
+          '<input id="pcalCLM" type="number" value="' + convLM + '" style="width:46px">' +
+          '<input id="pcalCLD" type="number" value="' + convLD + '" style="width:46px">' +
+          '<label><input type="checkbox" id="pcalCLeap"' + (convLLeap ? ' checked' : '') + '> 閏月</label>' +
+          '<button type="button" class="mini" id="pcalToSolar">轉國曆</button></div>' +
+          (convMsg ? '<p><b>' + escHtml(convMsg) + '</b> <button type="button" class="mini" data-pcal-jump="' + convSY + '-' + String(convSM).padStart(2, '0') + '-' + String(convSD).padStart(2, '0') + '">看該日</button></p>' : '') +
+          '</div>';
+
+        html += '<div class="cal-detail-card"><b>日期間隔與天數推算</b>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;align-items:center">' +
+          '<input id="pcalDiffA" type="date" value="' + diffA + '">' +
+          '<input id="pcalDiffB" type="date" value="' + diffB + '">' +
+          '<b>相差 ' + diff + ' 天</b></div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
+          '前後推算 <input id="pcalOff" type="number" value="' + offsetDays + '" style="width:74px"> 天 → ' +
+          escHtml(shInfo.dateText + '（週' + shInfo.weekdayName + '）· ' + shInfo.lunarFull + ' · ' + shInfo.dayGz + '日') +
+          ' <button type="button" class="mini" data-pcal-jump="' + shInfo.dateText + '">前往</button></div></div>';
+
+        if (proMode) {
+          html += '<div class="cal-detail-card"><b>干支反查日期（1600–2600）</b>' +
+            '<div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0">' +
+            '<input id="pcalGzY" placeholder="年柱" value="' + escHtml(gzYear) + '" style="width:64px">' +
+            '<input id="pcalGzM" placeholder="月柱" value="' + escHtml(gzMonth) + '" style="width:64px">' +
+            '<input id="pcalGzD" placeholder="日柱(甲子)" value="' + escHtml(gzDay) + '" style="width:74px">' +
+            '<input id="pcalGzS" type="number" value="' + gzStart + '" style="width:66px">' +
+            '<input id="pcalGzE" type="number" value="' + gzEnd + '" style="width:66px">' +
+            '<button type="button" class="mini" id="pcalGzGo">反查</button></div>' +
+            (gzHits.length ? gzHits.slice(0, 20).map((h) =>
+              '<div class="tool" data-pcal-jump="' + h.dateText + '"><b>' + h.dateText + '（' + escHtml(h.lunarFull) + '）</b><small>' + escHtml(h.baziYearGz + '年 ' + h.baziMonthGz + '月 ' + h.dayGz + '日') + '</small></div>'
+            ).join('') : '') + '</div>';
+        }
+
+        html += '<div class="cal-detail-card"><div style="display:flex;justify-content:space-between;align-items:center">' +
+          '<b>生肖／虛歲／實歲／民國速查（基準 ' + displayYear + ' 年）</b>' +
+          '<select id="pcalAgeZ"><option value="">全部</option>' + PC.ZODIACS.map((z) => '<option value="' + z + '"' + (ageZodiacFilter === z ? ' selected' : '') + '>屬' + z + '</option>').join('') + '</select></div>' +
+          ages.slice(0, 36).map((r) => '<div style="font-size:12px;padding:2px 0">虛歲 ' + r.xuAge + '（實歲 ' + r.realAge + '）｜' + r.year + ' 年・' + r.minguo + '・' + r.ganZhi + '年・屬' + r.zodiac + '</div>').join('') +
+          '</div>';
+      }
+
+      html += '</div>';
+      showSheet(html);
+
+      const bindClick = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+      bindClick('pcalModeGen', () => { proMode = false; setPrefs({ calendarProMode: false }); render(); });
+      bindClick('pcalModePro', () => { proMode = true; setPrefs({ calendarProMode: true }); render(); });
+      bindClick('pcalTodayBtn', () => {
+        displayYear = now.getFullYear(); displayMonth = now.getMonth() + 1; selectedDay = now.getDate(); tab = 0; render();
+      });
+      bindClick('pcalPrevM', () => { if (displayMonth === 1) { if (displayYear > 1600) { displayYear--; displayMonth = 12; } } else displayMonth--; selectedDay = 1; render(); });
+      bindClick('pcalNextM', () => { if (displayMonth === 12) { if (displayYear < 2600) { displayYear++; displayMonth = 1; } } else displayMonth++; selectedDay = 1; render(); });
+      bindClick('pcalPrevY', () => { if (displayYear > 1600) { displayYear--; render(); } });
+      bindClick('pcalNextY', () => { if (displayYear < 2600) { displayYear++; render(); } });
+      bindClick('pcalJumpGo', () => {
+        const yy = Math.max(1600, Math.min(2600, +($('pcalJumpY').value || displayYear)));
+        const mm = Math.max(1, Math.min(12, +($('pcalJumpM').value || displayMonth)));
+        displayYear = yy; displayMonth = mm; selectedDay = 1; render();
+      });
+      if ($('pcalShowBd')) $('pcalShowBd').onchange = () => { showBirthdays = $('pcalShowBd').checked; render(); };
+      if ($('pcalShowEv')) $('pcalShowEv').onchange = () => { showEvents = $('pcalShowEv').checked; render(); };
+      if ($('pcalGzQ')) $('pcalGzQ').oninput = () => { monthGzQuery = $('pcalGzQ').value; render(); };
+      $('sheetContent').querySelectorAll('[data-pcal-tab]').forEach((b) => { b.onclick = () => { tab = +b.dataset.pcalTab; render(); }; });
+      $('sheetContent').querySelectorAll('[data-pcal-day]').forEach((c) => { c.onclick = () => { selectedDay = +c.dataset.pcalDay; render(); }; });
+      $('sheetContent').querySelectorAll('[data-pcal-flt]').forEach((b) => { b.onclick = () => { const k = b.dataset.pcalFlt; monthFilter = monthFilter === k ? 'none' : k; render(); }; });
+      $('sheetContent').querySelectorAll('[data-pcal-yi]').forEach((b) => { b.onclick = () => { yiKeyword = b.dataset.pcalYi; render(); }; });
+      $('sheetContent').querySelectorAll('[data-pcal-jump]').forEach((el) => {
+        el.onclick = () => {
+          const mt = /^(\d{4})-(\d{2})-(\d{2})/.exec(el.dataset.pcalJump);
+          if (mt) { displayYear = +mt[1]; displayMonth = +mt[2]; selectedDay = +mt[3]; tab = 0; render(); }
+        };
+      });
+
+      bindClick('pcalCreateChart', () => {
+        const ymdText = selected.dateText;
+        $('date').value = ymdText;
+        closeSheet();
+        submit();
+      });
+      bindClick('pcalGoDaily', () => {
+        if (!state.chart) return;
+        openFlow({ month: selected.lunar.month, leap: selected.lunar.isLeap, day: selected.lunar.day, hour: state.chart.hourZhi });
+      });
+      bindClick('pcalGoDivine', () => openDivinationModal());
+      bindClick('pcalGoZeri', () => { if (state.chart) openZeri(); });
+      bindClick('pcalExportIcs', () => {
+        saveBlob(new Blob([PC.buildTermsIcs(displayYear)], { type: 'text/calendar;charset=utf-8' }), 'ziwei-terms-' + displayYear + '.ics');
+      });
+
+      if ($('pcalAvoidZ')) $('pcalAvoidZ').onchange = () => { avoidZodiac = $('pcalAvoidZ').value; render(); };
+      if ($('pcalSpan')) $('pcalSpan').onchange = () => { spanDays = +$('pcalSpan').value; render(); };
+      if ($('pcalAvoidTaboo')) $('pcalAvoidTaboo').onchange = () => { avoidTaboo = $('pcalAvoidTaboo').checked; render(); };
+      if ($('pcalHdOnly')) $('pcalHdOnly').onchange = () => { huangDaoOnly = $('pcalHdOnly').checked; render(); };
+      if ($('pcalWkOnly')) $('pcalWkOnly').onchange = () => { weekendOnly = $('pcalWkOnly').checked; render(); };
+
+      bindClick('pcalToLunar', () => {
+        convSY = +$('pcalCSY').value; convSM = +$('pcalCSM').value; convSD = +$('pcalCSD').value;
+        try {
+          const l = Z.toLunar({ y: convSY, m: convSM, d: convSD });
+          convLY = l.year; convLM = l.month; convLD = l.day; convLLeap = l.isLeap;
+          convMsg = '國曆 ' + convSY + '-' + String(convSM).padStart(2, '0') + '-' + String(convSD).padStart(2, '0') + ' ＝ 農曆 ' + l.year + '年' + PC.lunarMonthText(l.month, l.isLeap) + PC.lunarDayText(l.day);
+        } catch (e) { convMsg = '國曆日期無效'; }
+        render();
+      });
+      bindClick('pcalToSolar', () => {
+        convLY = +$('pcalCLY').value; convLM = +$('pcalCLM').value; convLD = +$('pcalCLD').value; convLLeap = $('pcalCLeap').checked;
+        try {
+          const s = Z.solarFromLunar(convLY, convLM, convLD, convLLeap);
+          convSY = s.y; convSM = s.m; convSD = s.d;
+          convMsg = '農曆 ' + convLY + '年' + PC.lunarMonthText(convLM, convLLeap) + PC.lunarDayText(convLD) + ' ＝ 國曆 ' + s.y + '-' + String(s.m).padStart(2, '0') + '-' + String(s.d).padStart(2, '0');
+        } catch (e) { convMsg = '此農曆日期不存在'; }
+        render();
+      });
+      if ($('pcalDiffA')) $('pcalDiffA').onchange = () => { diffA = $('pcalDiffA').value; render(); };
+      if ($('pcalDiffB')) $('pcalDiffB').onchange = () => { diffB = $('pcalDiffB').value; render(); };
+      if ($('pcalOff')) $('pcalOff').onchange = () => { offsetDays = +$('pcalOff').value || 0; render(); };
+      if ($('pcalAgeZ')) $('pcalAgeZ').onchange = () => { ageZodiacFilter = $('pcalAgeZ').value; render(); };
+      bindClick('pcalGzGo', () => {
+        gzYear = $('pcalGzY').value; gzMonth = $('pcalGzM').value; gzDay = $('pcalGzD').value;
+        gzStart = +$('pcalGzS').value || 1950; gzEnd = +$('pcalGzE').value || 2050;
+        gzHits = PC.searchByGanzhi({ startYear: gzStart, endYear: gzEnd, dayGz: gzDay, monthGz: gzMonth, yearGz: gzYear });
+        render();
+      });
+    }
+
+    render();
+  }
+
   // ---------------------------------------------------------- 簡少年全息身心健康對照
   function openHealthModal() {
     if (!state.chart || !window.HealthMap) return;
@@ -6398,6 +7096,7 @@
     if ($('divineBtn')) $('divineBtn').onclick = openDivinationModal;
     if ($('cardsBtn')) $('cardsBtn').onclick = openCardsModal;
     if ($('calBtn')) $('calBtn').onclick = openCalendarModal;
+    if ($('perpetualCalBtn')) $('perpetualCalBtn').onclick = openPerpetualCalendarModal;
     if ($('shenshaBtn')) $('shenshaBtn').onclick = openShenshaModal;
     if ($('traceBtn')) $('traceBtn').onclick = () => openTrace();
     if ($('searchBtn')) $('searchBtn').onclick = openSearch;

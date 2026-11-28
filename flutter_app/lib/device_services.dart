@@ -7,6 +7,23 @@ class DeviceServices {
       await channel.invokeMethod<bool>(
           'saveText', {'name': name, 'text': text, 'mime': mime}) ??
       false;
+  static Future<String?> saveBytes(String name, Uint8List bytes,
+          {String mime = 'image/png'}) =>
+      channel.invokeMethod<String>(
+          'saveBytes', {'name': name, 'bytes': bytes, 'mime': mime});
+  static Future<bool> openPath(String path, {bool reveal = false}) async =>
+      await channel.invokeMethod<bool>(
+          'openPath', {'path': path, 'reveal': reveal}) ??
+      false;
+  static Future<void> setWindowTheme(String mode) async {
+    try {
+      await channel.invokeMethod<void>('setWindowTheme', {'mode': mode});
+    } on MissingPluginException {
+      // 非 Windows 原生桌面或測試環境略過
+    } on PlatformException {
+      // 不支援的平台略過
+    }
+  }
   static Future<String?> readBackup({bool csv = false}) =>
       channel.invokeMethod<String>('readBackup', csv ? {'csv': true} : null);
   static Future<Uint8List?> readXlsx() =>

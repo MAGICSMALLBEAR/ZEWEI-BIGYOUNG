@@ -1037,6 +1037,52 @@
     cursor: pointer;
     box-shadow: 0 2px 6px rgba(46, 125, 50, 0.3);
   }
+  #calBanner { max-width:980px; margin:4px auto 0; padding:0 10px; }
+  .pcal-banner { display:flex; align-items:center; gap:6px; background:var(--card, #f6f1e9); border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-size:calc(12px * var(--fs, 1)); cursor:pointer; }
+  .pcal-banner .pcal-btxt { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+  .pcal-banner .pcal-bhid { border:none; background:none; color:var(--muted); font-size:15px; cursor:pointer; padding:0 4px; line-height:1; }
+  .pcal-top { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .pcal-seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .pcal-seg button { border:none; background:none; color:var(--ink); padding:4px 10px; font-size:calc(12px * var(--fs, 1)); cursor:pointer; }
+  .pcal-seg button.on { background:var(--accent, #8a6d3b); color:#fff; font-weight:700; }
+  .pcal-split { display:grid; grid-template-columns:1fr; gap:12px; }
+  @media (min-width: 900px) { .pcal-split { grid-template-columns:1.1fr 1fr; align-items:start; } }
+  .pcal-cell { padding:4px 2px; border:1px solid var(--line); border-radius:8px; text-align:center; cursor:pointer; min-height:48px; display:flex; flex-direction:column; justify-content:center; gap:1px; }
+  .pcal-cell.sel { background:rgba(184,134,11,0.16); border-color:#b8860b; }
+  .pcal-cell.hit { background:rgba(46,125,50,0.12); border-color:#2e7d32; }
+  .pcal-cell.today { border-color:#1565c0; box-shadow:inset 0 0 0 1px #1565c0; }
+  .pcal-sub { font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pcal-gz { font-size:9.5px; color:var(--muted); }
+  .pcal-hours { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-top:6px; }
+  .pcal-hr { border:1px solid var(--line); border-radius:6px; padding:4px 6px; font-size:11px; }
+  .pcal-hr.hd { border-color:#2e7d32; }
+  .pcal-hr.tm { border-color:#c62828; }
+  .ency-tabs { display:flex; gap:4px; background:var(--card, #f3f4f6); border:1px solid var(--line); border-radius:10px; padding:3px; margin-bottom:10px; }
+  .ency-tabs button { flex:1; border:none; background:none; color:var(--ink); padding:8px 6px; border-radius:8px; font-size:calc(13px * var(--fs, 1)); font-weight:600; cursor:pointer; }
+  .ency-tabs button.on { background:var(--bg, #fff); box-shadow:0 1px 3px rgba(0,0,0,0.08); font-weight:700; }
+  .ency-card { border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; background:var(--card, #faf9f6); cursor:pointer; }
+  .ency-card.pri { border-color:rgba(179,134,44,0.45); background:rgba(179,134,44,0.08); }
+  .ency-card-t { font-size:calc(15px * var(--fs, 1)); font-weight:700; display:flex; align-items:center; justify-content:space-between; }
+  .ency-card-s { font-size:calc(12px * var(--fs, 1)); color:var(--muted); margin:3px 0 8px; }
+  .ency-chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .ency-chip { border:1px solid var(--line); border-radius:8px; padding:4px 10px; font-size:calc(11.5px * var(--fs, 1)); background:var(--bg, #fff); }
+  .ency-chip.dash { border-style:dashed; background:transparent; color:var(--muted); }
+  .ency-split { display:grid; grid-template-columns:1fr; gap:10px; }
+  @media (min-width: 720px) { .ency-split { grid-template-columns:138px 1fr; align-items:start; } }
+  .ency-nav { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; }
+  @media (min-width: 720px) { .ency-nav { flex-direction:column; border-right:1px solid var(--line); padding-right:8px; max-height:60vh; overflow-y:auto; } }
+  .ency-nav button { border:none; background:none; text-align:left; padding:7px 10px; border-radius:8px; font-size:calc(12.5px * var(--fs, 1)); cursor:pointer; color:var(--ink); white-space:nowrap; }
+  .ency-nav button.on { background:var(--card, #eee); font-weight:700; }
+  .ency-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-top:6px; }
+  @media (min-width: 720px) { .ency-grid { grid-template-columns:repeat(3, 1fr); } }
+  .ency-pbtn { border:1px solid var(--line); background:var(--bg, #fff); color:var(--ink); border-radius:10px; padding:9px 8px; font-size:calc(13px * var(--fs, 1)); font-weight:600; cursor:pointer; text-align:center; }
+  .ency-pbtn.hit { border-color:#b3862c; background:rgba(179,134,44,0.08); }
+  .ency-box { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; background:var(--bg, #fff); }
+  .ency-hl-yellow { background:#fdf2b3; color:#111; }
+  .ency-hl-green { background:#ccefd6; color:#111; }
+  .ency-hl-pink { background:#fdd6e5; color:#111; }
+  .ency-tbl { width:100%; border-collapse:collapse; font-size:calc(12.5px * var(--fs, 1)); margin:8px 0; }
+  .ency-tbl th, .ency-tbl td { border-bottom:1px solid var(--line); padding:7px 8px; text-align:left; vertical-align:top; }
 </style>
 </head>
 <body>
@@ -1064,6 +1110,7 @@
   <div class="popts pbazi" id="pbazi"></div>
 </div>
 
+<div id="calBanner"></div>
 <div id="today"></div>
 <div id="quick"></div>
 <div id="flyBar"></div>
@@ -1113,6 +1160,7 @@
   <button id="statsBtn" type="button">🏷 標籤統計</button>
   <button id="zeriBtn" type="button">📅 擇日</button>
   <button id="calBtn" type="button">📅 日曆</button>
+  <button id="perpetualCalBtn" type="button">📆 萬年曆</button>
 </footer>
 </div>
 <div class="disclaimer">本工具僅供學習與自我覺察，不構成醫療、法律或投資建議。</div>
@@ -1155,6 +1203,8 @@
 <script src="annotate.js"></script>
 <script src="study_marks.js"></script>
 <script src="learn.js"></script>
+<script src="classical_encyclopedia.js"></script>
+<script src="encyclopedia.js"></script>
 <script src="personal_data.js"></script>
 <script src="organizer.js"></script>
 <script src="backup_crypto.js"></script>
@@ -1172,6 +1222,7 @@
 <script src="natal.js"></script>
 <script src="ai_context.js"></script>
 <script src="almanac.js"></script>
+<script src="perpetual_calendar.js"></script>
 <script src="qrcode.js"></script>
 <script src="storage.js"></script>
 <script src="library_store.js"></script>

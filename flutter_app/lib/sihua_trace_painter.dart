@@ -242,6 +242,7 @@ class SihuaTracePainter extends CustomPainter {
           fontSize: isCurrent ? 11 : 9,
           fontWeight: FontWeight.w800,
           fontFamily: 'PingFang TC',
+          fontFamilyFallback: const ['Noto Sans TC', 'Microsoft JhengHei UI'],
         ),
       ),
       textDirection: TextDirection.ltr,

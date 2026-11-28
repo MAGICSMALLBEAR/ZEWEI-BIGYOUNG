@@ -80,7 +80,7 @@
 | Android | 安裝工作區 APK 或從 GitHub Release 下載，開啟「紫微斗數」 | 本機 `ziwei-0.60.0.apk` 採用相同的正式簽章，可覆蓋安裝 0.59.0。本機打包用 `python tools/build_apk.py` |
 | Web PWA | 本機伺服器，或自己的 HTTPS 靜態站點 | 第一次完整載入後可離線；本機 HTTP 的 `localhost` 可測試，手機透過一般區網 HTTP 時不保證離線安裝功能 |
 | iOS | 使用工作區 `flutter_app/release/` 或 GitHub Release 的未簽章 `.ipa`，用 Sideloadly／AltStore 以自己的 Apple ID 簽章安裝 | 本機最新為 `ziwei-0.60.0-ios-unsigned.ipa`（約 28.2 MiB，最低 iOS 15，由 CI macOS 節點建置）；免費 Apple ID 每 7 天要重簽；尚待實機驗收 |
-| Windows | 開發環境執行或自行建置 Flutter 桌面版 | 有寬螢幕三欄與鍵盤操作；本機建置及原生功能仍待驗收 |
+| Windows | 解壓 `flutter_app/release/ziwei-0.60.0-windows-x64.zip` 執行 `ziwei.exe`，或執行 `python tools/build_windows.py --install --shortcut` 一鍵建置並建立桌面捷徑 | 寬螢幕可調寬度與收合三欄、桌面快捷鍵（`Ctrl+K`/`S`/`F`/`O`/`B`/`I`、`F11`）、滑鼠拖曳捲動、系統存檔開檔與標題列深淺色同步、視窗尺寸記憶與單一實例 |
 
 本機及已發布的安裝檔均附 `.sha256`。私人倉庫的 Release 需登入下載。 [GitHub Releases](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases)
 

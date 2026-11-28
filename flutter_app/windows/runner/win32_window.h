@@ -36,6 +36,15 @@ class Win32Window {
   // |Show| is called. Returns true if the window was created successfully.
   bool Create(const std::wstring& title, const Point& origin, const Size& size);
 
+  // Creates a win32 window using physical screen coordinates and optional
+  // maximized startup state.
+  bool CreatePhysicalRect(const std::wstring& title,
+                          const RECT& bounds,
+                          bool maximized);
+
+  // Sets the preferred title bar theme ("system", "light", or "dark").
+  void SetThemeMode(const std::string& mode);
+
   // Show the current window. Returns true if the window was successfully shown.
   bool Show();
 
@@ -87,10 +96,17 @@ class Win32Window {
   // Retrieves a class instance pointer for |window|
   static Win32Window* GetThisFromHandle(HWND const window) noexcept;
 
-  // Update the window frame's theme to match the system theme.
-  static void UpdateTheme(HWND const window);
+  // Update the window frame's theme to match the system theme or explicit mode.
+  void ApplyTheme(HWND const window);
+
+  // Persist normal window bounds and maximized state to HKCU registry.
+  void SaveWindowPlacement(HWND const window);
 
   bool quit_on_close_ = false;
+  bool start_maximized_ = false;
+  bool has_normal_rect_ = false;
+  RECT normal_rect_{};
+  std::string theme_mode_ = "system";
 
   // window handle for top level window.
   HWND window_handle_ = nullptr;

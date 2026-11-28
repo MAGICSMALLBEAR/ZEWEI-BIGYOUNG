@@ -28,6 +28,9 @@ bool FlutterWindow::OnCreate() {
   secrets_ = std::make_unique<SecretsChannel>(flutter_controller_->engine()->messenger());
   tts_ = std::make_unique<TtsChannel>(
       flutter_controller_->engine()->messenger(), GetHandle());
+  device_ = std::make_unique<DeviceChannel>(
+      flutter_controller_->engine()->messenger(), GetHandle(),
+      [this](const std::string& mode) { SetThemeMode(mode); });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -43,6 +46,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  device_ = nullptr;
   secrets_ = nullptr;
   tts_ = nullptr;
   if (flutter_controller_) {

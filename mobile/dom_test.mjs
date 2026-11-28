@@ -83,6 +83,8 @@ global.ZiweiTimeStack = require('./time_stack.js');
 global.ZiweiFlying = require('./flying.js');
 global.ZiweiAnnotate = require('./annotate.js');
 global.ZiweiStudyMarks = require('./study_marks.js');
+require('./classical_encyclopedia.js');
+global.ZiweiEncyclopedia = require('./encyclopedia.js');
 global.ZiweiBackupCrypto = require('./backup_crypto.js');
 global.ZiweiCards = require('./cards.js');
 global.HealthMap = require('./health.js');
@@ -117,6 +119,7 @@ global.ZiweiAiContext = require('./ai_context.js');
 global.ZiweiAlmanac = require('./almanac.js');
 global.ZiweiCities.load(JSON.parse(require('node:fs').readFileSync(new URL('./cities.json', import.meta.url), 'utf8')));
 global.ZiweiAlmanac.load(JSON.parse(require('node:fs').readFileSync(new URL('./almanac.json', import.meta.url), 'utf8')));
+global.PerpetualCalendar = require('./perpetual_calendar.js');
 const KB = window.KB;
 
 const fails = [];
@@ -2151,6 +2154,15 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     act({ act: 'termLichun' });
     act({ act: 'termPick', v: '2' });
     check(store.sheetContent.innerHTML.includes('生年干支') || store.sheetContent.innerHTML.includes('差異'), '開啟立春換年預覽應列出受影響盤面差異');
+  }
+
+  // 紫微百科與驗證（92 格資料與分頁）
+  {
+    check(global.CLASSICAL_ENCYCLOPEDIA && global.CLASSICAL_ENCYCLOPEDIA.patterns.length === 92, '92 古書格局應已載入');
+    store.sheet.handlers.click({ target: { id: '', closest: (sel) => sel === '[data-tool]' ? { dataset: { tool: 'encyclopediaBtn' } } : null } });
+    await new Promise((r) => setTimeout(r, 40));
+    check(store.sheetContent.innerHTML.includes('紫微斗數—古書格局') && store.sheetContent.innerHTML.includes('學理驗證'), '紫微百科入口應顯示三大區塊與驗證分頁');
+    closeSheetIfOpen();
   }
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +

@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGETS = [("patterns", "PATTERNS"), ("topics", "TOPICS"), ("natal_topics", "NATAL_TOPICS"),
-           ("overlay_rules", "OVERLAY_RULES")]
+           ("overlay_rules", "OVERLAY_RULES"), ("classical_encyclopedia", "CLASSICAL_ENCYCLOPEDIA")]
 
 
 def main() -> None:

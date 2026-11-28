@@ -1,15 +1,17 @@
 /// 自訂格局判斷式管理與編輯介面：新增／修改／啟停用／即時測試／匯入匯出 JSON 規則集。
 library;
 
-import 'dark_adapt.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'dark_adapt.dart';
+import 'device_services.dart';
 import 'patterns.dart' as pt;
 import 'ziwei.dart' as zw;
 
@@ -163,6 +165,20 @@ class _CustomPatternsPageState extends State<CustomPatternsPage> {
             label: const Text('匯出檔案'),
             onPressed: () async {
               try {
+                if (!kIsWeb && Platform.isWindows) {
+                  try {
+                    if (await DeviceServices.saveText(
+                        'ziwei_custom_patterns.json', text)) {
+                      if (ctx.mounted) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                            const SnackBar(content: Text('已儲存自訂格局規則集')));
+                      }
+                    }
+                    return;
+                  } on MissingPluginException {
+                    // 測試環境退回 SharePlus
+                  }
+                }
                 final dir = await getTemporaryDirectory();
                 final f = await File('${dir.path}/ziwei_custom_patterns.json')
                     .writeAsString(text);

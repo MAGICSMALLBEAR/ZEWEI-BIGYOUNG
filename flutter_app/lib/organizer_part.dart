@@ -26,12 +26,14 @@ extension _OrganizerFeatures on _ChartPageState {
               supportsNativePush: Platform.isAndroid || Platform.isIOS,
               onSyncNativePush: _pushFollowupNotifications,
               onExportIcs: (ics) async {
-                if (!Platform.isWindows) {
+                try {
                   if (await DeviceServices.saveText('ziwei-review.ics', ics,
                       mime: 'text/calendar')) {
                     _message('回驗行事曆已儲存');
                   }
                   return;
+                } on MissingPluginException {
+                  if (!Platform.isWindows) rethrow;
                 }
                 final dir = await getDownloadsDirectory();
                 if (dir == null) throw StateError('找不到下載資料夾');

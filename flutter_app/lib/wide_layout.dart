@@ -27,14 +27,66 @@ extension _WideLayout on _ChartPageState {
     return null;
   }
 
-  KeyEventResult _onWideKey(FocusNode node, KeyEvent e) {
+  KeyEventResult _onWideKey(FocusNode node, KeyEvent e, Kb kb) {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
-    // 正在輸入文字時不攔截
+    final k = e.logicalKey;
+    final ctrl = HardwareKeyboard.instance.isControlPressed;
+    if (k == LogicalKeyboardKey.f11) {
+      if (e is KeyDownEvent && _chart != null) {
+        _setBoardFullscreen(!_boardFullscreen);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+    if (ctrl && e is KeyDownEvent) {
+      if (k == LogicalKeyboardKey.keyK) {
+        _openToolGroup(kb, null);
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.keyF) {
+        if (_userDataReady) _openSearch();
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.keyS) {
+        if (_userDataReady && _chart != null) _saveCurrentChart();
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.keyO) {
+        if (_userDataReady) _openRecords();
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.keyB) {
+        _refresh(() => _showLeftPane = !_showLeftPane);
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.keyI) {
+        _refresh(() => _showRightPane = !_showRightPane);
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.equal ||
+          k == LogicalKeyboardKey.add ||
+          k == LogicalKeyboardKey.numpadAdd) {
+        final cur = _zoomCtrl.value.getMaxScaleOnAxis();
+        _setBoardZoom(cur + 0.25);
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.minus ||
+          k == LogicalKeyboardKey.numpadSubtract) {
+        final cur = _zoomCtrl.value.getMaxScaleOnAxis();
+        _setBoardZoom(cur - 0.25);
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.digit0 ||
+          k == LogicalKeyboardKey.numpad0) {
+        _setBoardZoom(1.0);
+        return KeyEventResult.handled;
+      }
+    }
+    // 正在輸入文字時不攔截一般方向鍵／Esc
     final primary = FocusManager.instance.primaryFocus;
     if (primary?.context?.widget is EditableText) return KeyEventResult.ignored;
     final chart = _chart;
     if (chart == null) return KeyEventResult.ignored;
-    final k = e.logicalKey;
     final cur = _selected ?? chart.mingIndex;
     (int, int)? dir;
     if (k == LogicalKeyboardKey.arrowLeft) dir = (-1, 0);
@@ -62,41 +114,77 @@ extension _WideLayout on _ChartPageState {
     return KeyEventResult.ignored;
   }
 
+  Widget _wideResizeHandle({
+    required Color divider,
+    required void Function(double delta) onDrag,
+    required VoidCallback onReset,
+  }) =>
+      MouseRegion(
+        cursor: SystemMouseCursors.resizeColumn,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragUpdate: (d) => onDrag(d.delta.dx),
+          onDoubleTap: onReset,
+          child: SizedBox(
+            width: 7,
+            child: Center(child: Container(width: 1, color: divider)),
+          ),
+        ),
+      );
+
   Widget _buildWideLayout(Kb kb) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final divider = isDark ? const Color(0xFF2A2A30) : const Color(0xFFE6E1D8);
+    final winW = MediaQuery.sizeOf(context).width;
+    final defaultLeft = winW < 1320 ? 320.0 : (winW < 1600 ? 360.0 : 390.0);
+    final defaultRight = winW < 1320 ? 340.0 : (winW < 1600 ? 380.0 : 420.0);
+    final leftW = (_leftPaneWidth ?? defaultLeft).clamp(260.0, 520.0);
+    final rightW = (_rightPaneWidth ?? defaultRight).clamp(260.0, 520.0);
     final chart = _chart;
     final shown = chart == null ? null : chart.palaces[_selected ?? chart.mingIndex];
     return Focus(
       autofocus: true,
-      onKeyEvent: _onWideKey,
+      onKeyEvent: (node, e) => _onWideKey(node, e, kb),
       child: Stack(
         children: [
           Column(children: [
             Expanded(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            // 左欄：輸入表單、運限、工具
-            SizedBox(
-              width: 400,
-              child: SingleChildScrollView(
-                child: Column(children: [
-                  _buildForm(kb),
-                  _hintText(),
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(_error!, style: TextStyle(color: dk(Colors.red))),
-                    ),
-                  _buildPeriodBar(),
-                  _toolsStatus(),
-                  _quickBar(kb),
-                  _traceStepsPanel(),
-                  const Divider(height: 16),
-                  _buildToolGroupsInline(kb),
-                ]),
+            if (_showLeftPane) ...[
+              // 左欄：輸入表單、運限、工具
+              SizedBox(
+                width: leftW,
+                child: Scrollbar(
+                  controller: _leftPaneScroll,
+                  interactive: true,
+                  child: SingleChildScrollView(
+                    controller: _leftPaneScroll,
+                    child: Column(children: [
+                      _buildForm(kb),
+                      _hintText(),
+                      _calendarBanner(),
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Text(_error!, style: TextStyle(color: dk(Colors.red))),
+                        ),
+                      _buildPeriodBar(),
+                      _toolsStatus(),
+                      _quickBar(kb),
+                      _traceStepsPanel(),
+                      const Divider(height: 16),
+                      _buildToolGroupsInline(kb),
+                    ]),
+                  ),
+                ),
               ),
-            ),
-            VerticalDivider(width: 1, color: divider),
+              _wideResizeHandle(
+                divider: divider,
+                onDrag: (dx) => _refresh(
+                    () => _leftPaneWidth = (leftW + dx).clamp(260.0, 520.0)),
+                onReset: () => _refresh(() => _leftPaneWidth = null),
+              ),
+            ],
             // 中欄：盤面，依視窗高度縮放
             Expanded(
               child: Column(children: [
@@ -105,33 +193,45 @@ extension _WideLayout on _ChartPageState {
                 Expanded(child: Center(child: _buildChart(kb))),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
-                  child: Text('方向鍵切換宮位　PageUp／PageDown 切換流年　Esc 取消選取',
+                  child: Text('方向鍵切換宮位　PageUp／PageDown 換流年　Ctrl+K 找功能　Ctrl+S 儲存　F11 全螢幕　Esc 取消',
                       style: TextStyle(
                           fontSize: 11,
                           color: isDark ? const Color(0xFF8C8C9A) : const Color(0xFF8A8378))),
                 ),
               ]),
             ),
-            VerticalDivider(width: 1, color: divider),
-            // 右欄：所選宮位解讀（未選時顯示命宮）
-            SizedBox(
-              width: 420,
-              child: shown == null
-                  ? const Center(child: Text('請先排盤'))
-                  : ListView(
-                      key: ValueKey('wide-detail-${shown.index}'),
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                      children: [
-                        if (_selected == null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Text('點選宮位或用方向鍵切換；目前顯示命宮',
-                                style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
-                          ),
-                        ..._palaceDetail(kb, shown, (action) => action()),
-                      ],
-                    ),
-            ),
+            if (_showRightPane) ...[
+              _wideResizeHandle(
+                divider: divider,
+                onDrag: (dx) => _refresh(
+                    () => _rightPaneWidth = (rightW - dx).clamp(260.0, 520.0)),
+                onReset: () => _refresh(() => _rightPaneWidth = null),
+              ),
+              // 右欄：所選宮位解讀（未選時顯示命宮）
+              SizedBox(
+                width: rightW,
+                child: shown == null
+                    ? const Center(child: Text('請先排盤'))
+                    : Scrollbar(
+                        controller: _rightPaneScroll,
+                        interactive: true,
+                        child: ListView(
+                          key: ValueKey('wide-detail-${shown.index}'),
+                          controller: _rightPaneScroll,
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                          children: [
+                            if (_selected == null)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Text('點選宮位或用方向鍵切換；目前顯示命宮',
+                                    style: TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)))),
+                              ),
+                            ..._palaceDetail(kb, shown, (action) => action()),
+                          ],
+                        ),
+                      ),
+              ),
+            ],
           ]),
         ),
         _buildTopicBar(kb),
