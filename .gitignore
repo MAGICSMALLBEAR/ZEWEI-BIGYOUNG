@@ -16,6 +16,7 @@ flutter_app/.dart_tool/
 flutter_app/release/*.apk
 flutter_app/release/*.zip
 flutter_app/release/*-windows-x64/
+art/solar_terms/originals/
 *.apk
 *.ipa
 __pycache__/
