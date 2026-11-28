@@ -7,10 +7,11 @@ import 'package:ziwei/chart_text.dart' as ctext;
 import 'package:ziwei/share_long.dart';
 import 'package:ziwei/ziwei.dart' as zw;
 
-Future<ui.Image> _board(int w) async {
+Future<ui.Image> _board(int w, {int? height, Color color = const Color(0xFFFFFFFF)}) async {
+  final h = height ?? w;
   final rec = ui.PictureRecorder();
-  Canvas(rec).drawRect(Rect.fromLTWH(0, 0, w.toDouble(), w.toDouble()), Paint()..color = const Color(0xFFFFFFFF));
-  return rec.endRecording().toImage(w, w);
+  Canvas(rec).drawRect(Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()), Paint()..color = color);
+  return rec.endRecording().toImage(w, h);
 }
 
 int _pngHeight(List<int> b) => (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23];
@@ -41,5 +42,29 @@ void main() {
     expect(_pngHeight(png), greaterThan(600 * 1.8));
     expect(_pngHeight(marked), _pngHeight(png), reason: '浮水印不改變尺寸');
     expect(marked, isNot(equals(png)), reason: '浮水印要畫上去');
+  });
+
+  test('長圖：盤面比寬還高時（窄螢幕、直書），文字接在盤面下方不疊進盤面', () async {
+    final c = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
+    final lines = ctext.longImageLines(ctext.chartText(c, footer: false));
+    const colors = LongImageColors(
+        background: Color(0xFFFFFFFF), text: Color(0xFF222222), heading: Color(0xFF111111), line: Color(0xFF333333), muted: Color(0xFF999999));
+    final board = await _board(600, height: 900, color: const Color(0xFFFF0000));
+    final png = await composeLongImage(board, lines, colors: colors);
+    board.dispose();
+    expect(_pngWidth(png), 600);
+    final codec = await ui.instantiateImageCodec(png);
+    final img = (await codec.getNextFrame()).image;
+    final rgba = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    expect(img.height, greaterThan(900 + 200), reason: '高度要包含整塊盤面再加文字');
+    var foreign = 0;
+    for (var y = 0; y < 900; y++) {
+      for (var x = 0; x < 600; x += 3) {
+        final o = (y * 600 + x) * 4;
+        if (rgba.getUint8(o) != 0xFF || rgba.getUint8(o + 1) != 0 || rgba.getUint8(o + 2) != 0) foreign++;
+      }
+    }
+    img.dispose();
+    expect(foreign, 0, reason: '盤面範圍內不應出現分隔線或文字');
   });
 }

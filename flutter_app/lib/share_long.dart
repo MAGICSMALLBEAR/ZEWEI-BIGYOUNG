@@ -42,7 +42,8 @@ Future<Uint8List> composeLongImage(
     blocks.add((painter(raw, head ? fs * 1.12 : fs, head ? colors.heading : colors.text, bold: head), 0));
   }
   final foot = painter(longImageFooter, w * 0.015, colors.muted);
-  var y = w + pad * 0.4;
+  // 文字接在盤面截圖下方：盤面是螢幕擷取，高度不一定等於寬度（窄螢幕、直書版型都比較高）
+  var y = board.height + pad * 0.4;
   final lineY = y;
   y += pad * 0.7;
   final placed = <(TextPainter, double)>[];
