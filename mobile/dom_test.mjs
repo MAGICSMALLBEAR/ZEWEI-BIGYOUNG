@@ -2217,6 +2217,23 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     check(store.sheetContent.innerHTML.includes('生年干支') || store.sheetContent.innerHTML.includes('差異'), '開啟立春換年預覽應列出受影響盤面差異');
   }
 
+  // 萬年曆節氣風景橫幅與三候時間軸
+  {
+    store.sheet.handlers.click({ target: { id: '', closest: (sel) => sel === '[data-tool]' ? { dataset: { tool: 'perpetualCalBtn' } } : null } });
+    check(store.sheetContent.innerHTML.includes('id="pcalSolarHero"') && store.sheetContent.innerHTML.includes('id="pcalHouTl"'), '萬年曆應顯示節氣風景橫幅與三候進度時間軸');
+    check(store.sheetContent.innerHTML.includes('./solar_terms/'), '預設應顯示節氣風景圖路徑');
+    el('pcalBannerMode').value = 'minimal';
+    el('pcalBannerMode').handlers.change ? el('pcalBannerMode').handlers.change() : el('pcalBannerMode').onchange();
+    check(store.sheetContent.innerHTML.includes('pcal-hero minimal') && !store.sheetContent.innerHTML.includes('pcal-hero-bg'), '切換僅時間軸後不載入背景圖');
+    el('pcalBannerMode').value = 'off';
+    el('pcalBannerMode').onchange();
+    check(!store.sheetContent.innerHTML.includes('id="pcalSolarHero"'), '關閉橫幅後應隱藏節氣橫幅');
+    el('pcalBannerMode').value = 'full';
+    el('pcalBannerMode').onchange();
+    check(JSON.parse(localStorage.getItem('ziwei.prefs')).calendarSolarBanner === 'full', '背景偏好應寫入 ziwei.prefs');
+    closeSheetIfOpen();
+  }
+
   // 紫微百科與驗證（92 格資料與分頁）
   {
     check(global.CLASSICAL_ENCYCLOPEDIA && global.CLASSICAL_ENCYCLOPEDIA.patterns.length === 92, '92 古書格局應已載入');

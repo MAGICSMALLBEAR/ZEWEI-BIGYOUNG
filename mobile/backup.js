@@ -13,7 +13,8 @@
   /** 存在 PWA 顯示設定（ziwei.prefs）、與 App 設定同名的鍵 */
   const PREF_KEYS = ['textScale', 'fontKey', 'theme', 'palaceFriend', 'palaceCareer', 'arrowStyle', 'centerLayout', 'centerText',
     'boardDensity', 'boardTheme', 'quickBar', 'quickButtons', 'displayNames',
-    'showPalaceAges', 'showDirections', 'boardFont', 'hiddenStarGroups', 'boardMode', 'boardLayout', 'selfHuaDisplay', 'selfHuaBadgeStyle'];
+    'showPalaceAges', 'showDirections', 'boardFont', 'hiddenStarGroups', 'boardMode', 'boardLayout', 'selfHuaDisplay', 'selfHuaBadgeStyle',
+    'calendarSolarBanner'];
   /** 只存在本機、不進備份的設定（App 與 PWA） */
   const SECRET_KEYS = ['gemini_api_key', 'gemini_model', 'gemini', 'ai', 'ai_api_keys', 'backupState', 'syncBaselines'];
   const PALACE_RE = /^\d{4}-\d{2}-\d{2}$/;

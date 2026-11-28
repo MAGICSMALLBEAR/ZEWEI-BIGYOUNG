@@ -127,6 +127,27 @@ void main() {
     expect(ics, contains('BEGIN:VCALENDAR'));
     expect(ics, contains('立春'));
     expect(ics, contains('天赦日'));
+
+    // 24 節氣風景與三候對照
+    expect(pc.solarTermMetaList.length, 24);
+    for (var i = 0; i < 24; i++) {
+      final meta = pc.solarTermMeta(i);
+      expect(meta.hous.length, 3);
+      expect(meta.houIcons.length, 3);
+      expect(File(meta.assetPath).existsSync(), isTrue, reason: meta.assetPath);
+    }
+    expect(pc.solarTermMeta(21).file, '01_lichun.webp');
+    expect(pc.solarTermMeta(0).file, '04_chunfen.webp');
+    expect(pc.solarTermMeta(18).file, '22_dongzhi.webp');
+    expect(pc.houIndexOf(0), 0);
+    expect(pc.houIndexOf(4), 0);
+    expect(pc.houIndexOf(5), 1);
+    expect(pc.houIndexOf(10), 2);
+    expect(pc.termProgressRatio(0, 15), 0.0);
+    expect(pc.termProgressRatio(5, 10), closeTo(1 / 3, 1e-6));
+    expect(pc.normalizeSolarBannerMode('minimal'), 'minimal');
+    expect(pc.normalizeSolarBannerMode('off'), 'off');
+    expect(pc.normalizeSolarBannerMode('invalid'), 'full');
   });
 
   testWidgets('首頁今日曆訊列顯示與開關、進入萬年曆並切換一般／命理師雙模式', (tester) async {
@@ -147,6 +168,40 @@ void main() {
     expect(getData().settings['calendarProMode'], isTrue);
     expect(find.text('黃曆找吉日'), findsOneWidget);
     expect(find.text('五鼠遁十二時辰'), findsOneWidget);
+
+    // 節氣風景橫幅、三候進度時間軸與顯示模式切換
+    expect(find.byKey(const ValueKey('pcal-solar-banner')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pcal-hou-timeline')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pcal-banner-menu')));
+    await _settle(tester);
+    await tester.tap(find.text('僅時間軸（無背景圖）'), warnIfMissed: false);
+    await _settle(tester);
+    expect(getData().settings['calendarSolarBanner'], 'minimal');
+    expect(find.byKey(const ValueKey('pcal-solar-banner')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('pcal-banner-menu')));
+    await _settle(tester);
+    await tester.tap(find.text('關閉節氣橫幅'), warnIfMissed: false);
+    await _settle(tester);
+    expect(getData().settings['calendarSolarBanner'], 'off');
+    expect(find.byKey(const ValueKey('pcal-solar-banner')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('pcal-banner-menu')));
+    await _settle(tester);
+    await tester.tap(find.text('風景橫幅＋時間軸'), warnIfMissed: false);
+    await _settle(tester);
+    expect(getData().settings['calendarSolarBanner'], 'full');
+
+    // 切到「24 節氣」分頁：四季橫向時間軸與點選切換預覽
+    await tester.tap(find.byKey(const ValueKey('pcal-tab-1')));
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('pcal-season-timeline')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pcal-term-node-21')));
+    await _settle(tester);
+    expect(find.text('跳至該日'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('pcal-tab-0')));
+    await _settle(tester);
 
     // 切到「看此日流日」返回首頁並測試收起首頁今日曆訊列
     await tester.ensureVisible(find.byKey(const ValueKey('pcal-open-daily')));

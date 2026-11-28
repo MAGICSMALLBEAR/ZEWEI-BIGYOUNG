@@ -1,7 +1,7 @@
 name: ziwei
 description: 紫微斗數排盤與解讀（離線）
 publish_to: 'none'
-version: 0.61.0+66
+version: 0.62.0+67
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -37,6 +37,7 @@ flutter:
     - assets/overlay_rules.json
     - assets/classical_encyclopedia.json
     - assets/companions/
+    - assets/solar_terms/
   # 內建字型（SIL OFL）；其餘可選字型在 App 內下載，見 lib/display_prefs.dart
   fonts:
     - family: Huninn

@@ -416,6 +416,27 @@ try {
   check('真瀏覽器精確節氣交界比較顯示立春 04:02 並可切換立春換年預覽', v38?.term && v38?.lichunOn, JSON.stringify(v38));
   check('真瀏覽器整合報告範本保存與複習卡自訂間隔／封存皆正常', v38?.tplSaved && v38?.ivText && v38?.archivedVisible, JSON.stringify(v38));
   check('真瀏覽器 WebCrypto 密碼加密備份可匯出、拒錯密碼並正確解密', v38?.isEnc && v38?.wrongKind === 'wrongPassword' && v38?.decOk, JSON.stringify(v38));
+  const pcalUi = await ev(`(async () => {
+    document.getElementById('perpetualCalBtn').click();
+    const hero = !!document.getElementById('pcalSolarHero');
+    const houTl = !!document.getElementById('pcalHouTl');
+    const bgStyle = document.querySelector('#pcalSolarHero .pcal-hero-bg')?.style?.backgroundImage || '';
+    const mode = document.getElementById('pcalBannerMode');
+    mode.value = 'minimal'; mode.dispatchEvent(new Event('change'));
+    const minimalOk = document.getElementById('pcalSolarHero')?.classList.contains('minimal') && !document.querySelector('#pcalSolarHero .pcal-hero-bg');
+    const mode2 = document.getElementById('pcalBannerMode');
+    mode2.value = 'full'; mode2.dispatchEvent(new Event('change'));
+    document.querySelector('[data-pcal-tab="1"]').click();
+    const ytlCount = document.querySelectorAll('#pcalYearTl [data-pcal-term-idx]').length;
+    document.querySelector('#pcalYearTl [data-pcal-term-idx="21"]').click();
+    const previewOk = document.getElementById('pcalTermPreview')?.textContent?.includes('立春');
+    const thumbOk = document.querySelectorAll('#pcalRoot img.pcal-thumb').length === 24;
+    document.getElementById('close').click();
+    return { hero, houTl, bgHasWebp: bgStyle.includes('.webp'), minimalOk, ytlCount, previewOk, thumbOk };
+  })()`);
+  check('真瀏覽器萬年曆節氣風景橫幅、三候進度軸與四季 24 節氣時間軸正常',
+    pcalUi?.hero && pcalUi?.houTl && pcalUi?.bgHasWebp && pcalUi?.minimalOk && pcalUi?.ytlCount === 24 && pcalUi?.previewOk && pcalUi?.thumbOk,
+    JSON.stringify(pcalUi));
   const idbSwitch = await ev(`(async () => {
     await window.__ziweiDisk.flush();
     const beforeInfo = window.__ziweiDisk.info();

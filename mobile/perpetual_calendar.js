@@ -491,11 +491,74 @@
     return lines.join('\r\n') + '\r\n';
   }
 
+  const HOU_ICONS_BY_SEASON = {
+    '春': ['🌱', '🌿', '🌸'],
+    '夏': ['🌿', '🪷', '☀️'],
+    '秋': ['🍃', '🌾', '🍁'],
+    '冬': ['🧊', '❄️', '🏮'],
+  };
+
+  const SOLAR_TERM_META = [
+    { order: 1, file: '01_lichun.webp', name: '立春', season: '春', accent: '#3E7B5A', milestone: '立', icon: '🌸', hous: ['東風解凍', '蟄蟲始振', '魚陟負冰'] },
+    { order: 2, file: '02_yushui.webp', name: '雨水', season: '春', accent: '#3E7B5A', milestone: '', icon: '🌧', hous: ['獺祭魚', '候雁北', '草木萌動'] },
+    { order: 3, file: '03_jingzhe.webp', name: '驚蟄', season: '春', accent: '#3E7B5A', milestone: '', icon: '🌱', hous: ['桃始華', '倉庚鳴', '鷹化為鳩'] },
+    { order: 4, file: '04_chunfen.webp', name: '春分', season: '春', accent: '#3E7B5A', milestone: '分', icon: '🌗', hous: ['玄鳥至', '雷乃發聲', '始電'] },
+    { order: 5, file: '05_qingming.webp', name: '清明', season: '春', accent: '#3E7B5A', milestone: '', icon: '🌈', hous: ['桐始華', '田鼠化為鴽', '虹始見'] },
+    { order: 6, file: '06_guyu.webp', name: '穀雨', season: '春', accent: '#3E7B5A', milestone: '', icon: '🍃', hous: ['萍始生', '鳴鳩拂其羽', '戴勝降於桑'] },
+    { order: 7, file: '07_lixia.webp', name: '立夏', season: '夏', accent: '#B85266', milestone: '立', icon: '🌿', hous: ['螻蟈鳴', '蚯蚓出', '王瓜生'] },
+    { order: 8, file: '08_xiaoman.webp', name: '小滿', season: '夏', accent: '#B85266', milestone: '', icon: '🌾', hous: ['苦菜秀', '靡草死', '麥秋至'] },
+    { order: 9, file: '09_mangzhong.webp', name: '芒種', season: '夏', accent: '#B85266', milestone: '', icon: '🌱', hous: ['螳螂生', '鵙始鳴', '反舌無聲'] },
+    { order: 10, file: '10_xiazhi.webp', name: '夏至', season: '夏', accent: '#B85266', milestone: '至', icon: '☀️', hous: ['鹿角解', '蜩始鳴', '半夏生'] },
+    { order: 11, file: '11_xiaoshu.webp', name: '小暑', season: '夏', accent: '#B85266', milestone: '', icon: '🎋', hous: ['溫風至', '蟋蟀居壁', '鷹始摯'] },
+    { order: 12, file: '12_dashu.webp', name: '大暑', season: '夏', accent: '#B85266', milestone: '', icon: '✨', hous: ['腐草為螢', '土潤溽暑', '大雨時行'] },
+    { order: 13, file: '13_liqiu.webp', name: '立秋', season: '秋', accent: '#B5762B', milestone: '立', icon: '🍂', hous: ['涼風至', '白露降', '寒蟬鳴'] },
+    { order: 14, file: '14_chushu.webp', name: '處暑', season: '秋', accent: '#B5762B', milestone: '', icon: '🌾', hous: ['鷹乃祭鳥', '天地始肅', '禾乃登'] },
+    { order: 15, file: '15_bailu.webp', name: '白露', season: '秋', accent: '#B5762B', milestone: '', icon: '💧', hous: ['鴻雁來', '玄鳥歸', '群鳥養羞'] },
+    { order: 16, file: '16_qiufen.webp', name: '秋分', season: '秋', accent: '#B5762B', milestone: '分', icon: '🌗', hous: ['雷始收聲', '蟄蟲坯戶', '水始涸'] },
+    { order: 17, file: '17_hanlu.webp', name: '寒露', season: '秋', accent: '#B5762B', milestone: '', icon: '🌼', hous: ['鴻雁來賓', '雀入大水為蛤', '菊有黃華'] },
+    { order: 18, file: '18_shuangjiang.webp', name: '霜降', season: '秋', accent: '#B5762B', milestone: '', icon: '🍁', hous: ['豺乃祭獸', '草木黃落', '蟄蟲咸俯'] },
+    { order: 19, file: '19_lidong.webp', name: '立冬', season: '冬', accent: '#3A6087', milestone: '立', icon: '🧊', hous: ['水始冰', '地始凍', '雉入大水為蜃'] },
+    { order: 20, file: '20_xiaoxue.webp', name: '小雪', season: '冬', accent: '#3A6087', milestone: '', icon: '🌨', hous: ['虹藏不見', '天氣上升地氣下降', '閉塞而成冬'] },
+    { order: 21, file: '21_daxue.webp', name: '大雪', season: '冬', accent: '#3A6087', milestone: '', icon: '❄️', hous: ['鶡鴠不鳴', '虎始交', '荔挺出'] },
+    { order: 22, file: '22_dongzhi.webp', name: '冬至', season: '冬', accent: '#3A6087', milestone: '至', icon: '🌙', hous: ['蚯蚓結', '麋角解', '水泉動'] },
+    { order: 23, file: '23_xiaohan.webp', name: '小寒', season: '冬', accent: '#3A6087', milestone: '', icon: '🐦', hous: ['雁北鄉', '鵲始巢', '雉始雊'] },
+    { order: 24, file: '24_dahan.webp', name: '大寒', season: '冬', accent: '#3A6087', milestone: '', icon: '❄️', hous: ['雞始乳', '征鳥厲疾', '水澤腹堅'] },
+  ];
+
+  function solarTermMeta(termIndex) {
+    const idx = ((termIndex + 3) % 24 + 24) % 24;
+    const item = SOLAR_TERM_META[idx];
+    return {
+      ...item,
+      assetPath: './solar_terms/' + item.file,
+      houIcons: HOU_ICONS_BY_SEASON[item.season] || HOU_ICONS_BY_SEASON['冬'],
+    };
+  }
+
+  function houIndexOf(daysSincePrevTerm) {
+    return daysSincePrevTerm < 5 ? 0 : (daysSincePrevTerm < 10 ? 1 : 2);
+  }
+
+  function houStageLabel(houIdx) {
+    return ['初候', '二候', '三候'][Math.max(0, Math.min(2, houIdx))];
+  }
+
+  function termProgressRatio(daysSincePrevTerm, daysToNextTerm) {
+    const total = daysSincePrevTerm + daysToNextTerm;
+    if (total <= 0) return 0;
+    return Math.max(0, Math.min(1, daysSincePrevTerm / total));
+  }
+
+  function normalizeSolarBannerMode(v) {
+    return v === 'minimal' || v === 'off' ? v : 'full';
+  }
+
   const api = {
-    ZODIACS, WEEKDAYS, LUNAR_MONTHS, LUNAR_DAYS,
+    ZODIACS, WEEKDAYS, LUNAR_MONTHS, LUNAR_DAYS, SOLAR_TERM_META,
     minguoYearLabel, zodiacSign, lunarDayText, lunarMonthText, moonPhase, daysInLunarMonth,
     dayInfo, monthGrid, yearSolarTerms, zodiacAgeTable, daysBetween, offsetDate,
     searchAuspiciousDays, searchByGanzhi, monthPersonalMarkers, buildTermsIcs,
+    solarTermMeta, houIndexOf, houStageLabel, termProgressRatio, normalizeSolarBannerMode, formatHm,
   };
   if (isNode) module.exports = api;
   else root.PerpetualCalendar = api;

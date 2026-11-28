@@ -12,6 +12,8 @@ class PerpetualCalendarPage extends StatefulWidget {
     super.key,
     required this.initialProMode,
     required this.onProModeChanged,
+    this.initialSolarBanner = 'full',
+    this.onSolarBannerChanged,
     required this.records,
     required this.events,
     required this.hasChart,
@@ -25,6 +27,8 @@ class PerpetualCalendarPage extends StatefulWidget {
 
   final bool initialProMode;
   final Future<void> Function(bool pro) onProModeChanged;
+  final String initialSolarBanner;
+  final Future<void> Function(String mode)? onSolarBannerChanged;
   final List<Map<String, dynamic>> records;
   final List<Map<String, dynamic>> events;
   final bool hasChart;
@@ -41,6 +45,8 @@ class PerpetualCalendarPage extends StatefulWidget {
 
 class _PerpetualCalendarPageState extends State<PerpetualCalendarPage> {
   late bool _proMode;
+  late String _solarBanner; // full | minimal | off
+  int? _focusedTermIndex;
   late int _year;
   late int _month;
   late int _selectedDay;
@@ -82,6 +88,7 @@ class _PerpetualCalendarPageState extends State<PerpetualCalendarPage> {
   void initState() {
     super.initState();
     _proMode = widget.initialProMode;
+    _solarBanner = pc.normalizeSolarBannerMode(widget.initialSolarBanner);
     final now = DateTime.now();
     _year = now.year.clamp(1600, 2600);
     _month = now.month;
@@ -107,6 +114,13 @@ class _PerpetualCalendarPageState extends State<PerpetualCalendarPage> {
       if (!pro && _tab > 2) _tab = 2;
     });
     widget.onProModeChanged(pro);
+  }
+
+  void _setSolarBanner(String mode) {
+    final next = pc.normalizeSolarBannerMode(mode);
+    if (_solarBanner == next) return;
+    setState(() => _solarBanner = next);
+    widget.onSolarBannerChanged?.call(next);
   }
 
   void _goToday() {
@@ -380,6 +394,34 @@ class _PerpetualCalendarPageState extends State<PerpetualCalendarPage> {
               onPressed: _goToday,
               child: const Text('今天'),
             ),
+            PopupMenuButton<String>(
+              key: const ValueKey('pcal-banner-menu'),
+              tooltip: '節氣風景背景',
+              initialValue: _solarBanner,
+              icon: Icon(
+                _solarBanner == 'full'
+                    ? Icons.landscape_outlined
+                    : (_solarBanner == 'minimal' ? Icons.timeline : Icons.hide_image_outlined),
+              ),
+              onSelected: _setSolarBanner,
+              itemBuilder: (_) => [
+                CheckedPopupMenuItem<String>(
+                  value: 'full',
+                  checked: _solarBanner == 'full',
+                  child: const Text('風景橫幅＋時間軸'),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'minimal',
+                  checked: _solarBanner == 'minimal',
+                  child: const Text('僅時間軸（無背景圖）'),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'off',
+                  checked: _solarBanner == 'off',
+                  child: const Text('關閉節氣橫幅'),
+                ),
+              ],
+            ),
             const SizedBox(width: 4),
           ],
         ),
@@ -416,26 +458,35 @@ class _PerpetualCalendarPageState extends State<PerpetualCalendarPage> {
     required pc.PerpetualDayInfo selected,
     required Map<int, List<pc.PersonalCalMark>> marks,
   }) {
-    if (_tab == 1) return _buildSolarTermsTab();
+    if (_tab == 1) return _buildSolarTermsTab(selected);
     if (_proMode && _tab == 2) return _buildAuspiciousTab();
     if ((_proMode && _tab == 3) || (!_proMode && _tab == 2)) return _buildToolsTab();
 
     if (isWide) {
-      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          flex: 6,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(12, 4, 8, 24),
-            child: _buildCalendarPanel(grid, marks),
+      return Column(children: [
+        if (_solarBanner != 'off')
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+            child: _buildSolarHeroBanner(selected, isWide: true),
           ),
-        ),
-        const VerticalDivider(width: 1),
         Expanded(
-          flex: 5,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(12, 4, 14, 24),
-            child: _buildDayDetail(selected, marks[selected.d] ?? const []),
-          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              flex: 6,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(12, 4, 8, 24),
+                child: _buildCalendarPanel(grid, marks),
+              ),
+            ),
+            const VerticalDivider(width: 1),
+            Expanded(
+              flex: 5,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(12, 4, 14, 24),
+                child: _buildDayDetail(selected, marks[selected.d] ?? const []),
+              ),
+            ),
+          ]),
         ),
       ]);
     }
@@ -443,9 +494,329 @@ class _PerpetualCalendarPageState extends State<PerpetualCalendarPage> {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(10, 4, 10, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (_solarBanner != 'off') ...[
+          _buildSolarHeroBanner(selected, isWide: false),
+          const SizedBox(height: 8),
+        ],
         _buildCalendarPanel(grid, marks),
         const SizedBox(height: 10),
         _buildDayDetail(selected, marks[selected.d] ?? const []),
+      ]),
+    );
+  }
+
+  Color _solarAccentFg(pc.SolarTermMeta meta, bool isDark) {
+    final base = Color(meta.accentValue);
+    return isDark ? (Color.lerp(base, Colors.white, 0.35) ?? base) : base;
+  }
+
+  Widget _buildSolarArtworkCard({
+    required pc.SolarTermMeta meta,
+    required Widget child,
+    Key? cardKey,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = Color(meta.accentValue);
+    final borderColor = isDark ? const Color(0xFF333642) : const Color(0xFFE3DDD2);
+    final baseBg = isDark ? const Color(0xFF1A1C23) : const Color(0xFFFBF8F3);
+
+    return Container(
+      key: cardKey,
+      decoration: BoxDecoration(
+        color: baseBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(13),
+        child: Stack(children: [
+          if (_solarBanner == 'full') ...[
+            Positioned.fill(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 350),
+                child: SizedBox.expand(
+                  key: ValueKey(meta.file),
+                  child: Image.asset(
+                    meta.assetPath,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.centerRight,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
+            if (isDark)
+              Positioned.fill(child: Container(color: const Color(0x6B12141A))),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    stops: const [0.0, 0.38, 0.68, 1.0],
+                    colors: isDark
+                        ? const [
+                            Color(0xEE15171E),
+                            Color(0xCC15171E),
+                            Color(0x7015171E),
+                            Color(0x2E15171E),
+                          ]
+                        : const [
+                            Color(0xEFFBF8F3),
+                            Color(0xD4FBF8F3),
+                            Color(0x59FBF8F3),
+                            Color(0x00FBF8F3),
+                          ],
+                  ),
+                ),
+              ),
+            ),
+          ] else
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      accent.withValues(alpha: isDark ? 0.22 : 0.10),
+                      baseBg,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          child,
+        ]),
+      ),
+    );
+  }
+
+  Widget _buildSolarHeroBanner(pc.PerpetualDayInfo info, {required bool isWide}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final meta = pc.solarTermMeta(info.prevTerm.index);
+    final accentFg = _solarAccentFg(meta, isDark);
+    final houIdx = pc.houIndexOf(info.daysSincePrevTerm);
+    final ratio = pc.termProgressRatio(info.daysSincePrevTerm, info.daysToNextTerm);
+    final muted = isDark ? const Color(0xFFB8B2A8) : const Color(0xFF5D564E);
+
+    return _buildSolarArtworkCard(
+      cardKey: const ValueKey('pcal-solar-banner'),
+      meta: meta,
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(14, 12, isWide && _solarBanner == 'full' ? 160 : 14, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: accentFg.withValues(alpha: isDark ? 0.24 : 0.14),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: accentFg.withValues(alpha: 0.45)),
+                ),
+                child: Text('${meta.season}季', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accentFg)),
+              ),
+              Text(meta.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.1)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: info.prevTerm.isJie ? dk(const Color(0xFFB3121B)) : dk(const Color(0xFF14508C)),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(info.prevTerm.isJie ? '節' : '氣',
+                    style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700)),
+              ),
+              if (info.seasonTag.isNotEmpty) _tagChip(info.seasonTag, accentFg),
+              if (info.moonPhase.isNotEmpty) Text(info.moonPhase, style: const TextStyle(fontSize: 12)),
+            ]),
+            const SizedBox(height: 4),
+            Text(
+              '${info.y}/${info.m}/${info.d} 星期${info.weekdayName} · 農曆 ${info.lunarFull}',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: muted),
+            ),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xB31D2028) : const Color(0xCCFFFFFF),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: accentFg.withValues(alpha: 0.35)),
+                ),
+                child: Text(
+                  '${meta.houIcons[houIdx]} ${pc.houStageLabel(houIdx)}・${meta.hous[houIdx]} · 第 ${info.daysSincePrevTerm + 1} 天',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accentFg),
+                ),
+              ),
+              if (info.termToday != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: dk(const Color(0xFFB3121B)).withValues(alpha: isDark ? 0.25 : 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: dk(const Color(0xFFB3121B)).withValues(alpha: 0.5)),
+                  ),
+                  child: Text(
+                    '✦ 今日 ${pc.formatHm(info.termToday!.at)} 交${info.termToday!.name}',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: dk(const Color(0xFFB3121B))),
+                  ),
+                ),
+            ]),
+          ]),
+        ),
+        _buildHouTimelineStrip(info, meta, houIdx, ratio, isWide: isWide),
+      ]),
+    );
+  }
+
+  Widget _buildHouTimelineStrip(
+    pc.PerpetualDayInfo info,
+    pc.SolarTermMeta meta,
+    int houIdx,
+    double ratio, {
+    required bool isWide,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentFg = _solarAccentFg(meta, isDark);
+    final stripBg = isDark ? const Color(0xCC15171E) : const Color(0xDDFBF8F3);
+    final railBg = isDark ? const Color(0xFF2D303B) : const Color(0xFFE2DBD0);
+    final hairline = isDark ? const Color(0xFF2D303B) : const Color(0xFFE5DEC9);
+    final muted = isDark ? const Color(0xFFA8A298) : const Color(0xFF6B655D);
+    final prevAt = info.prevTerm.at;
+    final nextAt = info.nextTerm.at;
+
+    return Container(
+      key: const ValueKey('pcal-hou-timeline'),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      decoration: BoxDecoration(
+        color: stripBg,
+        border: Border(top: BorderSide(color: hairline)),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          InkWell(
+            onTap: () => _jumpToDate(prevAt.year, prevAt.month, prevAt.day),
+            borderRadius: BorderRadius.circular(6),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 2),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: info.prevTerm.isJie ? dk(const Color(0xFFB3121B)) : dk(const Color(0xFF14508C)),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '${info.prevTerm.name} ${prevAt.month}/${prevAt.day} ${pc.formatHm(prevAt)}',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: muted),
+                ),
+              ]),
+            ),
+          ),
+          const Spacer(),
+          InkWell(
+            onTap: () => _jumpToDate(nextAt.year, nextAt.month, nextAt.day),
+            borderRadius: BorderRadius.circular(6),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 2),
+              child: Text(
+                '${info.nextTerm.name} ${info.daysToNextTerm == 0 ? '今日' : '還有 ${info.daysToNextTerm} 天'} →',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accentFg),
+              ),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 5),
+        SizedBox(
+          height: 16,
+          child: LayoutBuilder(builder: (context, constraints) {
+            final w = constraints.maxWidth;
+            final dotLeft = (w * ratio - 6).clamp(0.0, (w - 12).clamp(0.0, double.infinity));
+            return Stack(alignment: Alignment.centerLeft, children: [
+              Container(
+                height: 4,
+                width: w,
+                decoration: BoxDecoration(color: railBg, borderRadius: BorderRadius.circular(2)),
+              ),
+              Container(
+                height: 4,
+                width: (w * ratio).clamp(0.0, w),
+                decoration: BoxDecoration(color: accentFg, borderRadius: BorderRadius.circular(2)),
+              ),
+              for (final frac in const [0.16, 0.50, 0.84])
+                Positioned(
+                  left: (w * frac - 3).clamp(0.0, (w - 6).clamp(0.0, double.infinity)),
+                  child: Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: ratio >= frac ? accentFg : railBg,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: isDark ? const Color(0xFF15171E) : Colors.white, width: 1),
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: dotLeft,
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: accentFg,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                ),
+              ),
+            ]);
+          }),
+        ),
+        const SizedBox(height: 3),
+        Row(children: [
+          for (var i = 0; i < 3; i++)
+            Expanded(
+              child: Text(
+                '${meta.houIcons[i]} ${pc.houStageLabel(i)}${isWide ? '・${meta.hous[i]}' : ''}',
+                textAlign: i == 0 ? TextAlign.left : (i == 1 ? TextAlign.center : TextAlign.right),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: i == houIdx ? FontWeight.w800 : FontWeight.w500,
+                  color: i == houIdx ? accentFg : muted,
+                ),
+              ),
+            ),
+        ]),
+        if (_proMode && info.termToday != null) ...[
+          const SizedBox(height: 6),
+          Row(children: [
+            for (final h in info.hours)
+              Expanded(
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 1),
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  decoration: BoxDecoration(
+                    color: h.hasSolarTerm ? dk(const Color(0xFFB3121B)) : railBg.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    h.hasSolarTerm ? '✦${zw.zhiChars[h.zhiIndex]}' : zw.zhiChars[h.zhiIndex],
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: h.hasSolarTerm ? FontWeight.w800 : FontWeight.w500,
+                      color: h.hasSolarTerm ? Colors.white : muted,
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ],
       ]),
     );
   }
@@ -816,9 +1187,19 @@ class _PerpetualCalendarPageState extends State<PerpetualCalendarPage> {
     );
   }
 
-  Widget _buildSolarTermsTab() {
+  Widget _buildSolarTermsTab(pc.PerpetualDayInfo selected) {
     final rows = pc.yearSolarTerms(_year);
     final now = DateTime.now();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final focusedIdx = _focusedTermIndex ?? selected.prevTerm.index;
+    final focusedRow = rows.firstWhere(
+      (r) => r.term.index == focusedIdx,
+      orElse: () => rows.first,
+    );
+    final focusedMeta = pc.solarTermMeta(focusedRow.term.index);
+    final focusedAccent = _solarAccentFg(focusedMeta, isDark);
+    final muted = isDark ? const Color(0xFFB8B2A8) : const Color(0xFF5D564E);
+
     return ListView(padding: const EdgeInsets.all(14), children: [
       Row(children: [
         IconButton(icon: const Icon(Icons.chevron_left), onPressed: _year > 1600 ? () => setState(() => _year--) : null),
@@ -837,28 +1218,233 @@ class _PerpetualCalendarPageState extends State<PerpetualCalendarPage> {
           ),
       ]),
       const SizedBox(height: 4),
-      Text('時區為東八區（UTC+8），點擊任一節氣可直接跳至該月月曆。紅色標記為八字換月「節」。',
+      Text('時區為東八區（UTC+8），點選上方四季時間軸可預覽風景與三候，點擊列表或「跳至該日」切到該月月曆。',
           style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),
       const SizedBox(height: 8),
-      for (final r in rows)
-        Card(
-          child: ListTile(
-            dense: true,
-            leading: CircleAvatar(
-              radius: 16,
-              backgroundColor: r.term.isJie ? dk(const Color(0xFFB3121B)) : dk(const Color(0xFF14508C)),
-              child: Text(r.term.isJie ? '節' : '氣',
-                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
-            ),
-            title: Text('${r.term.name}　${r.dateText} ${r.timeText}',
-                style: TextStyle(
-                  fontWeight: r.term.at.year == now.year && r.term.at.isAfter(now) ? FontWeight.w800 : FontWeight.w600,
-                )),
-            subtitle: Text('農曆 ${r.lunarText} · 黃經 ${r.term.longitude}°'),
-            onTap: () => _jumpToDate(r.term.at.year, r.term.at.month, r.term.at.day),
+      SizedBox(
+        key: const ValueKey('pcal-season-timeline'),
+        height: 86,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            for (final r in rows)
+              _buildYearTermNode(r, focused: r.term.index == focusedRow.term.index, isDark: isDark),
+          ]),
+        ),
+      ),
+      if (_solarBanner != 'off') ...[
+        const SizedBox(height: 8),
+        _buildSolarArtworkCard(
+          meta: focusedMeta,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: focusedAccent.withValues(alpha: isDark ? 0.24 : 0.14),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: focusedAccent.withValues(alpha: 0.45)),
+                  ),
+                  child: Text('${focusedMeta.season}季',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: focusedAccent)),
+                ),
+                Text('${focusedMeta.icon} ${focusedRow.term.name}',
+                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: focusedRow.term.isJie ? dk(const Color(0xFFB3121B)) : dk(const Color(0xFF14508C)),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(focusedRow.term.isJie ? '節' : '氣',
+                      style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700)),
+                ),
+              ]),
+              const SizedBox(height: 4),
+              Text(
+                '${focusedRow.dateText} ${focusedRow.timeText} · 農曆 ${focusedRow.lunarText} · 黃經 ${focusedRow.term.longitude}°',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: muted),
+              ),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 4, children: [
+                for (var hi = 0; hi < 3; hi++)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xB31D2028) : const Color(0xCCFFFFFF),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: focusedAccent.withValues(alpha: 0.3)),
+                    ),
+                    child: Text(
+                      '${focusedMeta.houIcons[hi]} ${pc.houStageLabel(hi)}・${focusedMeta.hous[hi]}',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: focusedAccent),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                icon: const Icon(Icons.event, size: 16),
+                label: const Text('跳至該日'),
+                onPressed: () => _jumpToDate(focusedRow.term.at.year, focusedRow.term.at.month, focusedRow.term.at.day),
+              ),
+            ]),
           ),
         ),
+      ],
+      const SizedBox(height: 10),
+      for (final r in rows)
+        Builder(builder: (context) {
+          final meta = pc.solarTermMeta(r.term.index);
+          final isFocused = r.term.index == focusedRow.term.index;
+          return Card(
+            shape: isFocused
+                ? RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: _solarAccentFg(meta, isDark), width: 1.4),
+                  )
+                : null,
+            child: ListTile(
+              dense: true,
+              leading: _solarBanner == 'full'
+                  ? SizedBox(
+                      width: 56,
+                      height: 38,
+                      child: Stack(children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: Image.asset(
+                            meta.assetPath,
+                            width: 56,
+                            height: 38,
+                            fit: BoxFit.cover,
+                            alignment: Alignment.centerRight,
+                            errorBuilder: (_, __, ___) => Container(color: Color(meta.accentValue).withValues(alpha: 0.2)),
+                          ),
+                        ),
+                        Positioned(
+                          left: 2,
+                          top: 2,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
+                            decoration: BoxDecoration(
+                              color: r.term.isJie ? dk(const Color(0xFFB3121B)) : dk(const Color(0xFF14508C)),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(r.term.isJie ? '節' : '氣',
+                                style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                      ]),
+                    )
+                  : CircleAvatar(
+                      radius: 16,
+                      backgroundColor: r.term.isJie ? dk(const Color(0xFFB3121B)) : dk(const Color(0xFF14508C)),
+                      child: Text(r.term.isJie ? '節' : '氣',
+                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                    ),
+              title: Text('${r.term.name}　${r.dateText} ${r.timeText}',
+                  style: TextStyle(
+                    fontWeight: r.term.at.year == now.year && r.term.at.isAfter(now) ? FontWeight.w800 : FontWeight.w600,
+                  )),
+              subtitle: Text('農曆 ${r.lunarText} · ${meta.hous.join('・')}'),
+              onTap: () => _jumpToDate(r.term.at.year, r.term.at.month, r.term.at.day),
+            ),
+          );
+        }),
     ]);
+  }
+
+  Widget _buildYearTermNode(pc.YearSolarTermRow r, {required bool focused, required bool isDark}) {
+    final meta = pc.solarTermMeta(r.term.index);
+    final accent = _solarAccentFg(meta, isDark);
+    final muted = isDark ? const Color(0xFFA8A298) : const Color(0xFF6B655D);
+
+    Widget marker;
+    if (meta.milestone == '立') {
+      marker = Container(
+        width: 22,
+        height: 22,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: focused ? accent : (isDark ? const Color(0xFF232631) : Colors.white),
+          borderRadius: BorderRadius.circular(5),
+          border: Border.all(color: accent, width: 1.5),
+        ),
+        child: Text('立', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: focused ? Colors.white : accent)),
+      );
+    } else if (meta.milestone == '分' || meta.milestone == '至') {
+      marker = Container(
+        width: 22,
+        height: 22,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: focused ? accent.withValues(alpha: 0.2) : (isDark ? const Color(0xFF232631) : Colors.white),
+          shape: BoxShape.circle,
+          border: Border.all(color: accent, width: 1.5),
+        ),
+        child: Text(meta.icon, style: const TextStyle(fontSize: 11)),
+      );
+    } else if (r.term.isJie) {
+      marker = Container(
+        width: 14,
+        height: 14,
+        decoration: BoxDecoration(
+          color: accent,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: focused ? 2 : 1),
+        ),
+      );
+    } else {
+      marker = Container(
+        width: 14,
+        height: 14,
+        decoration: BoxDecoration(
+          color: focused ? accent.withValues(alpha: 0.25) : (isDark ? const Color(0xFF1A1C23) : Colors.white),
+          shape: BoxShape.circle,
+          border: Border.all(color: accent, width: 1.8),
+        ),
+      );
+    }
+
+    return InkWell(
+      key: ValueKey('pcal-term-node-${r.term.index}'),
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => setState(() => _focusedTermIndex = r.term.index),
+      child: Container(
+        width: 64,
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        decoration: BoxDecoration(
+          color: focused ? accent.withValues(alpha: isDark ? 0.18 : 0.10) : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          border: focused ? Border.all(color: accent.withValues(alpha: 0.5)) : null,
+        ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          SizedBox(
+            height: 24,
+            child: Stack(alignment: Alignment.center, children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                child: Container(height: 2.5, color: accent.withValues(alpha: 0.45)),
+              ),
+              marker,
+            ]),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            r.term.name,
+            maxLines: 1,
+            style: TextStyle(fontSize: 12, fontWeight: focused ? FontWeight.w800 : FontWeight.w600, color: focused ? accent : null),
+          ),
+          Text(
+            '${r.term.at.month}/${r.term.at.day}',
+            style: TextStyle(fontSize: 10, color: muted),
+          ),
+        ]),
+      ),
+    );
   }
 
   Widget _buildAuspiciousTab() => ListView(padding: const EdgeInsets.all(14), children: [

@@ -62,6 +62,11 @@ extension _LaunchersUi on _ChartPageState {
             _library.settings = {..._library.settings, 'calendarProMode': pro};
             await _persistLibrary();
           },
+          initialSolarBanner: pc.normalizeSolarBannerMode(_library.settings['calendarSolarBanner']),
+          onSolarBannerChanged: (mode) async {
+            _library.settings = {..._library.settings, 'calendarSolarBanner': mode};
+            await _persistLibrary();
+          },
           records: _history,
           events: _library.events,
           hasChart: _chart != null,

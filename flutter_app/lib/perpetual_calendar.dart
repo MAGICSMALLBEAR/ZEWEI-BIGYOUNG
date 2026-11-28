@@ -695,3 +695,91 @@ String buildTermsIcs(int year) {
   buf.writeln('END:VCALENDAR');
   return buf.toString();
 }
+
+/// 二十四節氣風景圖與三候中繼資料（依立春 01 → 大寒 24 排序）。
+class SolarTermMeta {
+  const SolarTermMeta({
+    required this.order,
+    required this.file,
+    required this.name,
+    required this.season,
+    required this.accentValue,
+    required this.milestone,
+    required this.icon,
+    required this.hous,
+  });
+
+  final int order;
+  final String file;
+  final String name;
+  final String season;
+  final int accentValue;
+  final String milestone;
+  final String icon;
+  final List<String> hous;
+
+  String get assetPath => 'assets/solar_terms/$file';
+
+  List<String> get houIcons {
+    switch (season) {
+      case '春':
+        return const ['🌱', '🌿', '🌸'];
+      case '夏':
+        return const ['🌿', '🪷', '☀️'];
+      case '秋':
+        return const ['🍃', '🌾', '🍁'];
+      default:
+        return const ['🧊', '❄️', '🏮'];
+    }
+  }
+}
+
+const List<SolarTermMeta> solarTermMetaList = [
+  SolarTermMeta(order: 1, file: '01_lichun.webp', name: '立春', season: '春', accentValue: 0xFF3E7B5A, milestone: '立', icon: '🌸', hous: ['東風解凍', '蟄蟲始振', '魚陟負冰']),
+  SolarTermMeta(order: 2, file: '02_yushui.webp', name: '雨水', season: '春', accentValue: 0xFF3E7B5A, milestone: '', icon: '🌧', hous: ['獺祭魚', '候雁北', '草木萌動']),
+  SolarTermMeta(order: 3, file: '03_jingzhe.webp', name: '驚蟄', season: '春', accentValue: 0xFF3E7B5A, milestone: '', icon: '🌱', hous: ['桃始華', '倉庚鳴', '鷹化為鳩']),
+  SolarTermMeta(order: 4, file: '04_chunfen.webp', name: '春分', season: '春', accentValue: 0xFF3E7B5A, milestone: '分', icon: '🌗', hous: ['玄鳥至', '雷乃發聲', '始電']),
+  SolarTermMeta(order: 5, file: '05_qingming.webp', name: '清明', season: '春', accentValue: 0xFF3E7B5A, milestone: '', icon: '🌈', hous: ['桐始華', '田鼠化為鴽', '虹始見']),
+  SolarTermMeta(order: 6, file: '06_guyu.webp', name: '穀雨', season: '春', accentValue: 0xFF3E7B5A, milestone: '', icon: '🍃', hous: ['萍始生', '鳴鳩拂其羽', '戴勝降於桑']),
+  SolarTermMeta(order: 7, file: '07_lixia.webp', name: '立夏', season: '夏', accentValue: 0xFFB85266, milestone: '立', icon: '🌿', hous: ['螻蟈鳴', '蚯蚓出', '王瓜生']),
+  SolarTermMeta(order: 8, file: '08_xiaoman.webp', name: '小滿', season: '夏', accentValue: 0xFFB85266, milestone: '', icon: '🌾', hous: ['苦菜秀', '靡草死', '麥秋至']),
+  SolarTermMeta(order: 9, file: '09_mangzhong.webp', name: '芒種', season: '夏', accentValue: 0xFFB85266, milestone: '', icon: '🌱', hous: ['螳螂生', '鵙始鳴', '反舌無聲']),
+  SolarTermMeta(order: 10, file: '10_xiazhi.webp', name: '夏至', season: '夏', accentValue: 0xFFB85266, milestone: '至', icon: '☀️', hous: ['鹿角解', '蜩始鳴', '半夏生']),
+  SolarTermMeta(order: 11, file: '11_xiaoshu.webp', name: '小暑', season: '夏', accentValue: 0xFFB85266, milestone: '', icon: '🎋', hous: ['溫風至', '蟋蟀居壁', '鷹始摯']),
+  SolarTermMeta(order: 12, file: '12_dashu.webp', name: '大暑', season: '夏', accentValue: 0xFFB85266, milestone: '', icon: '✨', hous: ['腐草為螢', '土潤溽暑', '大雨時行']),
+  SolarTermMeta(order: 13, file: '13_liqiu.webp', name: '立秋', season: '秋', accentValue: 0xFFB5762B, milestone: '立', icon: '🍂', hous: ['涼風至', '白露降', '寒蟬鳴']),
+  SolarTermMeta(order: 14, file: '14_chushu.webp', name: '處暑', season: '秋', accentValue: 0xFFB5762B, milestone: '', icon: '🌾', hous: ['鷹乃祭鳥', '天地始肅', '禾乃登']),
+  SolarTermMeta(order: 15, file: '15_bailu.webp', name: '白露', season: '秋', accentValue: 0xFFB5762B, milestone: '', icon: '💧', hous: ['鴻雁來', '玄鳥歸', '群鳥養羞']),
+  SolarTermMeta(order: 16, file: '16_qiufen.webp', name: '秋分', season: '秋', accentValue: 0xFFB5762B, milestone: '分', icon: '🌗', hous: ['雷始收聲', '蟄蟲坯戶', '水始涸']),
+  SolarTermMeta(order: 17, file: '17_hanlu.webp', name: '寒露', season: '秋', accentValue: 0xFFB5762B, milestone: '', icon: '🌼', hous: ['鴻雁來賓', '雀入大水為蛤', '菊有黃華']),
+  SolarTermMeta(order: 18, file: '18_shuangjiang.webp', name: '霜降', season: '秋', accentValue: 0xFFB5762B, milestone: '', icon: '🍁', hous: ['豺乃祭獸', '草木黃落', '蟄蟲咸俯']),
+  SolarTermMeta(order: 19, file: '19_lidong.webp', name: '立冬', season: '冬', accentValue: 0xFF3A6087, milestone: '立', icon: '🧊', hous: ['水始冰', '地始凍', '雉入大水為蜃']),
+  SolarTermMeta(order: 20, file: '20_xiaoxue.webp', name: '小雪', season: '冬', accentValue: 0xFF3A6087, milestone: '', icon: '🌨', hous: ['虹藏不見', '天氣上升地氣下降', '閉塞而成冬']),
+  SolarTermMeta(order: 21, file: '21_daxue.webp', name: '大雪', season: '冬', accentValue: 0xFF3A6087, milestone: '', icon: '❄️', hous: ['鶡鴠不鳴', '虎始交', '荔挺出']),
+  SolarTermMeta(order: 22, file: '22_dongzhi.webp', name: '冬至', season: '冬', accentValue: 0xFF3A6087, milestone: '至', icon: '🌙', hous: ['蚯蚓結', '麋角解', '水泉動']),
+  SolarTermMeta(order: 23, file: '23_xiaohan.webp', name: '小寒', season: '冬', accentValue: 0xFF3A6087, milestone: '', icon: '🐦', hous: ['雁北鄉', '鵲始巢', '雉始雊']),
+  SolarTermMeta(order: 24, file: '24_dahan.webp', name: '大寒', season: '冬', accentValue: 0xFF3A6087, milestone: '', icon: '❄️', hous: ['雞始乳', '征鳥厲疾', '水澤腹堅']),
+];
+
+/// 以 `SolarTerm.index`（0=春分、21=立春）取得對應節氣風景與三候資訊。
+SolarTermMeta solarTermMeta(int termIndex) {
+  final idx = ((termIndex + 3) % 24 + 24) % 24;
+  return solarTermMetaList[idx];
+}
+
+int houIndexOf(int daysSincePrevTerm) => daysSincePrevTerm < 5 ? 0 : (daysSincePrevTerm < 10 ? 1 : 2);
+
+String houStageLabel(int houIdx) => const ['初候', '二候', '三候'][houIdx.clamp(0, 2)];
+
+double termProgressRatio(int daysSincePrevTerm, int daysToNextTerm) {
+  final total = daysSincePrevTerm + daysToNextTerm;
+  if (total <= 0) return 0.0;
+  return (daysSincePrevTerm / total).clamp(0.0, 1.0);
+}
+
+String normalizeSolarBannerMode(dynamic v) {
+  if (v == 'minimal' || v == 'off') return v as String;
+  return 'full';
+}
+
+String formatHm(DateTime t) => '${_two(t.hour)}:${_two(t.minute)}';

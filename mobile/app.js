@@ -4862,6 +4862,8 @@
     if (!PC) return;
     const now = new Date();
     let proMode = prefs().calendarProMode === true;
+    let solarBanner = PC.normalizeSolarBannerMode(prefs().calendarSolarBanner);
+    let focusedTermIndex = null;
     let displayYear = Math.max(1600, Math.min(2600, now.getFullYear()));
     let displayMonth = now.getMonth() + 1;
     let selectedDay = now.getDate();
@@ -4898,6 +4900,58 @@
       return false;
     };
 
+    const fmtYmdMs = (ms) => {
+      const dt = new Date(ms);
+      return dt.getUTCFullYear() + '-' + String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' + String(dt.getUTCDate()).padStart(2, '0');
+    };
+    const fmtMdMs = (ms) => {
+      const dt = new Date(ms);
+      return (dt.getUTCMonth() + 1) + '/' + dt.getUTCDate();
+    };
+    const renderSolarHero = (info) => {
+      const meta = PC.solarTermMeta(info.prevTerm.index);
+      const houIdx = PC.houIndexOf(info.daysSincePrevTerm);
+      const ratio = PC.termProgressRatio(info.daysSincePrevTerm, info.daysToNextTerm);
+      const pct = (ratio * 100).toFixed(1) + '%';
+      const prevYmd = fmtYmdMs(info.prevTerm.at);
+      const nextYmd = fmtYmdMs(info.nextTerm.at);
+      const isJiePrev = (info.prevTerm.index * 15 - 315) % 30 === 0;
+      return '<div id="pcalSolarHero" class="pcal-hero' + (solarBanner === 'minimal' ? ' minimal' : '') + '" style="--st-accent:' + meta.accent + '">' +
+        (solarBanner === 'full' ? '<div class="pcal-hero-bg" style="background-image:url(\'' + escHtml(meta.assetPath) + '\')"></div>' : '') +
+        '<div class="pcal-hero-fade"></div>' +
+        '<div class="pcal-hero-body">' +
+        '  <div class="pcal-hero-head">' +
+        '    <span class="pcal-hero-season" style="color:' + meta.accent + '">' + escHtml(meta.season) + '季</span>' +
+        '    <span class="pcal-hero-title">' + escHtml(meta.name) + '</span>' +
+        '    <span class="pcal-hero-jie" style="background:' + (isJiePrev ? '#b3121b' : '#14508c') + '">' + (isJiePrev ? '節' : '氣') + '</span>' +
+        (info.seasonTag ? '<span class="pill" style="color:' + meta.accent + '">' + escHtml(info.seasonTag) + '</span>' : '') +
+        (info.moonPhase ? '<span style="font-size:12px">' + escHtml(info.moonPhase) + '</span>' : '') +
+        '  </div>' +
+        '  <div class="pcal-hero-meta">' + info.y + '/' + info.m + '/' + info.d + ' 星期' + escHtml(info.weekdayName) + ' · 農曆 ' + escHtml(info.lunarFull) + '</div>' +
+        '  <div class="pcal-hero-hous">' +
+        '    <span class="pcal-hero-hou" style="color:' + meta.accent + '">' + meta.houIcons[houIdx] + ' ' + PC.houStageLabel(houIdx) + '・' + escHtml(meta.hous[houIdx]) + ' · 第 ' + (info.daysSincePrevTerm + 1) + ' 天</span>' +
+        (info.termToday ? '<span class="pcal-hero-hou" style="color:#b3121b;border-color:rgba(179,18,27,0.4)">✦ 今日 ' + PC.formatHm(info.termToday.at) + ' 交' + escHtml(info.termToday.name) + '</span>' : '') +
+        '  </div>' +
+        '</div>' +
+        '<div id="pcalHouTl" class="pcal-tl">' +
+        '  <div class="pcal-tl-ends">' +
+        '    <span class="pcal-tl-end" data-pcal-jump="' + prevYmd + '"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:' + (isJiePrev ? '#b3121b' : '#14508c') + '"></span>' + escHtml(info.prevTerm.name) + ' ' + fmtMdMs(info.prevTerm.at) + ' ' + PC.formatHm(info.prevTerm.at) + '</span>' +
+        '    <span class="pcal-tl-end" style="color:' + meta.accent + '" data-pcal-jump="' + nextYmd + '">' + escHtml(info.nextTerm.name) + ' ' + (info.daysToNextTerm === 0 ? '今日' : '還有 ' + info.daysToNextTerm + ' 天') + ' →</span>' +
+        '  </div>' +
+        '  <div class="pcal-tl-rail"><div class="pcal-tl-track">' +
+        '    <div class="pcal-tl-fill" style="width:' + pct + ';background:' + meta.accent + '"></div>' +
+        [16, 50, 84].map((p) => '<span class="pcal-tl-tick" style="left:' + p + '%;background:' + (ratio * 100 >= p ? meta.accent : '#ccc5b8') + '"></span>').join('') +
+        '    <span class="pcal-tl-dot" style="left:' + pct + ';background:' + meta.accent + '"></span>' +
+        '  </div></div>' +
+        '  <div class="pcal-tl-hous">' + [0, 1, 2].map((i) =>
+          '<span class="' + (i === houIdx ? 'on' : '') + '" style="' + (i === houIdx ? 'color:' + meta.accent : '') + '">' + meta.houIcons[i] + ' ' + PC.houStageLabel(i) + '・' + escHtml(meta.hous[i]) + '</span>'
+        ).join('') + '</div>' +
+        (proMode && info.termToday ? '<div class="pcal-tl-hours">' + info.hours.map((h) =>
+          '<span class="pcal-tl-hr' + (h.hasSolarTerm ? ' on' : '') + '">' + (h.hasSolarTerm ? '✦' : '') + Z.ZHI[h.zhiIndex] + '</span>'
+        ).join('') + '</div>' : '') +
+        '</div></div>';
+    };
+
     function render() {
       readyAlmanac(() => !!$('pcalRoot'), render);
       const grid = PC.monthGrid(displayYear, displayMonth);
@@ -4913,7 +4967,12 @@
 
       let html = '<div id="pcalRoot"><div class="pcal-top">' +
         '<h2 style="margin:0">📆 萬年曆</h2>' +
-        '<div style="display:flex;gap:6px;align-items:center">' +
+        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+        '  <select id="pcalBannerMode" aria-label="節氣背景顯示" style="font-size:12px;padding:3px 6px">' +
+        '    <option value="full"' + (solarBanner === 'full' ? ' selected' : '') + '>風景橫幅</option>' +
+        '    <option value="minimal"' + (solarBanner === 'minimal' ? ' selected' : '') + '>僅時間軸</option>' +
+        '    <option value="off"' + (solarBanner === 'off' ? ' selected' : '') + '>關閉橫幅</option>' +
+        '  </select>' +
         '  <div class="pcal-seg">' +
         '    <button type="button" id="pcalModeGen" class="' + (!proMode ? 'on' : '') + '">一般</button>' +
         '    <button type="button" id="pcalModePro" class="' + (proMode ? 'on' : '') + '">命理師</button>' +
@@ -5021,18 +5080,60 @@
           (state.chart ? '<button type="button" class="mini" id="pcalGoZeri">開擇日</button>' : '') +
           '</div></div>';
 
+        if (solarBanner !== 'off') html += renderSolarHero(selected);
         html += '<div class="pcal-split"><div>' + left + '</div><div>' + right + '</div></div>';
       } else if (tab === 1) {
         const rows = PC.yearSolarTerms(displayYear);
+        const fIdx = focusedTermIndex != null ? focusedTermIndex : selected.prevTerm.index;
+        const focusedRow = rows.find((r) => r.index === fIdx) || rows[0];
+        const fMeta = PC.solarTermMeta(focusedRow.index);
         html += '<div class="cal-header"><button type="button" class="mini" id="pcalPrevY">◀ 前一年</button>' +
           '<b>' + displayYear + ' 年（' + PC.minguoYearLabel(displayYear) + '）二十四節氣</b>' +
           '<button type="button" class="mini" id="pcalNextY">下一年 ▶</button>' +
           (proMode ? '<button type="button" class="mini" id="pcalExportIcs">匯出 .ics</button>' : '') +
-          '</div><p class="meta">東八區（UTC+8）交節時刻；紅底標記為八字換月「節」。點選可跳至該月月曆。</p>' +
-          rows.map((r) =>
-            '<div class="tool" data-pcal-jump="' + r.dateText + '"><b>' + (r.isJie ? '🔴 ' : '🔵 ') + escHtml(r.name) + '　' + r.dateText + ' ' + r.timeText + '</b>' +
-            '<small>農曆 ' + escHtml(r.lunarText) + '</small></div>'
-          ).join('');
+          '</div><p class="meta">東八區（UTC+8）交節時刻；點選四季時間軸預覽風景與三候，點擊列表或「跳至該日」切至該月月曆。</p>';
+        html += '<div id="pcalYearTl" class="pcal-ytl">' + rows.map((r) => {
+          const m = PC.solarTermMeta(r.index);
+          const on = r.index === focusedRow.index;
+          const mk = m.milestone === '立'
+            ? '<span class="pcal-ytl-mark seal" style="' + (on ? 'background:' + m.accent + ';color:#fff' : 'color:' + m.accent) + '">立</span>'
+            : ((m.milestone === '分' || m.milestone === '至')
+              ? '<span class="pcal-ytl-mark celestial" style="color:' + m.accent + '">' + m.icon + '</span>'
+              : (r.isJie
+                ? '<span class="pcal-ytl-mark jie" style="background:' + m.accent + '"></span>'
+                : '<span class="pcal-ytl-mark qi" style="color:' + m.accent + '"></span>'));
+          return '<div class="pcal-ytl-node' + (on ? ' on' : '') + '" style="color:' + m.accent + ';--st-accent:' + m.accent + '" data-pcal-term-idx="' + r.index + '">' +
+            '<div class="pcal-ytl-track">' + mk + '</div>' +
+            '<div style="font-size:12px;font-weight:' + (on ? '800' : '600') + ';color:var(--ink)">' + escHtml(r.name) + '</div>' +
+            '<div style="font-size:10px;color:var(--muted)">' + fmtMdMs(r.at) + '</div>' +
+            '</div>';
+        }).join('') + '</div>';
+        if (solarBanner !== 'off') {
+          html += '<div id="pcalTermPreview" class="pcal-hero' + (solarBanner === 'minimal' ? ' minimal' : '') + '" style="--st-accent:' + fMeta.accent + '">' +
+            (solarBanner === 'full' ? '<div class="pcal-hero-bg" style="background-image:url(\'' + escHtml(fMeta.assetPath) + '\')"></div>' : '') +
+            '<div class="pcal-hero-fade"></div>' +
+            '<div class="pcal-hero-body">' +
+            '  <div class="pcal-hero-head">' +
+            '    <span class="pcal-hero-season" style="color:' + fMeta.accent + '">' + escHtml(fMeta.season) + '季</span>' +
+            '    <span class="pcal-hero-title">' + fMeta.icon + ' ' + escHtml(focusedRow.name) + '</span>' +
+            '    <span class="pcal-hero-jie" style="background:' + (focusedRow.isJie ? '#b3121b' : '#14508c') + '">' + (focusedRow.isJie ? '節' : '氣') + '</span>' +
+            '  </div>' +
+            '  <div class="pcal-hero-meta">' + focusedRow.dateText + ' ' + focusedRow.timeText + ' · 農曆 ' + escHtml(focusedRow.lunarText) + ' · 黃經 ' + focusedRow.longitude + '°</div>' +
+            '  <div class="pcal-hero-hous">' + [0, 1, 2].map((hi) =>
+              '<span class="pcal-hero-hou" style="color:' + fMeta.accent + '">' + fMeta.houIcons[hi] + ' ' + PC.houStageLabel(hi) + '・' + escHtml(fMeta.hous[hi]) + '</span>'
+            ).join('') + '</div>' +
+            '  <div style="margin-top:8px"><button type="button" class="mini" data-pcal-jump="' + focusedRow.dateText + '">跳至該日</button></div>' +
+            '</div></div>';
+        }
+        html += rows.map((r) => {
+          const m = PC.solarTermMeta(r.index);
+          const lead = solarBanner === 'full'
+            ? '<div class="pcal-thumb-wrap"><img class="pcal-thumb" loading="lazy" src="' + escHtml(m.assetPath) + '" alt="' + escHtml(r.name) + '"><span class="pcal-thumb-tag" style="background:' + (r.isJie ? '#b3121b' : '#14508c') + '">' + (r.isJie ? '節' : '氣') + '</span></div>'
+            : '<span>' + (r.isJie ? '🔴 ' : '🔵 ') + '</span>';
+          return '<div class="tool pcal-trow" data-pcal-jump="' + r.dateText + '">' + lead +
+            '<div><b>' + escHtml(r.name) + '　' + r.dateText + ' ' + r.timeText + '</b>' +
+            '<small>農曆 ' + escHtml(r.lunarText) + ' · ' + escHtml(m.hous.join('・')) + '</small></div></div>';
+        }).join('');
       } else if (proMode && tab === 2) {
         const hits = PC.searchAuspiciousDays({
           startY: now.getFullYear(), startM: now.getMonth() + 1, startD: now.getDate(),
@@ -5113,6 +5214,11 @@
       showSheet(html);
 
       const bindClick = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+      if ($('pcalBannerMode')) $('pcalBannerMode').onchange = () => {
+        solarBanner = PC.normalizeSolarBannerMode($('pcalBannerMode').value);
+        setPrefs({ calendarSolarBanner: solarBanner });
+        render();
+      };
       bindClick('pcalModeGen', () => { proMode = false; setPrefs({ calendarProMode: false }); render(); });
       bindClick('pcalModePro', () => { proMode = true; setPrefs({ calendarProMode: true }); render(); });
       bindClick('pcalTodayBtn', () => {
@@ -5131,6 +5237,7 @@
       if ($('pcalShowEv')) $('pcalShowEv').onchange = () => { showEvents = $('pcalShowEv').checked; render(); };
       if ($('pcalGzQ')) $('pcalGzQ').oninput = () => { monthGzQuery = $('pcalGzQ').value; render(); };
       $('sheetContent').querySelectorAll('[data-pcal-tab]').forEach((b) => { b.onclick = () => { tab = +b.dataset.pcalTab; render(); }; });
+      $('sheetContent').querySelectorAll('[data-pcal-term-idx]').forEach((el) => { el.onclick = () => { focusedTermIndex = +el.dataset.pcalTermIdx; render(); }; });
       $('sheetContent').querySelectorAll('[data-pcal-day]').forEach((c) => { c.onclick = () => { selectedDay = +c.dataset.pcalDay; render(); }; });
       $('sheetContent').querySelectorAll('[data-pcal-flt]').forEach((b) => { b.onclick = () => { const k = b.dataset.pcalFlt; monthFilter = monthFilter === k ? 'none' : k; render(); }; });
       $('sheetContent').querySelectorAll('[data-pcal-yi]').forEach((b) => { b.onclick = () => { yiKeyword = b.dataset.pcalYi; render(); }; });
@@ -5487,6 +5594,7 @@
       if (f.method === 'number') f.number = String($('zgNum').value || '').trim();
     };
     const chip = (act, v, label, on) => '<button type="button" class="chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + escHtml(v) + '">' + escHtml(label) + '</button>';
+
     function render() {
       const n = G.NOTICES[f.school], t = G.TOPICS.find((x) => x.id === f.topic);
       const cb = f.method === 'number' ? G.castBranch('number', f.number) : null;

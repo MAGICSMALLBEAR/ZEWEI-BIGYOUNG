@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -48,6 +48,20 @@ const gzHits = PC.searchByGanzhi({ startYear: 2024, endYear: 2024, dayGz: '甲�
 check(gzHits.some((h) => h.dateText === '2024-01-01'), '干支反查應能找到 2024-01-01 甲子日');
 const ics = PC.buildTermsIcs(2026);
 check(ics.includes('BEGIN:VCALENDAR') && ics.includes('立春') && ics.includes('天赦日'), '.ics 應包含節氣與天赦日');
+
+// 24 節氣風景與三候中繼資料
+check(PC.SOLAR_TERM_META.length === 24, '應有 24 個節氣風景中繼資料');
+for (let i = 0; i < 24; i++) {
+  const meta = PC.solarTermMeta(i);
+  check(meta.hous.length === 3 && meta.houIcons.length === 3, '節氣三候與圖示應為 3 項：' + meta.name);
+  check(existsSync(new URL('./solar_terms/' + meta.file, import.meta.url)), '缺少節氣風景圖：' + meta.file);
+}
+check(PC.solarTermMeta(21).file === '01_lichun.webp', '立春對應 01_lichun.webp');
+check(PC.solarTermMeta(0).file === '04_chunfen.webp', '春分對應 04_chunfen.webp');
+check(PC.solarTermMeta(18).file === '22_dongzhi.webp', '冬至對應 22_dongzhi.webp');
+check(PC.houIndexOf(0) === 0 && PC.houIndexOf(5) === 1 && PC.houIndexOf(10) === 2, '三候分段應為 0/5/10 天');
+check(PC.termProgressRatio(0, 15) === 0 && Math.abs(PC.termProgressRatio(5, 10) - 1 / 3) < 1e-6, '節氣進度比計算正確');
+check(PC.normalizeSolarBannerMode('minimal') === 'minimal' && PC.normalizeSolarBannerMode('off') === 'off' && PC.normalizeSolarBannerMode('bad') === 'full', '背景顯示模式正規化正確');
 
 if (fails.length) {
   console.log('FAIL ' + fails.length + ' / ' + n);
