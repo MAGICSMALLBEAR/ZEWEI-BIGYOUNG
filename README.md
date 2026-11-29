@@ -15,7 +15,7 @@
   <a href="https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases">下載安裝檔</a>
 </p>
 
-> **目前版本 0.67.0+72**（原始碼；三平台安裝檔下一次建置時一併更新）。最新安裝檔為 0.62.0，位於 `flutter_app/release/`，包含 Android `ziwei-0.62.0.apk`、iOS 未簽章 `ziwei-0.62.0-ios-unsigned.ipa` 與 Windows `ziwei-0.62.0-windows-x64.zip`（各附 `.sha256`）。GitHub Release 最新已發布版本見 [v0.62.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.62.0)。支援 Android 7.0／iOS 15／Windows 10 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
+> **目前版本 0.67.0+72**。最新 Android 安裝檔 `ziwei-0.67.0.apk` 已發布於 [GitHub Release v0.67.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.67.0)（本機副本在 `flutter_app/release/`，附 `.sha256`）；iOS 與 Windows 最新安裝檔仍為 0.62.0／0.65.0。支援 Android 7.0／iOS 15／Windows 10 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
 
 0.67.0 紫微牌卡改成圖卡抽牌：洗牌、牌背攤開憑直覺點選、翻牌與倒位，程式繪製牌面並可換成 AI 繪製的插畫（[繪圖提示詞](docs/紫微牌卡_牌面繪圖提示詞.md)，PWA `v77`）。0.66.0 紫微占卦第二階段：大耕版「數字推算」（洛書九宮數，可選單位並提示超出時間範圍）、存檔時設定回饋提醒（列入待回驗清單）、應驗統計（依版本、起卦方式、問題類型）與「問 AI 解卦」；飛星標籤不再蓋住宮名（PWA `v76`）。0.65.0 盤面加入「祿權科忌」四化篩選與「向心長線」：向心自化可改畫成由對宮穿過中宮的長線，四化可個別隱藏（PWA `v75`）。0.64.0 新增「命盤庫共盤」：命盤庫裡同一盤型的人自動歸組並標「共盤 N」，可只看同組、從命盤選單或撥盤面板查看名單，並標出三台八座恩光天貴是否也相同（PWA `v74`）。0.63.0 在盤面上方加入「命盤選單」（盤式、截圖、命例、本命格局數、匿名顯示、快速定位今年／本月／今日）與生年、自化、神煞、左右、昌曲圖層開關，並新增「撥盤與找同盤型」：直接點年干、年支、命宮、紫微、月、時組盤，或列出 1600–2600 年間排出同一張盤的所有生辰（App／PWA `v73`）。 [撥盤說明](docs/使用手冊.md#dial)
 
