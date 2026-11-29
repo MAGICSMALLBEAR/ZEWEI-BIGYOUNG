@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'ui_helpers.dart';
 import 'package:ziwei/main.dart';
+import 'package:ziwei/chart_type.dart';
+import 'package:ziwei/dial_chart_ui.dart';
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/extra.dart' as ex;
 import 'package:ziwei/bazi.dart' as bz;
@@ -741,6 +743,79 @@ void main() {
     await tap(tester, find.descendant(of: bar, matching: find.text('現代')));
     expect(memoryData.settings['boardLayout'], 'classic');
     expect(find.byKey(const ValueKey('trad-cell-0')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('命盤選單：盤式、格局數、匿名、快速定位；圖層開關寫入設定', (tester) async {
+    await start(tester);
+    // 圖層：左右、昌曲、生年寫進 hiddenStarGroups，再點還原
+    for (final k in ['zuoyou', 'changqu', 'birthHua']) {
+      await tap(tester, find.byKey(ValueKey('layer-$k')));
+    }
+    expect((memoryData.settings['hiddenStarGroups'] as List).toSet(), {'birthHua', 'changqu', 'zuoyou'});
+    expect(find.text('左輔'), findsNothing);
+    expect(find.text('文昌'), findsNothing);
+    for (final k in ['zuoyou', 'changqu', 'birthHua']) {
+      await tap(tester, find.byKey(ValueKey('layer-$k')));
+    }
+    expect(memoryData.settings['hiddenStarGroups'], isEmpty);
+    await tap(tester, find.byKey(const ValueKey('layer-selfHua')));
+    expect(memoryData.settings['selfHuaDisplay'], 'arrow');
+    await tap(tester, find.byKey(const ValueKey('layer-selfHua')));
+    expect(memoryData.settings['selfHuaDisplay'], 'badge');
+
+    await tap(tester, find.byKey(const ValueKey('chart-menu-btn')));
+    expect(find.text('命盤截圖'), findsOneWidget);
+    expect(find.text('另存為新命例'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^\d+ 格$')), findsOneWidget);
+    await tap(tester, find.descendant(of: find.byKey(const ValueKey('cm-chart-mode')), matching: find.text('地盤')));
+    expect(memoryData.settings['chartMode'], '地盤');
+    await tap(tester, find.descendant(of: find.byKey(const ValueKey('cm-chart-mode')), matching: find.text('天盤')));
+    expect(memoryData.settings['chartMode'], '天盤');
+    await tester.ensureVisible(find.byKey(const ValueKey('cm-privacy')));
+    await tap(tester, find.byKey(const ValueKey('cm-privacy')));
+    expect(find.text('****-**-**'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('cm-privacy')));
+    await tester.ensureVisible(find.byKey(const ValueKey('cm-jump-1')));
+    await tap(tester, find.byKey(const ValueKey('cm-jump-1')));
+    final now = DateTime.now();
+    final l = zw.toLunar(now.year, now.month, now.day);
+    expect(find.text('${l.isLeap ? '閏' : ''}${l.month}月'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('撥盤：換年干、命宮、生月即時重排，找同盤型可載入，還原回原盤', (tester) async {
+    await start(tester);
+    expect(find.text('1990-07-12'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('dial-btn')));
+    final panel = find.byKey(const ValueKey('dial-panel'));
+    expect(panel, findsOneWidget);
+    String label() => (tester.widget<DialPanel>(find.byType(DialPanel))).type.label;
+    expect(label(), startsWith('庚午年・男'));
+    await tap(tester, find.byKey(const ValueKey('dial-gan-7'))); // 辛
+    expect(label(), startsWith('辛未年・男'));
+    expect(find.text('1990-07-12'), findsNothing);
+    await tap(tester, find.byKey(const ValueKey('dial-zhi-5'))); // 巳
+    await tap(tester, find.byKey(const ValueKey('dial-month-5')));
+    await tap(tester, find.byKey(const ValueKey('dial-ming-10'))); // 命宮戌
+    final t = tester.widget<DialPanel>(find.byType(DialPanel)).type;
+    expect(t.mingIndex, 10);
+    expect(t.month, 5);
+    expect(t.hourZhi, 8); // 五月命宮戌 → 申時
+    // 只在這個局排得到的紫微位置可點；點一個可點的
+    final z = ChartType.ziweiDays(t.bureau).keys.firstWhere((k) => k != t.ziweiIndex);
+    await tap(tester, find.byKey(ValueKey('dial-ziwei-$z')));
+    expect(tester.widget<DialPanel>(find.byType(DialPanel)).type.ziweiIndex, z);
+
+    await tap(tester, find.byKey(const ValueKey('dial-find-same')));
+    final count = tester.widget<Text>(find.byKey(const ValueKey('same-count'))).data!;
+    expect(RegExp(r'共 (\d+) 筆').firstMatch(count)!.group(1), isNot('0'));
+    expect(find.textContaining('（目前的盤）'), findsOneWidget);
+    final before = tester.widget<DialPanel>(find.byType(DialPanel)).type;
+    await tap(tester, find.byType(ListTile).at(1));
+    expect(tester.widget<DialPanel>(find.byType(DialPanel)).type, before); // 載入同盤型的另一筆，盤型不變
+
+    await tap(tester, find.byKey(const ValueKey('dial-restore')));
+    expect(find.byKey(const ValueKey('dial-panel')), findsNothing);
+    expect(find.text('1990-07-12'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

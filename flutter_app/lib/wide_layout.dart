@@ -188,9 +188,14 @@ extension _WideLayout on _ChartPageState {
             // 中欄：盤面，依視窗高度縮放
             Expanded(
               child: Column(children: [
-                _boardModeBar(),
+                _boardModeBar(kb),
                 _annotationBar(),
                 Expanded(child: Center(child: _buildChart(kb))),
+                if (_dialOpen)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 340),
+                    child: SingleChildScrollView(child: _dialPanel()),
+                  ),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text('方向鍵切換宮位　PageUp／PageDown 換流年　Ctrl+K 找功能　Ctrl+S 儲存　F11 全螢幕　Esc 取消',

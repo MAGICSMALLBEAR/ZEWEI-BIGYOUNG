@@ -530,7 +530,7 @@
       // 四化以小標籤顯示，顏色依層：本命紅、大限綠、流年藍（吳明光盤面的配色）
       // 強化三代飛星重疊碰撞標記（雙忌、三忌、疊祿等）
       const badges = (s) => {
-        const huaList = Z.huaOf(chart, ov, s).filter(([layer]) => !hidden.has('periodHua') || layer === '本命');
+        const huaList = Z.huaOf(chart, ov, s).filter(([layer]) => (!hidden.has('periodHua') || layer === '本命') && (layer !== '本命' || !hidden.has('birthHua')));
         const jiCount = huaList.filter(([, mk]) => mk === '忌').length;
         const luCount = huaList.filter(([, mk]) => mk === '祿').length;
         let collisionHtml = '';
@@ -675,6 +675,7 @@
     drawAnno();
     renderDrawBar();
     renderModeBar();
+    renderDialPanel();
 
     // 主題報告按鈕：要有流年才能做三代判斷
     const bar = $('topics');
@@ -732,7 +733,7 @@
     const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // 已存命盤標記「時辰不詳」：時間是暫填，摘要列改顯示「時辰不詳（暫排 hh:mm）」
     const hu = savedEntry() && savedEntry().hourUnknown === true;
-    s.innerHTML = '<span class="sm-main">' + esc($('date').value + '　' + (hu ? '時辰不詳（暫排 ' + $('time').value + '）' : $('time').value) + '　' + $('gender').value +
+    s.innerHTML = '<span class="sm-main">' + esc((state.privacy ? '****-**-**' : $('date').value) + '　' + (hu ? '時辰不詳（暫排 ' + $('time').value + '）' : $('time').value) + '　' + $('gender').value +
       (state.twin === 2 ? '（次胎）' : state.twin >= 3 ? '（第 ' + state.twin + ' 胎・原盤' + readSchoolStore().multipleBirthPalace + '立極）' : '')) + '</span><span class="sm-sub">出生地 ' + esc($('place').value || '不校正') +
       '</span><span class="sm-edit">' + (state.formOpen ? '收合 ▲' : '✎ 修改') + '</span>';
     if (document.body && document.body.classList) document.body.classList.toggle('form-open', !!state.formOpen);
@@ -768,6 +769,7 @@
       // 快捷鍵：今年依農曆年（春節前仍是前一年），可跳出目前大限
       const ty = thisLunarYear();
       html = [['去年', ty - 1], ['今年', ty], ['明年', ty + 1]].map(([l, y]) => chip(l + ' ' + gz(y), !!ov && ov.year === y, y, 'q')).join('');
+      html += chip('本月', false, '', 'month') + chip('今日', false, '', 'day');
       html += chip('📍 此時此刻', false, '', 'now');
       if (inTong) {
         html += '<span class="psep"></span>';
@@ -809,6 +811,7 @@
     const b = e && e.target && e.target.closest ? e.target.closest('[data-pt],[data-y]') : null;
     if (!b || b.disabled) return;
     if (b.dataset.k === 'now') { syncToNow(); return; }
+    if (b.dataset.k === 'month' || b.dataset.k === 'day') { jumpToNow(b.dataset.k === 'month' ? 1 : 2); return; }
     if (b.dataset.pt === 'flow') { openFlow(); return; }
     if (b.dataset.pt) { state.ptab = b.dataset.pt; renderPeriodBar(); return; }
     if (b.dataset.k === 'd') state.ptab = '流年';
@@ -918,13 +921,23 @@
     if (!bar) return;
     const cur = PR.boardModeOf(prefs());
     const curLayout = PR.boardLayoutOf(prefs());
-    bar.innerHTML = '<span class="mlabel">盤面</span>' + Object.keys(PR.BOARD_MODES).map((k) =>
+    bar.innerHTML = '<button type="button" class="pchip cmenu-btn" data-cmenu="1" title="盤式、截圖、命例、格局、匿名與快速定位">▦ 命盤 ▾</button>' +
+      '<button type="button" class="pchip cmenu-btn' + (state.dialOpen ? ' on' : '') + '" data-dial="1" title="以年干、年支、命宮、紫微、月、時直接組盤，反查同盤型的生辰">' + (state.dialOpen ? '✕ 收起撥盤' : '⟲ 撥盤') + '</button>' +
+      '<span class="mlabel" style="margin-left:8px">盤面</span>' + Object.keys(PR.BOARD_MODES).map((k) =>
       '<button type="button" class="pchip' + (k === cur ? ' on' : '') + '" data-mode="' + k + '" title="' + escHtml(PR.BOARD_MODE_DESC[k]) + '">' +
       PR.BOARD_MODES[k] + '</button>').join('') +
       '<span class="mlabel" style="margin-left:8px">版型</span>' + Object.keys(PR.BOARD_LAYOUTS).map((k) =>
       '<button type="button" class="pchip' + (k === curLayout ? ' on' : '') + '" data-layout="' + k + '" title="' + escHtml(PR.BOARD_LAYOUT_DESC[k]) + '">' +
-      PR.BOARD_LAYOUTS[k].slice(0, 2) + '</button>').join('');
+      PR.BOARD_LAYOUTS[k].slice(0, 2) + '</button>').join('') +
+      '<span class="mlabel" style="margin-left:8px">圖層</span>' + BOARD_LAYER_CHIPS.map(([k, label]) =>
+      '<button type="button" class="pchip' + (layerOn(k) ? ' on' : '') + '" data-layer="' + k + '" title="' + escHtml(BOARD_LAYER_TIPS[k]) + '">' + label + '</button>').join('');
     bar.onclick = (e) => {
+      const cm = e && e.target && e.target.closest ? e.target.closest('[data-cmenu]') : null;
+      if (cm && cm.dataset && cm.dataset.cmenu) { openChartMenu(); return; }
+      const dl = e && e.target && e.target.closest ? e.target.closest('[data-dial]') : null;
+      if (dl && dl.dataset && dl.dataset.dial) { if (state.dialOpen) closeDial(); else openDial(); return; }
+      const ly = e && e.target && e.target.closest ? e.target.closest('[data-layer]') : null;
+      if (ly && ly.dataset && ly.dataset.layer) { toggleLayer(ly.dataset.layer); return; }
       const b = e && e.target && e.target.closest ? e.target.closest('[data-mode]') : null;
       if (b) { applyBoardPatch(PR.boardModePreset(b.dataset.mode)); return; }
       const l = e && e.target && e.target.closest ? e.target.closest('[data-layout]') : null;
@@ -940,6 +953,224 @@
     if ('palaceLabelLayers' in rest) { state.labelLayers = rest.palaceLabelLayers; store('ziwei.labelLayers', String(state.labelLayers)); delete rest.palaceLabelLayers; }
     setPrefs(rest);
     setBoardZoom(state.zoom || 1);
+  }
+
+  // ---------------------------------------------------------- 命盤選單（盤旁「命盤 ▾」）與圖層開關（同 App chart_menu_part.dart）
+  const BOARD_LAYER_CHIPS = [['birthHua', '生年'], ['selfHua', '自化'], ['shensha', '神煞'], ['zuoyou', '左右'], ['changqu', '昌曲']];
+  const BOARD_LAYER_TIPS = {
+    birthHua: '標示本命（生年）祿權科忌',
+    selfHua: '宮格邊緣畫自化箭頭（往外離心、往內向心）；關閉改為宮名旁徽章',
+    shensha: '列出神煞雜曜',
+    zuoyou: '顯示左輔、右弼（依生月）',
+    changqu: '顯示文昌、文曲（依生時）',
+  };
+  function layerOn(k) {
+    if (k === 'selfHua') return PR.selfHuaDisplayOf(prefs()) === 'arrow';
+    if (k === 'shensha') return !!state.showShensha;
+    return !PR.hiddenStarGroupsOf(prefs()).has(k);
+  }
+  function toggleLayer(k) {
+    const on = !layerOn(k);
+    if (k === 'selfHua') applyBoardPatch({ selfHuaDisplay: on ? 'arrow' : 'badge' });
+    else if (k === 'shensha') applyBoardPatch({ showShensha: on });
+    else {
+      const h = PR.hiddenStarGroupsOf(prefs());
+      if (on) h.delete(k); else h.add(k);
+      applyBoardPatch({ hiddenStarGroups: [...h].sort() });
+    }
+    renderModeBar();
+  }
+  /** 快速定位：0＝今年、1＝本月、2＝今日、3＝此時 */
+  function jumpToNow(level) {
+    if (level >= 3) { syncToNow(); return; }
+    const now = new Date();
+    const l = Z.toLunar({ y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() });
+    $('year').value = l.year;
+    state.flow = level >= 1 ? { month: l.month, leap: !!l.isLeap, day: level >= 2 ? l.day : null, hour: null } : null;
+    state.ptab = '流年';
+    submit();
+  }
+  /** 本命格局數（不含只在疊盤才成立的） */
+  function natalPatternCount() {
+    try {
+      const o = state.chart && patternOverviewData();
+      return o ? o.items.filter((e) => !e.flow).length : null;
+    } catch (e) { return null; }
+  }
+  /** 另存為新命例：同生辰另開一筆（新編號），再開儲存面板填姓名分類 */
+  function saveAsNewRecord() {
+    const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const rec = { ...currentInput(), id, saved: true, name: '', category: '未分類', tags: [], savedAt: new Date().toISOString() };
+    saveList('ziwei.history', [rec, ...history()]);
+    state.loadedRecord = rec;
+    openSave();
+  }
+  function openChartMenu() {
+    if (!state.chart) return;
+    const item = (act, icon, label, trail, disabled) => '<button type="button" class="cmenu-item" data-act="' + act + '"' + (disabled ? ' disabled' : '') + '><span>' + icon + '　' + escHtml(label) + '</span>' +
+      (trail ? '<small>' + escHtml(trail) + '</small>' : '') + '</button>';
+    const render = () => {
+      const saved = savedEntry();
+      const sch = readSchoolStore();
+      const n = natalPatternCount();
+      showSheet('<h2>命盤</h2><h3>盤式（中州天地人三盤立極）</h3><div class="cmenu-row">' +
+        Object.keys(Z.CHART_MODE_OPTIONS).map((m) => '<button type="button" class="pchip' + (sch.chartMode === m ? ' on' : '') + '" data-act="cmMode" data-v="' + m + '" title="' + escHtml(Z.CHART_MODE_OPTIONS[m]) + '">' + m + '</button>').join('') +
+        '<button type="button" class="pchip' + (state.twin === 2 ? ' on' : '') + '" data-act="cmTwin"' + ((state.twin || 1) >= 3 ? ' disabled' : '') + ' title="同性別雙胞胎的弟妹：以遷移宮立極（第 3 胎以上在門派設定）">雙胞胎次胎</button></div>' +
+        '<div class="cmenu-list">' +
+        item('cmShare', '📷', '命盤截圖') + item('cmAi', '🤖', '複製命盤問 AI') + item('cmIntro', '📖', '紫微斗數－初識命盤') +
+        '</div><h3>命例</h3><div class="cmenu-list">' +
+        item('cmUpdate', '⬇', saved ? '更新這筆命例' : '儲存這筆命例', saved ? (saved.name || '未命名') : '') +
+        item('cmSaveAs', '➕', '另存為新命例') + item('cmBirth', '📅', '編輯生辰') +
+        item('cmInfo', '👤', '編輯命例資料', saved ? '' : '尚未儲存', !saved) +
+        item('cmPatterns', '🏛', '本命格局', n == null ? '' : n + ' 格') +
+        '</div><h3>顯示</h3><div class="cmenu-row"><button type="button" class="pchip' + (state.privacy ? ' on' : '') + '" data-act="cmPrivacy">' + (state.privacy ? '✓ ' : '') + '匿名顯示</button>' +
+        '<span class="meta">隱藏姓名與出生年月日，方便截圖分享</span></div>' +
+        '<h3>快速定位</h3><div class="cmenu-row">' + ['今年', '本月', '今日', '此時'].map((t, i) => '<button type="button" class="pchip" data-act="cmJump" data-v="' + i + '">' + t + '</button>').join('') + '</div>');
+    };
+    state.sheetAct = (d) => {
+      const close = () => { state.sheetAct = null; closeSheet(); };
+      switch (d.act) {
+        case 'cmMode': writeSchoolStore({ ...readSchoolStore(), chartMode: d.v }); submit(); render(); return;
+        case 'cmTwin': state.twin = state.twin === 2 ? 1 : 2; submit(); render(); return;
+        case 'cmPrivacy': state.privacy = !state.privacy; renderSummary(); if (state.chart) draw(); render(); return;
+        case 'cmShare': close(); openShareModal(); return;
+        case 'cmAi': close(); copyChartText(); return;
+        case 'cmIntro': close(); openEncyclopediaModal(); return;
+        case 'cmUpdate': case 'cmInfo': close(); openSave(); return;
+        case 'cmSaveAs': close(); saveAsNewRecord(); return;
+        case 'cmBirth': close(); state.formOpen = true; renderSummary(); return;
+        case 'cmPatterns': close(); openPatternOverview(); return;
+        case 'cmJump': close(); jumpToNow(+d.v); return;
+      }
+    };
+    render();
+  }
+
+  // ---------------------------------------------------------- 撥盤與找同盤型（同 App chart_menu_part.dart／dial_chart_ui.dart）
+  const CTY = () => window.ZiweiChartType;
+  /** 小方盤上的地支位置（同盤面：巳午未申在上、寅丑子亥在下） */
+  const DIAL_POS = { 5: [0, 0], 6: [1, 0], 7: [2, 0], 8: [3, 0], 4: [0, 1], 9: [3, 1], 3: [0, 2], 10: [3, 2], 2: [0, 3], 1: [1, 3], 0: [2, 3], 11: [3, 3] };
+  function openDial() {
+    if (!state.chart || !CTY()) return;
+    if (!state.dialBackup) {
+      state.dialBackup = { date: $('date').value, time: $('time').value, gender: $('gender').value, place: $('place').value, twin: state.twin || 1, record: state.loadedRecord };
+    }
+    state.dialOpen = true;
+    renderModeBar();
+    renderDialPanel();
+  }
+  /** 關閉撥盤，保留目前撥出來的盤 */
+  function closeDial() {
+    state.dialOpen = false;
+    state.dialBackup = null;
+    renderModeBar();
+    renderDialPanel();
+  }
+  /** 還原開啟撥盤前的生辰 */
+  function restoreDial() {
+    const b = state.dialBackup;
+    state.dialOpen = false;
+    state.dialBackup = null;
+    if (b) {
+      $('date').value = b.date; $('time').value = b.time; $('gender').value = b.gender; $('place').value = b.place;
+      state.twin = b.twin; state.loadedRecord = b.record;
+    }
+    submit();
+    renderSummary();
+  }
+  /** 載入一筆生辰（撥盤代表生辰、同盤型結果）：不校正真太陽時、不帶命盤庫紀錄 */
+  function loadBirthHit(h, gender) {
+    $('date').value = h.dateText;
+    $('time').value = pad(h.hour) + ':' + pad(h.minute);
+    $('gender').value = gender;
+    $('place').value = NO_FIX;
+    state.loadedRecord = null;
+    state.flow = null;
+    submit();
+    renderSummary();
+  }
+  function setDial(t0) {
+    const T = CTY();
+    const t = T.normalized(t0);
+    if (T.keyOf(t) === T.keyOf(T.of(state.chart))) return;
+    const y = Number(($('date').value || '1990').slice(0, 4)) || 1990;
+    const hit = T.representativeOf(t, y, readSchoolStore());
+    if (!hit) { $('hint').textContent = '這個盤型在 1600–2600 年排不出生辰'; return; }
+    loadBirthHit(hit, t.gender);
+  }
+  function renderDialPanel() {
+    const box = $('dialPanel');
+    if (!box) return;
+    const T = CTY();
+    if (!state.dialOpen || !state.chart || !T) { box.innerHTML = ''; box.onclick = null; return; }
+    const t = T.of(state.chart), ming = T.mingOf(t), bureau = T.bureauOf(t), zd = T.ziweiDays(bureau);
+    const chip = (k, v, text, on, dis) => '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-dk="' + k + '" data-dv="' + v + '"' + (dis ? ' disabled' : '') + '>' + text + '</button>';
+    const row = (title, html) => '<div class="dial-row"><span class="mlabel">' + title + '</span><div>' + html + '</div></div>';
+    const grid = (k, title, sub, sel, enabled) => '<div class="dial-grid" data-grid="' + k + '">' +
+      Object.keys(DIAL_POS).map((z) => { const [c, r] = DIAL_POS[z]; const zi = +z;
+        return '<button type="button" class="dial-cell' + (zi === sel ? ' on' : '') + '" data-dk="' + k + '" data-dv="' + zi + '" style="grid-column:' + (c + 1) + ';grid-row:' + (r + 1) + '"' +
+          (enabled(zi) ? '' : ' disabled') + '>' + Z.ZHI[zi] + '</button>'; }).join('') +
+      '<div class="dial-mid"><small>' + title + '</small><b>' + Z.ZHI[sel] + '</b><small>' + escHtml(sub) + '</small></div></div>';
+    const b = state.chart;
+    const days = zd[t.ziweiIndex] || [];
+    box.innerHTML = '<div class="dial-head"><b>撥盤</b><span class="meta">' + escHtml(T.label(t)) + '</span>' +
+      '<button type="button" class="mini" data-dk="restore">還原原盤</button><button type="button" class="mini" data-dk="close" title="關閉撥盤（保留目前的盤）">✕</button></div>' +
+      row('年干', [...Z.GAN].map((g, i) => chip('gan', i, g, i === t.yearGan)).join('') + '<span class="psep"></span>' + ['男', '女'].map((g) => chip('gender', g, g, g === t.gender)).join('')) +
+      row('年支', T.yearZhiOptions(t.yearGan).map((z) => chip('zhi', z, Z.ZHI[z], z === t.yearZhi)).join('')) +
+      '<div class="dial-grids">' + grid('ziwei', '紫微', days.length ? '初' + days[0] + '等日' : '', t.ziweiIndex, (z) => zd[z] != null) +
+      grid('ming', '命宮', bureau, ming, () => true) +
+      '<div class="dial-mh">' + row('月', T.MONTH_NAMES.map((n, i) => chip('month', i + 1, n, i + 1 === t.month)).join('')) +
+      row('時', [...Z.ZHI].map((n, i) => chip('hour', i, n, i === t.hourZhi)).join('')) + '</div></div>' +
+      '<div class="dial-foot"><button type="button" class="go" data-dk="same">🔍 找同盤型</button><span class="meta">代表生辰 ' + escHtml($('date').value + ' ' + Z.ZHI[b.hourZhi] + '時') +
+      '。換月或換時，命宮不動；同盤型的人只有三台、八座、恩光、天貴（依生日）可能不同。</span></div>';
+    box.onclick = (e) => {
+      const el = e && e.target && e.target.closest ? e.target.closest('[data-dk]') : null;
+      if (!el || el.disabled) return;
+      const k = el.dataset.dk, v = el.dataset.dv, n = Number(v);
+      const cur = T.of(state.chart), m0 = T.mingOf(cur);
+      switch (k) {
+        case 'restore': restoreDial(); return;
+        case 'close': closeDial(); return;
+        case 'same': openSameType(cur); return;
+        case 'gan': setDial({ ...cur, yearGan: n }); return;
+        case 'gender': setDial({ ...cur, gender: v }); return;
+        case 'zhi': setDial({ ...cur, yearZhi: n }); return;
+        case 'ziwei': setDial({ ...cur, ziweiIndex: n }); return;
+        case 'ming': setDial({ ...cur, hourZhi: T.hourFor(n, cur.month) }); return;
+        case 'month': setDial({ ...cur, month: n, hourZhi: T.hourFor(m0, n) }); return;
+        case 'hour': setDial({ ...cur, hourZhi: n, month: T.monthFor(m0, n) }); return;
+      }
+    };
+  }
+  /** 找同盤型：列出年份範圍內排出同一盤型的生辰，點選載入 */
+  function openSameType(t, range) {
+    const T = CTY();
+    const [from, to] = range || [1900, 2100];
+    const hits = T.findSameType(t, { fromYear: from, toYear: to, school: readSchoolStore() });
+    const c = state.chart;
+    const isCur = (h) => c && c.birthSolar && h.y === c.birthSolar.y && h.m === c.birthSolar.m && h.d === c.birthSolar.d && h.hourZhi === c.hourZhi;
+    showSheet('<h2>找同盤型</h2><p><b>' + escHtml(T.label(t)) + '</b></p>' +
+      '<p class="meta">同盤型：十四主星、六吉六煞、祿存天馬、生年四化、宮干與大限全同；只有三台、八座、恩光、天貴依生日可能不同。子時以 00:30 代表；閏月、換年與晚子時依目前門派設定。</p>' +
+      '<div class="synform"><input id="sameFrom" type="number" value="' + from + '" style="width:6em"> – <input id="sameTo" type="number" value="' + to + '" style="width:6em"><button type="button" class="go" data-act="sameSearch">查詢</button></div>' +
+      '<p class="meta" id="sameCount">' + from + '–' + to + ' 年共 ' + hits.length + ' 筆' + (hits.length >= 500 ? '（只列前 500 筆）' : '') + '</p>' +
+      '<div class="cmenu-list">' + hits.map((h, i) => '<button type="button" class="cmenu-item" data-act="sameLoad" data-i="' + i + '"><span>' + h.dateText + '　' + h.hourText + (isCur(h) ? '　（目前的盤）' : '') +
+        '</span><small>農曆 ' + Z.GAN[((h.lunar.year - 4) % 10 + 10) % 10] + Z.ZHI[((h.lunar.year - 4) % 12 + 12) % 12] + '年' + (h.lunar.isLeap ? '閏' : '') + h.lunar.month + '月' + h.lunar.day + '日</small></button>').join('') + '</div>');
+    state.sheetAct = (d) => {
+      if (d.act === 'sameSearch') {
+        const f = Number($('sameFrom').value), e = Number($('sameTo').value);
+        if (!(f >= 1600 && e <= 2600 && f <= e)) { $('sameCount').textContent = '年份範圍需在 1600–2600 之間'; return; }
+        openSameType(t, [f, e]);
+        return;
+      }
+      if (d.act === 'sameLoad') {
+        const h = hits[+d.i];
+        if (!h) return;
+        state.sheetAct = null;
+        closeSheet();
+        loadBirthHit(h, t.gender);
+        $('hint').textContent = '已載入 ' + h.dateText + ' ' + h.hourText + '（同盤型）';
+      }
+    };
   }
 
   function drawFlying() {
@@ -1814,7 +2045,7 @@
     const centerLay = trad
       ? ['summary', 'solar', 'lunar', 'mingzhu', 'laiyin', 'qiyun', 'strength', 'baziTable', 'annual', 'decade', 'custom'].map((id) => ({ id, on: true }))
       : PR.centerLayoutOf(p.centerLayout);
-    const lines = PR.center.centerLines({ chart, ov, record: savedEntry() || {}, sharedText: p.centerText || '' }, centerLay);
+    const lines = PR.center.centerLines({ chart, ov, record: savedEntry() || {}, sharedText: p.centerText || '', privacy: !!state.privacy }, centerLay);
     const st = boardArrowStyle();
     const legend = PR.selfHuaDisplayOf(p) === 'arrow' ? '<div class="shlegend" data-nodk>' + PR.HUA_ORDER.map((h) =>
       '<span style="color:' + PR.cssColor(st.colors[h]) + '">● ' + h + '</span>').join('') + '<small>自化：往外離心、往內向心</small></div>' : '';
@@ -2197,6 +2428,7 @@
       ['boundaryBtn', '出生時間與節氣交界比較', '比較交界前後的時間與宮星差異', '⏱ 時辰與定盤'],
       ['schoolCompareBtn', '門派差異比較', '比較設定與保存方案', '⏱ 時辰與定盤'],
       ['searchBtn', '反查尋盤', '依星曜、四化或格局反查出生時間', '🔧 反查與規則'],
+      ['dialBtn', '撥盤與找同盤型', '以年干、年支、命宮、紫微、月、時直接組盤，反查同盤型的生辰', '🔧 反查與規則'],
       ['customPatternsBtn', '自訂格局規則', '管理 68 條格局與自訂判斷式並匯出入規則集', '🔧 反查與規則']]],
     ['占卜', '🔮', [
       ['divineBtn', '紫微占卦', '簡少年紫卦／大耕兩派：生肖或數字起卦，事件宮完整解盤'],
@@ -2274,6 +2506,7 @@
     '出生時間與節氣交界比較': '時辰 交界 節氣 前後',
     '門派差異比較': '門派 設定 比較 方案',
     '反查尋盤': '格局 反查 生日 出生時間',
+    '撥盤與找同盤型': '撥盤 盤型 同盤 共盤 紫微位置 命宮 年干',
     '自訂格局規則': '格局 規則 判斷式',
     '紫微占卦': '占卜 卜卦 問事 紫卦 生肖起卦 數字起卦',
     '紫微牌卡': '抽牌 牌卡 占卜',
@@ -2326,6 +2559,7 @@
   }
 
   function runTool(id) {
+    if (id === 'dialBtn') { openDial(); return; }
     if (id === 'dualBtn') { openDual(); return; }
     if (id === 'crossFlyBtn') { openCrossFly(); return; }
     if (id === 'peopleBtn') { openPeopleBoard(); return; }

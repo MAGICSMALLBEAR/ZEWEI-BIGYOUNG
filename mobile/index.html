@@ -342,6 +342,34 @@
   #modeBar { display:flex; align-items:center; gap:6px; margin:6px 10px 0; flex-wrap:wrap; }
   #modeBar .mlabel { font-size:calc(12px * var(--fs, 1)); color:var(--muted); }
   #modeBar .pchip { width:auto; }
+  #modeBar .cmenu-btn { font-weight:600; }
+  .cmenu-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:4px 0 8px; }
+  .cmenu-row .pchip { width:auto; }
+  .cmenu-list { display:flex; flex-direction:column; border-top:1px solid var(--line); margin:4px 0 6px; }
+  .cmenu-list .cmenu-item { display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left;
+    border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; padding:9px 4px; }
+  .cmenu-list .cmenu-item small { color:var(--muted); }
+  .cmenu-list .cmenu-item:disabled { opacity:.45; }
+  #dialPanel:empty { display:none; }
+  #dialPanel { margin:6px 10px 8px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--card, transparent); }
+  #dialPanel .pchip, #dialPanel .mini { width:auto; }
+  .dial-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+  .dial-head .meta { flex:1; }
+  .dial-row { display:flex; gap:6px; align-items:flex-start; margin:3px 0; }
+  .dial-row > .mlabel { flex:0 0 2.2em; padding-top:5px; font-size:calc(12px * var(--fs, 1)); color:var(--muted); }
+  .dial-row > div { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+  .dial-grids { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; margin:6px 0; }
+  .dial-grid { display:grid; grid-template-columns:repeat(4, 28px); grid-template-rows:repeat(4, 28px); gap:2px; }
+  .dial-cell { width:28px; height:28px; padding:0; font-size:calc(12.5px * var(--fs, 1)); border-radius:5px; }
+  .dial-cell.on { background:var(--ink); color:#fff; border-color:var(--ink); font-weight:700; }
+  .dial-cell:disabled { opacity:.3; }
+  .dial-mid { grid-column:2 / span 2; grid-row:2 / span 2; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.2; }
+  .dial-mid small { color:var(--muted); font-size:calc(10.5px * var(--fs, 1)); }
+  .dial-mid b { font-size:calc(16px * var(--fs, 1)); }
+  .dial-mh { flex:1 1 260px; max-width:330px; }
+  .dial-foot { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .dial-foot .go { width:auto; }
+  .dial-foot .meta { flex:1; font-size:calc(11px * var(--fs, 1)); }
   #grid.sh-arrows { overflow:visible; margin:18px; }
   .shlayer { z-index:3; overflow:visible; }
   .shlegend { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; font-size:calc(10px * var(--fs, 1)); margin-bottom:4px; }
@@ -1176,6 +1204,7 @@
 </div>
 </div>
 <div id="zoomBar"></div>
+<div id="dialPanel"></div>
 
 <!-- 主題報告：有流年時顯示（由 JS 產生按鈕） -->
 <div id="topics"></div>
@@ -1252,6 +1281,7 @@
 <script src="prefs.js"></script>
 <script src="chart_text.js"></script>
 <script src="unknown_hour.js"></script>
+<script src="chart_type.js"></script>
 <script src="flying.js"></script>
 <script src="annotate.js"></script>
 <script src="study_marks.js"></script>

@@ -972,11 +972,13 @@ extension _BoardUi on _ChartPageState {
   }
 
   /// 盤面模式一鍵切換（三合／自化／教學）＋ 版型切換（現代卡片／傳統直書）
-  Widget _boardModeBar() {
+  Widget _boardModeBar(Kb kb) {
     final mode = boardModeOf(_library.settings);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
       child: Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        _chartMenuButton(kb),
+        _dialButton(),
         Row(mainAxisSize: MainAxisSize.min, children: [
           const Text('盤面', style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
           const SizedBox(width: 6),
@@ -1028,6 +1030,7 @@ extension _BoardUi on _ChartPageState {
             },
           ),
         ]),
+        _layerChips(),
       ]),
     );
   }
@@ -1055,10 +1058,13 @@ extension _BoardUi on _ChartPageState {
   }
 
   /// 這顆星在各層的四化（盤面小標籤用）
-  List<(String, String)> _huaList(String star) => zw.huaInLayers(
-      _chart!,
-      _hiddenStars.contains('periodHua') ? const [('本命', null)] : _layers,
-      star);
+  List<(String, String)> _huaList(String star) => [
+        for (final h in zw.huaInLayers(
+            _chart!,
+            _hiddenStars.contains('periodHua') ? const [('本命', null)] : _layers,
+            star))
+          if (h.$1 != '本命' || !_hiddenStars.contains('birthHua')) h,
+      ];
 
   /// 一顆輔星在宮格裡佔的寬度：星名＋四化小標籤＋自化／飛化標記
   double _auxChipWidth(_CellMeasure m, zw.Palace p, String star, double f) {

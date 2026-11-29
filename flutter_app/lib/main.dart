@@ -105,6 +105,8 @@ import 'chart_search_ui.dart';
 import 'tts_service.dart';
 import 'record_stats.dart';
 import 'chart_search.dart';
+import 'chart_type.dart';
+import 'dial_chart_ui.dart';
 import 'daily_brief.dart';
 import 'appearance_ui.dart';
 import 'dark_adapt.dart';
@@ -159,6 +161,7 @@ part 'palace_detail_part.dart';
 part 'personal_features_part.dart';
 part 'organizer_part.dart';
 part 'research_part.dart';
+part 'chart_menu_part.dart';
 
 const Map<int, List<int>> _grid = {
   5: [0, 0],
@@ -371,6 +374,9 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   double _boardW = 0;
   double _boardH = 0;
   bool _boardFullscreen = false; // 全螢幕看盤
+  /// 撥盤面板開啟中；_dialBackup 為開啟前的生辰（還原原盤用）
+  bool _dialOpen = false;
+  Map<String, dynamic>? _dialBackup;
   bool _showLeftPane = true;
   bool _showRightPane = true;
   double? _leftPaneWidth;
@@ -1211,9 +1217,10 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
                           _buildPeriodBar(),
                           _toolsStatus(),
                           _quickBar(kb),
-                          _boardModeBar(),
+                          _boardModeBar(kb),
                           _annotationBar(),
                           _buildChart(kb),
+                          if (_dialOpen) _dialPanel(),
                           _traceStepsPanel(),
                         ],
                       ),

@@ -116,6 +116,7 @@ require('./natal_topics.js');
 global.ZiweiNatal = require('./natal.js');
 global.ZiweiChartText = require('./chart_text.js');
 global.ZiweiUnknownHour = require('./unknown_hour.js');
+global.ZiweiChartType = require('./chart_type.js');
 global.ZiweiAiContext = require('./ai_context.js');
 global.ZiweiAlmanac = require('./almanac.js');
 global.ZiweiCities.load(JSON.parse(require('node:fs').readFileSync(new URL('./cities.json', import.meta.url), 'utf8')));
@@ -1419,6 +1420,55 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
       '傳統直書盤：直排星曜、居中歲數、底邊欄與中宮四柱圖例');
     store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-layout]' ? { dataset: { layout: 'classic' } } : null) } });
     check(!store.grid._class.has('layout-traditional') && JSON.parse(globalThis.localStorage.getItem('ziwei.prefs')).boardLayout === 'classic', '切回現代卡片版型');
+
+    // 圖層開關（生年／自化／神煞／左右／昌曲）與命盤選單
+    const pickLayer = (k) => store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-layer]' ? { dataset: { layer: k } } : null) } });
+    check(['生年', '自化', '神煞', '左右', '昌曲'].every((m) => store.modeBar.innerHTML.includes('>' + m + '<')), '盤旁有五個圖層開關');
+    const hasStar = (n) => gridHtml().includes('>' + n + '<') || gridHtml().includes('>' + n);
+    check(hasStar('左輔') || hasStar('右弼'), '預設顯示左輔右弼');
+    pickLayer('zuoyou'); pickLayer('changqu');
+    const hg = JSON.parse(globalThis.localStorage.getItem('ziwei.prefs')).hiddenStarGroups;
+    check(hg.includes('zuoyou') && hg.includes('changqu') && !hasStar('左輔') && !hasStar('右弼') && !hasStar('文昌') && !hasStar('文曲'), '圖層：隱藏左右、昌曲');
+    check(store.modeBar.innerHTML.includes('class="pchip" data-layer="zuoyou"'), '關閉的圖層不高亮');
+    const birthBadges = () => (gridHtml().match(/class="hua n"/g) || []).length;
+    const nb = birthBadges();
+    pickLayer('birthHua');
+    check(nb > 0 && birthBadges() === 0, '圖層：關閉生年四化標記');
+    pickLayer('birthHua'); pickLayer('zuoyou'); pickLayer('changqu');
+    check(birthBadges() === nb && hasStar('文昌') && JSON.parse(globalThis.localStorage.getItem('ziwei.prefs')).hiddenStarGroups.length === 0, '圖層全部還原');
+    store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-cmenu]' ? { dataset: { cmenu: '1' } } : null) } });
+    const cm = store.sheetContent.innerHTML;
+    const cmMissing = ['天盤', '地盤', '人盤', '雙胞胎次胎', '命盤截圖', '複製命盤問 AI', '另存為新命例', '編輯生辰', '本命格局', '匿名顯示', '本月', '此時'].filter((t) => !cm.includes(t));
+    check(cmMissing.length === 0 && /<small>\d+ 格<\/small>/.test(cm), '命盤選單列出盤式、命例、格局數、匿名與快速定位' + (cmMissing.length ? '（缺 ' + cmMissing.join('、') + '）' : ''));
+    actD({ act: 'cmMode', v: '地盤' });
+    check(gridHtml().includes('命宮(地)') || gridHtml().includes('(地)'), '命盤選單切換地盤');
+    actD({ act: 'cmMode', v: '天盤' });
+    actD({ act: 'cmPrivacy' });
+    check(store.summary.innerHTML.includes('****-**-**'), '匿名顯示遮蔽摘要列生日');
+    actD({ act: 'cmPrivacy' });
+    check(!store.summary.innerHTML.includes('****-**-**'), '關閉匿名顯示');
+
+    // 撥盤：換年干、命宮、生月即時重排；找同盤型可載入；還原回原盤
+    const date0 = store.date.value, time0 = store.time.value;
+    store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-dial]' ? { dataset: { dial: '1' } } : null) } });
+    const dp = () => store.dialPanel.innerHTML;
+    const dial = (k, v) => store.dialPanel.onclick({ target: { closest: (sel) => (sel === '[data-dk]' ? { dataset: { dk: k, dv: String(v) }, disabled: false } : null) } });
+    check(dp().includes('撥盤') && dp().includes('data-dk="gan"') && dp().includes('data-grid="ziwei"') && dp().includes('找同盤型'), '撥盤面板：年干、紫微方盤與找同盤型');
+    const CTm = globalThis.ZiweiChartType;
+    dial('gan', 7);
+    check(store.date.value !== date0 && dp().includes('辛'), '撥盤換年干即時重排（' + store.date.value + '）');
+    dial('zhi', 5); dial('month', 5); dial('ming', 10);
+    const tNow = () => CTm.of(Z.chartFromSolar((() => { const [y, m, d] = store.date.value.split('-').map(Number); const [h, mi] = store.time.value.split(':').map(Number); return { y, m, d, h, mi }; })(), store.gender.value, {}));
+    const td = tNow();
+    check(td.yearGan === 7 && td.yearZhi === 5 && td.month === 5 && CTm.mingOf(td) === 10 && td.hourZhi === 8, '撥盤：辛巳年五月命宮戌 → 申時');
+    check(dp().includes(CTm.label(td)), '撥盤面板顯示目前盤型');
+    dial('same');
+    const sm = store.sheetContent.innerHTML;
+    check(sm.includes('找同盤型') && /共 [1-9]\d* 筆/.test(sm) && sm.includes('（目前的盤）'), '找同盤型列出含目前的盤');
+    actD({ act: 'sameLoad', i: '1' });
+    check(CTm.keyOf(tNow()) === CTm.keyOf(td), '載入同盤型的另一筆，盤型不變');
+    dial('restore');
+    check(store.date.value === date0 && store.time.value === time0 && dp() === '', '還原原盤並收起撥盤');
 
     // 階段四：八字整合（中宮起運、日主；大限分頁的八字大運；命盤資料；中宮八字表）
     check(/<b>起運<\/b>\d+年\d+月\d+天起運・虛歲\d+・[順逆]行/.test(store.center.innerHTML) && store.center.innerHTML.includes('<b>日主</b>'), '中宮預設顯示起運與日主強弱');

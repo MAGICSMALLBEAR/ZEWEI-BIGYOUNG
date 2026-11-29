@@ -336,6 +336,9 @@ const Map<String, String> starGroupLabels = {
   'tiande': '天德、月德、龍德',
   'misc': '其他乙級雜曜（紅鸞、天喜、天姚、天刑等）',
   'periodHua': '運限四化與流曜',
+  'birthHua': '生年四化標記',
+  'zuoyou': '左輔、右弼',
+  'changqu': '文昌、文曲',
 };
 
 const Map<String, String> starGroupNotes = {
@@ -343,11 +346,16 @@ const Map<String, String> starGroupNotes = {
   'tiande': '與歲前十二神的天德、龍德同類，開十二神時可隱藏',
   'misc': '六吉六煞、祿存天馬以外的宮格輔星',
   'periodHua': '關閉後只標本命四化，不標大限、流年等運限四化與流月以下的流曜',
+  'birthHua': '關閉後不標本命（生年）祿權科忌，只看運限四化與自化（盤旁圖層「生年」）',
+  'zuoyou': '依生月安星；生月不確定時可先隱藏（盤旁圖層「左右」）',
+  'changqu': '依生時安星；時辰不確定時可先隱藏（盤旁圖層「昌曲」）',
 };
 
 const Map<String, Set<String>> starGroupNames = {
   'jiangqian': {'華蓋', '劫煞', '咸池'},
   'tiande': {'天德', '月德', '龍德'},
+  'zuoyou': {'左輔', '右弼'},
+  'changqu': {'文昌', '文曲'},
 };
 
 Set<String> hiddenStarGroupsOf(Map<String, dynamic> settings) {

@@ -251,6 +251,8 @@ extension _LayoutUi on _ChartPageState {
         _ToolItem(Icons.compare, '門派差異比較', '固定生辰比較單一設定並保存方案', _openSchoolCompare, section: hour),
         _ToolItem(Icons.manage_search, '反查尋盤', '依星曜、四化或格局反查出生時間', _openChartSearch,
             needChart: false, section: rule),
+        _ToolItem(Icons.tune, '撥盤與找同盤型', '以年干、年支、命宮、紫微、月、時直接組盤，反查同盤型的生辰',
+            _openDial, section: rule),
         _ToolItem(Icons.rule, '自訂格局規則', '管理 68 條內建與自訂判斷式，並匯出入規則集',
             _openCustomPatterns,
             needChart: false, section: rule),

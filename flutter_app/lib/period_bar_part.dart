@@ -226,6 +226,8 @@ extension _PeriodBarUi on _ChartPageState {
             ('明年', thisYear + 1)
           ])
             chip('$label ${gz(y)}', y == _year, () => _setYear(y)),
+          chip('本月', false, () => _jumpToNow(1)),
+          chip('今日', false, () => _jumpToNow(2)),
           chip('📍 此時此刻', false, _syncToNow),
           if (inTong) ...[
             const SizedBox(height: 22, child: VerticalDivider(width: 10)),

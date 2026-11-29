@@ -328,14 +328,18 @@
   const STAR_GROUP_LABELS = {
     jiangqian: '華蓋、劫煞、咸池', tiande: '天德、月德、龍德',
     misc: '其他乙級雜曜（紅鸞、天喜、天姚、天刑等）', periodHua: '運限四化與流曜',
+    birthHua: '生年四化標記', zuoyou: '左輔、右弼', changqu: '文昌、文曲',
   };
   const STAR_GROUP_NOTES = {
     jiangqian: '與將前十二神同名同宮，開十二神時可隱藏避免重複',
     tiande: '與歲前十二神的天德、龍德同類，開十二神時可隱藏',
     misc: '六吉六煞、祿存天馬以外的宮格輔星',
     periodHua: '關閉後只標本命四化，不標大限、流年等運限四化與流月以下的流曜',
+    birthHua: '關閉後不標本命（生年）祿權科忌，只看運限四化與自化（盤旁圖層「生年」）',
+    zuoyou: '依生月安星；生月不確定時可先隱藏（盤旁圖層「左右」）',
+    changqu: '依生時安星；時辰不確定時可先隱藏（盤旁圖層「昌曲」）',
   };
-  const STAR_GROUP_NAMES = { jiangqian: ['華蓋', '劫煞', '咸池'], tiande: ['天德', '月德', '龍德'] };
+  const STAR_GROUP_NAMES = { jiangqian: ['華蓋', '劫煞', '咸池'], tiande: ['天德', '月德', '龍德'], zuoyou: ['左輔', '右弼'], changqu: ['文昌', '文曲'] };
   const COMPACT_AUX_STARS = ['左輔', '右弼', '文昌', '文曲', '天魁', '天鉞', '擎羊', '陀羅', '火星', '鈴星', '地空', '地劫', '祿存', '天馬'];
   function hiddenStarGroupsOf(s) {
     const raw = s && Array.isArray(s.hiddenStarGroups) ? s.hiddenStarGroups : [];
