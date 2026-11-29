@@ -416,6 +416,8 @@
     let recognition = null;
     let isListening = false;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const onWindows = /Windows/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+    const winHint = '在 Windows 上也可以點下方文字框後按 <b>Win＋H</b>，用 Windows 內建的語音輸入說出生辰（輸入法要切到中文；台語不支援）。';
 
     modal.innerHTML = `
       <div class="modal-backdrop"></div>
@@ -439,9 +441,10 @@
           </div>
         ` : `
           <div style="font-size:11px;color:var(--muted);padding:4px 8px;background:var(--card-bg,#fff);border:1px solid var(--line);border-radius:6px;margin-bottom:10px;">
-            提示：本瀏覽器未支援 Web Speech 語音麥克風，請直接在下方輸入或貼上文字。
+            提示：本瀏覽器未支援 Web Speech 語音麥克風，請直接在下方輸入或貼上文字。${onWindows ? '<br>' + winHint : ''}
           </div>
         `}
+        ${SpeechRecognition && onWindows ? `<div data-vb="win-hint" style="font-size:11px;color:var(--muted);margin:-4px 0 10px;text-align:center;">${winHint}</div>` : ''}
 
         <div style="margin-bottom:10px;">
           <textarea id="vbText" rows="3" placeholder="例如：1990年7月12日清晨4點56分男、民國80年五月初五午時女、July 12 1990 4:56 am male" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px;line-height:1.4;background:var(--card-bg,#fff);color:var(--ink);"></textarea>

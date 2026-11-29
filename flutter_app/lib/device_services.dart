@@ -89,6 +89,10 @@ class DeviceServices {
         'prompt': prompt,
       });
 
+  /// Windows：開啟系統語音輸入（模擬 Win+H），辨識文字會打進目前有焦點的文字框；回傳是否送出按鍵
+  static Future<bool> startVoiceTyping() async =>
+      await channel.invokeMethod<bool>('startVoiceTyping') ?? false;
+
   /// 檢查裝置是否支援生物辨識或系統鎖屏驗證（Windows／測試環境自動回傳 false）。
   static Future<bool> biometricAvailable() async {
     try {

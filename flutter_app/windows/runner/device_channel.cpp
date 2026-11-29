@@ -562,6 +562,21 @@ void DeviceChannel::HandleCall(
     return;
   }
 
+  // 語音生辰（Windows）：模擬按下 Win+H，開啟 Windows 內建的語音輸入，辨識結果直接打進目前有焦點的文字框
+  if (method == "startVoiceTyping") {
+    INPUT inputs[4] = {};
+    for (auto& in : inputs) in.type = INPUT_KEYBOARD;
+    inputs[0].ki.wVk = VK_LWIN;
+    inputs[1].ki.wVk = 'H';
+    inputs[2].ki.wVk = 'H';
+    inputs[2].ki.dwFlags = KEYEVENTF_KEYUP;
+    inputs[3].ki.wVk = VK_LWIN;
+    inputs[3].ki.dwFlags = KEYEVENTF_KEYUP;
+    const UINT sent = SendInput(4, inputs, sizeof(INPUT));
+    result->Success(flutter::EncodableValue(sent == 4));
+    return;
+  }
+
   if (method == "chooseVideoFolder") {
     IFileOpenDialog* dlg = nullptr;
     HRESULT hr = CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_ALL,

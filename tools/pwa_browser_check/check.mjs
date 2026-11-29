@@ -229,9 +229,13 @@ try {
       document.querySelector('[data-act="orgCalendar"]').click();
     } finally { URL.createObjectURL=create; HTMLAnchorElement.prototype.click=click; }
     const ics=calendar ? await calendar.text() : '';
+    // 待辦清單依到期日排序，腳本資料另有一筆較晚到期的待辦；先以筆記搜尋只留剛新增的這筆再點完成
+    document.getElementById('orgTaskQuery').value='瀏覽器待回驗';document.querySelector('[data-act="orgTaskFilter"]').click();
     const reminder=document.getElementById('reviewHint').textContent.includes('到期回驗');document.querySelector('[data-act="orgTaskDone"]').click();
     const after=JSON.parse(localStorage.getItem('ziwei.appExtra'));
-    return {due:before.followups[0].due,reminder,done:after.followups[0].state,answer:after.snapshots[0].answer,cleared:!document.getElementById('reviewHint').textContent.includes('到期回驗'),
+    const scheduled=(before.followups||[]).find(f=>f.note==='瀏覽器待回驗');
+    const updated=(after.followups||[]).find(f=>f.note==='瀏覽器待回驗');
+    return {due:scheduled?.due,reminder,done:updated?.state,answer:after.snapshots[0].answer,cleared:!document.getElementById('reviewHint').textContent.includes('到期回驗'),
       calendar:ics.includes('BEGIN:VEVENT') && ics.includes('TRIGGER;RELATED=START:PT9H0M') && !ics.includes('瀏覽器待回驗')};
   })()`);
   check('真瀏覽器回驗到期提醒及完成待辦不改原回答',followup.reminder && followup.done==='done' && followup.answer==='快照測試回答' && followup.cleared,JSON.stringify(followup));

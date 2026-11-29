@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -24,7 +26,10 @@ class VoiceBirthOutput {
 class VoiceBirthDialog extends StatefulWidget {
   final String initialGender;
 
-  const VoiceBirthDialog({super.key, this.initialGender = '男'});
+  /// Windows 改用系統語音輸入（Win+H）；預設依執行平台，測試可指定
+  final bool? windowsVoiceTyping;
+
+  const VoiceBirthDialog({super.key, this.initialGender = '男', this.windowsVoiceTyping});
 
   static Future<VoiceBirthOutput?> show(BuildContext context, {String initialGender = '男'}) {
     return showDialog<VoiceBirthOutput>(
@@ -39,8 +44,25 @@ class VoiceBirthDialog extends StatefulWidget {
 
 class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
   final _textController = TextEditingController();
+  final _textFocus = FocusNode();
   String _selectedLang = '國語'; // '國語', '台語', '英文'
   bool _isListening = false;
+
+  /// Windows 語音輸入已開啟（辨識文字直接打進文字框，沒有結束回呼，只顯示提示）
+  bool _winVoiceOn = false;
+  String _lastParsed = '';
+
+  bool get _useWindowsVoice => widget.windowsVoiceTyping ?? Platform.isWindows;
+
+  @override
+  void initState() {
+    super.initState();
+    // Windows 語音輸入不一定觸發 onChanged：文字有變就重新解析
+    _textController.addListener(() {
+      if (_textController.text != _lastParsed) _onTextChange(_textController.text);
+    });
+  }
+
   BirthParseResult? _parseResult;
 
   final Map<String, String> _langCodes = {
@@ -95,10 +117,12 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
   @override
   void dispose() {
     _textController.dispose();
+    _textFocus.dispose();
     super.dispose();
   }
 
   void _onTextChange(String text) {
+    _lastParsed = text;
     if (text.trim().isEmpty) {
       setState(() {
         _parseResult = null;
@@ -114,7 +138,34 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
     });
   }
 
+  /// Windows：游標放進文字框後開啟系統語音輸入（Win+H）
+  Future<void> _startWindowsVoiceTyping() async {
+    if (_selectedLang == '台語') {
+      _showError('Windows 語音輸入不支援台語，請改用國語說，或直接在下方輸入文字。');
+      return;
+    }
+    _textFocus.requestFocus();
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    try {
+      final ok = await DeviceServices.startVoiceTyping();
+      if (!mounted) return;
+      if (ok) {
+        setState(() => _winVoiceOn = true);
+      } else {
+        _showError('無法開啟 Windows 語音輸入，請點文字框後自行按 Win＋H。');
+      }
+    } on MissingPluginException {
+      _showError('請點文字框後按 Win＋H 使用 Windows 語音輸入，或直接輸入文字。');
+    } on PlatformException catch (e) {
+      _showError(e.message ?? '無法開啟 Windows 語音輸入');
+    }
+  }
+
   Future<void> _startVoiceRecognition() async {
+    if (_useWindowsVoice) {
+      await _startWindowsVoiceTyping();
+      return;
+    }
     setState(() {
       _isListening = true;
     });
@@ -291,7 +342,9 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                     Text(
                       _isListening
                           ? '正在聆聽中，請說出生辰...'
-                          : '點擊麥克風開始說話（或直接在下方打字/點範例）',
+                          : _useWindowsVoice
+                              ? '點擊麥克風開啟 Windows 語音輸入（或直接在下方打字/點範例）'
+                              : '點擊麥克風開始說話（或直接在下方打字/點範例）',
                       style: TextStyle(
                         fontSize: 12,
                         color: _isListening
@@ -305,8 +358,26 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
               ),
               const SizedBox(height: 12),
 
+              if (_useWindowsVoice && _winVoiceOn)
+                Container(
+                  key: const ValueKey('vb-win-hint'),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF2A2440) : const Color(0xFFF3E5F5),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Windows 語音輸入已開啟：請直接說出生辰，文字會打進下方欄位並自動解析；說完按 Esc 或點語音列的麥克風關閉。\n'
+                    '沒有反應時：輸入法請切到中文（說英文時切到英文），並到「設定 → 隱私權與安全性 → 麥克風」允許桌面應用程式使用麥克風。',
+                    style: TextStyle(fontSize: 11.5, height: 1.45, color: isDark ? Colors.white70 : const Color(0xFF4A148C)),
+                  ),
+                ),
+
               // 文字輸入與校正框
               TextField(
+                key: const ValueKey('vb-text'),
+                focusNode: _textFocus,
                 controller: _textController,
                 maxLines: 2,
                 decoration: InputDecoration(
