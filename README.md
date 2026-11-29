@@ -15,9 +15,9 @@
   <a href="https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases">下載安裝檔</a>
 </p>
 
-> **目前版本 0.64.0+69**（原始碼；三平台安裝檔下一次建置時一併更新）。最新安裝檔為 0.62.0，位於 `flutter_app/release/`，包含 Android `ziwei-0.62.0.apk`、iOS 未簽章 `ziwei-0.62.0-ios-unsigned.ipa` 與 Windows `ziwei-0.62.0-windows-x64.zip`（各附 `.sha256`）。GitHub Release 最新已發布版本見 [v0.62.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.62.0)。支援 Android 7.0／iOS 15／Windows 10 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
+> **目前版本 0.65.0+70**（原始碼；三平台安裝檔下一次建置時一併更新）。最新安裝檔為 0.62.0，位於 `flutter_app/release/`，包含 Android `ziwei-0.62.0.apk`、iOS 未簽章 `ziwei-0.62.0-ios-unsigned.ipa` 與 Windows `ziwei-0.62.0-windows-x64.zip`（各附 `.sha256`）。GitHub Release 最新已發布版本見 [v0.62.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.62.0)。支援 Android 7.0／iOS 15／Windows 10 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
 
-0.64.0 新增「命盤庫共盤」：命盤庫裡同一盤型的人自動歸組並標「共盤 N」，可只看同組、從命盤選單或撥盤面板查看名單，並標出三台八座恩光天貴是否也相同（PWA `v74`）。0.63.0 在盤面上方加入「命盤選單」（盤式、截圖、命例、本命格局數、匿名顯示、快速定位今年／本月／今日）與生年、自化、神煞、左右、昌曲圖層開關，並新增「撥盤與找同盤型」：直接點年干、年支、命宮、紫微、月、時組盤，或列出 1600–2600 年間排出同一張盤的所有生辰（App／PWA `v73`）。 [撥盤說明](docs/使用手冊.md#dial)
+0.65.0 盤面加入「祿權科忌」四化篩選與「向心長線」：向心自化可改畫成由對宮穿過中宮的長線，四化可個別隱藏（PWA `v75`）。0.64.0 新增「命盤庫共盤」：命盤庫裡同一盤型的人自動歸組並標「共盤 N」，可只看同組、從命盤選單或撥盤面板查看名單，並標出三台八座恩光天貴是否也相同（PWA `v74`）。0.63.0 在盤面上方加入「命盤選單」（盤式、截圖、命例、本命格局數、匿名顯示、快速定位今年／本月／今日）與生年、自化、神煞、左右、昌曲圖層開關，並新增「撥盤與找同盤型」：直接點年干、年支、命宮、紫微、月、時組盤，或列出 1600–2600 年間排出同一張盤的所有生辰（App／PWA `v73`）。 [撥盤說明](docs/使用手冊.md#dial)
 
 0.62.0 為萬年曆接入 24 張水墨淡彩節氣風景圖，於月曆頂部加入「節氣風景橫幅＋15 天三候進度時間軸」，並在「24 節氣」分頁加入四季橫向時間軸、三候預覽與縮圖，提供淺深色自適應漸層與三段背景開關（App／PWA `v72`）。0.61.0 新增「他家命盤匯入」（文字與截圖 AI 辨識）、九家 AI 服務、Windows 桌面原生功能、紫微百科與驗證及萬年曆。0.60.0 改版紫微占卦，支援三種起卦並對照簡少年和大耕兩派。 [使用手冊](docs/使用手冊.md#learning)
 
@@ -80,7 +80,7 @@
 | 平台 | 使用方式 | 目前交付與限制 |
 |---|---|---|
 | Android | 安裝工作區 APK 或從 GitHub Release 下載，開啟「紫微斗數」 | 本機 `ziwei-0.62.0.apk`（51.9 MiB）採用相同的正式簽章，可覆蓋安裝 0.61.0。本機打包用 `python tools/build_apk.py` |
-| Web PWA | 本機伺服器，或自己的 HTTPS 靜態站點 | 第一次完整載入後可離線（`sw.js` `v74`）；本機 HTTP 的 `localhost` 可測試，手機透過一般區網 HTTP 時不保證離線安裝功能 |
+| Web PWA | 本機伺服器，或自己的 HTTPS 靜態站點 | 第一次完整載入後可離線（`sw.js` `v75`）；本機 HTTP 的 `localhost` 可測試，手機透過一般區網 HTTP 時不保證離線安裝功能 |
 | iOS | 使用工作區 `flutter_app/release/` 或 GitHub Release 的未簽章 `.ipa`，用 Sideloadly／AltStore 以自己的 Apple ID 簽章安裝 | 最新為 `ziwei-0.62.0-ios-unsigned.ipa`（31.8 MiB，最低 iOS 15，由 CI Run `#46166053952` macOS 節點建置）；免費 Apple ID 每 7 天要重簽；尚待實機驗收 |
 | Windows | 解壓 `flutter_app/release/ziwei-0.62.0-windows-x64.zip`（36.3 MiB）執行 `ziwei.exe`，或執行 `python tools/build_windows.py --install --shortcut` 一鍵建置並部署桌面捷徑 | 已部署本機 `%LOCALAPPDATA%\ZiweiDesktop\ziwei.exe`；支援寬螢幕可調寬度與收合三欄、桌面快捷鍵（`Ctrl+K`/`S`/`F`/`O`/`B`/`I`、`F11`）、滑鼠拖曳捲動、系統存檔開檔與標題列深淺色同步、視窗尺寸記憶與單一實例 |
 
