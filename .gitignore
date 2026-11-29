@@ -30,3 +30,8 @@ node_modules/
 npm.ps1
 *.log.tmp
 .local-tools/
+
+# 紫微牌卡插畫原圖（約 2.8 MB／張）只留本機；App 與 PWA 用 tools/sync_card_art.py 轉好的 WebP
+art/cards/*.png
+art/cards/*.jpg
+art/cards/*.jpeg
