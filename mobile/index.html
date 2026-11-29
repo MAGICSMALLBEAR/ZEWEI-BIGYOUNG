@@ -565,6 +565,40 @@
   .card-badge { font-size:calc(11px * var(--fs, 1)); padding:3px 8px; border-radius:12px; font-weight:600; }
   .card-badge.upright { background:#2e7d32; color:#fff; }
   .card-badge.reversed { background:#c62828; color:#fff; }
+  /* 紫微牌卡圖卡（0.67.0）：牌面、牌背、攤牌、翻牌、放大 */
+  .zc-face, .zc-back { position:relative; aspect-ratio:2/3; border-radius:7px; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.28); }
+  .zc-face > svg, .zc-back > svg { display:block; width:100%; height:100%; }
+  .zc-face.rev { transform:rotate(180deg); }
+  .zc-artwrap { position:absolute; inset:0; }
+  .zc-artwrap img { width:100%; height:100%; object-fit:cover; display:block; }
+  .zc-plate { position:absolute; left:0; right:0; bottom:0; padding:18% 6% 6%; text-align:center; display:flex; flex-direction:column; line-height:1.2; }
+  .zc-plate b { font-family:Iansui, 'Noto Serif TC', serif; font-size:clamp(11px, 3.4vw, 20px); }
+  .zc-plate small { font-size:clamp(8px, 2vw, 11px); font-weight:700; }
+  .zc-slots { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:12px 0; }
+  .zc-slot { width:96px; text-align:center; }
+  .zc-pos { font-size:calc(11.5px * var(--fs, 1)); font-weight:700; margin-bottom:4px; }
+  .zc-ori { font-size:calc(11px * var(--fs, 1)); font-weight:700; margin-top:3px; }
+  .zc-ori.up { color:#2e7d32; } .zc-ori.down { color:#c62828; }
+  .zc-empty { aspect-ratio:2/3; border:1.5px dashed #b39ddb; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#7e57c2; font-size:11px; background:rgba(243,229,245,0.4); }
+  .zc-cardbtn, .zc-thumb, .zc-pick { padding:0; border:0; background:none; cursor:pointer; display:block; width:100%; }
+  .zc-flipin { animation:zcflip 0.55s ease; }
+  @keyframes zcflip { 0% { transform:perspective(600px) rotateY(90deg); } 100% { transform:perspective(600px) rotateY(0deg); } }
+  .zc-prompt { margin:6px 0 8px; }
+  .zc-spread { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; }
+  .zc-pick { width:40px; transition:transform 0.15s; }
+  .zc-pick:hover, .zc-pick:focus-visible { transform:translateY(-5px); }
+  .zc-pick.gone { visibility:hidden; }
+  .zc-shuffling { position:relative; height:116px; margin:12px 0; }
+  .zc-sh { position:absolute; left:50%; top:0; width:68px; margin-left:-34px; }
+  .zc-sh0 { animation:zcsh 0.7s ease-in-out infinite alternate; }
+  .zc-sh2 { animation:zcsh 0.7s ease-in-out infinite alternate-reverse; }
+  @keyframes zcsh { 0% { transform:translateX(-30px) rotate(-7deg); } 100% { transform:translateX(30px) rotate(7deg); } }
+  .zc-thumb { float:left; width:64px; margin:0 10px 6px 0; }
+  .card-item::after { content:''; display:block; clear:both; }
+  .zc-zoom { position:fixed; inset:0; background:rgba(0,0,0,0.65); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:1000; cursor:zoom-out; }
+  .zc-zoom .zc-face { width:min(260px, 70vw); }
+  .zc-zoom-cap { color:#fff; font-weight:700; margin-top:10px; text-align:center; }
+  html.dark .zc-empty { background:rgba(80,60,110,0.25); border-color:#6d5a8c; color:#c9b8f0; }
   .card-kw { font-size:calc(12px * var(--fs, 1)); color:var(--muted); margin-bottom:8px; }
   .card-reading { font-size:calc(13px * var(--fs, 1)); line-height:1.6; margin-bottom:10px; }
   .card-advice-box { background:#fff8e1; border-left:4px solid #ffb300; padding:8px 12px; border-radius:0 8px 8px 0; font-size:calc(12px * var(--fs, 1)); line-height:1.5; color:#5d4037; }

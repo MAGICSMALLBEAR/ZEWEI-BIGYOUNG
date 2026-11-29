@@ -5750,6 +5750,31 @@
   }
 
   // ---------------------------------------------------------- 大耕老師超準紫微牌卡
+  // ---------------------------------------------------------- 紫微牌卡：洗牌、牌背攤開點選、翻牌、解讀（App 對應 lib/cards_ui.dart、card_face.dart）
+  /** 插畫載入失敗過的檔名（不再重試，直接用程式繪製牌面） */
+  const CARD_ART_MISSING = new Set();
+  /** 一張牌的正面：程式繪製的 SVG 墊底，有插畫（cards/<檔名>.webp）就蓋上插畫與名牌；倒位整張轉 180 度 */
+  function cardFaceHtml(C, card, upright, cls) {
+    const s = C.faceSpec(card), [d, , ink, acc] = s.palette;
+    const art = CARD_ART_MISSING.has(s.art) ? '' : '<div class="zc-artwrap"><img data-zc-art="' + s.art + '" src="cards/' + s.art + '.webp" alt="">' +
+      '<div class="zc-plate" style="background:linear-gradient(transparent,' + d + 'ee);color:' + ink + '"><b>' + escHtml(s.title.join('')) + '</b>' +
+      '<small style="color:' + acc + '">' + escHtml(s.seal + '・' + s.category + (s.number != null ? '・' + s.number : '')) + '</small></div></div>';
+    return '<div class="zc-face' + (upright ? '' : ' rev') + (cls ? ' ' + cls : '') + '" data-zc-card="' + escHtml(card.id) + '" aria-label="' +
+      escHtml(card.name + (upright ? '正位' : '倒位')) + '">' + C.faceSvg(card) + art + '</div>';
+  }
+  function cardBackHtml(C) {
+    const art = CARD_ART_MISSING.has(C.BACK_ART) ? '' : '<div class="zc-artwrap"><img data-zc-art="' + C.BACK_ART + '" src="cards/' + C.BACK_ART + '.webp" alt=""></div>';
+    return '<div class="zc-back">' + C.backSvg() + art + '</div>';
+  }
+  /** 插畫載入失敗：記下並移除，露出程式繪製的牌面 */
+  function bindCardArt(root) {
+    root.querySelectorAll('img[data-zc-art]').forEach((img) => {
+      const fail = () => { CARD_ART_MISSING.add(img.dataset.zcArt); const w = img.closest('.zc-artwrap'); if (w) w.remove(); };
+      img.onerror = fail;
+      if (img.complete && img.naturalWidth === 0 && img.src) fail();
+    });
+  }
+
   function openCardsModal() {
     if (!window.ZiweiCards) return;
     const C = window.ZiweiCards;
@@ -5758,6 +5783,61 @@
     let selectedMode = 'classic'; // 'single', 'classic', 'timeFlow'
     let questionText = '';
     let drawnResult = null;
+    // 圖卡抽牌：洗好的各組牌（牌背朝上攤開）、已抽的位置與牌
+    let decks = null, taken = {}, picked = [], shuffling = false, zoom = null;
+    const plan = () => C.spreadPlan(selectedMode);
+    const resetDraw = () => { decks = null; taken = {}; picked = []; drawnResult = null; zoom = null; };
+    const keepQuestion = () => { const q = $('cardQuestion'); if (q) questionText = q.value; };
+
+    function shuffle(then) {
+      resetDraw();
+      shuffling = true;
+      renderCards();
+      setTimeout(() => {
+        const seed = (Date.now() * 1000 + Math.floor(Math.random() * 1000)) >>> 0;
+        decks = {};
+        [...new Set(plan().map((p) => p.deck))].forEach((d, k) => { decks[d] = C.shuffleDeck(d, (seed + k * 7919) >>> 0); taken[d] = new Set(); });
+        shuffling = false;
+        if (then) then();
+        renderCards();
+      }, 700);
+    }
+    function pick(i) {
+      const pos = plan()[picked.length];
+      if (!pos || !decks || taken[pos.deck].has(i)) return;
+      const c = decks[pos.deck][i], card = C.cardById(c.id);
+      taken[pos.deck].add(i);
+      picked.push({ card, isUpright: c.upright, positionName: pos.position, orientationLabel: c.upright ? '正位' : '倒位',
+        activeReading: c.upright ? card.uprightReading : card.reversedReading, fresh: true });
+      if (picked.length === plan().length) {
+        const done = picked;
+        setTimeout(() => { if (picked === done && picked.length === plan().length) { drawnResult = picked; renderCards(); } }, 650);
+      }
+    }
+    function quickDraw() {
+      shuffle(() => {
+        plan().forEach((pos) => { const deck = decks[pos.deck]; pick(deck.findIndex((_, i) => !taken[pos.deck].has(i))); });
+      });
+    }
+
+    function slotsHtml() {
+      return '<div class="zc-slots">' + plan().map((pos, i) => {
+        const p = picked[i];
+        return '<div class="zc-slot"><div class="zc-pos">' + escHtml(pos.position.split('（')[0]) + '</div>' +
+          (p ? '<button type="button" class="zc-cardbtn' + (p.fresh ? ' zc-flipin' : '') + '" data-zc-slot="' + i + '">' + cardFaceHtml(C, p.card, p.isUpright) + '</button>' +
+            '<div class="zc-ori ' + (p.isUpright ? 'up' : 'down') + '">' + p.orientationLabel + '</div>'
+            : '<div class="zc-empty" data-zc-empty="' + i + '">' + (i === picked.length ? '請抽牌' : '') + '</div>') + '</div>';
+      }).join('') + '</div>';
+    }
+    function spreadHtml() {
+      const pos = plan()[picked.length];
+      if (!pos) return '';
+      const deck = decks[pos.deck], name = { main: '主星牌', aux: '輔星牌', life: '長生牌' }[pos.deck];
+      return '<div class="zc-prompt" data-zc-prompt><b>請抽第 ' + (picked.length + 1) + ' 張（共 ' + plan().length + ' 張）：' + escHtml(pos.position) + '</b>' +
+        '<div class="meta">' + name + ' ' + deck.length + ' 張已洗好、牌背朝上。默念問題，憑直覺點一張。</div></div>' +
+        '<div class="zc-spread">' + deck.map((_, i) => '<button type="button" class="zc-pick' + (taken[pos.deck].has(i) ? ' gone' : '') + '" data-zc-pick="' + i + '"' +
+          (taken[pos.deck].has(i) ? ' disabled' : '') + ' aria-label="第 ' + (i + 1) + ' 張">' + cardBackHtml(C) + '</button>').join('') + '</div>';
+    }
 
     function renderCards() {
       let html = '<h2>🎴 大耕老師超準紫微牌卡</h2>' +
@@ -5787,17 +5867,24 @@
         '<div style="margin-bottom:12px;"><input id="cardQuestion" type="text" placeholder="例如：這份新工作的發展前景如何？" value="' + escHtml(questionText) + '" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);box-sizing:border-box;"></div>';
 
       html += '<div style="display:flex;gap:8px;">' +
-        '<button type="button" id="cardDrawBtn" class="go" style="flex:1;padding:10px;font-size:calc(14px * var(--fs, 1));font-weight:700;">🎴 誠心洗牌與抽牌</button>' +
-        (drawnResult ? '<button type="button" id="cardResetBtn" style="padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;">重抽</button>' : '') +
-        '</div>';
+        '<button type="button" id="cardDrawBtn" class="go" style="flex:1;padding:10px;font-size:calc(14px * var(--fs, 1));font-weight:700;"' + (shuffling ? ' disabled' : '') + '>' +
+        (shuffling ? '✨ 誠心感應洗牌中...' : decks ? '🎴 重新洗牌' : '🎴 靜心默念三次・洗牌') + '</button>' +
+        '</div><div style="text-align:right"><button type="button" id="cardQuickBtn" class="mini"' + (shuffling ? ' disabled' : '') + '>不挑牌，直接抽</button></div>';
+
+      if (shuffling) html += '<div class="zc-shuffling" data-zc-shuffling>' + [0, 1, 2].map((k) => '<div class="zc-sh zc-sh' + k + '">' + cardBackHtml(C) + '</div>').join('') + '</div>';
+      if (decks && !shuffling) {
+        html += slotsHtml();
+        if (!drawnResult && picked.length < plan().length) html += spreadHtml();
+      }
 
       if (drawnResult) {
         html += '<div class="card-grid">';
-        drawnResult.forEach((d) => {
+        drawnResult.forEach((d, di) => {
           const link = (state.chart && C.linkCardToChart)
             ? C.linkCardToChart(d.card, state.chart, state.ov, window.Shensha)
             : { matches: [], summary: '' };
           html += '<div class="card-item">' +
+            '<button type="button" class="zc-thumb" data-zc-thumb="' + di + '">' + cardFaceHtml(C, d.card, d.isUpright) + '</button>' +
             '<div class="card-pos-banner">✦ ' + escHtml(d.positionName) + '</div>' +
             '<div class="card-header">' +
             '  <span class="card-name">' + escHtml(d.card.name) + '</span>' +
@@ -5815,62 +5902,59 @@
         });
         html += '</div>';
       }
+      if (zoom) {
+        html += '<div class="zc-zoom" data-zc-zoom>' + cardFaceHtml(C, zoom.card, zoom.isUpright) +
+          '<div class="zc-zoom-cap">' + escHtml(zoom.positionName + '・' + zoom.card.name + '（' + zoom.orientationLabel + '）') + '</div></div>';
+      }
 
       showSheet(html);
+      picked.forEach((p) => { p.fresh = false; });
+      const root = $('sheetContent');
+      bindCardArt(root);
 
       // 事件綁定
-      $('sheetContent').querySelectorAll('.card-loc-btn').forEach((btn) => {
+      root.querySelectorAll('.card-loc-btn').forEach((btn) => {
         btn.onclick = () => {
           const pIdx = Number(btn.dataset.p);
           closeSheet();
           select(pIdx);
         };
       });
-      $('sheetContent').querySelectorAll('.card-topic-btn').forEach((btn) => {
+      root.querySelectorAll('.card-topic-btn').forEach((btn) => {
         btn.onclick = () => {
-          const q = $('cardQuestion');
-          if (q) questionText = q.value;
+          keepQuestion();
           selectedTopic = btn.dataset.t;
           renderCards();
         };
       });
 
-      $('sheetContent').querySelectorAll('.card-spread-tab').forEach((btn) => {
+      root.querySelectorAll('.card-spread-tab').forEach((btn) => {
         btn.onclick = () => {
-          const q = $('cardQuestion');
-          if (q) questionText = q.value;
+          keepQuestion();
           selectedMode = btn.dataset.m;
-          drawnResult = null;
+          resetDraw();
           renderCards();
         };
       });
+      root.querySelectorAll('[data-zc-pick]').forEach((btn) => {
+        btn.onclick = () => { keepQuestion(); pick(Number(btn.dataset.zcPick)); renderCards(); };
+      });
+      root.querySelectorAll('[data-zc-slot]').forEach((btn) => {
+        btn.onclick = () => { keepQuestion(); zoom = picked[Number(btn.dataset.zcSlot)]; renderCards(); };
+      });
+      root.querySelectorAll('[data-zc-thumb]').forEach((btn) => {
+        btn.onclick = () => { keepQuestion(); zoom = drawnResult[Number(btn.dataset.zcThumb)]; renderCards(); };
+      });
+      const zEl = root.querySelector('[data-zc-zoom]');
+      if (zEl) zEl.onclick = () => { zoom = null; renderCards(); };
 
       const qEl = $('cardQuestion');
       if (qEl) qEl.oninput = () => { questionText = qEl.value; };
 
       const drawBtn = $('cardDrawBtn');
-      if (drawBtn) {
-        drawBtn.onclick = () => {
-          const q = $('cardQuestion');
-          if (q) questionText = q.value;
-          drawBtn.textContent = '✨ 誠心感應洗牌中...';
-          drawBtn.disabled = true;
-          setTimeout(() => {
-            if (selectedMode === 'single') drawnResult = C.drawSingleSpread();
-            else if (selectedMode === 'classic') drawnResult = C.drawClassicThreeSpread();
-            else drawnResult = C.drawTimeFlowSpread();
-            renderCards();
-          }, 300);
-        };
-      }
-
-      const resetBtn = $('cardResetBtn');
-      if (resetBtn) {
-        resetBtn.onclick = () => {
-          drawnResult = null;
-          renderCards();
-        };
-      }
+      if (drawBtn) drawBtn.onclick = () => { keepQuestion(); shuffle(); };
+      const quickBtn = $('cardQuickBtn');
+      if (quickBtn) quickBtn.onclick = () => { keepQuestion(); quickDraw(); };
     }
 
     renderCards();

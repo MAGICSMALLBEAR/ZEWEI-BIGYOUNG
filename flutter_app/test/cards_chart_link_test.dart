@@ -40,8 +40,9 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('靜心默念三次・開始抽牌'));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byKey(const ValueKey('cd-quick')));
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pump(const Duration(milliseconds: 800));
     await tester.pumpAndSettle();
     expect(find.text('命盤連動落點'), findsWidgets);
     final btn = find.text('在盤面高亮').first;

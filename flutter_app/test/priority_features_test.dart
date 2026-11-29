@@ -290,6 +290,10 @@ void main() {
     await _tap(tester, find.byKey(const ValueKey('trait-car_manage')));
     await _tap(tester, find.byKey(const ValueKey('rectify-nearby-only')));
     await _tap(tester, find.byKey(const ValueKey('rectify-run')));
+    // 整套並行時定盤計算可能較慢（0.55.0、0.67.0 各出現一次）：等到結果出現再檢查，不只靠一次 pumpAndSettle
+    for (var i = 0; i < 50 && find.text('時辰候選與事件證據').evaluate().isEmpty; i++) {
+      await _settle(tester);
+    }
 
     expect(find.text('時辰候選與事件證據'), findsOneWidget);
     expect(find.textContaining('· 特徵 '), findsWidgets);

@@ -1,5 +1,6 @@
 import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
+import 'card_face.dart';
 import 'cards_chart_link.dart';
 import 'cards_data.dart';
 import 'ziwei.dart' as zw;
@@ -33,29 +34,147 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
 
   final List<String> _topics = ['工作事業', '感情桃花', '個人理財', '是非決策', '健康心靈'];
 
-  void _drawCards() async {
+  /// 圖卡抽牌：洗好的各組牌（牌背朝上攤開）、已抽的牌與抽到第幾張的位置
+  final Map<String, List<({String id, bool upright})>> _decks = {};
+  final Map<String, Set<int>> _taken = {};
+  List<DrawnCard> _picked = [];
+
+  String get _modeId => const ['single', 'classic', 'timeFlow'][_spreadMode];
+  List<({String position, String deck})> get _plan => cardSpreadPlan(_modeId);
+  bool get _picking => _decks.isNotEmpty && _drawnCards == null;
+
+  /// 洗牌：依牌陣需要的各組牌各洗一次（時間之流三張都從主星牌抽，不重複）
+  Future<void> _shuffle() async {
     setState(() {
       _isShuffling = true;
       _drawnCards = null;
+      _picked = [];
+      _decks.clear();
+      _taken.clear();
     });
-
-    // 模擬洗牌沉澱時間 (500ms)
-    await Future.delayed(const Duration(milliseconds: 400));
+    await Future.delayed(const Duration(milliseconds: 700));
     if (!mounted) return;
-
-    List<DrawnCard> result;
-    if (_spreadMode == 0) {
-      result = drawSingleSpread();
-    } else if (_spreadMode == 1) {
-      result = drawClassicThreeSpread();
-    } else {
-      result = drawTimeFlowSpread();
-    }
-
+    final seed = DateTime.now().microsecondsSinceEpoch & 0xFFFFFFFF;
     setState(() {
-      _drawnCards = result;
+      for (final (k, d) in {for (final p in _plan) p.deck}.indexed) {
+        _decks[d] = cardShuffle(d, seed + k * 7919);
+        _taken[d] = {};
+      }
       _isShuffling = false;
     });
+  }
+
+  /// 點攤開的第 [index] 張牌
+  void _pick(int index) {
+    final pos = _plan[_picked.length];
+    final c = _decks[pos.deck]![index];
+    setState(() {
+      _taken[pos.deck]!.add(index);
+      _picked = [..._picked, DrawnCard(card: cardById(c.id), isUpright: c.upright, positionName: pos.position)];
+    });
+    if (_picked.length == _plan.length) {
+      Future.delayed(const Duration(milliseconds: 650), () {
+        if (mounted && _picked.length == _plan.length) {
+          setState(() => _drawnCards = _picked);
+        }
+      });
+    }
+  }
+
+  /// 不想一張張挑：從洗好的牌依序各取最上面一張
+  Future<void> _quickDraw() async {
+    await _shuffle();
+    if (!mounted) return;
+    for (final pos in _plan) {
+      final taken = _taken[pos.deck]!;
+      final next = List.generate(_decks[pos.deck]!.length, (i) => i).firstWhere((i) => !taken.contains(i));
+      _pick(next);
+    }
+  }
+
+  void _zoom(DrawnCard d) => showDialog<void>(
+        context: context,
+        builder: (ctx) => Dialog(
+          key: const ValueKey('cd-zoom'),
+          backgroundColor: Colors.transparent,
+          child: GestureDetector(
+            onTap: () => Navigator.pop(ctx),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ZiweiCardFace(card: d.card, upright: d.isUpright, width: 260),
+              const SizedBox(height: 8),
+              Text('${d.positionName}・${d.card.name}（${d.orientationLabel}）',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ),
+      );
+
+  /// 牌陣位置列：已抽的翻面，未抽的留空位
+  Widget _slots() => Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 10,
+        runSpacing: 8,
+        children: [
+          for (final (i, pos) in _plan.indexed)
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              SizedBox(
+                width: 96,
+                child: Text(pos.position.split('（').first,
+                    textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+              ),
+              const SizedBox(height: 4),
+              if (i < _picked.length)
+                GestureDetector(
+                  key: ValueKey('cd-slot-$i'),
+                  onTap: () => _zoom(_picked[i]),
+                  child: FlipCardReveal(card: _picked[i].card, upright: _picked[i].isUpright, width: 96),
+                )
+              else
+                Container(
+                  key: ValueKey('cd-empty-$i'),
+                  width: 96,
+                  height: 144,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: dk(const Color(0xFFB39DDB)), width: 1.5),
+                    color: dk(const Color(0xFFF3E5F5)).withValues(alpha: 0.4),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(i == _picked.length ? '請抽牌' : '', style: TextStyle(fontSize: 11, color: dk(const Color(0xFF7E57C2)))),
+                ),
+              if (i < _picked.length)
+                Text(_picked[i].orientationLabel,
+                    style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: _picked[i].isUpright ? dk(const Color(0xFF2E7D32)) : dk(const Color(0xFFC62828)))),
+            ]),
+        ],
+      );
+
+  /// 牌背朝上攤開的一組牌，點一張就抽
+  Widget _spread() {
+    final pos = _plan[_picked.length];
+    final deck = _decks[pos.deck]!;
+    final taken = _taken[pos.deck]!;
+    final deckName = const {'main': '主星牌', 'aux': '輔星牌', 'life': '長生牌'}[pos.deck];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('請抽第 ${_picked.length + 1} 張（共 ${_plan.length} 張）：${pos.position}',
+          key: const ValueKey('cd-prompt'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+      Text('$deckName ${deck.length} 張已洗好、牌背朝上。默念問題，憑直覺點一張。',
+          style: TextStyle(fontSize: 11.5, color: dk(Colors.black54))),
+      const SizedBox(height: 8),
+      Wrap(alignment: WrapAlignment.center, spacing: 4, runSpacing: 4, children: [
+        for (var i = 0; i < deck.length; i++)
+          taken.contains(i)
+              ? const SizedBox(width: 40, height: 60)
+              : GestureDetector(
+                  key: ValueKey('cd-pick-$i'),
+                  onTap: () => _pick(i),
+                  child: const ZiweiCardBack(width: 40),
+                ),
+      ]),
+    ]);
   }
 
   @override
@@ -70,6 +189,9 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
             onPressed: () {
               setState(() {
                 _drawnCards = null;
+                _picked = [];
+                _decks.clear();
+                _taken.clear();
               });
             },
           ),
@@ -132,6 +254,9 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
                 setState(() {
                   _spreadMode = set.first;
                   _drawnCards = null;
+                  _picked = [];
+                  _decks.clear();
+                  _taken.clear();
                 });
               },
             ),
@@ -173,7 +298,8 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
 
             // 抽牌按鈕
             ElevatedButton.icon(
-              onPressed: _isShuffling ? null : _drawCards,
+              key: const ValueKey('cd-shuffle'),
+              onPressed: _isShuffling ? null : _shuffle,
               style: ElevatedButton.styleFrom(
                 backgroundColor: dk(const Color(0xFF673AB7)),
                 foregroundColor: dk(Colors.white),
@@ -187,10 +313,25 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
                       child: CircularProgressIndicator(color: dk(Colors.white), strokeWidth: 2))
                   : const Icon(Icons.style),
               label: Text(
-                _isShuffling ? '洗牌中，請專注心神...' : '靜心默念三次・開始抽牌',
+                _isShuffling ? '洗牌中，請專注心神...' : (_decks.isEmpty ? '靜心默念三次・洗牌' : '重新洗牌'),
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               ),
             ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: const ValueKey('cd-quick'),
+                onPressed: _isShuffling ? null : _quickDraw,
+                child: const Text('不挑牌，直接抽', style: TextStyle(fontSize: 12)),
+              ),
+            ),
+            if (_isShuffling)
+              const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: _ShufflingStack()),
+            if (_decks.isNotEmpty && !_isShuffling) ...[
+              _slots(),
+              const SizedBox(height: 12),
+              if (_picking && _picked.length < _plan.length) _spread(),
+            ],
             const SizedBox(height: 20),
 
             // 抽牌結果展示
@@ -231,7 +372,15 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
       elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(12),
-        child: Column(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          GestureDetector(
+            key: ValueKey('cd-thumb-${c.id}'),
+            onTap: () => _zoom(drawn),
+            child: ZiweiCardFace(card: c, upright: isUp, width: 64),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -317,7 +466,9 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
               _chartLinkBox(c),
             ],
           ],
-        ),
+            ),
+          ),
+        ]),
       ),
     );
   }
@@ -459,4 +610,38 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
       ),
     );
   }
+}
+
+/// 洗牌動畫：三張牌背左右交錯
+class _ShufflingStack extends StatefulWidget {
+  const _ShufflingStack();
+
+  @override
+  State<_ShufflingStack> createState() => _ShufflingStackState();
+}
+
+class _ShufflingStackState extends State<_ShufflingStack> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 350))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        key: const ValueKey('cd-shuffling'),
+        height: 110,
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, child) => Stack(alignment: Alignment.center, children: [
+            for (final k in const [-1, 0, 1])
+              Transform.translate(
+                offset: Offset(k * 26 * (k == 0 ? 0 : (k > 0 ? _c.value : 1 - _c.value)), 0),
+                child: Transform.rotate(angle: k * 0.12, child: const ZiweiCardBack(width: 68)),
+              ),
+          ]),
+        ),
+      );
 }

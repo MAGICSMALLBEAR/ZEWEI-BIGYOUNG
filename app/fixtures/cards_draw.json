@@ -1,0 +1,2881 @@
+{
+ "plans": {
+  "single": [
+   {
+    "position": "核心直斷牌",
+    "deck": "main"
+   }
+  ],
+  "classic": [
+   {
+    "position": "主星牌（心態與核心）",
+    "deck": "main"
+   },
+   {
+    "position": "輔星牌（外力與變化）",
+    "deck": "aux"
+   },
+   {
+    "position": "長生牌（時空與應期）",
+    "deck": "life"
+   }
+  ],
+  "timeFlow": [
+   {
+    "position": "過去（因由與起點）",
+    "deck": "main"
+   },
+   {
+    "position": "現在（瓶頸與局勢）",
+    "deck": "main"
+   },
+   {
+    "position": "未來（走向與結果）",
+    "deck": "main"
+   }
+  ]
+ },
+ "shuffles": [
+  {
+   "deck": "main",
+   "seed": 1,
+   "cards": [
+    {
+     "id": "main.紫微天府",
+     "upright": false
+    },
+    {
+     "id": "main.武曲天府",
+     "upright": false
+    },
+    {
+     "id": "main.紫微天相",
+     "upright": false
+    },
+    {
+     "id": "main.天同",
+     "upright": false
+    },
+    {
+     "id": "main.七殺",
+     "upright": false
+    },
+    {
+     "id": "main.武曲天相",
+     "upright": true
+    },
+    {
+     "id": "main.廉貞貪狼",
+     "upright": true
+    },
+    {
+     "id": "main.天機天梁",
+     "upright": false
+    },
+    {
+     "id": "main.廉貞七殺",
+     "upright": false
+    },
+    {
+     "id": "main.紫微破軍",
+     "upright": false
+    },
+    {
+     "id": "main.太陰",
+     "upright": true
+    },
+    {
+     "id": "main.太陽",
+     "upright": true
+    },
+    {
+     "id": "main.紫微七殺",
+     "upright": false
+    },
+    {
+     "id": "main.太陽太陰",
+     "upright": true
+    },
+    {
+     "id": "main.天同天梁",
+     "upright": true
+    },
+    {
+     "id": "main.空宮",
+     "upright": false
+    },
+    {
+     "id": "main.廉貞破軍",
+     "upright": false
+    },
+    {
+     "id": "main.天同巨門",
+     "upright": true
+    },
+    {
+     "id": "main.廉貞",
+     "upright": true
+    },
+    {
+     "id": "main.紫微貪狼",
+     "upright": true
+    },
+    {
+     "id": "main.貪狼",
+     "upright": true
+    },
+    {
+     "id": "main.天機",
+     "upright": true
+    },
+    {
+     "id": "main.天梁",
+     "upright": true
+    },
+    {
+     "id": "main.武曲貪狼",
+     "upright": true
+    },
+    {
+     "id": "main.天府",
+     "upright": false
+    },
+    {
+     "id": "main.天相",
+     "upright": false
+    },
+    {
+     "id": "main.武曲",
+     "upright": true
+    },
+    {
+     "id": "main.武曲七殺",
+     "upright": false
+    },
+    {
+     "id": "main.天同太陰",
+     "upright": true
+    },
+    {
+     "id": "main.武曲破軍",
+     "upright": true
+    },
+    {
+     "id": "main.破軍",
+     "upright": true
+    },
+    {
+     "id": "main.太陽巨門",
+     "upright": true
+    },
+    {
+     "id": "main.天機巨門",
+     "upright": false
+    },
+    {
+     "id": "main.巨門",
+     "upright": true
+    },
+    {
+     "id": "main.廉貞天府",
+     "upright": true
+    },
+    {
+     "id": "main.廉貞天相",
+     "upright": false
+    },
+    {
+     "id": "main.天機太陰",
+     "upright": true
+    },
+    {
+     "id": "main.紫微",
+     "upright": false
+    },
+    {
+     "id": "main.太陽天梁",
+     "upright": false
+    }
+   ]
+  },
+  {
+   "deck": "main",
+   "seed": 42,
+   "cards": [
+    {
+     "id": "main.武曲天府",
+     "upright": true
+    },
+    {
+     "id": "main.空宮",
+     "upright": true
+    },
+    {
+     "id": "main.天梁",
+     "upright": false
+    },
+    {
+     "id": "main.紫微天相",
+     "upright": true
+    },
+    {
+     "id": "main.貪狼",
+     "upright": false
+    },
+    {
+     "id": "main.武曲破軍",
+     "upright": false
+    },
+    {
+     "id": "main.武曲",
+     "upright": true
+    },
+    {
+     "id": "main.廉貞貪狼",
+     "upright": true
+    },
+    {
+     "id": "main.天機",
+     "upright": true
+    },
+    {
+     "id": "main.天機天梁",
+     "upright": false
+    },
+    {
+     "id": "main.廉貞",
+     "upright": false
+    },
+    {
+     "id": "main.廉貞七殺",
+     "upright": false
+    },
+    {
+     "id": "main.太陽",
+     "upright": false
+    },
+    {
+     "id": "main.紫微破軍",
+     "upright": true
+    },
+    {
+     "id": "main.武曲天相",
+     "upright": true
+    },
+    {
+     "id": "main.廉貞天府",
+     "upright": true
+    },
+    {
+     "id": "main.天相",
+     "upright": true
+    },
+    {
+     "id": "main.天同太陰",
+     "upright": false
+    },
+    {
+     "id": "main.太陽太陰",
+     "upright": true
+    },
+    {
+     "id": "main.天同天梁",
+     "upright": false
+    },
+    {
+     "id": "main.紫微",
+     "upright": true
+    },
+    {
+     "id": "main.破軍",
+     "upright": false
+    },
+    {
+     "id": "main.紫微貪狼",
+     "upright": false
+    },
+    {
+     "id": "main.七殺",
+     "upright": false
+    },
+    {
+     "id": "main.天同",
+     "upright": false
+    },
+    {
+     "id": "main.武曲七殺",
+     "upright": false
+    },
+    {
+     "id": "main.天機巨門",
+     "upright": true
+    },
+    {
+     "id": "main.廉貞天相",
+     "upright": true
+    },
+    {
+     "id": "main.太陰",
+     "upright": false
+    },
+    {
+     "id": "main.紫微天府",
+     "upright": true
+    },
+    {
+     "id": "main.武曲貪狼",
+     "upright": true
+    },
+    {
+     "id": "main.天機太陰",
+     "upright": false
+    },
+    {
+     "id": "main.巨門",
+     "upright": true
+    },
+    {
+     "id": "main.廉貞破軍",
+     "upright": false
+    },
+    {
+     "id": "main.天府",
+     "upright": true
+    },
+    {
+     "id": "main.太陽天梁",
+     "upright": true
+    },
+    {
+     "id": "main.天同巨門",
+     "upright": false
+    },
+    {
+     "id": "main.紫微七殺",
+     "upright": true
+    },
+    {
+     "id": "main.太陽巨門",
+     "upright": true
+    }
+   ]
+  },
+  {
+   "deck": "main",
+   "seed": 20261129,
+   "cards": [
+    {
+     "id": "main.廉貞",
+     "upright": true
+    },
+    {
+     "id": "main.七殺",
+     "upright": false
+    },
+    {
+     "id": "main.紫微破軍",
+     "upright": false
+    },
+    {
+     "id": "main.武曲天相",
+     "upright": true
+    },
+    {
+     "id": "main.太陽巨門",
+     "upright": true
+    },
+    {
+     "id": "main.紫微貪狼",
+     "upright": true
+    },
+    {
+     "id": "main.廉貞天相",
+     "upright": true
+    },
+    {
+     "id": "main.巨門",
+     "upright": true
+    },
+    {
+     "id": "main.天同",
+     "upright": true
+    },
+    {
+     "id": "main.紫微天相",
+     "upright": false
+    },
+    {
+     "id": "main.天同太陰",
+     "upright": true
+    },
+    {
+     "id": "main.廉貞七殺",
+     "upright": true
+    },
+    {
+     "id": "main.太陽天梁",
+     "upright": true
+    },
+    {
+     "id": "main.天機",
+     "upright": false
+    },
+    {
+     "id": "main.貪狼",
+     "upright": true
+    },
+    {
+     "id": "main.天同巨門",
+     "upright": true
+    },
+    {
+     "id": "main.武曲天府",
+     "upright": true
+    },
+    {
+     "id": "main.紫微天府",
+     "upright": false
+    },
+    {
+     "id": "main.廉貞貪狼",
+     "upright": true
+    },
+    {
+     "id": "main.武曲",
+     "upright": false
+    },
+    {
+     "id": "main.紫微七殺",
+     "upright": false
+    },
+    {
+     "id": "main.天相",
+     "upright": true
+    },
+    {
+     "id": "main.天同天梁",
+     "upright": true
+    },
+    {
+     "id": "main.太陰",
+     "upright": false
+    },
+    {
+     "id": "main.空宮",
+     "upright": false
+    },
+    {
+     "id": "main.天梁",
+     "upright": false
+    },
+    {
+     "id": "main.太陽太陰",
+     "upright": false
+    },
+    {
+     "id": "main.太陽",
+     "upright": true
+    },
+    {
+     "id": "main.武曲貪狼",
+     "upright": true
+    },
+    {
+     "id": "main.天府",
+     "upright": true
+    },
+    {
+     "id": "main.廉貞破軍",
+     "upright": false
+    },
+    {
+     "id": "main.天機天梁",
+     "upright": false
+    },
+    {
+     "id": "main.紫微",
+     "upright": true
+    },
+    {
+     "id": "main.武曲破軍",
+     "upright": false
+    },
+    {
+     "id": "main.破軍",
+     "upright": true
+    },
+    {
+     "id": "main.天機太陰",
+     "upright": true
+    },
+    {
+     "id": "main.武曲七殺",
+     "upright": true
+    },
+    {
+     "id": "main.廉貞天府",
+     "upright": false
+    },
+    {
+     "id": "main.天機巨門",
+     "upright": false
+    }
+   ]
+  },
+  {
+   "deck": "main",
+   "seed": 4294967295,
+   "cards": [
+    {
+     "id": "main.廉貞七殺",
+     "upright": false
+    },
+    {
+     "id": "main.武曲天相",
+     "upright": false
+    },
+    {
+     "id": "main.七殺",
+     "upright": true
+    },
+    {
+     "id": "main.貪狼",
+     "upright": true
+    },
+    {
+     "id": "main.天同巨門",
+     "upright": false
+    },
+    {
+     "id": "main.武曲七殺",
+     "upright": false
+    },
+    {
+     "id": "main.天相",
+     "upright": false
+    },
+    {
+     "id": "main.天同天梁",
+     "upright": true
+    },
+    {
+     "id": "main.天同太陰",
+     "upright": true
+    },
+    {
+     "id": "main.紫微",
+     "upright": true
+    },
+    {
+     "id": "main.太陽天梁",
+     "upright": false
+    },
+    {
+     "id": "main.天機巨門",
+     "upright": true
+    },
+    {
+     "id": "main.天府",
+     "upright": true
+    },
+    {
+     "id": "main.紫微天府",
+     "upright": true
+    },
+    {
+     "id": "main.天機",
+     "upright": true
+    },
+    {
+     "id": "main.太陽巨門",
+     "upright": false
+    },
+    {
+     "id": "main.破軍",
+     "upright": false
+    },
+    {
+     "id": "main.紫微天相",
+     "upright": true
+    },
+    {
+     "id": "main.紫微七殺",
+     "upright": true
+    },
+    {
+     "id": "main.廉貞破軍",
+     "upright": false
+    },
+    {
+     "id": "main.武曲",
+     "upright": true
+    },
+    {
+     "id": "main.太陽",
+     "upright": false
+    },
+    {
+     "id": "main.天機天梁",
+     "upright": true
+    },
+    {
+     "id": "main.廉貞天相",
+     "upright": false
+    },
+    {
+     "id": "main.天梁",
+     "upright": true
+    },
+    {
+     "id": "main.天機太陰",
+     "upright": false
+    },
+    {
+     "id": "main.巨門",
+     "upright": false
+    },
+    {
+     "id": "main.廉貞",
+     "upright": true
+    },
+    {
+     "id": "main.武曲天府",
+     "upright": true
+    },
+    {
+     "id": "main.空宮",
+     "upright": true
+    },
+    {
+     "id": "main.天同",
+     "upright": true
+    },
+    {
+     "id": "main.紫微貪狼",
+     "upright": false
+    },
+    {
+     "id": "main.太陽太陰",
+     "upright": false
+    },
+    {
+     "id": "main.紫微破軍",
+     "upright": true
+    },
+    {
+     "id": "main.武曲破軍",
+     "upright": false
+    },
+    {
+     "id": "main.廉貞天府",
+     "upright": true
+    },
+    {
+     "id": "main.武曲貪狼",
+     "upright": true
+    },
+    {
+     "id": "main.太陰",
+     "upright": false
+    },
+    {
+     "id": "main.廉貞貪狼",
+     "upright": false
+    }
+   ]
+  },
+  {
+   "deck": "aux",
+   "seed": 1,
+   "cards": [
+    {
+     "id": "aux.右弼",
+     "upright": false
+    },
+    {
+     "id": "aux.火星",
+     "upright": true
+    },
+    {
+     "id": "aux.陰煞",
+     "upright": false
+    },
+    {
+     "id": "aux.文昌",
+     "upright": false
+    },
+    {
+     "id": "aux.化權",
+     "upright": false
+    },
+    {
+     "id": "aux.化科",
+     "upright": false
+    },
+    {
+     "id": "aux.天刑",
+     "upright": true
+    },
+    {
+     "id": "aux.鈴星",
+     "upright": true
+    },
+    {
+     "id": "aux.擎羊",
+     "upright": false
+    },
+    {
+     "id": "aux.天鉞",
+     "upright": false
+    },
+    {
+     "id": "aux.左輔",
+     "upright": true
+    },
+    {
+     "id": "aux.紅鸞天喜",
+     "upright": true
+    },
+    {
+     "id": "aux.文曲",
+     "upright": true
+    },
+    {
+     "id": "aux.化忌",
+     "upright": false
+    },
+    {
+     "id": "aux.空劫",
+     "upright": true
+    },
+    {
+     "id": "aux.祿存",
+     "upright": false
+    },
+    {
+     "id": "aux.天魁",
+     "upright": true
+    },
+    {
+     "id": "aux.化祿",
+     "upright": true
+    },
+    {
+     "id": "aux.陀羅",
+     "upright": false
+    }
+   ]
+  },
+  {
+   "deck": "aux",
+   "seed": 42,
+   "cards": [
+    {
+     "id": "aux.祿存",
+     "upright": false
+    },
+    {
+     "id": "aux.文昌",
+     "upright": false
+    },
+    {
+     "id": "aux.火星",
+     "upright": true
+    },
+    {
+     "id": "aux.天刑",
+     "upright": false
+    },
+    {
+     "id": "aux.化祿",
+     "upright": true
+    },
+    {
+     "id": "aux.化權",
+     "upright": false
+    },
+    {
+     "id": "aux.右弼",
+     "upright": false
+    },
+    {
+     "id": "aux.陰煞",
+     "upright": false
+    },
+    {
+     "id": "aux.紅鸞天喜",
+     "upright": false
+    },
+    {
+     "id": "aux.左輔",
+     "upright": true
+    },
+    {
+     "id": "aux.天鉞",
+     "upright": true
+    },
+    {
+     "id": "aux.鈴星",
+     "upright": false
+    },
+    {
+     "id": "aux.化忌",
+     "upright": false
+    },
+    {
+     "id": "aux.文曲",
+     "upright": true
+    },
+    {
+     "id": "aux.化科",
+     "upright": false
+    },
+    {
+     "id": "aux.擎羊",
+     "upright": true
+    },
+    {
+     "id": "aux.空劫",
+     "upright": false
+    },
+    {
+     "id": "aux.天魁",
+     "upright": false
+    },
+    {
+     "id": "aux.陀羅",
+     "upright": false
+    }
+   ]
+  },
+  {
+   "deck": "aux",
+   "seed": 20261129,
+   "cards": [
+    {
+     "id": "aux.化忌",
+     "upright": true
+    },
+    {
+     "id": "aux.文昌",
+     "upright": false
+    },
+    {
+     "id": "aux.文曲",
+     "upright": true
+    },
+    {
+     "id": "aux.化權",
+     "upright": true
+    },
+    {
+     "id": "aux.左輔",
+     "upright": true
+    },
+    {
+     "id": "aux.天鉞",
+     "upright": true
+    },
+    {
+     "id": "aux.空劫",
+     "upright": true
+    },
+    {
+     "id": "aux.鈴星",
+     "upright": false
+    },
+    {
+     "id": "aux.陀羅",
+     "upright": true
+    },
+    {
+     "id": "aux.化科",
+     "upright": false
+    },
+    {
+     "id": "aux.陰煞",
+     "upright": true
+    },
+    {
+     "id": "aux.祿存",
+     "upright": false
+    },
+    {
+     "id": "aux.化祿",
+     "upright": false
+    },
+    {
+     "id": "aux.天刑",
+     "upright": false
+    },
+    {
+     "id": "aux.右弼",
+     "upright": true
+    },
+    {
+     "id": "aux.天魁",
+     "upright": true
+    },
+    {
+     "id": "aux.火星",
+     "upright": false
+    },
+    {
+     "id": "aux.紅鸞天喜",
+     "upright": true
+    },
+    {
+     "id": "aux.擎羊",
+     "upright": false
+    }
+   ]
+  },
+  {
+   "deck": "aux",
+   "seed": 4294967295,
+   "cards": [
+    {
+     "id": "aux.空劫",
+     "upright": false
+    },
+    {
+     "id": "aux.化祿",
+     "upright": false
+    },
+    {
+     "id": "aux.陀羅",
+     "upright": true
+    },
+    {
+     "id": "aux.陰煞",
+     "upright": true
+    },
+    {
+     "id": "aux.文昌",
+     "upright": true
+    },
+    {
+     "id": "aux.左輔",
+     "upright": true
+    },
+    {
+     "id": "aux.化科",
+     "upright": false
+    },
+    {
+     "id": "aux.擎羊",
+     "upright": false
+    },
+    {
+     "id": "aux.鈴星",
+     "upright": true
+    },
+    {
+     "id": "aux.天鉞",
+     "upright": false
+    },
+    {
+     "id": "aux.化權",
+     "upright": false
+    },
+    {
+     "id": "aux.右弼",
+     "upright": false
+    },
+    {
+     "id": "aux.天魁",
+     "upright": false
+    },
+    {
+     "id": "aux.文曲",
+     "upright": false
+    },
+    {
+     "id": "aux.紅鸞天喜",
+     "upright": true
+    },
+    {
+     "id": "aux.祿存",
+     "upright": false
+    },
+    {
+     "id": "aux.火星",
+     "upright": false
+    },
+    {
+     "id": "aux.化忌",
+     "upright": false
+    },
+    {
+     "id": "aux.天刑",
+     "upright": true
+    }
+   ]
+  },
+  {
+   "deck": "life",
+   "seed": 1,
+   "cards": [
+    {
+     "id": "life.帝旺",
+     "upright": false
+    },
+    {
+     "id": "life.胎",
+     "upright": false
+    },
+    {
+     "id": "life.冠帶",
+     "upright": false
+    },
+    {
+     "id": "life.病",
+     "upright": false
+    },
+    {
+     "id": "life.絕",
+     "upright": false
+    },
+    {
+     "id": "life.臨官",
+     "upright": false
+    },
+    {
+     "id": "life.沐浴",
+     "upright": false
+    },
+    {
+     "id": "life.養",
+     "upright": false
+    },
+    {
+     "id": "life.墓",
+     "upright": true
+    },
+    {
+     "id": "life.衰",
+     "upright": false
+    },
+    {
+     "id": "life.長生",
+     "upright": false
+    },
+    {
+     "id": "life.死",
+     "upright": false
+    }
+   ]
+  },
+  {
+   "deck": "life",
+   "seed": 42,
+   "cards": [
+    {
+     "id": "life.冠帶",
+     "upright": true
+    },
+    {
+     "id": "life.長生",
+     "upright": true
+    },
+    {
+     "id": "life.衰",
+     "upright": false
+    },
+    {
+     "id": "life.胎",
+     "upright": false
+    },
+    {
+     "id": "life.絕",
+     "upright": true
+    },
+    {
+     "id": "life.養",
+     "upright": true
+    },
+    {
+     "id": "life.臨官",
+     "upright": true
+    },
+    {
+     "id": "life.沐浴",
+     "upright": false
+    },
+    {
+     "id": "life.病",
+     "upright": false
+    },
+    {
+     "id": "life.墓",
+     "upright": true
+    },
+    {
+     "id": "life.帝旺",
+     "upright": false
+    },
+    {
+     "id": "life.死",
+     "upright": true
+    }
+   ]
+  },
+  {
+   "deck": "life",
+   "seed": 20261129,
+   "cards": [
+    {
+     "id": "life.冠帶",
+     "upright": false
+    },
+    {
+     "id": "life.沐浴",
+     "upright": true
+    },
+    {
+     "id": "life.衰",
+     "upright": false
+    },
+    {
+     "id": "life.墓",
+     "upright": true
+    },
+    {
+     "id": "life.胎",
+     "upright": false
+    },
+    {
+     "id": "life.長生",
+     "upright": false
+    },
+    {
+     "id": "life.養",
+     "upright": false
+    },
+    {
+     "id": "life.臨官",
+     "upright": true
+    },
+    {
+     "id": "life.帝旺",
+     "upright": false
+    },
+    {
+     "id": "life.死",
+     "upright": true
+    },
+    {
+     "id": "life.絕",
+     "upright": true
+    },
+    {
+     "id": "life.病",
+     "upright": true
+    }
+   ]
+  },
+  {
+   "deck": "life",
+   "seed": 4294967295,
+   "cards": [
+    {
+     "id": "life.絕",
+     "upright": false
+    },
+    {
+     "id": "life.沐浴",
+     "upright": false
+    },
+    {
+     "id": "life.衰",
+     "upright": true
+    },
+    {
+     "id": "life.長生",
+     "upright": false
+    },
+    {
+     "id": "life.養",
+     "upright": true
+    },
+    {
+     "id": "life.帝旺",
+     "upright": true
+    },
+    {
+     "id": "life.臨官",
+     "upright": false
+    },
+    {
+     "id": "life.病",
+     "upright": false
+    },
+    {
+     "id": "life.墓",
+     "upright": false
+    },
+    {
+     "id": "life.死",
+     "upright": true
+    },
+    {
+     "id": "life.冠帶",
+     "upright": true
+    },
+    {
+     "id": "life.胎",
+     "upright": true
+    }
+   ]
+  }
+ ],
+ "faces": [
+  {
+   "id": "main.紫微",
+   "art": "main_01",
+   "title": [
+    "紫微星"
+   ],
+   "seal": "主星",
+   "category": "單星",
+   "mark": "土",
+   "number": null,
+   "palette": [
+    "#5A4220",
+    "#9C7A3C",
+    "#FFF6DE",
+    "#F2D27A"
+   ],
+   "keywords": [
+    "尊貴",
+    "領導",
+    "自尊"
+   ]
+  },
+  {
+   "id": "main.天機",
+   "art": "main_02",
+   "title": [
+    "天機星"
+   ],
+   "seal": "主星",
+   "category": "單星",
+   "mark": "木",
+   "number": null,
+   "palette": [
+    "#1F4D3A",
+    "#3F7D5C",
+    "#F4EBD0",
+    "#C8E6A0"
+   ],
+   "keywords": [
+    "智慧",
+    "策劃",
+    "靈動"
+   ]
+  },
+  {
+   "id": "main.太陽",
+   "art": "main_03",
+   "title": [
+    "太陽星"
+   ],
+   "seal": "主星",
+   "category": "單星",
+   "mark": "火",
+   "number": null,
+   "palette": [
+    "#6E1E1E",
+    "#B0413E",
+    "#FFF1DC",
+    "#FFC46B"
+   ],
+   "keywords": [
+    "光明",
+    "熱情",
+    "付出"
+   ]
+  },
+  {
+   "id": "main.武曲",
+   "art": "main_04",
+   "title": [
+    "武曲星"
+   ],
+   "seal": "主星",
+   "category": "單星",
+   "mark": "金",
+   "number": null,
+   "palette": [
+    "#3E4650",
+    "#7B8794",
+    "#FAFAF5",
+    "#E6E1C5"
+   ],
+   "keywords": [
+    "剛毅",
+    "開拓",
+    "財富"
+   ]
+  },
+  {
+   "id": "main.天同",
+   "art": "main_05",
+   "title": [
+    "天同星"
+   ],
+   "seal": "主星",
+   "category": "單星",
+   "mark": "水",
+   "number": null,
+   "palette": [
+    "#1B2F55",
+    "#3D5A8C",
+    "#EEF3FF",
+    "#9EC3FF"
+   ],
+   "keywords": [
+    "溫柔",
+    "福氣",
+    "知足"
+   ]
+  },
+  {
+   "id": "main.廉貞",
+   "art": "main_06",
+   "title": [
+    "廉貞星"
+   ],
+   "seal": "主星",
+   "category": "單星",
+   "mark": "火",
+   "number": null,
+   "palette": [
+    "#6E1E1E",
+    "#B0413E",
+    "#FFF1DC",
+    "#FFC46B"
+   ],
+   "keywords": [
+    "次桃花",
+    "規則",
+    "直覺"
+   ]
+  },
+  {
+   "id": "main.天府",
+   "art": "main_07",
+   "title": [
+    "天府星"
+   ],
+   "seal": "主星",
+   "category": "單星",
+   "mark": "土",
+   "number": null,
+   "palette": [
+    "#5A4220",
+    "#9C7A3C",
+    "#FFF6DE",
+    "#F2D27A"
+   ],
+   "keywords": [
+    "厚重",
+    "財庫",
+    "穩健"
+   ]
+  },
+  {
+   "id": "main.太陰",
+   "art": "main_08",
+   "title": [
+    "太陰星"
+   ],
+   "seal": "主星",
+   "category": "單星",
+   "mark": "水",
+   "number": null,
+   "palette": [
+    "#1B2F55",
+    "#3D5A8C",
+    "#EEF3FF",
+    "#9EC3FF"
+   ],
+   "keywords": [
+    "柔順",
+    "母性",
+    "積累"
+   ]
+  },
+  {
+   "id": "main.貪狼",
+   "art": "main_09",
+   "title": [
+    "貪狼星"
+   ],
+   "seal": "主星",
+   "category": "單星",
+   "mark": "木",
+   "number": null,
+   "palette": [
+    "#1F4D3A",
+    "#3F7D5C",
+    "#F4EBD0",
+    "#C8E6A0"
+   ],
+   "keywords": [
+    "慾望",
+    "才藝",
+    "交際"
+   ]
+  },
+  {
+   "id": "main.巨門",
+   "art": "main_10",
+   "title": [
+    "巨門星"
+   ],
+   "seal": "主星",
+   "category": "單星",
+   "mark": "水",
+   "number": null,
+   "palette": [
+    "#1B2F55",
+    "#3D5A8C",
+    "#EEF3FF",
+    "#9EC3FF"
+   ],
+   "keywords": [
+    "暗曜",
+    "言詞",
+    "分析"
+   ]
+  },
+  {
+   "id": "main.天相",
+   "art": "main_11",
+   "title": [
+    "天相星"
+   ],
+   "seal": "主星",
+   "category": "單星",
+   "mark": "水",
+   "number": null,
+   "palette": [
+    "#1B2F55",
+    "#3D5A8C",
+    "#EEF3FF",
+    "#9EC3FF"
+   ],
+   "keywords": [
+    "印星",
+    "熱心",
+    "誠信"
+   ]
+  },
+  {
+   "id": "main.天梁",
+   "art": "main_12",
+   "title": [
+    "天梁星"
+   ],
+   "seal": "主星",
+   "category": "單星",
+   "mark": "土",
+   "number": null,
+   "palette": [
+    "#5A4220",
+    "#9C7A3C",
+    "#FFF6DE",
+    "#F2D27A"
+   ],
+   "keywords": [
+    "庇蔭",
+    "長老",
+    "原則"
+   ]
+  },
+  {
+   "id": "main.七殺",
+   "art": "main_13",
+   "title": [
+    "七殺星"
+   ],
+   "seal": "主星",
+   "category": "單星",
+   "mark": "金",
+   "number": null,
+   "palette": [
+    "#3E4650",
+    "#7B8794",
+    "#FAFAF5",
+    "#E6E1C5"
+   ],
+   "keywords": [
+    "將星",
+    "肅殺",
+    "衝勁"
+   ]
+  },
+  {
+   "id": "main.破軍",
+   "art": "main_14",
+   "title": [
+    "破軍星"
+   ],
+   "seal": "主星",
+   "category": "單星",
+   "mark": "水",
+   "number": null,
+   "palette": [
+    "#1B2F55",
+    "#3D5A8C",
+    "#EEF3FF",
+    "#9EC3FF"
+   ],
+   "keywords": [
+    "革新",
+    "先鋒",
+    "大破"
+   ]
+  },
+  {
+   "id": "main.紫微天府",
+   "art": "main_15",
+   "title": [
+    "紫微",
+    "天府"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "土",
+   "number": null,
+   "palette": [
+    "#5A4220",
+    "#9C7A3C",
+    "#FFF6DE",
+    "#F2D27A"
+   ],
+   "keywords": [
+    "至高尊貴",
+    "厚重雙帝",
+    "穩固基業"
+   ]
+  },
+  {
+   "id": "main.紫微貪狼",
+   "art": "main_16",
+   "title": [
+    "紫微",
+    "貪狼"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "土",
+   "number": null,
+   "palette": [
+    "#5A4220",
+    "#9C7A3C",
+    "#FFF6DE",
+    "#F2D27A"
+   ],
+   "keywords": [
+    "桃花帝皇",
+    "才藝權謀",
+    "靈動風流"
+   ]
+  },
+  {
+   "id": "main.紫微天相",
+   "art": "main_17",
+   "title": [
+    "紫微",
+    "天相"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "土",
+   "number": null,
+   "palette": [
+    "#5A4220",
+    "#9C7A3C",
+    "#FFF6DE",
+    "#F2D27A"
+   ],
+   "keywords": [
+    "君臣慶會",
+    "威儀端正",
+    "輔弼之才"
+   ]
+  },
+  {
+   "id": "main.紫微七殺",
+   "art": "main_18",
+   "title": [
+    "紫微",
+    "七殺"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "土",
+   "number": null,
+   "palette": [
+    "#5A4220",
+    "#9C7A3C",
+    "#FFF6DE",
+    "#F2D27A"
+   ],
+   "keywords": [
+    "將帥親征",
+    "威權肅穆",
+    "開天闢地"
+   ]
+  },
+  {
+   "id": "main.紫微破軍",
+   "art": "main_19",
+   "title": [
+    "紫微",
+    "破軍"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "土",
+   "number": null,
+   "palette": [
+    "#5A4220",
+    "#9C7A3C",
+    "#FFF6DE",
+    "#F2D27A"
+   ],
+   "keywords": [
+    "帝王革新",
+    "大權在握",
+    "推陳出新"
+   ]
+  },
+  {
+   "id": "main.天機太陰",
+   "art": "main_20",
+   "title": [
+    "天機",
+    "太陰"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "木",
+   "number": null,
+   "palette": [
+    "#1F4D3A",
+    "#3F7D5C",
+    "#F4EBD0",
+    "#C8E6A0"
+   ],
+   "keywords": [
+    "心思深沉",
+    "謀定後動",
+    "財智雙全"
+   ]
+  },
+  {
+   "id": "main.天機巨門",
+   "art": "main_21",
+   "title": [
+    "天機",
+    "巨門"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "木",
+   "number": null,
+   "palette": [
+    "#1F4D3A",
+    "#3F7D5C",
+    "#F4EBD0",
+    "#C8E6A0"
+   ],
+   "keywords": [
+    "辯才無礙",
+    "深謀遠慮",
+    "專業權威"
+   ]
+  },
+  {
+   "id": "main.天機天梁",
+   "art": "main_22",
+   "title": [
+    "天機",
+    "天梁"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "木",
+   "number": null,
+   "palette": [
+    "#1F4D3A",
+    "#3F7D5C",
+    "#F4EBD0",
+    "#C8E6A0"
+   ],
+   "keywords": [
+    "神機妙算",
+    "老成持重",
+    "逢凶化吉"
+   ]
+  },
+  {
+   "id": "main.太陽太陰",
+   "art": "main_23",
+   "title": [
+    "太陽",
+    "太陰"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "火",
+   "number": null,
+   "palette": [
+    "#6E1E1E",
+    "#B0413E",
+    "#FFF1DC",
+    "#FFC46B"
+   ],
+   "keywords": [
+    "日月同輝",
+    "陰陽和合",
+    "內外兼備"
+   ]
+  },
+  {
+   "id": "main.太陽巨門",
+   "art": "main_24",
+   "title": [
+    "太陽",
+    "巨門"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "火",
+   "number": null,
+   "palette": [
+    "#6E1E1E",
+    "#B0413E",
+    "#FFF1DC",
+    "#FFC46B"
+   ],
+   "keywords": [
+    "光驅暗曜",
+    "化解是非",
+    "名揚異域"
+   ]
+  },
+  {
+   "id": "main.太陽天梁",
+   "art": "main_25",
+   "title": [
+    "太陽",
+    "天梁"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "火",
+   "number": null,
+   "palette": [
+    "#6E1E1E",
+    "#B0413E",
+    "#FFF1DC",
+    "#FFC46B"
+   ],
+   "keywords": [
+    "陽梁昌祿",
+    "名重當世",
+    "清高無私"
+   ]
+  },
+  {
+   "id": "main.武曲天府",
+   "art": "main_26",
+   "title": [
+    "武曲",
+    "天府"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "金",
+   "number": null,
+   "palette": [
+    "#3E4650",
+    "#7B8794",
+    "#FAFAF5",
+    "#E6E1C5"
+   ],
+   "keywords": [
+    "金玉滿堂",
+    "財庫鼎盛",
+    "穩中求勝"
+   ]
+  },
+  {
+   "id": "main.武曲貪狼",
+   "art": "main_27",
+   "title": [
+    "武曲",
+    "貪狼"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "金",
+   "number": null,
+   "palette": [
+    "#3E4650",
+    "#7B8794",
+    "#FAFAF5",
+    "#E6E1C5"
+   ],
+   "keywords": [
+    "大器晚成",
+    "商場馳騁",
+    "財藝兼收"
+   ]
+  },
+  {
+   "id": "main.武曲天相",
+   "art": "main_28",
+   "title": [
+    "武曲",
+    "天相"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "金",
+   "number": null,
+   "palette": [
+    "#3E4650",
+    "#7B8794",
+    "#FAFAF5",
+    "#E6E1C5"
+   ],
+   "keywords": [
+    "文武兼備",
+    "剛正不阿",
+    "實業成名"
+   ]
+  },
+  {
+   "id": "main.武曲七殺",
+   "art": "main_29",
+   "title": [
+    "武曲",
+    "七殺"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "金",
+   "number": null,
+   "palette": [
+    "#3E4650",
+    "#7B8794",
+    "#FAFAF5",
+    "#E6E1C5"
+   ],
+   "keywords": [
+    "刀光劍影",
+    "殺伐果決",
+    "開拓先鋒"
+   ]
+  },
+  {
+   "id": "main.武曲破軍",
+   "art": "main_30",
+   "title": [
+    "武曲",
+    "破軍"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "金",
+   "number": null,
+   "palette": [
+    "#3E4650",
+    "#7B8794",
+    "#FAFAF5",
+    "#E6E1C5"
+   ],
+   "keywords": [
+    "大破大立",
+    "財經轉折",
+    "另闢新路"
+   ]
+  },
+  {
+   "id": "main.天同太陰",
+   "art": "main_31",
+   "title": [
+    "天同",
+    "太陰"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "水",
+   "number": null,
+   "palette": [
+    "#1B2F55",
+    "#3D5A8C",
+    "#EEF3FF",
+    "#9EC3FF"
+   ],
+   "keywords": [
+    "水之情懷",
+    "溫柔浪漫",
+    "平穩富足"
+   ]
+  },
+  {
+   "id": "main.天同巨門",
+   "art": "main_32",
+   "title": [
+    "天同",
+    "巨門"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "水",
+   "number": null,
+   "palette": [
+    "#1B2F55",
+    "#3D5A8C",
+    "#EEF3FF",
+    "#9EC3FF"
+   ],
+   "keywords": [
+    "苦盡甘來",
+    "言說深情",
+    "暗中萌芽"
+   ]
+  },
+  {
+   "id": "main.天同天梁",
+   "art": "main_33",
+   "title": [
+    "天同",
+    "天梁"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "水",
+   "number": null,
+   "palette": [
+    "#1B2F55",
+    "#3D5A8C",
+    "#EEF3FF",
+    "#9EC3FF"
+   ],
+   "keywords": [
+    "福蔭相扶",
+    "化險為夷",
+    "悠遊自在"
+   ]
+  },
+  {
+   "id": "main.廉貞天府",
+   "art": "main_34",
+   "title": [
+    "廉貞",
+    "天府"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "火",
+   "number": null,
+   "palette": [
+    "#6E1E1E",
+    "#B0413E",
+    "#FFF1DC",
+    "#FFC46B"
+   ],
+   "keywords": [
+    "富貴雙全",
+    "精明幹練",
+    "厚德載物"
+   ]
+  },
+  {
+   "id": "main.廉貞貪狼",
+   "art": "main_35",
+   "title": [
+    "廉貞",
+    "貪狼"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "火",
+   "number": null,
+   "palette": [
+    "#6E1E1E",
+    "#B0413E",
+    "#FFF1DC",
+    "#FFC46B"
+   ],
+   "keywords": [
+    "大桃花星",
+    "魅力四射",
+    "機敏多藝"
+   ]
+  },
+  {
+   "id": "main.廉貞天相",
+   "art": "main_36",
+   "title": [
+    "廉貞",
+    "天相"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "火",
+   "number": null,
+   "palette": [
+    "#6E1E1E",
+    "#B0413E",
+    "#FFF1DC",
+    "#FFC46B"
+   ],
+   "keywords": [
+    "公事公辦",
+    "正義威儀",
+    "幕僚良臣"
+   ]
+  },
+  {
+   "id": "main.廉貞七殺",
+   "art": "main_37",
+   "title": [
+    "廉貞",
+    "七殺"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "火",
+   "number": null,
+   "palette": [
+    "#6E1E1E",
+    "#B0413E",
+    "#FFF1DC",
+    "#FFC46B"
+   ],
+   "keywords": [
+    "雄心萬丈",
+    "白手拼搏",
+    "鐵血手腕"
+   ]
+  },
+  {
+   "id": "main.廉貞破軍",
+   "art": "main_38",
+   "title": [
+    "廉貞",
+    "破軍"
+   ],
+   "seal": "主星",
+   "category": "雙星",
+   "mark": "火",
+   "number": null,
+   "palette": [
+    "#6E1E1E",
+    "#B0413E",
+    "#FFF1DC",
+    "#FFC46B"
+   ],
+   "keywords": [
+    "浴火重生",
+    "徹底顛覆",
+    "開創先河"
+   ]
+  },
+  {
+   "id": "main.空宮",
+   "art": "main_39",
+   "title": [
+    "空宮牌"
+   ],
+   "seal": "主星",
+   "category": "空宮",
+   "mark": "空",
+   "number": null,
+   "palette": [
+    "#4A4A52",
+    "#7D7D88",
+    "#F5F5F7",
+    "#C9C9D6"
+   ],
+   "keywords": [
+    "借力使力",
+    "彈性中空",
+    "環境依存"
+   ]
+  },
+  {
+   "id": "aux.化祿",
+   "art": "aux_01",
+   "title": [
+    "化祿"
+   ],
+   "seal": "輔星",
+   "category": "四化",
+   "mark": "祿",
+   "number": null,
+   "palette": [
+    "#1E5B3A",
+    "#2F8F5B",
+    "#F2FFF5",
+    "#9FE3B8"
+   ],
+   "keywords": [
+    "機遇增加",
+    "緣分天成",
+    "財祿進益"
+   ]
+  },
+  {
+   "id": "aux.化權",
+   "art": "aux_02",
+   "title": [
+    "化權"
+   ],
+   "seal": "輔星",
+   "category": "四化",
+   "mark": "權",
+   "number": null,
+   "palette": [
+    "#4B2A6B",
+    "#7E52A8",
+    "#F8F0FF",
+    "#D6B8F5"
+   ],
+   "keywords": [
+    "掌控力道",
+    "強勢主導",
+    "雙倍成果"
+   ]
+  },
+  {
+   "id": "aux.化科",
+   "art": "aux_03",
+   "title": [
+    "化科"
+   ],
+   "seal": "輔星",
+   "category": "四化",
+   "mark": "科",
+   "number": null,
+   "palette": [
+    "#1D4A73",
+    "#3C7DB8",
+    "#EFF7FF",
+    "#A8D4FF"
+   ],
+   "keywords": [
+    "名望聲譽",
+    "貴人化解",
+    "逢考必過"
+   ]
+  },
+  {
+   "id": "aux.化忌",
+   "art": "aux_04",
+   "title": [
+    "化忌"
+   ],
+   "seal": "輔星",
+   "category": "四化",
+   "mark": "忌",
+   "number": null,
+   "palette": [
+    "#5E1220",
+    "#A3243A",
+    "#FFF0F2",
+    "#FF9EAE"
+   ],
+   "keywords": [
+    "空缺渴望",
+    "需用力填補",
+    "修煉考驗"
+   ]
+  },
+  {
+   "id": "aux.左輔",
+   "art": "aux_05",
+   "title": [
+    "左輔"
+   ],
+   "seal": "輔星",
+   "category": "吉星",
+   "mark": "吉",
+   "number": null,
+   "palette": [
+    "#6B4E12",
+    "#B08A2E",
+    "#FFF8E1",
+    "#FFE08A"
+   ],
+   "keywords": [
+    "同儕臂膀",
+    "忠實相助",
+    "穩固同盟"
+   ]
+  },
+  {
+   "id": "aux.右弼",
+   "art": "aux_06",
+   "title": [
+    "右弼"
+   ],
+   "seal": "輔星",
+   "category": "吉星",
+   "mark": "吉",
+   "number": null,
+   "palette": [
+    "#6B4E12",
+    "#B08A2E",
+    "#FFF8E1",
+    "#FFE08A"
+   ],
+   "keywords": [
+    "暗中策應",
+    "貼心幫手",
+    "溫和協調"
+   ]
+  },
+  {
+   "id": "aux.文昌",
+   "art": "aux_07",
+   "title": [
+    "文昌"
+   ],
+   "seal": "輔星",
+   "category": "吉星",
+   "mark": "吉",
+   "number": null,
+   "palette": [
+    "#6B4E12",
+    "#B08A2E",
+    "#FFF8E1",
+    "#FFE08A"
+   ],
+   "keywords": [
+    "文筆考運",
+    "正式合約",
+    "規矩章法"
+   ]
+  },
+  {
+   "id": "aux.文曲",
+   "art": "aux_08",
+   "title": [
+    "文曲"
+   ],
+   "seal": "輔星",
+   "category": "吉星",
+   "mark": "吉",
+   "number": null,
+   "palette": [
+    "#6B4E12",
+    "#B08A2E",
+    "#FFF8E1",
+    "#FFE08A"
+   ],
+   "keywords": [
+    "口才創意",
+    "感性靈感",
+    "大眾魅力"
+   ]
+  },
+  {
+   "id": "aux.天魁",
+   "art": "aux_09",
+   "title": [
+    "天魁"
+   ],
+   "seal": "輔星",
+   "category": "吉星",
+   "mark": "吉",
+   "number": null,
+   "palette": [
+    "#6B4E12",
+    "#B08A2E",
+    "#FFF8E1",
+    "#FFE08A"
+   ],
+   "keywords": [
+    "陽面貴人",
+    "長官提拔",
+    "明路指引"
+   ]
+  },
+  {
+   "id": "aux.天鉞",
+   "art": "aux_10",
+   "title": [
+    "天鉞"
+   ],
+   "seal": "輔星",
+   "category": "吉星",
+   "mark": "吉",
+   "number": null,
+   "palette": [
+    "#6B4E12",
+    "#B08A2E",
+    "#FFF8E1",
+    "#FFE08A"
+   ],
+   "keywords": [
+    "陰面貴人",
+    "暗中相助",
+    "異性良緣"
+   ]
+  },
+  {
+   "id": "aux.擎羊",
+   "art": "aux_11",
+   "title": [
+    "擎羊"
+   ],
+   "seal": "輔星",
+   "category": "煞星",
+   "mark": "煞",
+   "number": null,
+   "palette": [
+    "#3A1F1F",
+    "#6E3B33",
+    "#FBEDE7",
+    "#E0A08A"
+   ],
+   "keywords": [
+    "快刀斬亂",
+    "明槍衝突",
+    "衝動受傷"
+   ]
+  },
+  {
+   "id": "aux.陀羅",
+   "art": "aux_12",
+   "title": [
+    "陀羅"
+   ],
+   "seal": "輔星",
+   "category": "煞星",
+   "mark": "煞",
+   "number": null,
+   "palette": [
+    "#3A1F1F",
+    "#6E3B33",
+    "#FBEDE7",
+    "#E0A08A"
+   ],
+   "keywords": [
+    "暗中糾纏",
+    "拖延磨難",
+    "暗箭難防"
+   ]
+  },
+  {
+   "id": "aux.火星",
+   "art": "aux_13",
+   "title": [
+    "火星"
+   ],
+   "seal": "輔星",
+   "category": "煞星",
+   "mark": "煞",
+   "number": null,
+   "palette": [
+    "#3A1F1F",
+    "#6E3B33",
+    "#FBEDE7",
+    "#E0A08A"
+   ],
+   "keywords": [
+    "烈火燎原",
+    "速戰速決",
+    "脾氣暴躁"
+   ]
+  },
+  {
+   "id": "aux.鈴星",
+   "art": "aux_14",
+   "title": [
+    "鈴星"
+   ],
+   "seal": "輔星",
+   "category": "煞星",
+   "mark": "煞",
+   "number": null,
+   "palette": [
+    "#3A1F1F",
+    "#6E3B33",
+    "#FBEDE7",
+    "#E0A08A"
+   ],
+   "keywords": [
+    "暗火慢燒",
+    "沉著算計",
+    "悶在心頭"
+   ]
+  },
+  {
+   "id": "aux.空劫",
+   "art": "aux_15",
+   "title": [
+    "空劫"
+   ],
+   "seal": "輔星",
+   "category": "煞星",
+   "mark": "煞",
+   "number": null,
+   "palette": [
+    "#3A1F1F",
+    "#6E3B33",
+    "#FBEDE7",
+    "#E0A08A"
+   ],
+   "keywords": [
+    "力量架空",
+    "破損中斷",
+    "到頭一場空"
+   ]
+  },
+  {
+   "id": "aux.祿存",
+   "art": "aux_16",
+   "title": [
+    "祿存"
+   ],
+   "seal": "輔星",
+   "category": "雜曜",
+   "mark": "雜",
+   "number": null,
+   "palette": [
+    "#5A2448",
+    "#93407A",
+    "#FFF0FA",
+    "#F5B5DF"
+   ],
+   "keywords": [
+    "天賜厚祿",
+    "正財累積",
+    "穩健福分"
+   ]
+  },
+  {
+   "id": "aux.紅鸞天喜",
+   "art": "aux_17",
+   "title": [
+    "紅鸞天喜"
+   ],
+   "seal": "輔星",
+   "category": "雜曜",
+   "mark": "雜",
+   "number": null,
+   "palette": [
+    "#5A2448",
+    "#93407A",
+    "#FFF0FA",
+    "#F5B5DF"
+   ],
+   "keywords": [
+    "喜慶添丁",
+    "浪漫姻緣",
+    "人見人愛"
+   ]
+  },
+  {
+   "id": "aux.天刑",
+   "art": "aux_18",
+   "title": [
+    "天刑"
+   ],
+   "seal": "輔星",
+   "category": "雜曜",
+   "mark": "雜",
+   "number": null,
+   "palette": [
+    "#5A2448",
+    "#93407A",
+    "#FFF0FA",
+    "#F5B5DF"
+   ],
+   "keywords": [
+    "天降警示",
+    "守法自律",
+    "法規官非"
+   ]
+  },
+  {
+   "id": "aux.陰煞",
+   "art": "aux_19",
+   "title": [
+    "陰煞"
+   ],
+   "seal": "輔星",
+   "category": "雜曜",
+   "mark": "雜",
+   "number": null,
+   "palette": [
+    "#5A2448",
+    "#93407A",
+    "#FFF0FA",
+    "#F5B5DF"
+   ],
+   "keywords": [
+    "暗中小人",
+    "疑神疑鬼",
+    "潛在心魔"
+   ]
+  },
+  {
+   "id": "life.長生",
+   "art": "life_01",
+   "title": [
+    "長生"
+   ],
+   "seal": "長生",
+   "category": "長生",
+   "mark": "1",
+   "number": 1,
+   "palette": [
+    "#2E4A3E",
+    "#5E8A6E",
+    "#F3FAF0",
+    "#CDEBB8"
+   ],
+   "keywords": [
+    "誕生萌發",
+    "喜氣洋洋",
+    "生生不息"
+   ]
+  },
+  {
+   "id": "life.沐浴",
+   "art": "life_02",
+   "title": [
+    "沐浴"
+   ],
+   "seal": "長生",
+   "category": "長生",
+   "mark": "2",
+   "number": 2,
+   "palette": [
+    "#2E4A3E",
+    "#5E8A6E",
+    "#F3FAF0",
+    "#CDEBB8"
+   ],
+   "keywords": [
+    "洗滌淨化",
+    "桃花人緣",
+    "美麗綻放"
+   ]
+  },
+  {
+   "id": "life.冠帶",
+   "art": "life_03",
+   "title": [
+    "冠帶"
+   ],
+   "seal": "長生",
+   "category": "長生",
+   "mark": "3",
+   "number": 3,
+   "palette": [
+    "#2E4A3E",
+    "#5E8A6E",
+    "#F3FAF0",
+    "#CDEBB8"
+   ],
+   "keywords": [
+    "成年加冠",
+    "蓄勢待發",
+    "初露鋒芒"
+   ]
+  },
+  {
+   "id": "life.臨官",
+   "art": "life_04",
+   "title": [
+    "臨官"
+   ],
+   "seal": "長生",
+   "category": "長生",
+   "mark": "4",
+   "number": 4,
+   "palette": [
+    "#6B3A12",
+    "#B86B2A",
+    "#FFF4E6",
+    "#FFC98A"
+   ],
+   "keywords": [
+    "登台掌權",
+    "科名榮顯",
+    "建功立業"
+   ]
+  },
+  {
+   "id": "life.帝旺",
+   "art": "life_05",
+   "title": [
+    "帝旺"
+   ],
+   "seal": "長生",
+   "category": "長生",
+   "mark": "5",
+   "number": 5,
+   "palette": [
+    "#6B3A12",
+    "#B86B2A",
+    "#FFF4E6",
+    "#FFC98A"
+   ],
+   "keywords": [
+    "如日中天",
+    "頂峰盛世",
+    "勢如破竹"
+   ]
+  },
+  {
+   "id": "life.衰",
+   "art": "life_06",
+   "title": [
+    "衰"
+   ],
+   "seal": "長生",
+   "category": "長生",
+   "mark": "6",
+   "number": 6,
+   "palette": [
+    "#3B3550",
+    "#6B6288",
+    "#F4F2FA",
+    "#C9C0E8"
+   ],
+   "keywords": [
+    "運勢放緩",
+    "休養生息",
+    "轉守為攻"
+   ]
+  },
+  {
+   "id": "life.病",
+   "art": "life_07",
+   "title": [
+    "病"
+   ],
+   "seal": "長生",
+   "category": "長生",
+   "mark": "7",
+   "number": 7,
+   "palette": [
+    "#3B3550",
+    "#6B6288",
+    "#F4F2FA",
+    "#C9C0E8"
+   ],
+   "keywords": [
+    "問題顯現",
+    "百病叢生",
+    "尋求良方"
+   ]
+  },
+  {
+   "id": "life.死",
+   "art": "life_08",
+   "title": [
+    "死"
+   ],
+   "seal": "長生",
+   "category": "長生",
+   "mark": "8",
+   "number": 8,
+   "palette": [
+    "#3B3550",
+    "#6B6288",
+    "#F4F2FA",
+    "#C9C0E8"
+   ],
+   "keywords": [
+    "徹底了結",
+    "走到盡頭",
+    "死後重生"
+   ]
+  },
+  {
+   "id": "life.墓",
+   "art": "life_09",
+   "title": [
+    "墓"
+   ],
+   "seal": "長生",
+   "category": "長生",
+   "mark": "9",
+   "number": 9,
+   "palette": [
+    "#3B3550",
+    "#6B6288",
+    "#F4F2FA",
+    "#C9C0E8"
+   ],
+   "keywords": [
+    "安穩封存",
+    "鎖定財庫",
+    "平穩不變"
+   ]
+  },
+  {
+   "id": "life.絕",
+   "art": "life_10",
+   "title": [
+    "絕"
+   ],
+   "seal": "長生",
+   "category": "長生",
+   "mark": "10",
+   "number": 10,
+   "palette": [
+    "#3B3550",
+    "#6B6288",
+    "#F4F2FA",
+    "#C9C0E8"
+   ],
+   "keywords": [
+    "一切歸零",
+    "絕處逢生",
+    "破繭重生"
+   ]
+  },
+  {
+   "id": "life.胎",
+   "art": "life_11",
+   "title": [
+    "胎"
+   ],
+   "seal": "長生",
+   "category": "長生",
+   "mark": "11",
+   "number": 11,
+   "palette": [
+    "#2E4A3E",
+    "#5E8A6E",
+    "#F3FAF0",
+    "#CDEBB8"
+   ],
+   "keywords": [
+    "暗中孕育",
+    "希望萌芽",
+    "無中生有"
+   ]
+  },
+  {
+   "id": "life.養",
+   "art": "life_12",
+   "title": [
+    "養"
+   ],
+   "seal": "長生",
+   "category": "長生",
+   "mark": "12",
+   "number": 12,
+   "palette": [
+    "#2E4A3E",
+    "#5E8A6E",
+    "#F3FAF0",
+    "#CDEBB8"
+   ],
+   "keywords": [
+    "悉心呵護",
+    "厚植實力",
+    "靜待時機"
+   ]
+  }
+ ],
+ "back": {
+  "art": "back",
+  "palette": [
+   "#2A1B3D",
+   "#4A306D",
+   "#F3E7C9",
+   "#E8C66A"
+  ],
+  "title": "紫微"
+ },
+ "art": [
+  "main_01",
+  "main_02",
+  "main_03",
+  "main_04",
+  "main_05",
+  "main_06",
+  "main_07",
+  "main_08",
+  "main_09",
+  "main_10",
+  "main_11",
+  "main_12",
+  "main_13",
+  "main_14",
+  "main_15",
+  "main_16",
+  "main_17",
+  "main_18",
+  "main_19",
+  "main_20",
+  "main_21",
+  "main_22",
+  "main_23",
+  "main_24",
+  "main_25",
+  "main_26",
+  "main_27",
+  "main_28",
+  "main_29",
+  "main_30",
+  "main_31",
+  "main_32",
+  "main_33",
+  "main_34",
+  "main_35",
+  "main_36",
+  "main_37",
+  "main_38",
+  "main_39",
+  "aux_01",
+  "aux_02",
+  "aux_03",
+  "aux_04",
+  "aux_05",
+  "aux_06",
+  "aux_07",
+  "aux_08",
+  "aux_09",
+  "aux_10",
+  "aux_11",
+  "aux_12",
+  "aux_13",
+  "aux_14",
+  "aux_15",
+  "aux_16",
+  "aux_17",
+  "aux_18",
+  "aux_19",
+  "life_01",
+  "life_02",
+  "life_03",
+  "life_04",
+  "life_05",
+  "life_06",
+  "life_07",
+  "life_08",
+  "life_09",
+  "life_10",
+  "life_11",
+  "life_12",
+  "back"
+ ]
+}

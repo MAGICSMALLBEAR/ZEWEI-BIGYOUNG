@@ -251,6 +251,24 @@ check(store.toolOut.innerHTML.includes('紫微牌卡') && store.toolOut.innerHTM
 store.cardsBtn.onclick();
 check(store.sheetContent.innerHTML.includes('大耕老師超準紫微牌卡'), '點牌卡應開啟牌卡面板');
 check(store.sheetContent.innerHTML.includes('大耕三牌占'), '牌卡應有大耕三牌占選項');
+// 圖卡抽牌：洗牌動畫 → 主星牌 39 張牌背攤開；不挑牌直接抽 → 三張翻面與解讀縮圖
+store.cardDrawBtn.onclick();
+check(store.sheetContent.innerHTML.includes('data-zc-shuffling') && store.sheetContent.innerHTML.includes('誠心感應洗牌中'), '洗牌時應顯示洗牌動畫');
+await new Promise((r) => setTimeout(r, 760));
+check(store.sheetContent.innerHTML.includes('請抽第 1 張（共 3 張）：主星牌（心態與核心）') &&
+  (store.sheetContent.innerHTML.match(/data-zc-pick="/g) || []).length === 39 && store.sheetContent.innerHTML.includes('data-zc-empty="0"'),
+  '洗好後主星牌 39 張牌背攤開、牌位空著');
+store.cardQuickBtn.onclick();
+await new Promise((r) => setTimeout(r, 1500));
+{
+  const h = store.sheetContent.innerHTML;
+  const faces = [...h.matchAll(/data-zc-card="([^"]+)"/g)].map((m) => m[1]);
+  check((h.match(/data-zc-thumb="/g) || []).length === 3 && h.includes('class="card-grid"') && !h.includes('data-zc-prompt'),
+    '直接抽：三張翻面並出現解讀與縮圖');
+  check(faces.some((id) => id.startsWith('main.')) && faces.some((id) => id.startsWith('aux.')) && faces.some((id) => id.startsWith('life.')),
+    '大耕三牌占應各抽主星、輔星、長生一張：' + faces.join(','));
+  check(h.includes('src="cards/main_') && h.includes('<svg') && h.includes('class="zc-svg"'), '牌面應先載插畫、程式繪製牌面墊底');
+}
 store.divineBtn.onclick();
 check(store.sheetContent.innerHTML.includes('簡少年版（紫卦）') && store.sheetContent.innerHTML.includes('大耕版'), '點占卜應開啟兩派占卦面板');
 // 功能選單：「我的」分段、找功能搜尋（名稱＋別名、多詞、跨組）與「飛星」入口

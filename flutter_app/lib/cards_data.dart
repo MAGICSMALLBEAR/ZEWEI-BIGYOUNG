@@ -812,3 +812,133 @@ List<DrawnCard> drawTimeFlowSpread() {
     drawRandomCard(mainDeck, '未來（走向與結果）'),
   ];
 }
+
+// ------------------------------------------------------------------ 圖卡抽牌（0.67.0）
+// 洗牌、牌陣抽牌位置、牌面圖檔名與程式繪製牌面的樣式；與 PWA mobile/cards.js 逐欄相同（app/fixtures/cards_draw.json 對跑）
+
+/// 牌陣的每個抽牌位置：位置名稱與從哪一組牌抽
+List<({String position, String deck})> cardSpreadPlan(String mode) => switch (mode) {
+      'single' => const [(position: '核心直斷牌', deck: 'main')],
+      'timeFlow' => const [
+          (position: '過去（因由與起點）', deck: 'main'),
+          (position: '現在（瓶頸與局勢）', deck: 'main'),
+          (position: '未來（走向與結果）', deck: 'main'),
+        ],
+      _ => const [
+          (position: '主星牌（心態與核心）', deck: 'main'),
+          (position: '輔星牌（外力與變化）', deck: 'aux'),
+          (position: '長生牌（時空與應期）', deck: 'life'),
+        ],
+    };
+
+List<ZiweiCard> cardDeckOf(String deck) => allZiweiCards.where((c) => c.deck == deck).toList();
+
+/// mulberry32（同占卦 ziguaRng、題庫 quiz）
+double Function() cardRng(int seed) {
+  var a = seed & 0xFFFFFFFF;
+  int imul(int x, int y) => ((x & 0xFFFFFFFF) * (y & 0xFFFFFFFF)) & 0xFFFFFFFF;
+  return () {
+    a = (a + 0x6D2B79F5) & 0xFFFFFFFF;
+    var t = a;
+    t = imul(t ^ (t >> 15), t | 1);
+    t = (t ^ ((t + imul(t ^ (t >> 7), t | 61)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
+    return ((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296;
+  };
+}
+
+/// 洗牌：Fisher–Yates 打亂一組牌，每張再決定正位或倒位（各半）。牌背朝上攤開後，使用者點第幾張就抽到那張
+List<({String id, bool upright})> cardShuffle(String deck, int seed) {
+  final r = cardRng(seed);
+  final ids = [for (final c in cardDeckOf(deck)) c.id];
+  for (var i = ids.length - 1; i > 0; i--) {
+    final j = (r() * (i + 1)).floor();
+    final t = ids[i];
+    ids[i] = ids[j];
+    ids[j] = t;
+  }
+  return [for (final id in ids) (id: id, upright: r() >= 0.5)];
+}
+
+ZiweiCard cardById(String id) => allZiweiCards.firstWhere((c) => c.id == id);
+
+/// 牌面插畫檔名（不含副檔名）：主星 main_01–39、輔星 aux_01–20、長生 life_01–12，依牌卡資料順序；牌背 back
+String cardArtFile(ZiweiCard c) {
+  final i = cardDeckOf(c.deck).indexWhere((x) => x.id == c.id) + 1;
+  return '${c.deck}_${'$i'.padLeft(2, '0')}';
+}
+
+const String cardBackArtFile = 'back';
+
+/// 主星五行（顏色用；雙星取第一顆）
+const Map<String, String> cardStarElement = {
+  '紫微': '土', '天機': '木', '太陽': '火', '武曲': '金', '天同': '水', '廉貞': '火', '天府': '土',
+  '太陰': '水', '貪狼': '木', '巨門': '水', '天相': '水', '天梁': '土', '七殺': '金', '破軍': '水',
+};
+
+/// 五行與各組牌的配色：[底色深, 底色淺, 字色, 點綴]
+const Map<String, List<String>> _cardPalettes = {
+  '木': ['#1F4D3A', '#3F7D5C', '#F4EBD0', '#C8E6A0'],
+  '火': ['#6E1E1E', '#B0413E', '#FFF1DC', '#FFC46B'],
+  '土': ['#5A4220', '#9C7A3C', '#FFF6DE', '#F2D27A'],
+  '金': ['#3E4650', '#7B8794', '#FAFAF5', '#E6E1C5'],
+  '水': ['#1B2F55', '#3D5A8C', '#EEF3FF', '#9EC3FF'],
+  '空': ['#4A4A52', '#7D7D88', '#F5F5F7', '#C9C9D6'],
+  '祿': ['#1E5B3A', '#2F8F5B', '#F2FFF5', '#9FE3B8'],
+  '權': ['#4B2A6B', '#7E52A8', '#F8F0FF', '#D6B8F5'],
+  '科': ['#1D4A73', '#3C7DB8', '#EFF7FF', '#A8D4FF'],
+  '忌': ['#5E1220', '#A3243A', '#FFF0F2', '#FF9EAE'],
+  '吉': ['#6B4E12', '#B08A2E', '#FFF8E1', '#FFE08A'],
+  '煞': ['#3A1F1F', '#6E3B33', '#FBEDE7', '#E0A08A'],
+  '雜': ['#5A2448', '#93407A', '#FFF0FA', '#F5B5DF'],
+  '生': ['#2E4A3E', '#5E8A6E', '#F3FAF0', '#CDEBB8'],
+  '旺': ['#6B3A12', '#B86B2A', '#FFF4E6', '#FFC98A'],
+  '衰': ['#3B3550', '#6B6288', '#F4F2FA', '#C9C0E8'],
+};
+
+/// 長生十二神的色調：長生到帝旺為「生」「旺」，衰到絕為「衰」，胎、養回到「生」
+const Map<String, String> _lifeTone = {
+  '長生': '生', '沐浴': '生', '冠帶': '生', '臨官': '旺', '帝旺': '旺',
+  '衰': '衰', '病': '衰', '死': '衰', '墓': '衰', '絕': '衰', '胎': '生', '養': '生',
+};
+
+/// 程式繪製牌面的樣式（沒有插畫或插畫載入失敗時使用；有插畫時只用 title、seal、number、palette 畫名牌）
+Map<String, dynamic> cardFaceSpec(ZiweiCard c) {
+  final key = c.id.split('.').last;
+  String tone;
+  String mark;
+  if (c.deck == 'main') {
+    final first = key == '空宮' ? '' : key.substring(0, 2);
+    tone = key == '空宮' ? '空' : cardStarElement[first]!;
+    mark = key == '空宮' ? '空' : tone;
+  } else if (c.deck == 'aux') {
+    tone = switch (c.category) {
+      '四化' => key.substring(1),
+      '吉星' => '吉',
+      '煞星' => '煞',
+      _ => '雜',
+    };
+    mark = c.category == '四化' ? key.substring(1) : c.category.substring(0, 1);
+  } else {
+    tone = _lifeTone[key]!;
+    mark = '${c.number}';
+  }
+  final title = c.deck == 'main' && key.length == 4 ? [key.substring(0, 2), key.substring(2)] : [c.name];
+  return {
+    'id': c.id,
+    'art': cardArtFile(c),
+    'title': title,
+    'seal': const {'main': '主星', 'aux': '輔星', 'life': '長生'}[c.deck],
+    'category': c.category,
+    'mark': mark,
+    'number': c.number,
+    'palette': _cardPalettes[tone],
+    'keywords': c.keywords.split('、').take(3).toList(),
+  };
+}
+
+/// 牌背樣式
+const Map<String, dynamic> cardBackSpec = {
+  'art': cardBackArtFile,
+  'palette': ['#2A1B3D', '#4A306D', '#F3E7C9', '#E8C66A'],
+  'title': '紫微',
+};

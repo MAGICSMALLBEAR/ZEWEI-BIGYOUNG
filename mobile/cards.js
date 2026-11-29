@@ -900,6 +900,125 @@
     return { matches: [], summary: '' };
   }
 
+
+  // ------------------------------------------------------------------ 圖卡抽牌（0.67.0）
+  // 洗牌、牌陣抽牌位置、牌面圖檔名與程式繪製牌面的樣式；與 App cards_data.dart 逐欄相同（app/fixtures/cards_draw.json 對跑）
+
+  /** 牌陣的每個抽牌位置：位置名稱與從哪一組牌抽 */
+  function spreadPlan(mode) {
+    if (mode === 'single') return [{ position: '核心直斷牌', deck: 'main' }];
+    if (mode === 'timeFlow') {
+      return [{ position: '過去（因由與起點）', deck: 'main' }, { position: '現在（瓶頸與局勢）', deck: 'main' },
+        { position: '未來（走向與結果）', deck: 'main' }];
+    }
+    return [{ position: '主星牌（心態與核心）', deck: 'main' }, { position: '輔星牌（外力與變化）', deck: 'aux' },
+      { position: '長生牌（時空與應期）', deck: 'life' }];
+  }
+  const deckOf = (deck) => ALL_CARDS.filter((c) => c.deck === deck);
+
+  /** mulberry32（同占卦 zigua.js rng、題庫 quiz） */
+  function cardRng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** 洗牌：Fisher–Yates 打亂一組牌，每張再決定正位或倒位（各半）。牌背朝上攤開後，使用者點第幾張就抽到那張 */
+  function shuffleDeck(deck, seed) {
+    const r = cardRng(seed);
+    const ids = deckOf(deck).map((c) => c.id);
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      const t = ids[i]; ids[i] = ids[j]; ids[j] = t;
+    }
+    return ids.map((id) => ({ id, upright: r() >= 0.5 }));
+  }
+  const cardById = (id) => ALL_CARDS.find((c) => c.id === id);
+
+  /** 牌面插畫檔名（不含副檔名）：主星 main_01–39、輔星 aux_01–20、長生 life_01–12，依牌卡資料順序；牌背 back */
+  function artFile(c) {
+    const i = deckOf(c.deck).findIndex((x) => x.id === c.id) + 1;
+    return c.deck + '_' + String(i).padStart(2, '0');
+  }
+  const BACK_ART = 'back';
+
+  /** 主星五行（顏色用；雙星取第一顆） */
+  const STAR_ELEMENT = { 紫微: '土', 天機: '木', 太陽: '火', 武曲: '金', 天同: '水', 廉貞: '火', 天府: '土',
+    太陰: '水', 貪狼: '木', 巨門: '水', 天相: '水', 天梁: '土', 七殺: '金', 破軍: '水' };
+  /** 五行與各組牌的配色：[底色深, 底色淺, 字色, 點綴] */
+  const PALETTES = {
+    木: ['#1F4D3A', '#3F7D5C', '#F4EBD0', '#C8E6A0'], 火: ['#6E1E1E', '#B0413E', '#FFF1DC', '#FFC46B'],
+    土: ['#5A4220', '#9C7A3C', '#FFF6DE', '#F2D27A'], 金: ['#3E4650', '#7B8794', '#FAFAF5', '#E6E1C5'],
+    水: ['#1B2F55', '#3D5A8C', '#EEF3FF', '#9EC3FF'], 空: ['#4A4A52', '#7D7D88', '#F5F5F7', '#C9C9D6'],
+    祿: ['#1E5B3A', '#2F8F5B', '#F2FFF5', '#9FE3B8'], 權: ['#4B2A6B', '#7E52A8', '#F8F0FF', '#D6B8F5'],
+    科: ['#1D4A73', '#3C7DB8', '#EFF7FF', '#A8D4FF'], 忌: ['#5E1220', '#A3243A', '#FFF0F2', '#FF9EAE'],
+    吉: ['#6B4E12', '#B08A2E', '#FFF8E1', '#FFE08A'], 煞: ['#3A1F1F', '#6E3B33', '#FBEDE7', '#E0A08A'],
+    雜: ['#5A2448', '#93407A', '#FFF0FA', '#F5B5DF'], 生: ['#2E4A3E', '#5E8A6E', '#F3FAF0', '#CDEBB8'],
+    旺: ['#6B3A12', '#B86B2A', '#FFF4E6', '#FFC98A'], 衰: ['#3B3550', '#6B6288', '#F4F2FA', '#C9C0E8'],
+  };
+  /** 長生十二神的色調：長生到帝旺為「生」「旺」，衰到絕為「衰」，胎、養回到「生」 */
+  const LIFE_TONE = { 長生: '生', 沐浴: '生', 冠帶: '生', 臨官: '旺', 帝旺: '旺', 衰: '衰', 病: '衰', 死: '衰', 墓: '衰', 絕: '衰', 胎: '生', 養: '生' };
+
+  /** 程式繪製牌面的樣式（沒有插畫或插畫載入失敗時使用；有插畫時只用 title、seal、number、palette 畫名牌） */
+  function faceSpec(c) {
+    const key = c.id.split('.').pop();
+    let tone, mark;
+    if (c.deck === 'main') {
+      tone = key === '空宮' ? '空' : STAR_ELEMENT[key.slice(0, 2)];
+      mark = key === '空宮' ? '空' : tone;
+    } else if (c.deck === 'aux') {
+      tone = c.category === '四化' ? key.slice(1) : c.category === '吉星' ? '吉' : c.category === '煞星' ? '煞' : '雜';
+      mark = c.category === '四化' ? key.slice(1) : c.category.slice(0, 1);
+    } else {
+      tone = LIFE_TONE[key];
+      mark = String(c.number);
+    }
+    return {
+      id: c.id, art: artFile(c),
+      title: c.deck === 'main' && key.length === 4 ? [key.slice(0, 2), key.slice(2)] : [c.name],
+      seal: { main: '主星', aux: '輔星', life: '長生' }[c.deck], category: c.category, mark,
+      number: c.number == null ? null : c.number, palette: PALETTES[tone], keywords: c.keywords.split('、').slice(0, 3),
+    };
+  }
+  const BACK_SPEC = { art: BACK_ART, palette: ['#2A1B3D', '#4A306D', '#F3E7C9', '#E8C66A'], title: '紫微' };
+
+  const svgEsc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  /** 程式繪製的牌面 SVG（2:3）；有插畫時 app.js 疊在插畫上的名牌另畫 */
+  function faceSvg(c) {
+    const s = faceSpec(c), [d, l, ink, acc] = s.palette, uid = 'zc' + s.art;
+    const lines = s.title, big = lines.length === 1 && lines[0].length >= 3 ? 40 : 46;
+    const title = lines.map((t, i) => '<text x="100" y="' + (lines.length === 1 ? 166 : 138 + i * 56) + '" font-size="' + big + '" text-anchor="middle" fill="' + ink +
+      '" font-family="Iansui, \'Noto Serif TC\', serif" font-weight="700">' + svgEsc(t) + '</text>').join('');
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" class="zc-svg" role="img" aria-label="' + svgEsc(c.name) + '">' +
+      '<defs><linearGradient id="' + uid + '" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="' + l + '"/><stop offset="1" stop-color="' + d + '"/></linearGradient></defs>' +
+      '<rect x="0" y="0" width="200" height="300" rx="14" fill="url(#' + uid + ')"/>' +
+      '<rect x="8" y="8" width="184" height="284" rx="10" fill="none" stroke="' + acc + '" stroke-width="2"/>' +
+      '<rect x="14" y="14" width="172" height="272" rx="7" fill="none" stroke="' + acc + '" stroke-opacity="0.45" stroke-width="1"/>' +
+      '<circle cx="100" cy="62" r="26" fill="none" stroke="' + acc + '" stroke-width="2"/>' +
+      '<text x="100" y="73" font-size="30" text-anchor="middle" fill="' + acc + '" font-weight="700">' + svgEsc(s.mark) + '</text>' +
+      title +
+      '<text x="100" y="236" font-size="12" text-anchor="middle" fill="' + ink + '" fill-opacity="0.85">' + svgEsc(s.keywords.join('・')) + '</text>' +
+      '<rect x="70" y="252" width="60" height="22" rx="4" fill="' + acc + '"/>' +
+      '<text x="100" y="268" font-size="13" text-anchor="middle" fill="' + d + '" font-weight="700">' + svgEsc(s.seal + '・' + s.category) + '</text></svg>';
+  }
+  /** 牌背 SVG */
+  function backSvg() {
+    const [d, l, ink, acc] = BACK_SPEC.palette;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" class="zc-svg" role="img" aria-label="牌背">' +
+      '<defs><radialGradient id="zcback" cx="0.5" cy="0.45" r="0.7"><stop offset="0" stop-color="' + l + '"/><stop offset="1" stop-color="' + d + '"/></radialGradient></defs>' +
+      '<rect x="0" y="0" width="200" height="300" rx="14" fill="url(#zcback)"/>' +
+      '<rect x="8" y="8" width="184" height="284" rx="10" fill="none" stroke="' + acc + '" stroke-width="2"/>' +
+      '<circle cx="100" cy="150" r="58" fill="none" stroke="' + acc + '" stroke-width="1.5"/>' +
+      '<circle cx="100" cy="150" r="44" fill="none" stroke="' + acc + '" stroke-opacity="0.5" stroke-width="1"/>' +
+      '<path d="M100 98 L106 142 L152 150 L106 158 L100 202 L94 158 L48 150 L94 142 Z" fill="' + acc + '" fill-opacity="0.85"/>' +
+      '<text x="100" y="262" font-size="22" text-anchor="middle" fill="' + ink + '" font-family="Iansui, serif" letter-spacing="6">' + svgEsc(BACK_SPEC.title) + '</text></svg>';
+  }
+
   return {
     ALL_CARDS,
     MAIN_DECK,
@@ -912,5 +1031,17 @@
     drawClassicThreeSpread,
     drawTimeFlowSpread,
     linkCardToChart,
+    spreadPlan,
+    deckOf,
+    cardRng,
+    shuffleDeck,
+    cardById,
+    artFile,
+    BACK_ART,
+    STAR_ELEMENT,
+    faceSpec,
+    BACK_SPEC,
+    faceSvg,
+    backSvg,
   };
 });
