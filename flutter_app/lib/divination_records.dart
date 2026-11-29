@@ -1,6 +1,7 @@
 import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 import 'divination_ui.dart';
+import 'organizer.dart';
 import 'zigua.dart';
 import 'ziwei.dart' as zw;
 
@@ -11,12 +12,45 @@ class DivinationStore {
     required this.setRecords,
     required this.settings,
     required this.saveSettings,
+    this.feedbackOf,
+    this.setFeedback,
   });
 
   final List<Map<String, dynamic>> Function() getRecords;
   final Future<void> Function(List<Map<String, dynamic>>) setRecords;
   final Map<String, dynamic> Function() settings;
   final Future<void> Function() saveSettings;
+
+  /// 回饋提醒（接待回驗清單 followups，section 'divinations'）：目前的待辦；未提供時不顯示提醒選項
+  final Map<String, dynamic>? Function(String id)? feedbackOf;
+
+  /// 設定回饋提醒：[due] 日期（yyyy-MM-dd）、[state] open／done／dismissed
+  final Future<void> Function(Map<String, dynamic> record, String due, String state)? setFeedback;
+
+  bool get canRemind => feedbackOf != null && setFeedback != null;
+
+  /// 目前排定且未完成的回饋提醒日期
+  String? openFeedbackDue(String id) {
+    final f = feedbackOf?.call(id);
+    return f != null && f['state'] == 'open' ? f['due'] as String? : null;
+  }
+
+  /// 存檔並同步回饋提醒。[remindDays]：null 保留現有提醒、0 取消、正數＝幾天後提醒。
+  /// 已記下應驗結果時，未完成的提醒自動標為完成。
+  Future<void> saveRecord(Map<String, dynamic> r, {int? remindDays, DateTime? now}) async {
+    await upsert(r);
+    final set = setFeedback;
+    if (set == null) return;
+    final id = r['id'] as String;
+    final due = openFeedbackDue(id);
+    if ((r['outcome'] ?? '未回饋') != '未回饋') {
+      if (due != null) await set(r, due, 'done');
+    } else if (remindDays != null && remindDays > 0) {
+      await set(r, Organizer.today((now ?? DateTime.now()).add(Duration(days: remindDays))), 'open');
+    } else if (remindDays == 0 && due != null) {
+      await set(r, due, 'dismissed');
+    }
+  }
 
   /// 內建分類：七個占卦主題加常見問事
   static const presetCategories = [
@@ -61,6 +95,12 @@ class DivinationStore {
       setRecords([r, ...records.where((x) => x['id'] != r['id'])]);
   Future<void> remove(String id) => setRecords(records.where((x) => x['id'] != id).toList());
 }
+
+/// 存檔對話框回傳的回饋提醒天數（不寫入紀錄；見 [takeDivinationRemind]）
+const divinationRemindKey = '_remindDays';
+
+/// 取出並移除對話框回傳的回饋提醒天數
+int? takeDivinationRemind(Map<String, dynamic> r) => r.remove(divinationRemindKey) as int?;
 
 List<String> tagsOfDivination(Map r) =>
     r['tags'] is List ? (r['tags'] as List).map((e) => '$e').toList() : const [];
@@ -147,6 +187,10 @@ class _DivinationSaveDialogState extends State<DivinationSaveDialog> {
   late String _group = widget.initial['group'] as String? ?? '';
   late String _outcome = widget.initial['outcome'] as String? ?? '未回饋';
   late List<String> _tags = List.of(tagsOfDivination(widget.initial));
+  late final String? _due = s.openFeedbackDue(widget.initial['id'] as String? ?? '');
+
+  /// 回饋提醒：null 保留現有、0 不提醒、正數＝幾天後
+  late int? _remind = _due != null ? null : (widget.isEdit ? 0 : ziguaRemindDays(widget.initial['range'] as String?));
 
   DivinationStore get s => widget.store;
 
@@ -302,6 +346,33 @@ class _DivinationSaveDialogState extends State<DivinationSaveDialog> {
                       selected: _outcome == o,
                       onSelected: (_) => setState(() => _outcome = o)),
               ]),
+              if (s.canRemind && _outcome == '未回饋') ...[
+                _label('回饋提醒（到期列入待回驗清單）'),
+                Wrap(spacing: 6, children: [
+                  if (_due != null)
+                    ChoiceChip(
+                        key: const ValueKey('ds-remind-keep'),
+                        label: Text('保留（$_due）', style: const TextStyle(fontSize: 11)),
+                        selected: _remind == null,
+                        onSelected: (_) => setState(() => _remind = null)),
+                  ChoiceChip(
+                      key: const ValueKey('ds-remind-0'),
+                      label: const Text('不提醒', style: TextStyle(fontSize: 11)),
+                      selected: _remind == 0,
+                      onSelected: (_) => setState(() => _remind = 0)),
+                  for (final d in const [7, 30, 90, 180, 365])
+                    ChoiceChip(
+                        key: ValueKey('ds-remind-$d'),
+                        label: Text('$d 天後', style: const TextStyle(fontSize: 11)),
+                        selected: _remind == d,
+                        onSelected: (_) => setState(() => _remind = d)),
+                ]),
+                if (_due == null && !widget.isEdit)
+                  Text('預設依問題時間範圍：一個月內 30 天、三個月內 90 天、半年內 180 天、一年以上 365 天。',
+                      style: TextStyle(fontSize: 10.5, color: dk(Colors.black54))),
+              ] else if (s.canRemind && _due != null)
+                Text('記下應驗結果後，$_due 的回饋提醒會標為完成。',
+                    key: const ValueKey('ds-remind-done'), style: TextStyle(fontSize: 10.5, color: dk(Colors.black54))),
               const SizedBox(height: 12),
               TextField(
                 controller: _notes,
@@ -331,6 +402,7 @@ class _DivinationSaveDialogState extends State<DivinationSaveDialog> {
             'tags': _tags,
             'outcome': _outcome,
             'notes': _notes.text.trim(),
+            if (s.canRemind) divinationRemindKey: _remind,
           }),
         ),
       ],
@@ -346,6 +418,7 @@ class DivinationRecordsPage extends StatefulWidget {
     this.data,
     this.chartSchool = const zw.School(),
     this.initialRecordId,
+    this.onAskAi,
   });
 
   /// 教材資料：新版（v2）紀錄用來重開卦盤
@@ -353,6 +426,9 @@ class DivinationRecordsPage extends StatefulWidget {
   final zw.School chartSchool;
   final DivinationStore store;
   final String? initialRecordId;
+
+  /// 卦盤「問 AI 解卦」：帶入卦盤文字（見 ziguaAiDoc）
+  final void Function(String doc)? onAskAi;
 
   @override
   State<DivinationRecordsPage> createState() => _DivinationRecordsPageState();
@@ -398,7 +474,7 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
   Future<void> _edit(Map<String, dynamic> r) async {
     final next = await DivinationSaveDialog.show(context, s, r, isEdit: true);
     if (next == null) return;
-    await s.upsert(next);
+    await s.saveRecord(next, remindDays: takeDivinationRemind(next));
     if (mounted) setState(() {});
   }
 
@@ -524,7 +600,13 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
         appBar: AppBar(title: const Text('占卦紀錄')),
         body: ListView(padding: const EdgeInsets.all(12), children: [
           Text('問題：${r['question']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-          ZiguaResultView(cast: cast, data: data, question: '${r['question']}', settings: s.settings(), chartSchool: widget.chartSchool),
+          ZiguaResultView(
+              cast: cast,
+              data: data,
+              question: '${r['question']}',
+              settings: s.settings(),
+              chartSchool: widget.chartSchool,
+              onAskAi: widget.onAskAi),
         ]),
       ),
     ));
@@ -618,6 +700,13 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
         title: Text('占卦紀錄庫（${all.length}）'),
         actions: [
           IconButton(
+            key: const ValueKey('dv-stats'),
+            tooltip: '應驗統計',
+            icon: const Icon(Icons.insights_outlined),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => ZiguaStatsPage(records: s.records))),
+          ),
+          IconButton(
             tooltip: _byGroup ? '改為依時間排列' : '改為依組別分段',
             icon: Icon(_byGroup ? Icons.view_list : Icons.folder_copy_outlined),
             onPressed: () => setState(() => _byGroup = !_byGroup),
@@ -676,6 +765,73 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
                   ? const Center(child: Text('沒有符合條件的紀錄'))
                   : ListView(children: body),
         ),
+      ]),
+    );
+  }
+}
+
+/// 應驗統計：依版本、起卦方式、問題類型列出應驗、部分應驗、不準的筆數與比例（規劃文件 8.2）
+class ZiguaStatsPage extends StatelessWidget {
+  const ZiguaStatsPage({super.key, required this.records});
+  final List<Map<String, dynamic>> records;
+
+  static const _keys = ['應驗', '部分應驗', '不準'];
+
+  Widget _row(Map<String, dynamic> r, {bool bold = false}) {
+    final counts = (r['counts'] as Map).cast<String, int>();
+    final pct = (r['pct'] as Map?)?.cast<String, int>();
+    final style = TextStyle(fontSize: 12.5, fontWeight: bold ? FontWeight.w700 : FontWeight.normal);
+    return Padding(
+      key: ValueKey('zs-row-${r['key']}'),
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(children: [
+        Expanded(flex: 3, child: Text('${r['label']}（${r['n']}）', style: style)),
+        for (final k in _keys)
+          Expanded(
+            flex: 2,
+            child: Text(pct == null ? '${counts[k]}' : '${counts[k]}・${pct[k]}%',
+                textAlign: TextAlign.end, style: style.copyWith(color: ziguaToneColor(k == '不準' ? '凶' : k == '應驗' ? '吉' : '中'))),
+          ),
+      ]),
+    );
+  }
+
+  Widget _header() => Row(children: [
+        const Expanded(flex: 3, child: Text('', style: TextStyle(fontSize: 11))),
+        for (final k in _keys)
+          Expanded(flex: 2, child: Text(k, textAlign: TextAlign.end, style: TextStyle(fontSize: 11, color: dk(Colors.black54)))),
+      ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final st = ziguaOutcomeStats(records);
+    final groups = (st['groups'] as List).cast<Map<String, dynamic>>();
+    return Scaffold(
+      appBar: AppBar(title: const Text('應驗統計')),
+      body: ListView(key: const ValueKey('zs-list'), padding: const EdgeInsets.all(16), children: [
+        Text('已回饋 ${st['judged']} 筆・尚未回饋 ${st['pending']} 筆'
+            '${(st['legacy'] as int) > 0 ? '・舊版時間盤 ${st['legacy']} 筆不列入' : ''}',
+            key: const ValueKey('zs-summary'), style: const TextStyle(fontSize: 13)),
+        Text('只算新版占卦且已記下應驗結果的紀錄；少於 5 筆只列筆數，不算比例。',
+            style: TextStyle(fontSize: 11, color: dk(Colors.black54))),
+        const SizedBox(height: 10),
+        if (st['judged'] == 0)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Text('還沒有已回饋的占卦。到期時在紀錄裡記下「應驗／部分應驗／不準」，這裡就會開始累積。',
+                key: ValueKey('zs-empty'), textAlign: TextAlign.center),
+          )
+        else ...[
+          _header(),
+          _row(st['total'] as Map<String, dynamic>, bold: true),
+          for (final g in groups)
+            if ((g['rows'] as List).isNotEmpty) ...[
+              const Divider(height: 20),
+              Text('${g['label']}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+              _header(),
+              for (final r in (g['rows'] as List).cast<Map<String, dynamic>>()) _row(r),
+            ],
+        ],
       ]),
     );
   }

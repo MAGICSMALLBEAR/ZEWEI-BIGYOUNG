@@ -53,6 +53,35 @@ for (let y = 1950; y <= 2030; y += 7) {
     }
   }
 }
+// 標籤避開宮名（opts.avoid）：一般版型宮名在宮格上緣靠右、傳統版型在下緣靠左（同 App palaceNameZones）
+const nameZones = (traditional) => Object.keys(GRID).map((i) => {
+  const [c, r] = GRID[i], h = 10 * 1.35 + 2, w = traditional ? W - 8 : Math.min(W - 8, 10 * 4.5 + 6);
+  return traditional ? { x: c * W + 4, y: (r + 1) * H - 4 - h, w, h } : { x: (c + 1) * W - 4 - w, y: r * H + 4, w, h };
+});
+let before = 0, after = 0, labelsSeen = 0;
+for (const traditional of [false, true]) {
+  const zones = nameZones(traditional);
+  for (let y = 1950; y <= 2030; y += 7) {
+    for (const g of ['男', '女']) {
+      const chart = Z.chartFromSolar({ y, m: (y % 12) + 1, d: (y % 27) + 1, h: y % 24, mi: 0 }, g);
+      for (let source = 0; source < 12; source++) {
+        const st = styles[0], colorOf = (hua) => P.cssColor(st.colors[hua]);
+        const base = { chart, source, rects, gridPos: GRID, size, style: st, colorOf, flyingFrom: T.flyingFrom };
+        const hits = (shapes) => shapes.filter((s) => s.t === 'labels').filter((l) => zones.some((z) => overlap(l, z))).length;
+        before += hits(F.layout(base));
+        const placed = F.layout({ ...base, avoid: zones });
+        const labels = placed.filter((s) => s.t === 'labels');
+        labelsSeen += labels.length;
+        after += hits(placed);
+        for (let a = 0; a < labels.length; a++) for (let b = a + 1; b < labels.length; b++) check(!overlap(labels[a], labels[b]), '避開宮名後標籤重疊');
+        check(labels.every((l) => l.x >= 0 && l.y >= 0 && l.x + l.w <= size.w && l.y + l.h <= size.h), '避開宮名後標籤出界');
+      }
+    }
+  }
+}
+check(before > 0, '對照組：不避開時應有標籤蓋到宮名（' + before + '）');
+check(after === 0, '避開宮名後仍有 ' + after + ' 個標籤蓋到宮名');
+
 // 預覽
 for (const st of styles) {
   const svg = F.previewSvg(st, (h) => P.cssColor(st.colors[h]));
@@ -63,4 +92,4 @@ if (fails.length) {
   fails.slice(0, 12).forEach((f) => console.log('  ', f));
   process.exit(1);
 }
-console.log('PASS 飛星連線版面 ' + n + ' 項（' + charts + ' 張盤 × 12 宮 × ' + styles.length + ' 種樣式）');
+console.log('PASS 飛星連線版面 ' + n + ' 項（' + charts + ' 張盤 × 12 宮 × ' + styles.length + ' 種樣式；宮名避讓：' + labelsSeen + ' 個標籤，原本 ' + before + ' 個蓋到宮名、現在 ' + after + '）');

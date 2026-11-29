@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:material_ui/material_ui.dart';
 import 'arrow_style.dart';
 import 'palace_tools.dart';
@@ -21,9 +21,13 @@ class FlyingLinesPainter extends CustomPainter {
   /// 不畫的四化（祿權科忌篩選）
   final Set<String> hiddenHua;
 
+  /// 標籤要避開的區域（各宮宮名，見 [palaceNameZones]）
+  final List<Rect> avoid;
+
   FlyingLinesPainter({
     this.style = const ArrowStyle(),
     this.hiddenHua = const {},
+    this.avoid = const [],
     required this.chart,
     required this.sourceIndex,
     required this.grid,
@@ -153,7 +157,8 @@ class FlyingLinesPainter extends CustomPainter {
     final marks = flyingFrom(chart, sourceIndex);
     final pSource = _anchor(sourceIndex);
     final sourceRect = _getPalaceRect(sourceIndex);
-    final taken = <Rect>[];
+    // 宮名先佔位：飛出標籤與自化標籤都不蓋宮名
+    final taken = <Rect>[...avoid];
 
     // 1. 發射源宮位的發光邊框
     canvas.drawRRect(
@@ -296,8 +301,26 @@ class FlyingLinesPainter extends CustomPainter {
         oldDelegate.cellHeight != cellHeight ||
         oldDelegate.isDark != isDark ||
         oldDelegate.style != style ||
-        !setEquals(oldDelegate.hiddenHua, hiddenHua);
+        !setEquals(oldDelegate.hiddenHua, hiddenHua) ||
+        !listEquals(oldDelegate.avoid, avoid);
   }
+}
+
+/// 各宮宮名所在的區域（飛星標籤避開）：一般版型在宮格上緣靠右（宮名列），傳統直書版型在下緣靠左（宮名＋地支）。
+/// [fontScale] 為盤面宮名字級倍率（顯示設定）。
+List<Rect> palaceNameZones(Map<int, List<int>> grid, double cw, double ch,
+    {bool traditional = false, double fontScale = 1}) {
+  final font = 10 * fontScale;
+  final h = font * 1.35 + 2;
+  // 一般版型：宮名列靠右（含「・身」）；傳統版型：底列左側是運限宮名＋本命宮名＋地支，整列都留給宮名
+  final w = traditional ? cw - 8 : math.min(cw - 8, font * 4.5 + 6);
+  return [
+    for (var i = 0; i < 12; i++)
+      if (grid[i] case [final col, final row, ...])
+        traditional
+            ? Rect.fromLTWH(col * cw + 4, (row + 1) * ch - 4 - h, w, h)
+            : Rect.fromLTWH((col + 1) * cw - 4 - w, row * ch + 4, w, h),
+  ];
 }
 
 // ------------------------------------------------------------ 自化箭頭（盤面「自化」顯示方式）

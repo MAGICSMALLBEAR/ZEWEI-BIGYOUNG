@@ -70,6 +70,9 @@ class Organizer {
         'tags': r['tags'] ?? []
       };
   static const sections = ['records', 'events', 'divinations'];
+
+  /// 可安排回驗的資料：事件、AI 快照、占卦紀錄（0.66.0 起）
+  static const followupSections = ['events', 'snapshots', 'divinations'];
   static void validate(Map data) {
     for (final name in ['recovery', 'followups']) {
       final list = data[name] ?? [];
@@ -126,7 +129,7 @@ class Organizer {
       }
     }
     for (final f in rows(data, 'followups')) {
-      if (!['events', 'snapshots'].contains(f['section']) ||
+      if (!followupSections.contains(f['section']) ||
           f['target'] is! String ||
           f['id'] != '${f['section']}/${f['target']}' ||
           !dateOK(f['due']) ||
@@ -298,7 +301,7 @@ class Organizer {
       {String? at}) {
     final d = copy(input),
         row = rows(d, section).where((r) => r['id'] == target).firstOrNull;
-    if (row == null || !['events', 'snapshots'].contains(section)) {
+    if (row == null || !followupSections.contains(section)) {
       throw StateError('原始資料已不存在');
     }
     final id = '$section/$target',

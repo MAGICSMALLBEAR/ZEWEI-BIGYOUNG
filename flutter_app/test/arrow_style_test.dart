@@ -127,6 +127,14 @@ void main() {
     final painter = tester.widget<CustomPaint>(flyingPaint()).painter as FlyingLinesPainter;
     expect(painter.style.color('忌'), huaPalette[4]);
     expect(painter.style.curved, isFalse);
+    // 飛星標籤避開宮名：佔位區涵蓋盤面上的宮名文字
+    expect(painter.avoid, hasLength(12));
+    final origin = tester.getTopLeft(flyingPaint());
+    for (final name in const ['命宮', '兄弟', '夫妻', '子女', '財帛', '疾厄', '遷移', '交友', '官祿', '田宅', '福德', '父母']) {
+      final r = tester.getRect(cell(name)).shift(-origin);
+      expect(painter.avoid.any((z) => z.inflate(1).contains(r.centerLeft + const Offset(2, 0)) && z.inflate(1).contains(r.centerRight - const Offset(2, 0))),
+          isTrue, reason: '$name 宮名 $r 應在佔位區內');
+    }
 
     // 恢復預設
     await openTool(tester, '顯示設定');

@@ -3,6 +3,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'chart_text.dart' as ctext;
 import 'dark_adapt.dart';
 import 'divination_records.dart';
 import 'dual_chart_ui.dart';
@@ -119,6 +120,105 @@ class ZiguaReadingView extends StatelessWidget {
   }
 }
 
+/// 數字推算（大耕版；洛書九宮數，大耕進階班 p72）：取數宮位可改、單位可選，超出問題時間範圍時提示
+class ZiguaNumbersView extends StatefulWidget {
+  const ZiguaNumbersView({super.key, required this.chart, required this.cast});
+  final zw.Chart chart;
+  final Map<String, dynamic> cast;
+
+  @override
+  State<ZiguaNumbersView> createState() => _ZiguaNumbersViewState();
+}
+
+class _ZiguaNumbersViewState extends State<ZiguaNumbersView> {
+  late List<String> palaces =
+      ziguaNumberPalaces(widget.cast['topic'] as String?, (widget.cast['eventPalaces'] as List).cast<String>());
+  String unit = '';
+  final _custom = TextEditingController();
+
+  @override
+  void dispose() {
+    _custom.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final range = '${widget.cast['range'] ?? ''}';
+    final nums = ziguaNumbers(widget.chart, palaces, range: range, unit: unit);
+    final unitText = unit == '自訂' ? _custom.text.trim() : unit;
+    final limit = nums['limit'] as double?;
+    return Card(
+      key: const ValueKey('zg-numbers'),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('數字推算（洛書九宮數，大耕進階班 p72）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          const Text('取數宮位（點選增減）：', style: TextStyle(fontSize: 12, color: _muted)),
+          Wrap(spacing: 4, runSpacing: 2, children: [
+            for (final p in zw.palaceNames)
+              FilterChip(
+                key: ValueKey('zg-num-palace-$p'),
+                label: Text(zw.pn(p), style: const TextStyle(fontSize: 11)),
+                selected: palaces.contains(p),
+                visualDensity: VisualDensity.compact,
+                onSelected: (on) => setState(() => palaces = on
+                    ? [...palaces, p]
+                    : palaces.where((x) => x != p).toList()),
+              ),
+          ]),
+          const SizedBox(height: 4),
+          Wrap(spacing: 10, children: [
+            for (final r in (nums['palaces'] as List).cast<Map>())
+              Text('${zw.pn('${r['palace']}')}（${r['zhi']}）＝${r['n']}',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ]),
+          const SizedBox(height: 4),
+          const Text('單位：', style: TextStyle(fontSize: 12, color: _muted)),
+          Wrap(spacing: 4, children: [
+            for (final u in [...ziguaUnits, '自訂'])
+              ChoiceChip(
+                key: ValueKey('zg-num-unit-$u'),
+                label: Text(u, style: const TextStyle(fontSize: 11)),
+                selected: unit == u,
+                visualDensity: VisualDensity.compact,
+                onSelected: (on) => setState(() => unit = on ? u : ''),
+              ),
+          ]),
+          if (unit == '自訂')
+            TextField(
+              key: const ValueKey('zg-num-custom'),
+              controller: _custom,
+              decoration: const InputDecoration(isDense: true, hintText: '例如：人、件、千元'),
+              onChanged: (_) => setState(() {}),
+            ),
+          const SizedBox(height: 4),
+          if ((nums['combos'] as List).isEmpty)
+            const Text('請至少選一個宮位。', style: TextStyle(fontSize: 12, color: _muted))
+          else
+            for (final x in (nums['combos'] as List).cast<Map>())
+              Text.rich(
+                key: ValueKey('zg-num-${x['kind']}-${x['expr']}'),
+                TextSpan(children: [
+                  TextSpan(text: '${x['kind']}　', style: const TextStyle(color: _muted)),
+                  TextSpan(text: '${x['expr']} = ${x['value']}$unitText', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  if (x['over'] == true)
+                    TextSpan(
+                        text: '　超出「$range」（約 ${limit!.floor()}$unitText 以內）',
+                        style: TextStyle(color: ziguaToneColor('凶'), fontSize: 11.5)),
+                ]),
+                style: const TextStyle(fontSize: 13, height: 1.5),
+              ),
+          const SizedBox(height: 4),
+          for (final n in (nums['notes'] as List)) Text('・$n', style: const TextStyle(fontSize: 11, color: _muted, height: 1.4)),
+        ]),
+      ),
+    );
+  }
+}
+
 /// 卦盤＋解卦（起卦結果與從紀錄重開共用）；可切換兩派對照
 class ZiguaResultView extends StatefulWidget {
   const ZiguaResultView({
@@ -128,6 +228,7 @@ class ZiguaResultView extends StatefulWidget {
     required this.question,
     this.settings = const {},
     this.chartSchool = const zw.School(),
+    this.onAskAi,
   });
 
   final Map<String, dynamic> cast;
@@ -135,6 +236,9 @@ class ZiguaResultView extends StatefulWidget {
   final String question;
   final Map<String, dynamic> settings;
   final zw.School chartSchool;
+
+  /// 「問 AI 解卦」：帶入卦盤文字（[ziguaAiDoc]）；未提供時不顯示按鈕
+  final void Function(String doc)? onAskAi;
 
   @override
   State<ZiguaResultView> createState() => _ZiguaResultViewState();
@@ -146,6 +250,16 @@ class _ZiguaResultViewState extends State<ZiguaResultView> {
   final _readings = <String, Map<String, dynamic>>{};
 
   Map<String, dynamic> readingOf(String school) => _readings[school] ??= ziguaRead(chart, widget.cast, school, widget.data);
+
+  /// 問 AI 的卦盤文字（大耕版附預設宮位的數字推算）
+  String aiDoc(String school) {
+    final c = widget.cast;
+    final nums = school == 'dageng'
+        ? ziguaNumbers(chart, ziguaNumberPalaces(c['topic'] as String?, (c['eventPalaces'] as List).cast<String>()))
+        : null;
+    return zw.PalaceNaming.text(
+        ziguaAiDoc(c, readingOf(school), widget.question, ctext.chartText(chart, footer: false), numbers: nums));
+  }
 
   @override
   void didUpdateWidget(covariant ZiguaResultView old) {
@@ -188,6 +302,7 @@ class _ZiguaResultViewState extends State<ZiguaResultView> {
         onTap: (_) {},
       ),
       ZiguaReadingView(reading: reading),
+      if (school == 'dageng') ZiguaNumbersView(chart: chart, cast: widget.cast),
       Wrap(spacing: 8, children: [
         FilterChip(
           key: const ValueKey('zg-compare'),
@@ -205,15 +320,25 @@ class _ZiguaResultViewState extends State<ZiguaResultView> {
             if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已複製解卦文字')));
           },
         ),
+        if (widget.onAskAi != null)
+          TextButton.icon(
+            key: const ValueKey('zg-ask-ai'),
+            icon: const Icon(Icons.smart_toy_outlined, size: 16),
+            label: const Text('問 AI 解卦'),
+            onPressed: () => widget.onAskAi!(aiDoc(school)),
+          ),
       ]),
-      if (compare) ZiguaReadingView(reading: readingOf(other)),
+      if (compare) ...[
+        ZiguaReadingView(reading: readingOf(other)),
+        if (other == 'dageng') ZiguaNumbersView(chart: chart, cast: widget.cast),
+      ],
     ]);
   }
 }
 
 /// 紫微占卦頁面
 class DivinationPage extends StatefulWidget {
-  const DivinationPage({super.key, this.chart, this.store, this.data, this.chartSchool = const zw.School()});
+  const DivinationPage({super.key, this.chart, this.store, this.data, this.chartSchool = const zw.School(), this.onAskAi});
 
   /// 保留參數（舊呼叫端）；占卦盤用亂序盤，不用本命盤
   final zw.Chart? chart;
@@ -224,6 +349,9 @@ class DivinationPage extends StatefulWidget {
   /// 教材資料（kb、teachers、patterns）
   final Future<ZiguaData>? data;
   final zw.School chartSchool;
+
+  /// 卦盤「問 AI 解卦」
+  final void Function(String doc)? onAskAi;
 
   @override
   State<DivinationPage> createState() => _DivinationPageState();
@@ -270,6 +398,7 @@ class _DivinationPageState extends State<DivinationPage> {
         data: widget.data,
         chartSchool: widget.chartSchool,
         initialRecordId: recordId,
+        onAskAi: widget.onAskAi,
       ),
     ));
     if (mounted) setState(() {});
@@ -499,6 +628,7 @@ class _DivinationPageState extends State<DivinationPage> {
                         question: castQuestion,
                         settings: _settings,
                         chartSchool: widget.chartSchool,
+                        onAskAi: widget.onAskAi,
                       ),
               ),
             if (widget.store != null && widget.data != null)
@@ -518,7 +648,7 @@ class _DivinationPageState extends State<DivinationPage> {
                                   'div-${now.microsecondsSinceEpoch}');
                           final r = await DivinationSaveDialog.show(context, widget.store!, base, isEdit: saved != null);
                           if (r == null) return;
-                          await widget.store!.upsert(r);
+                          await widget.store!.saveRecord(r, remindDays: takeDivinationRemind(r));
                           if (mounted) setState(() => saved = r);
                         },
                       ),

@@ -1,0 +1,2453 @@
+{
+ "units": [
+  "天",
+  "週",
+  "月",
+  "年",
+  "萬元",
+  "%"
+ ],
+ "cases": [
+  {
+   "method": "zodiac",
+   "input": "兔",
+   "seed": 11,
+   "topic": "income",
+   "range": "三個月內",
+   "unit": "週",
+   "palaces": [
+    "財帛",
+    "福德"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "財帛",
+      "zhi": "亥",
+      "n": 6
+     },
+     {
+      "palace": "福德",
+      "zhi": "巳",
+      "n": 4
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "6 + 4",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "6 × 4",
+      "value": 24,
+      "over": true
+     },
+     {
+      "kind": "相減",
+      "expr": "6 − 4",
+      "value": 2,
+      "over": false
+     }
+    ],
+    "limit": 12.857142857142858,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "兔",
+   "seed": 11,
+   "topic": "income",
+   "range": "一個月內",
+   "unit": "天",
+   "palaces": [
+    "財帛",
+    "福德"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "財帛",
+      "zhi": "亥",
+      "n": 6
+     },
+     {
+      "palace": "福德",
+      "zhi": "巳",
+      "n": 4
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "6 + 4",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "6 × 4",
+      "value": 24,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "6 − 4",
+      "value": 2,
+      "over": false
+     }
+    ],
+    "limit": 30.0,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "兔",
+   "seed": 11,
+   "topic": "income",
+   "range": "半年內",
+   "unit": "月",
+   "palaces": [
+    "財帛",
+    "福德"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "財帛",
+      "zhi": "亥",
+      "n": 6
+     },
+     {
+      "palace": "福德",
+      "zhi": "巳",
+      "n": 4
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "6 + 4",
+      "value": 10,
+      "over": true
+     },
+     {
+      "kind": "相乘",
+      "expr": "6 × 4",
+      "value": 24,
+      "over": true
+     },
+     {
+      "kind": "相減",
+      "expr": "6 − 4",
+      "value": 2,
+      "over": false
+     }
+    ],
+    "limit": 6.0,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "兔",
+   "seed": 11,
+   "topic": "income",
+   "range": "一年以上",
+   "unit": "年",
+   "palaces": [
+    "財帛",
+    "福德"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "財帛",
+      "zhi": "亥",
+      "n": 6
+     },
+     {
+      "palace": "福德",
+      "zhi": "巳",
+      "n": 4
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "6 + 4",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "6 × 4",
+      "value": 24,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "6 − 4",
+      "value": 2,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "兔",
+   "seed": 11,
+   "topic": "income",
+   "range": "三個月內",
+   "unit": "萬元",
+   "palaces": [
+    "財帛",
+    "福德"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "財帛",
+      "zhi": "亥",
+      "n": 6
+     },
+     {
+      "palace": "福德",
+      "zhi": "巳",
+      "n": 4
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "6 + 4",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "6 × 4",
+      "value": 24,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "6 − 4",
+      "value": 2,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "兔",
+   "seed": 11,
+   "topic": "income",
+   "range": "",
+   "unit": "",
+   "palaces": [
+    "財帛",
+    "福德"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "財帛",
+      "zhi": "亥",
+      "n": 6
+     },
+     {
+      "palace": "福德",
+      "zhi": "巳",
+      "n": 4
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "6 + 4",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "6 × 4",
+      "value": 24,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "6 − 4",
+      "value": 2,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "馬",
+   "seed": 23,
+   "topic": "saving",
+   "range": "三個月內",
+   "unit": "週",
+   "palaces": [
+    "子女",
+    "田宅"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "子女",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "田宅",
+      "zhi": "酉",
+      "n": 7
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 7",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 7",
+      "value": 21,
+      "over": true
+     },
+     {
+      "kind": "相減",
+      "expr": "7 − 3",
+      "value": 4,
+      "over": false
+     }
+    ],
+    "limit": 12.857142857142858,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "馬",
+   "seed": 23,
+   "topic": "saving",
+   "range": "一個月內",
+   "unit": "天",
+   "palaces": [
+    "子女",
+    "田宅"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "子女",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "田宅",
+      "zhi": "酉",
+      "n": 7
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 7",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 7",
+      "value": 21,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "7 − 3",
+      "value": 4,
+      "over": false
+     }
+    ],
+    "limit": 30.0,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "馬",
+   "seed": 23,
+   "topic": "saving",
+   "range": "半年內",
+   "unit": "月",
+   "palaces": [
+    "子女",
+    "田宅"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "子女",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "田宅",
+      "zhi": "酉",
+      "n": 7
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 7",
+      "value": 10,
+      "over": true
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 7",
+      "value": 21,
+      "over": true
+     },
+     {
+      "kind": "相減",
+      "expr": "7 − 3",
+      "value": 4,
+      "over": false
+     }
+    ],
+    "limit": 6.0,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "馬",
+   "seed": 23,
+   "topic": "saving",
+   "range": "一年以上",
+   "unit": "年",
+   "palaces": [
+    "子女",
+    "田宅"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "子女",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "田宅",
+      "zhi": "酉",
+      "n": 7
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 7",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 7",
+      "value": 21,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "7 − 3",
+      "value": 4,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "馬",
+   "seed": 23,
+   "topic": "saving",
+   "range": "三個月內",
+   "unit": "萬元",
+   "palaces": [
+    "子女",
+    "田宅"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "子女",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "田宅",
+      "zhi": "酉",
+      "n": 7
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 7",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 7",
+      "value": 21,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "7 − 3",
+      "value": 4,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "馬",
+   "seed": 23,
+   "topic": "saving",
+   "range": "",
+   "unit": "",
+   "palaces": [
+    "子女",
+    "田宅"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "子女",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "田宅",
+      "zhi": "酉",
+      "n": 7
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 7",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 7",
+      "value": 21,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "7 − 3",
+      "value": 4,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "789",
+   "seed": 37,
+   "topic": "love",
+   "range": "三個月內",
+   "unit": "週",
+   "palaces": [
+    "夫妻",
+    "官祿"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "夫妻",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "官祿",
+      "zhi": "酉",
+      "n": 7
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 7",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 7",
+      "value": 21,
+      "over": true
+     },
+     {
+      "kind": "相減",
+      "expr": "7 − 3",
+      "value": 4,
+      "over": false
+     }
+    ],
+    "limit": 12.857142857142858,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "789",
+   "seed": 37,
+   "topic": "love",
+   "range": "一個月內",
+   "unit": "天",
+   "palaces": [
+    "夫妻",
+    "官祿"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "夫妻",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "官祿",
+      "zhi": "酉",
+      "n": 7
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 7",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 7",
+      "value": 21,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "7 − 3",
+      "value": 4,
+      "over": false
+     }
+    ],
+    "limit": 30.0,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "789",
+   "seed": 37,
+   "topic": "love",
+   "range": "半年內",
+   "unit": "月",
+   "palaces": [
+    "夫妻",
+    "官祿"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "夫妻",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "官祿",
+      "zhi": "酉",
+      "n": 7
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 7",
+      "value": 10,
+      "over": true
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 7",
+      "value": 21,
+      "over": true
+     },
+     {
+      "kind": "相減",
+      "expr": "7 − 3",
+      "value": 4,
+      "over": false
+     }
+    ],
+    "limit": 6.0,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "789",
+   "seed": 37,
+   "topic": "love",
+   "range": "一年以上",
+   "unit": "年",
+   "palaces": [
+    "夫妻",
+    "官祿"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "夫妻",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "官祿",
+      "zhi": "酉",
+      "n": 7
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 7",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 7",
+      "value": 21,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "7 − 3",
+      "value": 4,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "789",
+   "seed": 37,
+   "topic": "love",
+   "range": "三個月內",
+   "unit": "萬元",
+   "palaces": [
+    "夫妻",
+    "官祿"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "夫妻",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "官祿",
+      "zhi": "酉",
+      "n": 7
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 7",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 7",
+      "value": 21,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "7 − 3",
+      "value": 4,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "789",
+   "seed": 37,
+   "topic": "love",
+   "range": "",
+   "unit": "",
+   "palaces": [
+    "夫妻",
+    "官祿"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "夫妻",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "官祿",
+      "zhi": "酉",
+      "n": 7
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 7",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 7",
+      "value": 21,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "7 − 3",
+      "value": 4,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "129",
+   "seed": 41,
+   "topic": "lawsuit",
+   "range": "三個月內",
+   "unit": "週",
+   "palaces": [
+    "官祿",
+    "父母",
+    "疾厄"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "官祿",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "父母",
+      "zhi": "子",
+      "n": 1
+     },
+     {
+      "palace": "疾厄",
+      "zhi": "午",
+      "n": 9
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 1 + 9",
+      "value": 13,
+      "over": true
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 1 × 9",
+      "value": 27,
+      "over": true
+     },
+     {
+      "kind": "相減",
+      "expr": "3 − 1",
+      "value": 2,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 3",
+      "value": 6,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 1",
+      "value": 8,
+      "over": false
+     }
+    ],
+    "limit": 12.857142857142858,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "129",
+   "seed": 41,
+   "topic": "lawsuit",
+   "range": "一個月內",
+   "unit": "天",
+   "palaces": [
+    "官祿",
+    "父母",
+    "疾厄"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "官祿",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "父母",
+      "zhi": "子",
+      "n": 1
+     },
+     {
+      "palace": "疾厄",
+      "zhi": "午",
+      "n": 9
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 1 + 9",
+      "value": 13,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 1 × 9",
+      "value": 27,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "3 − 1",
+      "value": 2,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 3",
+      "value": 6,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 1",
+      "value": 8,
+      "over": false
+     }
+    ],
+    "limit": 30.0,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "129",
+   "seed": 41,
+   "topic": "lawsuit",
+   "range": "半年內",
+   "unit": "月",
+   "palaces": [
+    "官祿",
+    "父母",
+    "疾厄"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "官祿",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "父母",
+      "zhi": "子",
+      "n": 1
+     },
+     {
+      "palace": "疾厄",
+      "zhi": "午",
+      "n": 9
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 1 + 9",
+      "value": 13,
+      "over": true
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 1 × 9",
+      "value": 27,
+      "over": true
+     },
+     {
+      "kind": "相減",
+      "expr": "3 − 1",
+      "value": 2,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 3",
+      "value": 6,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 1",
+      "value": 8,
+      "over": true
+     }
+    ],
+    "limit": 6.0,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "129",
+   "seed": 41,
+   "topic": "lawsuit",
+   "range": "一年以上",
+   "unit": "年",
+   "palaces": [
+    "官祿",
+    "父母",
+    "疾厄"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "官祿",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "父母",
+      "zhi": "子",
+      "n": 1
+     },
+     {
+      "palace": "疾厄",
+      "zhi": "午",
+      "n": 9
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 1 + 9",
+      "value": 13,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 1 × 9",
+      "value": 27,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "3 − 1",
+      "value": 2,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 3",
+      "value": 6,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 1",
+      "value": 8,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "129",
+   "seed": 41,
+   "topic": "lawsuit",
+   "range": "三個月內",
+   "unit": "萬元",
+   "palaces": [
+    "官祿",
+    "父母",
+    "疾厄"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "官祿",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "父母",
+      "zhi": "子",
+      "n": 1
+     },
+     {
+      "palace": "疾厄",
+      "zhi": "午",
+      "n": 9
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 1 + 9",
+      "value": 13,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 1 × 9",
+      "value": 27,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "3 − 1",
+      "value": 2,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 3",
+      "value": 6,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 1",
+      "value": 8,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "129",
+   "seed": 41,
+   "topic": "lawsuit",
+   "range": "",
+   "unit": "",
+   "palaces": [
+    "官祿",
+    "父母",
+    "疾厄"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "官祿",
+      "zhi": "卯",
+      "n": 3
+     },
+     {
+      "palace": "父母",
+      "zhi": "子",
+      "n": 1
+     },
+     {
+      "palace": "疾厄",
+      "zhi": "午",
+      "n": 9
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "3 + 1 + 9",
+      "value": 13,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "3 × 1 × 9",
+      "value": 27,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "3 − 1",
+      "value": 2,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 3",
+      "value": 6,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 1",
+      "value": 8,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "505",
+   "seed": 53,
+   "topic": "work",
+   "range": "三個月內",
+   "unit": "週",
+   "palaces": [
+    "官祿",
+    "夫妻"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "官祿",
+      "zhi": "丑",
+      "n": 8
+     },
+     {
+      "palace": "夫妻",
+      "zhi": "未",
+      "n": 2
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "8 + 2",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "8 × 2",
+      "value": 16,
+      "over": true
+     },
+     {
+      "kind": "相減",
+      "expr": "8 − 2",
+      "value": 6,
+      "over": false
+     }
+    ],
+    "limit": 12.857142857142858,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "505",
+   "seed": 53,
+   "topic": "work",
+   "range": "一個月內",
+   "unit": "天",
+   "palaces": [
+    "官祿",
+    "夫妻"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "官祿",
+      "zhi": "丑",
+      "n": 8
+     },
+     {
+      "palace": "夫妻",
+      "zhi": "未",
+      "n": 2
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "8 + 2",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "8 × 2",
+      "value": 16,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "8 − 2",
+      "value": 6,
+      "over": false
+     }
+    ],
+    "limit": 30.0,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "505",
+   "seed": 53,
+   "topic": "work",
+   "range": "半年內",
+   "unit": "月",
+   "palaces": [
+    "官祿",
+    "夫妻"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "官祿",
+      "zhi": "丑",
+      "n": 8
+     },
+     {
+      "palace": "夫妻",
+      "zhi": "未",
+      "n": 2
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "8 + 2",
+      "value": 10,
+      "over": true
+     },
+     {
+      "kind": "相乘",
+      "expr": "8 × 2",
+      "value": 16,
+      "over": true
+     },
+     {
+      "kind": "相減",
+      "expr": "8 − 2",
+      "value": 6,
+      "over": false
+     }
+    ],
+    "limit": 6.0,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "505",
+   "seed": 53,
+   "topic": "work",
+   "range": "一年以上",
+   "unit": "年",
+   "palaces": [
+    "官祿",
+    "夫妻"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "官祿",
+      "zhi": "丑",
+      "n": 8
+     },
+     {
+      "palace": "夫妻",
+      "zhi": "未",
+      "n": 2
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "8 + 2",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "8 × 2",
+      "value": 16,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "8 − 2",
+      "value": 6,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "505",
+   "seed": 53,
+   "topic": "work",
+   "range": "三個月內",
+   "unit": "萬元",
+   "palaces": [
+    "官祿",
+    "夫妻"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "官祿",
+      "zhi": "丑",
+      "n": 8
+     },
+     {
+      "palace": "夫妻",
+      "zhi": "未",
+      "n": 2
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "8 + 2",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "8 × 2",
+      "value": 16,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "8 − 2",
+      "value": 6,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "number",
+   "input": "505",
+   "seed": 53,
+   "topic": "work",
+   "range": "",
+   "unit": "",
+   "palaces": [
+    "官祿",
+    "夫妻"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "官祿",
+      "zhi": "丑",
+      "n": 8
+     },
+     {
+      "palace": "夫妻",
+      "zhi": "未",
+      "n": 2
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "8 + 2",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "8 × 2",
+      "value": 16,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "8 − 2",
+      "value": 6,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "鼠",
+   "seed": 67,
+   "topic": "self",
+   "range": "三個月內",
+   "unit": "週",
+   "palaces": [
+    "命宮",
+    "遷移"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "命宮",
+      "zhi": "子",
+      "n": 1
+     },
+     {
+      "palace": "遷移",
+      "zhi": "午",
+      "n": 9
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "1 + 9",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "1 × 9",
+      "value": 9,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 1",
+      "value": 8,
+      "over": false
+     }
+    ],
+    "limit": 12.857142857142858,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "鼠",
+   "seed": 67,
+   "topic": "self",
+   "range": "一個月內",
+   "unit": "天",
+   "palaces": [
+    "命宮",
+    "遷移"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "命宮",
+      "zhi": "子",
+      "n": 1
+     },
+     {
+      "palace": "遷移",
+      "zhi": "午",
+      "n": 9
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "1 + 9",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "1 × 9",
+      "value": 9,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 1",
+      "value": 8,
+      "over": false
+     }
+    ],
+    "limit": 30.0,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "鼠",
+   "seed": 67,
+   "topic": "self",
+   "range": "半年內",
+   "unit": "月",
+   "palaces": [
+    "命宮",
+    "遷移"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "命宮",
+      "zhi": "子",
+      "n": 1
+     },
+     {
+      "palace": "遷移",
+      "zhi": "午",
+      "n": 9
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "1 + 9",
+      "value": 10,
+      "over": true
+     },
+     {
+      "kind": "相乘",
+      "expr": "1 × 9",
+      "value": 9,
+      "over": true
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 1",
+      "value": 8,
+      "over": true
+     }
+    ],
+    "limit": 6.0,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "鼠",
+   "seed": 67,
+   "topic": "self",
+   "range": "一年以上",
+   "unit": "年",
+   "palaces": [
+    "命宮",
+    "遷移"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "命宮",
+      "zhi": "子",
+      "n": 1
+     },
+     {
+      "palace": "遷移",
+      "zhi": "午",
+      "n": 9
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "1 + 9",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "1 × 9",
+      "value": 9,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 1",
+      "value": 8,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "鼠",
+   "seed": 67,
+   "topic": "self",
+   "range": "三個月內",
+   "unit": "萬元",
+   "palaces": [
+    "命宮",
+    "遷移"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "命宮",
+      "zhi": "子",
+      "n": 1
+     },
+     {
+      "palace": "遷移",
+      "zhi": "午",
+      "n": 9
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "1 + 9",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "1 × 9",
+      "value": 9,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 1",
+      "value": 8,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  },
+  {
+   "method": "zodiac",
+   "input": "鼠",
+   "seed": 67,
+   "topic": "self",
+   "range": "",
+   "unit": "",
+   "palaces": [
+    "命宮",
+    "遷移"
+   ],
+   "numbers": {
+    "palaces": [
+     {
+      "palace": "命宮",
+      "zhi": "子",
+      "n": 1
+     },
+     {
+      "palace": "遷移",
+      "zhi": "午",
+      "n": 9
+     }
+    ],
+    "combos": [
+     {
+      "kind": "相加",
+      "expr": "1 + 9",
+      "value": 10,
+      "over": false
+     },
+     {
+      "kind": "相乘",
+      "expr": "1 × 9",
+      "value": 9,
+      "over": false
+     },
+     {
+      "kind": "相減",
+      "expr": "9 − 1",
+      "value": 8,
+      "over": false
+     }
+    ],
+    "limit": null,
+    "notes": [
+     "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+     "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+    ]
+   }
+  }
+ ],
+ "single": {
+  "palaces": [
+   {
+    "palace": "財帛",
+    "zhi": "戌",
+    "n": 6
+   }
+  ],
+  "combos": [
+   {
+    "kind": "本數",
+    "expr": "6",
+    "value": 6,
+    "over": false
+   }
+  ],
+  "limit": null,
+  "notes": [
+   "依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。",
+   "洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。"
+  ]
+ },
+ "limits": {
+  "一個月內": {
+   "天": 30.0,
+   "週": 4.285714285714286,
+   "月": 1.0,
+   "年": 0.0821917808219178,
+   "萬元": null,
+   "%": null
+  },
+  "三個月內": {
+   "天": 90.0,
+   "週": 12.857142857142858,
+   "月": 3.0,
+   "年": 0.2465753424657534,
+   "萬元": null,
+   "%": null
+  },
+  "半年內": {
+   "天": 180.0,
+   "週": 25.714285714285715,
+   "月": 6.0,
+   "年": 0.4931506849315068,
+   "萬元": null,
+   "%": null
+  },
+  "一年以上": {
+   "天": null,
+   "週": null,
+   "月": null,
+   "年": null,
+   "萬元": null,
+   "%": null
+  },
+  "": {
+   "天": null,
+   "週": null,
+   "月": null,
+   "年": null,
+   "萬元": null,
+   "%": null
+  }
+ },
+ "remind": {
+  "一個月內": 30,
+  "三個月內": 90,
+  "半年內": 180,
+  "一年以上": 365,
+  "": 30,
+  "其他": 30
+ },
+ "records": [
+  {
+   "id": "r0",
+   "v": 2,
+   "school": "dageng",
+   "method": "time",
+   "topicId": "love",
+   "outcome": "應驗"
+  },
+  {
+   "id": "r1",
+   "v": 2,
+   "school": "jian",
+   "method": "number",
+   "topicId": "work",
+   "outcome": "未回饋"
+  },
+  {
+   "id": "r2",
+   "v": 2,
+   "school": "jian",
+   "method": "zodiac",
+   "topicId": "income",
+   "outcome": "不準"
+  },
+  {
+   "id": "r3",
+   "v": 2,
+   "school": "dageng",
+   "method": "zodiac",
+   "topicId": "love",
+   "outcome": "部分應驗"
+  },
+  {
+   "id": "r4",
+   "v": 2,
+   "school": "jian",
+   "method": "number",
+   "topicId": "love",
+   "outcome": "應驗"
+  },
+  {
+   "id": "r5",
+   "v": 2,
+   "school": "jian",
+   "method": "time",
+   "topicId": "work",
+   "outcome": "未回饋"
+  },
+  {
+   "id": "r6",
+   "v": 2,
+   "school": "dageng",
+   "method": "zodiac",
+   "topicId": "income",
+   "outcome": "不準"
+  },
+  {
+   "id": "r7",
+   "v": 2,
+   "school": "jian",
+   "method": "number",
+   "topicId": "love",
+   "outcome": "部分應驗"
+  },
+  {
+   "id": "r8",
+   "v": 2,
+   "school": "jian",
+   "method": "zodiac",
+   "topicId": "love",
+   "outcome": "應驗"
+  },
+  {
+   "id": "r9",
+   "v": 2,
+   "school": "dageng",
+   "method": "zodiac",
+   "topicId": "work",
+   "outcome": "未回饋"
+  },
+  {
+   "id": "r10",
+   "v": 2,
+   "school": "jian",
+   "method": "number",
+   "topicId": "income",
+   "outcome": "不準"
+  },
+  {
+   "id": "r11",
+   "v": 2,
+   "school": "jian",
+   "method": "zodiac",
+   "topicId": "love",
+   "outcome": "部分應驗"
+  },
+  {
+   "id": "r12",
+   "v": 2,
+   "school": "dageng",
+   "method": "zodiac",
+   "topicId": "love",
+   "outcome": "應驗"
+  },
+  {
+   "id": "r13",
+   "v": 2,
+   "school": "jian",
+   "method": "number",
+   "topicId": "work",
+   "outcome": "未回饋"
+  },
+  {
+   "id": "r14",
+   "v": 2,
+   "school": "jian",
+   "method": "zodiac",
+   "topicId": "income",
+   "outcome": "不準"
+  },
+  {
+   "id": "r15",
+   "v": 2,
+   "school": "dageng",
+   "method": "time",
+   "topicId": "love",
+   "outcome": "部分應驗"
+  },
+  {
+   "id": "r16",
+   "v": 2,
+   "school": "jian",
+   "method": "number",
+   "topicId": "love",
+   "outcome": "應驗"
+  },
+  {
+   "id": "r17",
+   "v": 2,
+   "school": "jian",
+   "method": "zodiac",
+   "topicId": "work",
+   "outcome": "未回饋"
+  },
+  {
+   "id": "r18",
+   "v": 2,
+   "school": "dageng",
+   "method": "zodiac",
+   "topicId": "income",
+   "outcome": "不準"
+  },
+  {
+   "id": "r19",
+   "v": 2,
+   "school": "jian",
+   "method": "number",
+   "topicId": "love",
+   "outcome": "部分應驗"
+  },
+  {
+   "id": "r20",
+   "v": 2,
+   "school": "jian",
+   "method": "time",
+   "topicId": "love",
+   "outcome": "應驗"
+  },
+  {
+   "id": "r21",
+   "v": 2,
+   "school": "dageng",
+   "method": "zodiac",
+   "topicId": "work",
+   "outcome": "未回饋"
+  },
+  {
+   "id": "r22",
+   "v": 2,
+   "school": "jian",
+   "method": "number",
+   "topicId": "income",
+   "outcome": "不準"
+  },
+  {
+   "id": "old1",
+   "outcome": "應驗"
+  },
+  {
+   "id": "old2",
+   "outcome": "未回饋"
+  }
+ ],
+ "stats": {
+  "judged": 17,
+  "pending": 6,
+  "legacy": 2,
+  "total": {
+   "key": "all",
+   "label": "全部",
+   "n": 17,
+   "counts": {
+    "應驗": 6,
+    "部分應驗": 5,
+    "不準": 6
+   },
+   "pct": {
+    "應驗": 35,
+    "部分應驗": 29,
+    "不準": 35
+   }
+  },
+  "groups": [
+   {
+    "by": "school",
+    "label": "版本",
+    "rows": [
+     {
+      "key": "jian",
+      "label": "簡少年版",
+      "n": 11,
+      "counts": {
+       "應驗": 4,
+       "部分應驗": 3,
+       "不準": 4
+      },
+      "pct": {
+       "應驗": 36,
+       "部分應驗": 27,
+       "不準": 36
+      }
+     },
+     {
+      "key": "dageng",
+      "label": "大耕版",
+      "n": 6,
+      "counts": {
+       "應驗": 2,
+       "部分應驗": 2,
+       "不準": 2
+      },
+      "pct": {
+       "應驗": 33,
+       "部分應驗": 33,
+       "不準": 33
+      }
+     }
+    ]
+   },
+   {
+    "by": "method",
+    "label": "起卦方式",
+    "rows": [
+     {
+      "key": "zodiac",
+      "label": "生肖",
+      "n": 8,
+      "counts": {
+       "應驗": 2,
+       "部分應驗": 2,
+       "不準": 4
+      },
+      "pct": {
+       "應驗": 25,
+       "部分應驗": 25,
+       "不準": 50
+      }
+     },
+     {
+      "key": "number",
+      "label": "數字",
+      "n": 6,
+      "counts": {
+       "應驗": 2,
+       "部分應驗": 2,
+       "不準": 2
+      },
+      "pct": {
+       "應驗": 33,
+       "部分應驗": 33,
+       "不準": 33
+      }
+     },
+     {
+      "key": "time",
+      "label": "時間",
+      "n": 3,
+      "counts": {
+       "應驗": 2,
+       "部分應驗": 1,
+       "不準": 0
+      },
+      "pct": null
+     }
+    ]
+   },
+   {
+    "by": "topicId",
+    "label": "問題類型",
+    "rows": [
+     {
+      "key": "love",
+      "label": "感情、對象、婚姻",
+      "n": 11,
+      "counts": {
+       "應驗": 6,
+       "部分應驗": 5,
+       "不準": 0
+      },
+      "pct": {
+       "應驗": 55,
+       "部分應驗": 45,
+       "不準": 0
+      }
+     },
+     {
+      "key": "income",
+      "label": "進財、收入",
+      "n": 6,
+      "counts": {
+       "應驗": 0,
+       "部分應驗": 0,
+       "不準": 6
+      },
+      "pct": {
+       "應驗": 0,
+       "部分應驗": 0,
+       "不準": 100
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "statsEmpty": {
+  "judged": 0,
+  "pending": 0,
+  "legacy": 0,
+  "total": {
+   "key": "all",
+   "label": "全部",
+   "n": 0,
+   "counts": {
+    "應驗": 0,
+    "部分應驗": 0,
+    "不準": 0
+   },
+   "pct": null
+  },
+  "groups": [
+   {
+    "by": "school",
+    "label": "版本",
+    "rows": []
+   },
+   {
+    "by": "method",
+    "label": "起卦方式",
+    "rows": []
+   },
+   {
+    "by": "topicId",
+    "label": "問題類型",
+    "rows": []
+   }
+  ]
+ },
+ "aiPrompts": [
+  "請依這張卦盤與事件宮，綜合解讀這件事的走向與關鍵卡點。",
+  "吉象與凶象同時出現時，這件事該怎麼取捨與因應？",
+  "依卦盤，這件事要注意哪些時機與人事？應期大約落在什麼時候？"
+ ],
+ "ai": {
+  "cast": {
+   "v": 2,
+   "school": "dageng",
+   "method": "number",
+   "input": "789",
+   "steps": [
+    789,
+    24,
+    6
+   ],
+   "branch": 5,
+   "seed": 37,
+   "birth": {
+    "y": 2113,
+    "m": 12,
+    "d": 1,
+    "h": 17,
+    "mi": 11,
+    "gender": "女"
+   },
+   "topic": "income",
+   "eventPalaces": [
+    "財帛",
+    "福德"
+   ],
+   "range": "三個月內"
+  },
+  "reading": {
+   "school": "dageng",
+   "good": 3,
+   "bad": 1,
+   "note": "測試說明",
+   "highlights": [
+    "重點一"
+   ],
+   "signs": [
+    {
+     "role": "外顯",
+     "part": "主星",
+     "tone": "吉",
+     "palace": "財帛",
+     "text": "天府",
+     "source": ""
+    }
+   ]
+  },
+  "doc": "以下是一次紫微占卦的卦盤，不是任何人的本命盤：亂序盤依起卦地支重新立極，請只就這個問題解卦，不要當成本命盤論個性或一生。\n\n【紫微占卦（大耕版）】\n問題：下個月會進多少財？\n起卦：數字起卦 789（789 → 24 → 6）\n命宮：巳；事件宮：財帛、福德\n吉 3／凶 1（測試說明）\n・重點一\n- [外顯｜主星｜吉] 財帛：天府\n\n【數字推算（洛書九宮數，大耕進階班 p72）】\n財帛（丑）＝8\n福德（未）＝2\n相加：8 + 2 = 10\n相乘：8 × 2 = 16\n相減：8 − 2 = 6\n\n【卦盤】\n（卦盤文字）",
+  "docNoNumbers": "以下是一次紫微占卦的卦盤，不是任何人的本命盤：亂序盤依起卦地支重新立極，請只就這個問題解卦，不要當成本命盤論個性或一生。\n\n【紫微占卦（大耕版）】\n問題：下個月會進多少財？\n起卦：數字起卦 789（789 → 24 → 6）\n命宮：巳；事件宮：財帛、福德\n吉 3／凶 1（測試說明）\n・重點一\n- [外顯｜主星｜吉] 財帛：天府\n\n【卦盤】\n（卦盤文字）",
+  "board": "【紫微斗數命盤】\n命宮：子；身宮：午（遷移宮）\n身宮主星：天機",
+  "docBoard": "以下是一次紫微占卦的卦盤，不是任何人的本命盤：亂序盤依起卦地支重新立極，請只就這個問題解卦，不要當成本命盤論個性或一生。\n\n【紫微占卦（大耕版）】\n問題：下個月會進多少財？\n起卦：數字起卦 789（789 → 24 → 6）\n命宮：巳；事件宮：財帛、福德\n吉 3／凶 1（測試說明）\n・重點一\n- [外顯｜主星｜吉] 財帛：天府\n\n【卦盤】\n【紫微斗數命盤】\n命宮（依起卦地支立極）：巳\n身宮主星：天機"
+ }
+}

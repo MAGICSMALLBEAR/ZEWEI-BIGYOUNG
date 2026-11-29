@@ -678,6 +678,62 @@ act({ act: 'zgRecords' });
 act({ act: 'dvOpen', v: legacyDiv.id });
 check(store.sheetContent.innerHTML.includes('舊版時間盤') && store.sheetContent.innerHTML.includes('舊版程式解讀：舊文字') &&
   !store.sheetContent.innerHTML.includes('data-act="dvBoard"'), '舊版紀錄應保留文字並顯示來源');
+// 占卦第二階段：大耕版數字推算、問 AI、回饋提醒排入待回驗、應驗統計
+localStorage.setItem('ziwei.divinations', '[]');
+store.divineBtn.onclick();
+act({ act: 'zgSchool', v: 'dageng' });
+act({ act: 'zgTopic', v: 'income' });
+act({ act: 'zgRange', v: '三個月內' });
+act({ act: 'zgMethod', v: 'zodiac' });
+act({ act: 'zgZodiac', v: '兔' });
+el('zgQ').value = '下個月會進多少財？';
+act({ act: 'zgCast' });
+{
+  const html = () => store.sheetContent.innerHTML;
+  check(html().includes('data-zg="numbers"') && html().includes('data-act="zgNumPalace" data-v="財帛"') &&
+    /data-zg-num="相加 \d \+ \d"/.test(html()), '大耕版應有數字推算，預設取財帛、福德並相加');
+  const nOver = () => (html().match(/data-zg="over"/g) || []).length;
+  check(nOver() === 0, '沒選單位時不提示超出範圍');
+  act({ act: 'zgNumUnit', v: '天' });
+  check(nOver() === 0, '三個月內以天計不會超出（洛書數最大 81）');
+  act({ act: 'zgNumUnit', v: '月' });
+  check(nOver() >= 1 && html().includes('超出「三個月內」（約 3月 以內）'), '以月計應提示超出三個月');
+  act({ act: 'zgNumPalace', v: '福德' });
+  check(/data-zg-num="本數 \d"/.test(html()) && !html().includes('data-zg-num="相加'), '取消一宮後只剩本數');
+  act({ act: 'zgNumUnit', v: '自訂' });
+  el('zgNumCustom').value = '件';
+  act({ act: 'zgNumUnit', v: '自訂套用' });
+  check(/<b>\d = \d件<\/b>/.test(html()), '自訂單位應套用');
+  check(html().includes('data-act="zgAskAi"'), '應有問 AI 解卦按鈕');
+  act({ act: 'zgSave' });
+  check(html().includes('data-zg="remind"') && html().includes('data-act="dsRemind" data-v="90"') &&
+    /chip on" data-act="dsRemind" data-v="90"/.test(html()), '存檔預設三個月內 90 天提醒');
+  act({ act: 'dsRemind', v: '7' });
+  act({ act: 'dsSave' });
+  const rec = JSON.parse(localStorage.getItem('ziwei.divinations'))[0];
+  const fu = () => (JSON.parse(localStorage.getItem('ziwei.appExtra') || '{}').followups || []).find((x) => x.id === 'divinations/' + rec.id);
+  const due7 = new Date(Date.now() + 7 * 86400000);
+  check(fu() && fu().state === 'open' && fu().due === [due7.getFullYear(), String(due7.getMonth() + 1).padStart(2, '0'), String(due7.getDate()).padStart(2, '0')].join('-') &&
+    fu().title === '占卦回饋：下個月會進多少財？', '回饋提醒應排入待回驗清單：' + JSON.stringify(fu()));
+  act({ act: 'zgSave' });
+  check(html().includes('data-act="dsRemind" data-v="keep"') && /chip on" data-act="dsRemind" data-v="keep"/.test(html()), '再編輯應預設保留現有提醒');
+  act({ act: 'pick', kind: 'out', v: '應驗' });
+  check(html().includes('data-zg="remind-done"'), '記下應驗時應說明提醒會完成');
+  act({ act: 'dsSave' });
+  check(fu().state === 'done', '記下應驗後提醒應自動完成');
+  act({ act: 'zgAskAi' });
+  check(html().includes('AI 紫微占卦解卦'), '問 AI 應開啟占卦解卦問答');
+  act({ act: 'aiTab', v: 'local' });
+  // 應驗統計
+  store.divineBtn.onclick();
+  act({ act: 'zgRecords' });
+  check(html().includes('data-act="dvStats"'), '紀錄庫應有應驗統計');
+  act({ act: 'dvStats' });
+  check(html().includes('已回饋 1 筆・尚未回饋 0 筆') && html().includes('data-zs="dageng"') && html().includes('data-zs="income"') &&
+    !html().includes('data-zs="jian"'), '應驗統計應依版本與問題類型分組');
+  act({ act: 'zsBack' });
+  check(html().includes('占卦紀錄庫（1）'), '統計頁可回紀錄庫');
+}
 localStorage.removeItem('ziwei.divinations');
 
 // 閏月預設「月中」：1990-07-12 為閏五月二十日 → 算六月，命宮在巳（與 iztro 預設相同）

@@ -236,26 +236,52 @@ extension _LaunchersUi on _ChartPageState {
     );
   }
 
+  Future<ZiguaData> _ziguaData() => _kbFuture.then((kb) => ZiguaData(
+        kb: {for (final e in kb.entries) e.id: e.raw},
+        teachers: _teachAll,
+        patterns: _effectivePatterns ?? _patterns,
+      ));
+
+  /// 占卦紀錄庫；回饋提醒寫進待回驗清單（followups，section 'divinations'）
+  DivinationStore _divinationStore() => DivinationStore(
+        getRecords: () => _library.divinations,
+        setRecords: (v) async {
+          _library.divinations = v;
+          await _persistLibrary();
+        },
+        settings: () => _library.settings,
+        saveSettings: () async => _persistLibrary(),
+        feedbackOf: (id) => _library.followups.where((f) => f['id'] == 'divinations/$id').firstOrNull,
+        setFeedback: (r, due, state) async {
+          await _changeOrganized((d) => LibraryData.fromJson(Organizer.followup(d.toJson(), 'divinations', r['id'] as String,
+              {'due': due, 'state': state, 'title': '占卦回饋：${r['question']}'})));
+        },
+      );
+
+  /// 卦盤問 AI：帶入卦盤與解卦文字，預設不附本命盤的教材條目
+  Future<void> _askDivinationAi(String doc) async {
+    final kb = await _kbFuture;
+    if (!mounted) return;
+    _openAiAssistant(
+      kb,
+      initialTab: 1,
+      chartDoc: doc,
+      customTitle: 'AI 紫微占卦解卦',
+      contextNote: '提問會附上卦盤、問題、派別、事件宮與吉凶跡象（大耕版另附數字推算）；這是占卦用的卦盤，不是你的本命盤。',
+      customQuickPrompts: ziguaAiPrompts,
+      withRefsDefault: false,
+    );
+  }
+
   void _openDivination() {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => DivinationPage(
           chart: _chart,
           chartSchool: _school,
-          data: _kbFuture.then((kb) => ZiguaData(
-                kb: {for (final e in kb.entries) e.id: e.raw},
-                teachers: _teachAll,
-                patterns: _effectivePatterns ?? _patterns,
-              )),
-          store: DivinationStore(
-            getRecords: () => _library.divinations,
-            setRecords: (v) async {
-              _library.divinations = v;
-              await _persistLibrary();
-            },
-            settings: () => _library.settings,
-            saveSettings: () async => _persistLibrary(),
-          ),
+          data: _ziguaData(),
+          store: _divinationStore(),
+          onAskAi: _askDivinationAi,
         ),
       ),
     );

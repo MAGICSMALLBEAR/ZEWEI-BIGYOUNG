@@ -127,6 +127,9 @@ extension _BoardUi on _ChartPageState {
                                 painter: FlyingLinesPainter(
                                   style: _arrow,
                                   hiddenHua: _hiddenHua,
+                                  avoid: palaceNameZones(_grid, cw, ch,
+                                      traditional: _boardLayout == 'traditional',
+                                      fontScale: _boardFont['name'] ?? 1),
                                   chart: chart,
                                   sourceIndex: _shownFlying!,
                                   grid: _grid,

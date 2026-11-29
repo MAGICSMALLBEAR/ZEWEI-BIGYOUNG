@@ -472,8 +472,98 @@
     };
   }
 
+  // ---------------------------------------------------------------- 數字推算（大耕進階班 p72；規劃文件第七節）
+  /** 數字推算的單位（「自訂」由畫面另填）；時間單位換算成天數，用來比對問題的時間範圍 */
+  const UNITS = ['天', '週', '月', '年', '萬元', '%'];
+  const UNIT_DAYS = { 天: 1, 週: 7, 月: 30, 年: 365 };
+  const RANGE_DAYS = { 一個月內: 30, 三個月內: 90, 半年內: 180 };
+  /** 預設取數宮位：進財看財帛、福德；留財看子女、田宅；其他看事件宮與一起看的宮 */
+  const numberPalaces = (topicId, eventPalaces) => (topicId === 'income' ? ['財帛', '福德']
+    : topicId === 'saving' ? ['子女', '田宅'] : [...new Set(eventPalaces)]);
+  /** 時間範圍在該單位下的上限；不是時間單位或「一年以上」回傳 null */
+  function rangeLimit(range, unit) {
+    const r = RANGE_DAYS[range], u = UNIT_DAYS[unit];
+    return r == null || u == null ? null : r / u;
+  }
+  /** 取數宮位的地支與洛書數，及相加、相乘、相減（大減小）；range、unit 標出超出問題時間範圍的結果 */
+  function numbers(c, palaces, range = '', unit = '') {
+    const rows = [];
+    for (const p of palaces) {
+      const i = idxOf(c, p);
+      if (i < 0 || rows.some((r) => r.palace === p)) continue;
+      rows.push({ palace: p, zhi: Z.ZHI[i], n: LUOSHU[i] });
+    }
+    const ns = rows.map((r) => r.n), limit = rangeLimit(range, unit), combos = [];
+    const add = (kind, expr, value) => combos.push({ kind, expr, value, over: limit != null && value > limit });
+    if (ns.length === 1) add('本數', String(ns[0]), ns[0]);
+    if (ns.length >= 2) {
+      add('相加', ns.join(' + '), ns.reduce((a, b) => a + b, 0));
+      add('相乘', ns.join(' × '), ns.reduce((a, b) => a * b, 1));
+      for (let a = 0; a < ns.length; a++) {
+        for (let b = a + 1; b < ns.length; b++) {
+          const hi = Math.max(ns[a], ns[b]), lo = Math.min(ns[a], ns[b]);
+          if (hi > lo) add('相減', hi + ' − ' + lo, hi - lo);
+        }
+      }
+    }
+    return {
+      palaces: rows, combos, limit,
+      notes: ['依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。',
+        '洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。'],
+    };
+  }
+
+  // ---------------------------------------------------------------- 回饋提醒與應驗統計（規劃文件 8.2）
+  /** 回饋提醒預設天數：依問題時間範圍（一個月內 30、三個月內 90、半年內 180、一年以上 365；沒選範圍 30） */
+  const remindDays = (range) => ({ 三個月內: 90, 半年內: 180, 一年以上: 365 }[range] || 30);
+  const OUTCOME_KEYS = ['應驗', '部分應驗', '不準'];
+  /** 應驗統計：只算新版（v2）已回饋的紀錄，依版本、起卦方式、問題類型分組；少於 5 筆不算比例（pct 為 null） */
+  function outcomeStats(records) {
+    const v2 = records.filter((r) => r.v === 2), judged = v2.filter((r) => OUTCOME_KEYS.includes(r.outcome));
+    const row = (key, label, rs) => {
+      const n = rs.length, counts = {};
+      OUTCOME_KEYS.forEach((o) => { counts[o] = rs.filter((r) => r.outcome === o).length; });
+      let pct = null;
+      if (n >= 5) { pct = {}; OUTCOME_KEYS.forEach((o) => { pct[o] = Math.round(counts[o] * 100 / n); }); }
+      return { key, label, n, counts, pct };
+    };
+    const group = (field, keys) => keys.filter(([k]) => judged.some((r) => r[field] === k))
+      .map(([k, label]) => row(k, label, judged.filter((r) => r[field] === k)));
+    return {
+      judged: judged.length, pending: v2.length - judged.length, legacy: records.length - v2.length,
+      total: row('all', '全部', judged),
+      groups: [
+        { by: 'school', label: '版本', rows: group('school', [['jian', '簡少年版'], ['dageng', '大耕版']]) },
+        { by: 'method', label: '起卦方式', rows: group('method', [['zodiac', '生肖'], ['number', '數字'], ['time', '時間']]) },
+        { by: 'topicId', label: '問題類型', rows: group('topicId', TOPICS.map((t) => [t.id, t.label])) },
+      ],
+    };
+  }
+
+  // ---------------------------------------------------------------- 問 AI（規劃文件 6.4）
+  const AI_PROMPTS = [
+    '請依這張卦盤與事件宮，綜合解讀這件事的走向與關鍵卡點。',
+    '吉象與凶象同時出現時，這件事該怎麼取捨與因應？',
+    '依卦盤，這件事要注意哪些時機與人事？應期大約落在什麼時候？',
+  ];
+  /** 帶給 AI 助教的卦盤文字：問題、派別、事件宮、吉凶跡象、數字推算（大耕版）與卦盤本身（chartText 由畫面以 chart_text 產生） */
+  function aiDoc(cast, reading, question, chartText, nums) {
+    const lines = ['以下是一次紫微占卦的卦盤，不是任何人的本命盤：' + (cast.method === 'time' ? '以起卦當下時間排盤' : '亂序盤依起卦地支重新立極') +
+      '，請只就這個問題解卦，不要當成本命盤論個性或一生。', '', ...readingLines(cast, reading, question)];
+    if (nums && nums.combos.length) {
+      lines.push('', '【數字推算（洛書九宮數，大耕進階班 p72）】',
+        ...nums.palaces.map((p) => p.palace + '（' + p.zhi + '）＝' + p.n),
+        ...nums.combos.map((x) => x.kind + '：' + x.expr + ' = ' + x.value));
+    }
+    // 亂序盤的命盤文字「命宮」一行是原盤命宮，改成起卦立極後的命宮
+    lines.push('', '【卦盤】', cast.method === 'time' ? chartText
+      : String(chartText).split('\n').map((l) => (l.startsWith('命宮：') ? '命宮（依起卦地支立極）：' + Z.ZHI[cast.branch] : l)).join('\n'));
+    return lines.join('\n');
+  }
+
   const api = { recordOf, ZODIAC, LUOSHU, TOPICS, NOTICES, RANGES, ADVICE, castBranch, rng, randomBirth, seedOf, makeCast, castChart,
-    ruleMatches, condHolds, toneOfText, read, readJian, readDageng, similarity, repeatCheck, readingLines };
+    ruleMatches, condHolds, toneOfText, read, readJian, readDageng, similarity, repeatCheck, readingLines,
+    UNITS, numberPalaces, rangeLimit, numbers, remindDays, outcomeStats, AI_PROMPTS, aiDoc };
   if (isNode) module.exports = api;
   else root.ZiweiZigua = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

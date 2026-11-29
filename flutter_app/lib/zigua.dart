@@ -717,3 +717,136 @@ List<String> ziguaReadingLines(Map<String, dynamic> cast, Map<String, dynamic> r
   ];
   return lines;
 }
+
+// ---------------------------------------------------------------- 數字推算（大耕進階班 p72；規劃文件第七節）
+/// 數字推算的單位（「自訂」由畫面另填）；時間單位換算成天數，用來比對問題的時間範圍
+const List<String> ziguaUnits = ['天', '週', '月', '年', '萬元', '%'];
+const Map<String, int> _unitDays = {'天': 1, '週': 7, '月': 30, '年': 365};
+const Map<String, int> _rangeDays = {'一個月內': 30, '三個月內': 90, '半年內': 180};
+
+/// 預設取數宮位：進財看財帛、福德；留財看子女、田宅；其他看事件宮與一起看的宮
+List<String> ziguaNumberPalaces(String? topicId, List<String> eventPalaces) => switch (topicId) {
+      'income' => const ['財帛', '福德'],
+      'saving' => const ['子女', '田宅'],
+      _ => [...{...eventPalaces}],
+    };
+
+/// 時間範圍在該單位下的上限；不是時間單位或「一年以上」回傳 null
+double? ziguaRangeLimit(String range, String unit) {
+  final r = _rangeDays[range], u = _unitDays[unit];
+  return r == null || u == null ? null : r / u;
+}
+
+/// 取數宮位的地支與洛書數，及相加、相乘、相減（大減小）；[range]、[unit] 標出超出問題時間範圍的結果
+Map<String, dynamic> ziguaNumbers(zw.Chart c, List<String> palaces, {String range = '', String unit = ''}) {
+  final rows = <Map<String, dynamic>>[];
+  for (final p in palaces) {
+    final i = _idxOf(c, p);
+    if (i < 0 || rows.any((r) => r['palace'] == p)) continue;
+    rows.add({'palace': p, 'zhi': zw.zhiChars[i], 'n': ziguaLuoshu[i]});
+  }
+  final ns = [for (final r in rows) r['n'] as int];
+  final limit = ziguaRangeLimit(range, unit);
+  final combos = <Map<String, dynamic>>[];
+  void add(String kind, String expr, int v) =>
+      combos.add({'kind': kind, 'expr': expr, 'value': v, 'over': limit != null && v > limit});
+  if (ns.length == 1) add('本數', '${ns[0]}', ns[0]);
+  if (ns.length >= 2) {
+    add('相加', ns.join(' + '), ns.fold(0, (a, b) => a + b));
+    add('相乘', ns.join(' × '), ns.fold(1, (a, b) => a * b));
+    for (var a = 0; a < ns.length; a++) {
+      for (var b = a + 1; b < ns.length; b++) {
+        final hi = ns[a] >= ns[b] ? ns[a] : ns[b], lo = ns[a] >= ns[b] ? ns[b] : ns[a];
+        if (hi > lo) add('相減', '$hi − $lo', hi - lo);
+      }
+    }
+  }
+  return {
+    'palaces': rows,
+    'combos': combos,
+    'limit': limit,
+    'notes': [
+      '依事件大小判斷用哪一張盤、依客觀事實調整，不可一概而論（大耕進階班 p72）。',
+      '洛書數：子1、丑8、寅8、卯3、辰4、巳4、午9、未2、申2、酉7、戌6、亥6；辰、未、戌、丑依後天八卦方位補齊。',
+    ],
+  };
+}
+
+// ---------------------------------------------------------------- 回饋提醒與應驗統計（規劃文件 8.2）
+/// 回饋提醒預設天數：依問題時間範圍（一個月內 30、三個月內 90、半年內 180、一年以上 365；沒選範圍 30）
+int ziguaRemindDays(String? range) => switch (range) {
+      '三個月內' => 90,
+      '半年內' => 180,
+      '一年以上' => 365,
+      _ => 30,
+    };
+
+const List<String> _outcomeKeys = ['應驗', '部分應驗', '不準'];
+
+/// 應驗統計：只算新版（v2）已回饋的紀錄，依版本、起卦方式、問題類型分組；少於 5 筆不算比例（pct 為 null）
+Map<String, dynamic> ziguaOutcomeStats(List<Map<String, dynamic>> records) {
+  final v2 = records.where((r) => r['v'] == 2).toList();
+  final judged = v2.where((r) => _outcomeKeys.contains(r['outcome'])).toList();
+  Map<String, dynamic> row(String key, String label, List<Map<String, dynamic>> rs) {
+    final n = rs.length;
+    final counts = {for (final o in _outcomeKeys) o: rs.where((r) => r['outcome'] == o).length};
+    return {
+      'key': key,
+      'label': label,
+      'n': n,
+      'counts': counts,
+      'pct': n < 5 ? null : {for (final o in _outcomeKeys) o: (counts[o]! * 100 / n).round()},
+    };
+  }
+
+  List<Map<String, dynamic>> group(String field, List<(String, String)> keys) => [
+        for (final (k, label) in keys)
+          if (judged.any((r) => r[field] == k)) row(k, label, judged.where((r) => r[field] == k).toList()),
+      ];
+  return {
+    'judged': judged.length,
+    'pending': v2.length - judged.length,
+    'legacy': records.length - v2.length,
+    'total': row('all', '全部', judged),
+    'groups': [
+      {'by': 'school', 'label': '版本', 'rows': group('school', const [('jian', '簡少年版'), ('dageng', '大耕版')])},
+      {'by': 'method', 'label': '起卦方式', 'rows': group('method', const [('zodiac', '生肖'), ('number', '數字'), ('time', '時間')])},
+      {'by': 'topicId', 'label': '問題類型', 'rows': group('topicId', [for (final t in ziguaTopics) (t.id, t.label)])},
+    ],
+  };
+}
+
+// ---------------------------------------------------------------- 問 AI（規劃文件 6.4）
+const List<String> ziguaAiPrompts = [
+  '請依這張卦盤與事件宮，綜合解讀這件事的走向與關鍵卡點。',
+  '吉象與凶象同時出現時，這件事該怎麼取捨與因應？',
+  '依卦盤，這件事要注意哪些時機與人事？應期大約落在什麼時候？',
+];
+
+/// 帶給 AI 助教的卦盤文字：問題、派別、事件宮、吉凶跡象、數字推算（大耕版）與卦盤本身（[chartText] 由畫面以 chart_text 產生）
+String ziguaAiDoc(Map<String, dynamic> cast, Map<String, dynamic> reading, String question, String chartText,
+    {Map<String, dynamic>? numbers}) {
+  final lines = <String>[
+    '以下是一次紫微占卦的卦盤，不是任何人的本命盤：${cast['method'] == 'time' ? '以起卦當下時間排盤' : '亂序盤依起卦地支重新立極'}，'
+        '請只就這個問題解卦，不要當成本命盤論個性或一生。',
+    '',
+    ...ziguaReadingLines(cast, reading, question),
+    if (numbers != null && (numbers['combos'] as List).isNotEmpty) ...[
+      '',
+      '【數字推算（洛書九宮數，大耕進階班 p72）】',
+      for (final p in (numbers['palaces'] as List).cast<Map>()) '${p['palace']}（${p['zhi']}）＝${p['n']}',
+      for (final x in (numbers['combos'] as List).cast<Map>()) '${x['kind']}：${x['expr']} = ${x['value']}',
+    ],
+    '',
+    '【卦盤】',
+    // 亂序盤的命盤文字「命宮」一行是原盤命宮，改成起卦立極後的命宮
+    if (cast['method'] == 'time')
+      chartText
+    else
+      [
+        for (final l in chartText.split('\n'))
+          l.startsWith('命宮：') ? '命宮（依起卦地支立極）：${zw.zhiChars[cast['branch'] as int]}' : l,
+      ].join('\n'),
+  ];
+  return lines.join('\n');
+}

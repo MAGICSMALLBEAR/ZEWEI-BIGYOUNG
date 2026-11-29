@@ -77,7 +77,8 @@
     };
     const marks = flyingFrom(chart, source);
     const pS = anchor(source);
-    const taken = [];
+    // 宮名先佔位（opts.avoid：app.js 量到的宮名位置）：飛出標籤與自化標籤都不蓋宮名
+    const taken = (opts.avoid || []).map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h }));
     const sr = rects[source];
     shapes.push({ t: 'frame', x: sr.x + 2, y: sr.y + 2, w: sr.w - 4, h: sr.h - 4, rx: 4, color: SOURCE_COLOR, width: 3.5 });
 

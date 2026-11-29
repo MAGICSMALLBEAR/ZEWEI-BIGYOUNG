@@ -160,6 +160,19 @@ extension _OrganizerFeatures on _ChartPageState {
                       FilledButton(onPressed: onOpen, child: Text(openLabel))
                   ]));
   Future<void> _openOrganizerTarget(String section, String id) async {
+    if (section == 'divinations') {
+      if (!_library.divinations.any((r) => r['id'] == id)) {
+        throw StateError('占卦紀錄已不存在');
+      }
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => DivinationRecordsPage(
+              store: _divinationStore(),
+              data: _ziguaData(),
+              chartSchool: _school,
+              initialRecordId: id,
+              onAskAi: _askDivinationAi)));
+      return;
+    }
     if (section == 'snapshots') {
       if (!_library.snapshots.any((s) => s['id'] == id)) {
         throw StateError('快照已不存在');

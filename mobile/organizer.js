@@ -3,6 +3,8 @@
   const P = root.ZiweiPersonal || (typeof require === 'function' ? require('./personal_data.js') : null);
   const copy = P.copy, same = (a, b) => P.canonical(a) === P.canonical(b);
   const sections = ['records', 'events', 'divinations'];
+  /** 可安排回驗的資料：事件、AI 快照、占卦紀錄（0.66.0 起） */
+  const FOLLOWUP_SECTIONS = ['events', 'snapshots', 'divinations'];
   const keyOf = (section, row) => section === 'records' ? P.identity(row) : String(row.id || P.canonical(row));
   const stamp = () => new Date().toISOString();
   const today = (d = new Date()) => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -23,7 +25,7 @@
       } else throw new Error('無法辨識的復原項目');
     }
     for (const f of data.followups || []) {
-      if (!['events', 'snapshots'].includes(f.section) || typeof f.target !== 'string' || f.id !== f.section + '/' + f.target || !dateOK(f.due) || !['open', 'done', 'dismissed'].includes(f.state) || typeof f.title !== 'string' || f.title.length > 2000 || typeof f.note !== 'string' || f.note.length > 2000) throw new Error('回驗待辦格式不正確');
+      if (!FOLLOWUP_SECTIONS.includes(f.section) || typeof f.target !== 'string' || f.id !== f.section + '/' + f.target || !dateOK(f.due) || !['open', 'done', 'dismissed'].includes(f.state) || typeof f.title !== 'string' || f.title.length > 2000 || typeof f.note !== 'string' || f.note.length > 2000) throw new Error('回驗待辦格式不正確');
     }
     return data;
   }
@@ -89,7 +91,7 @@
   }
   function followup(input, section, target, values, at = stamp()) {
     const d = copy(input), row = (d[section] || []).find(r => r.id === target);
-    if (!row || !['events', 'snapshots'].includes(section)) throw new Error('原始資料已不存在');
+    if (!row || !FOLLOWUP_SECTIONS.includes(section)) throw new Error('原始資料已不存在');
     const id = section + '/' + target, prior = (d.followups || []).find(f => f.id === id);
     const f = { id, section, target, title: row.question || row.title || '', note: '', state: 'open', due: '', ...prior, ...values, at };
     d.followups = [...(d.followups || []).filter(x => x.id !== id), f]; validate(d); return d;
