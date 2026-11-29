@@ -377,6 +377,8 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   /// 撥盤面板開啟中；_dialBackup 為開啟前的生辰（還原原盤用）
   bool _dialOpen = false;
   Map<String, dynamic>? _dialBackup;
+  /// 命盤紀錄的盤型快取（共盤）：紀錄內容 → (盤型, 農曆日)
+  final Map<String, ({ChartType type, int day})?> _typeMemo = {};
   bool _showLeftPane = true;
   bool _showRightPane = true;
   double? _leftPaneWidth;

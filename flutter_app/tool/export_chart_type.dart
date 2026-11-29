@@ -38,7 +38,26 @@ void main() {
       'same': [for (final h in findSameType(t, fromYear: k[2] as int, toYear: k[3] as int, school: school)) hit(h)],
     });
   }
+  // 共盤分組：12 筆（含時辰不詳的 null），盤型取自上面各組，順序打散
+  final types = [for (final k in cases) (k[0] as ChartType).normalized()];
+  final pick = [0, 2, 0, null, 3, 4, 2, 0, 5, null, 3, 1];
+  final items = [
+    for (var i = 0; i < pick.length; i++) {'id': 'r$i', 'type': pick[i] == null ? null : types[pick[i]!].toJson()}
+  ];
+  final groups = sharedTypeGroups<Map<String, dynamic>>(
+      items, (r) => r['type'] == null ? null : ChartType.fromJson(r['type'] as Map<String, dynamic>));
+  final dayPairs = [
+    for (final a in [1, 5, 13, 17, 29, 30])
+      for (final b in [1, 13, 25, 17, 30, 6]) [a, b, sameDayStars(a, b)]
+  ];
   final f = File('../app/fixtures/chart_type.json');
-  f.writeAsStringSync(const JsonEncoder.withIndent(' ').convert({'cases': out}));
+  f.writeAsStringSync(const JsonEncoder.withIndent(' ').convert({
+    'cases': out,
+    'shared': {
+      'items': items,
+      'groups': {for (final e in groups.entries) e.key: [for (final r in e.value) r['id']]},
+      'dayPairs': dayPairs,
+    },
+  }));
   stdout.writeln('${f.path}: ${out.length} cases');
 }

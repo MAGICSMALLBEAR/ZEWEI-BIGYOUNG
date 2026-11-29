@@ -204,6 +204,8 @@ extension _ChartMenuUi on _ChartPageState {
       birthText: '${_birthDate.year}-${two(_birthDate.month)}-${two(_birthDate.day)} ${zw.zhiChars[c.hourZhiIndex]}時',
       onChanged: _setDial,
       onFindSame: () => _openSameType(ChartType.of(c)),
+      sharedCount: _sharedCount(ChartType.of(c)),
+      onShared: () => _openSharedType(ChartType.of(c)),
       onRestore: _restoreDial,
       onClose: _closeDial,
     );
@@ -216,6 +218,11 @@ extension _ChartMenuUi on _ChartPageState {
     final fromCtrl = TextEditingController(text: '$from'), toCtrl = TextEditingController(text: '$to');
     final muted = TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)));
     final cur = _chart;
+    // 命盤庫裡已有的同盤型生辰：日期＋時辰 → 姓名
+    final savedAt = <String, String>{
+      for (final r in _sameTypeRecords(t))
+        if (_recordChart(r) case final c?) '${c.birthY}-${c.birthM}-${c.birthD}-${c.hourZhiIndex}': recordLabel(r),
+    };
     _sheet<void>((ctx, update) {
       void search() {
         final f = int.tryParse(fromCtrl.text.trim()), e = int.tryParse(toCtrl.text.trim());
@@ -228,6 +235,11 @@ extension _ChartMenuUi on _ChartPageState {
           to = e;
           hits = findSameType(t, fromYear: from, toYear: to, school: _school);
         });
+      }
+
+      String savedMark(SearchHit h) {
+        final n = savedAt['${h.y}-${h.m}-${h.d}-${h.hourZhi}'];
+        return n == null ? '' : '　★ $n';
       }
 
       bool isCurrent(SearchHit h) =>
@@ -253,7 +265,8 @@ extension _ChartMenuUi on _ChartPageState {
             key: ValueKey('same-${h.dateText}-${h.hourZhi}'),
             dense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            title: Text('${h.dateText}　${h.hourText}${isCurrent(h) ? '　（目前的盤）' : ''}'),
+            title: Text('${h.dateText}　${h.hourText}${isCurrent(h) ? '　（目前的盤）' : ''}'
+                '${savedMark(h)}'),
             subtitle: Text('農曆 ${zw.ganChars[(h.lunar.year - 4) % 10]}${zw.zhiChars[(h.lunar.year - 4) % 12]}年'
                 '${h.lunar.isLeap ? '閏' : ''}${h.lunar.month}月${h.lunar.day}日'),
             trailing: const Icon(Icons.chevron_right),
@@ -265,6 +278,92 @@ extension _ChartMenuUi on _ChartPageState {
           ),
       ]);
     });
+  }
+
+  // ---------------------------------------------------------- 共盤（命盤庫依盤型分組）
+  /// 命盤紀錄的盤型與農曆日：依該筆自己的門派、出生地與雙胞胎排盤；時辰不詳不列入
+  ({ChartType type, int day})? _recordTypeInfo(Map<String, dynamic> r) {
+    if (r['hourUnknown'] == true) return null;
+    final k = jsonEncode([r['date'], r['time'], r['gender'], r['place'], r['twinOrder'], r['school'], _school.toJson()]);
+    if (_typeMemo.length > 4000) _typeMemo.clear();
+    return _typeMemo.putIfAbsent(k, () {
+      final c = _recordChart(r);
+      return c == null ? null : (type: ChartType.of(c), day: c.lunar.day);
+    });
+  }
+
+  ChartType? _recordType(Map<String, dynamic> r) => _recordTypeInfo(r)?.type;
+
+  /// 命盤庫裡與 [t] 同盤型的紀錄
+  List<Map<String, dynamic>> _sameTypeRecords(ChartType t) => [
+        for (final r in _history)
+          if (_recordType(r) == t) r
+      ];
+
+  /// 命盤庫裡與 [t] 同盤型的人數（不含目前這筆已存命例）
+  int _sharedCount(ChartType t) {
+    final self = _savedCurrent;
+    return _sameTypeRecords(t)
+        .where((r) => self == null || LibraryData.identity(r) != LibraryData.identity(self))
+        .length;
+  }
+
+  /// 共盤名單：命盤庫裡與 [t] 同盤型的人，標出三台八座恩光天貴是否也相同
+  void _openSharedType(ChartType t) {
+    final muted = TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)));
+    final cur = _chart;
+    final curDay = cur != null && ChartType.of(cur) == t ? cur.lunar.day : null;
+    final self = _savedCurrent;
+    final members = _sameTypeRecords(t);
+    _sheet<void>((ctx, update) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('命盤庫共盤', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(t.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text('命盤庫裡排出同一盤型的人，依各筆自己的門派與出生地排盤，時辰不詳的不列入。'
+              '三台、八座、恩光、天貴依農曆生日安星，生日相差 12 天的倍數才落同宮。', style: muted),
+          const SizedBox(height: 6),
+          if (members.isEmpty)
+            const Padding(
+              key: ValueKey('shared-empty'),
+              padding: EdgeInsets.symmetric(vertical: 10),
+              child: Text('命盤庫裡沒有同盤型的命盤。'),
+            ),
+          for (final r in members)
+            Builder(builder: (_) {
+              final id = LibraryData.identity(r);
+              final day = _recordTypeInfo(r)?.day;
+              final isSelf = self != null && LibraryData.identity(self) == id;
+              final note = isSelf || curDay == null || day == null
+                  ? ''
+                  : sameDayStars(day, curDay)
+                      ? '　三台八座恩光天貴也相同'
+                      : '　三台八座恩光天貴不同';
+              return ListTile(
+                key: ValueKey('shared-$id'),
+                dense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                title: Text('${recordLabel(r)}${isSelf ? '（目前的命例）' : ''}'),
+                subtitle: Text('${r['date']} ${r['time']} ${r['gender']}命'
+                    '${day == null ? '' : '・農曆 $day 日'}$note'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _applyInput(r);
+                  _message('已載入命盤：${recordLabel(r)}（共盤）');
+                },
+              );
+            }),
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            key: const ValueKey('shared-find-births'),
+            icon: const Icon(Icons.manage_search, size: 18),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _openSameType(t);
+            },
+            label: const Text('找同盤型生辰（不限命盤庫）'),
+          ),
+        ]));
   }
 
   void _openBirthEditor() => _refresh(() {
@@ -364,6 +463,9 @@ extension _ChartMenuUi on _ChartPageState {
             trailing: saved == null ? '尚未儲存' : null),
         item('patterns', Icons.auto_awesome_outlined, '本命格局', () => _openPatternOverview(kb),
             trailing: patterns == null ? null : '$patterns 格'),
+        if (_chart != null)
+          item('shared', Icons.people_outline, '命盤庫共盤', () => _openSharedType(ChartType.of(_chart!)),
+              trailing: '${_sharedCount(ChartType.of(_chart!))} 人'),
         head('顯示'),
         SwitchListTile(
           key: const ValueKey('cm-privacy'),

@@ -114,8 +114,24 @@
     return best;
   }
 
+  /** 共盤：依盤型分組，回傳盤型 key → 成員（照原順序），只留 2 人以上的組；typeOf 回傳 null 的不列入 */
+  function sharedTypeGroups(items, typeOf) {
+    const all = new Map();
+    for (const it of items) {
+      const t = typeOf(it);
+      if (!t) continue;
+      const k = keyOf(t);
+      if (!all.has(k)) all.set(k, []);
+      all.get(k).push(it);
+    }
+    for (const [k, v] of all) if (v.length < 2) all.delete(k);
+    return all;
+  }
+  /** 同盤型兩人的三台、八座、恩光、天貴是否也全同：農曆日數相差 12 的倍數 */
+  const sameDayStars = (a, b) => (((a - b) % 12) + 12) % 12 === 0;
+
   const api = { MONTH_NAMES, of, keyOf, mingOf, shenOf, bureauOf, bureauFor, hourFor, monthFor, ziweiDays, yearZhiOptions,
-    valid, label, normalized, findSameType, representativeOf };
+    valid, label, normalized, findSameType, representativeOf, sharedTypeGroups, sameDayStars };
   if (isNode) module.exports = api;
   else root.ZiweiChartType = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

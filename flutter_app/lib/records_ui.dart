@@ -432,6 +432,8 @@ extension _RecordFeatures on _ChartPageState {
 
   void _openRecords() {
     var query = '', category = '';
+    var typeKey = ''; // 共盤：只看這個盤型
+    var sharedOnly = false; // 共盤：只看有同盤型的人
     final selected = <String>{};
     final tagFilter = <String>{};
     Map<String, LeapStatus>? leapCache;
@@ -445,6 +447,13 @@ extension _RecordFeatures on _ChartPageState {
       final leapDiffers = leap.values.where((s) => s.differs).length;
       final leapChanges = leap.values.where((s) => s.changes).length;
       tagFilter.retainAll(allTags);
+      // 共盤分組：盤型 key → 紀錄；紀錄 → 所屬組
+      final shared = sharedTypeGroups(_history, _recordType);
+      final groupOf = <String, String>{
+        for (final e in shared.entries)
+          for (final r in e.value) LibraryData.identity(r): e.key
+      };
+      if (typeKey.isNotEmpty && !shared.containsKey(typeKey)) typeKey = '';
       final groups = _history
           .map((r) => r['category'] as String? ?? '')
           .where((s) => s.isNotEmpty)
@@ -460,8 +469,21 @@ extension _RecordFeatures on _ChartPageState {
                   ['name', 'relationship', 'category', 'notes', 'date', 'time']
                       .any((k) => '${r[k] ?? ''}'
                           .toLowerCase()
-                          .contains(query.toLowerCase()))))
+                          .contains(query.toLowerCase()))) &&
+              (typeKey.isEmpty || groupOf[LibraryData.identity(r)] == typeKey) &&
+              (!sharedOnly || groupOf.containsKey(LibraryData.identity(r))))
           .toList();
+      if (sharedOnly && typeKey.isEmpty) {
+        // 同組排在一起，組的順序依第一位出現的順序
+        final order = <String, int>{};
+        for (final r in filtered) {
+          order.putIfAbsent(groupOf[LibraryData.identity(r)]!, () => order.length);
+        }
+        final pos = {for (var i = 0; i < filtered.length; i++) LibraryData.identity(filtered[i]): i};
+        int rank(Map<String, dynamic> r) =>
+            order[groupOf[LibraryData.identity(r)]]! * 100000 + pos[LibraryData.identity(r)]!;
+        filtered.sort((a, b) => rank(a).compareTo(rank(b)));
+      }
       Future<void> refreshAfter(Future<void> Function() action) async {
         await action();
         if (ctx.mounted) update(() {});
@@ -637,6 +659,27 @@ extension _RecordFeatures on _ChartPageState {
                         () => on ? tagFilter.add(t) : tagFilter.remove(t))),
             ]),
           ),
+        if (shared.isNotEmpty || typeKey.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Wrap(spacing: 6, runSpacing: 2, children: [
+              FilterChip(
+                  key: const ValueKey('rec-shared-only'),
+                  visualDensity: VisualDensity.compact,
+                  avatar: const Icon(Icons.people_outline, size: 16),
+                  tooltip: '命盤庫裡排出同一張盤（年干支、性別、月、時、紫微位置全同）的人',
+                  label: Text('只看共盤（${shared.length} 組）', style: const TextStyle(fontSize: 11)),
+                  selected: sharedOnly,
+                  onSelected: (on) => update(() => sharedOnly = on)),
+              if (typeKey.isNotEmpty)
+                InputChip(
+                    key: const ValueKey('rec-type-filter'),
+                    visualDensity: VisualDensity.compact,
+                    label: Text('盤型：${_recordType(shared[typeKey]!.first)!.label}',
+                        style: const TextStyle(fontSize: 11)),
+                    onDeleted: () => update(() => typeKey = '')),
+            ]),
+          ),
         if (filtered.isEmpty)
           const Padding(padding: EdgeInsets.all(16), child: Text('沒有符合的命盤。')),
         SizedBox(
@@ -672,6 +715,28 @@ extension _RecordFeatures on _ChartPageState {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                     fontWeight: FontWeight.bold))),
+                        if (groupOf[LibraryData.identity(r)] case final g?)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: InkWell(
+                              key: ValueKey('rec-shared-${LibraryData.identity(r)}'),
+                              borderRadius: BorderRadius.circular(4),
+                              onTap: () => update(() => typeKey = typeKey == g ? '' : g),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: dk(Colors.purple.shade50),
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(color: dk(Colors.purple.shade300)),
+                                ),
+                                child: Text('共盤 ${shared[g]!.length}',
+                                    style: TextStyle(
+                                        fontSize: 10,
+                                        color: dk(Colors.purple.shade800),
+                                        fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                          ),
                         const SizedBox(width: 8),
                         Container(
                           constraints: const BoxConstraints(maxWidth: 80),

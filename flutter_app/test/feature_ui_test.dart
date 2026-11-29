@@ -818,4 +818,56 @@ void main() {
     expect(find.text('1990-07-12'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('共盤：命盤選單、撥盤面板、命盤庫與找同盤型都標出同盤型的人', (tester) async {
+    final t = ChartType.of(zw.chartFromSolar(1990, 7, 12, 4, 56, '男')); // 預設生辰
+    final hits = findSameType(t, fromYear: 1900, toYear: 2100).where((h) => h.dateText != '1990-07-12').take(2).toList();
+    String hm(h) => '${h.hour.toString().padLeft(2, '0')}:${h.minute.toString().padLeft(2, '0')}';
+    memoryData = LibraryData(settings: {'leapRuleVersion': 2}, records: [
+      for (var i = 0; i < 2; i++)
+        {'id': 's$i', 'name': i == 0 ? '共盤甲' : '共盤乙', 'date': hits[i].dateText, 'time': hm(hits[i]), 'gender': '男', 'place': ''},
+      {'id': 'x', 'name': '不同盤', 'date': '1970-01-01', 'time': '12:00', 'gender': '男', 'place': ''},
+      {'id': 'u', 'name': '時辰不詳', 'date': hits[0].dateText, 'time': hm(hits[0]), 'gender': '男', 'place': '', 'hourUnknown': true},
+    ]);
+    await start(tester);
+    expect(find.text('1990-07-12'), findsOneWidget);
+
+    await tap(tester, find.byKey(const ValueKey('chart-menu-btn')));
+    expect(find.descendant(of: find.byKey(const ValueKey('cm-shared')), matching: find.text('2 人')), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('cm-shared')));
+    expect(find.byKey(const ValueKey('shared-s0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('shared-s1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('shared-x')), findsNothing);
+    expect(find.byKey(const ValueKey('shared-u')), findsNothing); // 時辰不詳不列入
+    expect(find.textContaining(RegExp('三台八座恩光天貴(也相同|不同)')), findsNWidgets(2));
+    await tap(tester, find.byKey(const ValueKey('shared-find-births')));
+    expect(find.textContaining('★ 共盤甲'), findsOneWidget);
+    expect(find.textContaining('★ 共盤乙'), findsOneWidget);
+    Navigator.of(tester.element(find.byKey(const ValueKey('same-count')))).pop();
+    await settle(tester);
+
+    await tap(tester, find.byKey(const ValueKey('dial-btn')));
+    expect(find.text('命盤庫共盤 2 人'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('dial-shared')));
+    await tap(tester, find.byKey(const ValueKey('shared-s1')));
+    expect(find.text(hits[1].dateText), findsWidgets); // 載入共盤乙
+    await tap(tester, find.byKey(const ValueKey('dial-close')));
+
+    await openTool(tester, '命盤庫（');
+    expect(find.byKey(const ValueKey('rec-shared-s0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('rec-shared-s1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('rec-shared-x')), findsNothing);
+    expect(find.text('共盤 2'), findsNWidgets(2));
+    expect(find.text('只看共盤（1 組）'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('rec-shared-only')));
+    expect(find.text('不同盤'), findsNothing);
+    expect(find.text('共盤甲'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('rec-shared-only')));
+    expect(find.text('不同盤'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('rec-shared-s0')));
+    expect(find.byKey(const ValueKey('rec-type-filter')), findsOneWidget);
+    expect(find.textContaining('盤型：${t.label}'), findsOneWidget);
+    expect(find.text('不同盤'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

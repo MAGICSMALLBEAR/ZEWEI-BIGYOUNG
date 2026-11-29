@@ -1470,6 +1470,40 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     dial('restore');
     check(store.date.value === date0 && store.time.value === time0 && dp() === '', '還原原盤並收起撥盤');
 
+    // 共盤：命盤庫裡兩筆同盤型的命盤，命盤選單、撥盤面板、命盤紀錄與找同盤型都標出來
+    {
+      const histBak = globalThis.localStorage.getItem('ziwei.history');
+      // 紀錄帶著存檔當時的門派（同 currentInput）；1990-07-12 是閏五月生，閏月規則會影響排盤月
+      const sch = {};
+      ['yearSwitch', 'lateZi', 'leap'].forEach((k) => { const v = globalThis.localStorage.getItem('ziwei.' + k); if (v) sch[k] = v; });
+      const t0 = CTm.of(Z.chartFromSolar((() => { const [y, m, d] = store.date.value.split('-').map(Number); const [h, mi] = store.time.value.split(':').map(Number); return { y, m, d, h, mi }; })(), store.gender.value, sch));
+      const pad2 = (v) => String(v).padStart(2, '0');
+      const others = CTm.findSameType(t0, { fromYear: 1900, toYear: 2100, school: sch }).filter((h) => h.dateText !== store.date.value).slice(0, 2);
+      const recs = others.map((h, k) => ({ id: 'shared' + k, date: h.dateText, time: pad2(h.hour) + ':' + pad2(h.minute), gender: t0.gender, place: '', ...sch, saved: true, name: k ? '共盤乙' : '共盤甲', category: '', tags: [] }));
+      globalThis.localStorage.setItem('ziwei.history', JSON.stringify([...recs, { date: '1970-01-01', time: '12:00', gender: '男', place: '', saved: true, name: '不同盤', tags: [] }]));
+      store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-cmenu]' ? { dataset: { cmenu: '1' } } : null) } });
+      check(others.length === 2 && store.sheetContent.innerHTML.includes('命盤庫共盤') && store.sheetContent.innerHTML.includes('<small>2 人</small>'), '命盤選單：命盤庫共盤 2 人');
+      actD({ act: 'cmShared' });
+      const sh = store.sheetContent.innerHTML;
+      check(sh.includes('共盤甲') && sh.includes('共盤乙') && !sh.includes('不同盤') && /三台八座恩光天貴(也相同|不同)/.test(sh), '共盤名單列出同盤型兩人並比對三台八座');
+      actD({ act: 'sharedFind' });
+      check(store.sheetContent.innerHTML.includes('★ 共盤甲') && store.sheetContent.innerHTML.includes('★ 共盤乙'), '找同盤型標出命盤庫已有的人');
+      store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-dial]' ? { dataset: { dial: '1' } } : null) } });
+      check(dp().includes('命盤庫共盤 2 人'), '撥盤面板顯示命盤庫共盤人數');
+      dial('close');
+      store.histBtn.onclick();
+      const hh = () => store.sheetContent.innerHTML;
+      check(hh().includes('只看共盤（1 組）') && (hh().match(/class="shared-tag"/g) || []).length === 2 && hh().includes('>共盤 2</span>'), '命盤紀錄：同盤型兩筆標「共盤 2」');
+      actD({ act: 'hshared' });
+      check((hh().match(/data-h="/g) || []).length === 2 && !hh().includes('不同盤'), '只看共盤：只列同盤型兩筆');
+      actD({ act: 'hshared' });
+      actD({ act: 'htype', v: CTm.keyOf(t0) });
+      check(hh().includes('盤型：' + CTm.label(t0)) && (hh().match(/data-h="/g) || []).length === 2, '點「共盤 2」只看這個盤型');
+      actD({ act: 'htypeClear' });
+      check(!hh().includes('盤型：'), '清除盤型篩選');
+      globalThis.localStorage.setItem('ziwei.history', histBak == null ? '[]' : histBak);
+    }
+
     // 階段四：八字整合（中宮起運、日主；大限分頁的八字大運；命盤資料；中宮八字表）
     check(/<b>起運<\/b>\d+年\d+月\d+天起運・虛歲\d+・[順逆]行/.test(store.center.innerHTML) && store.center.innerHTML.includes('<b>日主</b>'), '中宮預設顯示起運與日主強弱');
     store.periodBar.onclick({ target: { closest: () => ({ dataset: { pt: '大限' } }) } });

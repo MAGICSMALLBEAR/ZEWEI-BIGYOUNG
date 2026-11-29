@@ -22,6 +22,8 @@ class DialPanel extends StatelessWidget {
     required this.onRestore,
     required this.onClose,
     this.birthText,
+    this.sharedCount = 0,
+    this.onShared,
   });
 
   final ChartType type;
@@ -30,6 +32,10 @@ class DialPanel extends StatelessWidget {
 
   /// 目前代表生辰（顯示用）
   final String? birthText;
+
+  /// 命盤庫裡同盤型的人數（不含目前這筆命例）與開啟名單
+  final int sharedCount;
+  final VoidCallback? onShared;
 
   void _set(ChartType t) {
     final n = t.normalized();
@@ -167,6 +173,14 @@ class DialPanel extends StatelessWidget {
               icon: const Icon(Icons.manage_search, size: 18),
               label: const Text('找同盤型'),
             ),
+            if (onShared != null) ...[
+              const SizedBox(width: 6),
+              OutlinedButton(
+                key: const ValueKey('dial-shared'),
+                onPressed: sharedCount > 0 ? onShared : null,
+                child: Text('命盤庫共盤 $sharedCount 人'),
+              ),
+            ],
             const SizedBox(width: 10),
             Expanded(
               child: Text(

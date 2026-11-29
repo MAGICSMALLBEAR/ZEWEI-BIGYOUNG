@@ -187,3 +187,20 @@ SearchHit? representativeOf(ChartType t, {int aroundYear = 1990, zw.School schoo
   }
   return best;
 }
+
+/// 共盤：依盤型把命盤分組，回傳盤型 key → 成員（照原順序），只留 2 人以上的組。
+/// [typeOf] 回傳 null（例如時辰不詳、排不出盤）的不列入。
+Map<String, List<T>> sharedTypeGroups<T>(Iterable<T> items, ChartType? Function(T) typeOf) {
+  final all = <String, List<T>>{};
+  for (final it in items) {
+    final t = typeOf(it);
+    if (t == null) continue;
+    (all[t.key] ??= <T>[]).add(it);
+  }
+  all.removeWhere((_, v) => v.length < 2);
+  return all;
+}
+
+/// 同盤型的兩人，依日安的三台、八座、恩光、天貴是否也全同：
+/// 四星都由農曆生日順逆數，日數相差 12 的倍數時落宮相同。
+bool sameDayStars(int lunarDayA, int lunarDayB) => (lunarDayA - lunarDayB) % 12 == 0;

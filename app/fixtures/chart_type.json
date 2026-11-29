@@ -1154,5 +1154,324 @@
     ]
    ]
   }
- ]
+ ],
+ "shared": {
+  "items": [
+   {
+    "id": "r0",
+    "type": {
+     "yearGan": 7,
+     "yearZhi": 5,
+     "gender": "男",
+     "month": 5,
+     "hourZhi": 8,
+     "ziweiIndex": 9
+    }
+   },
+   {
+    "id": "r1",
+    "type": {
+     "yearGan": 2,
+     "yearZhi": 2,
+     "gender": "女",
+     "month": 12,
+     "hourZhi": 11,
+     "ziweiIndex": 6
+    }
+   },
+   {
+    "id": "r2",
+    "type": {
+     "yearGan": 7,
+     "yearZhi": 5,
+     "gender": "男",
+     "month": 5,
+     "hourZhi": 8,
+     "ziweiIndex": 9
+    }
+   },
+   {
+    "id": "r3",
+    "type": null
+   },
+   {
+    "id": "r4",
+    "type": {
+     "yearGan": 3,
+     "yearZhi": 3,
+     "gender": "男",
+     "month": 6,
+     "hourZhi": 4,
+     "ziweiIndex": 1
+    }
+   },
+   {
+    "id": "r5",
+    "type": {
+     "yearGan": 3,
+     "yearZhi": 3,
+     "gender": "男",
+     "month": 7,
+     "hourZhi": 4,
+     "ziweiIndex": 1
+    }
+   },
+   {
+    "id": "r6",
+    "type": {
+     "yearGan": 2,
+     "yearZhi": 2,
+     "gender": "女",
+     "month": 12,
+     "hourZhi": 11,
+     "ziweiIndex": 6
+    }
+   },
+   {
+    "id": "r7",
+    "type": {
+     "yearGan": 7,
+     "yearZhi": 5,
+     "gender": "男",
+     "month": 5,
+     "hourZhi": 8,
+     "ziweiIndex": 9
+    }
+   },
+   {
+    "id": "r8",
+    "type": {
+     "yearGan": 9,
+     "yearZhi": 11,
+     "gender": "女",
+     "month": 8,
+     "hourZhi": 6,
+     "ziweiIndex": 11
+    }
+   },
+   {
+    "id": "r9",
+    "type": null
+   },
+   {
+    "id": "r10",
+    "type": {
+     "yearGan": 3,
+     "yearZhi": 3,
+     "gender": "男",
+     "month": 6,
+     "hourZhi": 4,
+     "ziweiIndex": 1
+    }
+   },
+   {
+    "id": "r11",
+    "type": {
+     "yearGan": 0,
+     "yearZhi": 4,
+     "gender": "女",
+     "month": 1,
+     "hourZhi": 0,
+     "ziweiIndex": 2
+    }
+   }
+  ],
+  "groups": {
+   "7,5,男,5,8,9": [
+    "r0",
+    "r2",
+    "r7"
+   ],
+   "2,2,女,12,11,6": [
+    "r1",
+    "r6"
+   ],
+   "3,3,男,6,4,1": [
+    "r4",
+    "r10"
+   ]
+  },
+  "dayPairs": [
+   [
+    1,
+    1,
+    true
+   ],
+   [
+    1,
+    13,
+    true
+   ],
+   [
+    1,
+    25,
+    true
+   ],
+   [
+    1,
+    17,
+    false
+   ],
+   [
+    1,
+    30,
+    false
+   ],
+   [
+    1,
+    6,
+    false
+   ],
+   [
+    5,
+    1,
+    false
+   ],
+   [
+    5,
+    13,
+    false
+   ],
+   [
+    5,
+    25,
+    false
+   ],
+   [
+    5,
+    17,
+    true
+   ],
+   [
+    5,
+    30,
+    false
+   ],
+   [
+    5,
+    6,
+    false
+   ],
+   [
+    13,
+    1,
+    true
+   ],
+   [
+    13,
+    13,
+    true
+   ],
+   [
+    13,
+    25,
+    true
+   ],
+   [
+    13,
+    17,
+    false
+   ],
+   [
+    13,
+    30,
+    false
+   ],
+   [
+    13,
+    6,
+    false
+   ],
+   [
+    17,
+    1,
+    false
+   ],
+   [
+    17,
+    13,
+    false
+   ],
+   [
+    17,
+    25,
+    false
+   ],
+   [
+    17,
+    17,
+    true
+   ],
+   [
+    17,
+    30,
+    false
+   ],
+   [
+    17,
+    6,
+    false
+   ],
+   [
+    29,
+    1,
+    false
+   ],
+   [
+    29,
+    13,
+    false
+   ],
+   [
+    29,
+    25,
+    false
+   ],
+   [
+    29,
+    17,
+    true
+   ],
+   [
+    29,
+    30,
+    false
+   ],
+   [
+    29,
+    6,
+    false
+   ],
+   [
+    30,
+    1,
+    false
+   ],
+   [
+    30,
+    13,
+    false
+   ],
+   [
+    30,
+    25,
+    false
+   ],
+   [
+    30,
+    17,
+    false
+   ],
+   [
+    30,
+    30,
+    true
+   ],
+   [
+    30,
+    6,
+    true
+   ]
+  ]
+ }
 }

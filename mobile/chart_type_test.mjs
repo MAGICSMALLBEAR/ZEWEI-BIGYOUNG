@@ -33,8 +33,14 @@ const c0 = Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', {});
 const t0 = T.of(c0);
 if (T.mingOf(t0) !== c0.mingIndex || T.bureauOf(t0) !== c0.bureau) fails.push('由盤取盤型：命宮或五行局不符');
 if (T.hourFor(T.mingOf(t0), t0.month) !== t0.hourZhi || T.monthFor(T.mingOf(t0), t0.hourZhi) !== t0.month) fails.push('命宮換月／換時推算不符');
+// 共盤分組與依日雜曜
+const SH = DATA.shared;
+const groups = T.sharedTypeGroups(SH.items, (r) => r.type);
+const gotGroups = Object.fromEntries([...groups].map(([k, v]) => [k, v.map((r) => r.id)]));
+if (!same(gotGroups, SH.groups)) fails.push('共盤分組不符：' + JSON.stringify(gotGroups));
+for (const [a, b, want] of SH.dayPairs) if (T.sameDayStars(a, b) !== want) fails.push('依日雜曜判斷不符：' + a + ' / ' + b);
 if (fails.length) {
   console.log(fails.join('\n'));
   process.exit(1);
 }
-console.log('chart_type：' + DATA.cases.length + ' 組盤型的修正、代表生辰與同盤型生辰與 App 一致');
+console.log('chart_type：' + DATA.cases.length + ' 組盤型的修正、代表生辰與同盤型生辰，及 ' + Object.keys(SH.groups).length + ' 組共盤分組與 App 一致');

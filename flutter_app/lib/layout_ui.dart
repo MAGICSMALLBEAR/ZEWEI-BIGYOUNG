@@ -241,6 +241,8 @@ extension _LayoutUi on _ChartPageState {
             section: pair),
         _ToolItem(Icons.compare_arrows, '相似命盤比對',
             '搜尋命盤庫同命宮主星、同格局或同大限走向並對照經歷', _openSimilarCharts, section: pair),
+        _ToolItem(Icons.people_outline, '命盤庫共盤', '列出命盤庫裡和目前命盤同一盤型的人，並標出三台八座是否也相同',
+            () => _openSharedType(ChartType.of(_chart!)), section: pair),
         _ToolItem(Icons.bar_chart, '同類盤統計', '依分類與標籤統計命盤庫裡的同類盤', () => _openRecordStats(),
             needChart: false, section: pair),
         _ToolItem(Icons.manage_history, '定盤', '時辰不確定時，用十二時辰與人生事件比對', _openRectify, section: hour),

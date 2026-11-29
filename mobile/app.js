@@ -1023,6 +1023,7 @@
         item('cmSaveAs', '➕', '另存為新命例') + item('cmBirth', '📅', '編輯生辰') +
         item('cmInfo', '👤', '編輯命例資料', saved ? '' : '尚未儲存', !saved) +
         item('cmPatterns', '🏛', '本命格局', n == null ? '' : n + ' 格') +
+        (CTY() ? item('cmShared', '👥', '命盤庫共盤', sharedCount(CTY().of(state.chart)) + ' 人') : '') +
         '</div><h3>顯示</h3><div class="cmenu-row"><button type="button" class="pchip' + (state.privacy ? ' on' : '') + '" data-act="cmPrivacy">' + (state.privacy ? '✓ ' : '') + '匿名顯示</button>' +
         '<span class="meta">隱藏姓名與出生年月日，方便截圖分享</span></div>' +
         '<h3>快速定位</h3><div class="cmenu-row">' + ['今年', '本月', '今日', '此時'].map((t, i) => '<button type="button" class="pchip" data-act="cmJump" data-v="' + i + '">' + t + '</button>').join('') + '</div>');
@@ -1040,6 +1041,7 @@
         case 'cmSaveAs': close(); saveAsNewRecord(); return;
         case 'cmBirth': close(); state.formOpen = true; renderSummary(); return;
         case 'cmPatterns': close(); openPatternOverview(); return;
+        case 'cmShared': close(); openSharedType(CTY().of(state.chart)); return;
         case 'cmJump': close(); jumpToNow(+d.v); return;
       }
     };
@@ -1121,7 +1123,8 @@
       grid('ming', '命宮', bureau, ming, () => true) +
       '<div class="dial-mh">' + row('月', T.MONTH_NAMES.map((n, i) => chip('month', i + 1, n, i + 1 === t.month)).join('')) +
       row('時', [...Z.ZHI].map((n, i) => chip('hour', i, n, i === t.hourZhi)).join('')) + '</div></div>' +
-      '<div class="dial-foot"><button type="button" class="go" data-dk="same">🔍 找同盤型</button><span class="meta">代表生辰 ' + escHtml($('date').value + ' ' + Z.ZHI[b.hourZhi] + '時') +
+      '<div class="dial-foot"><button type="button" class="go" data-dk="same">🔍 找同盤型</button>' +
+      (() => { const n = sharedCount(t); return '<button type="button" class="mini" data-dk="shared"' + (n ? '' : ' disabled') + '>命盤庫共盤 ' + n + ' 人</button>'; })() + '<span class="meta">代表生辰 ' + escHtml($('date').value + ' ' + Z.ZHI[b.hourZhi] + '時') +
       '。換月或換時，命宮不動；同盤型的人只有三台、八座、恩光、天貴（依生日）可能不同。</span></div>';
     box.onclick = (e) => {
       const el = e && e.target && e.target.closest ? e.target.closest('[data-dk]') : null;
@@ -1132,6 +1135,7 @@
         case 'restore': restoreDial(); return;
         case 'close': closeDial(); return;
         case 'same': openSameType(cur); return;
+        case 'shared': openSharedType(cur); return;
         case 'gan': setDial({ ...cur, yearGan: n }); return;
         case 'gender': setDial({ ...cur, gender: v }); return;
         case 'zhi': setDial({ ...cur, yearZhi: n }); return;
@@ -1142,6 +1146,62 @@
       }
     };
   }
+  // ---------------------------------------------------------- 共盤（命盤庫依盤型分組，同 App chart_menu_part.dart）
+  const typeMemo = new Map();
+  /** 已儲存命盤的盤型與農曆日：依該筆自己的門派、出生地與雙胞胎排盤；時辰不詳不列入 */
+  function recordTypeInfo(i) {
+    const T = CTY();
+    if (!T || !i || i.hourUnknown) return null;
+    const k = JSON.stringify([i.date, i.time, i.gender, i.place, i.twin || 1, Z.schoolFrom(i)]);
+    if (typeMemo.size > 4000) typeMemo.clear();
+    if (!typeMemo.has(k)) {
+      let v = null;
+      try { const c = chartOfInput(i); v = { type: T.of(c), day: c.lunar.day }; } catch (e) { v = null; }
+      typeMemo.set(k, v);
+    }
+    return typeMemo.get(k);
+  }
+  const recordType = (i) => (recordTypeInfo(i) || {}).type || null;
+  /** 命盤庫（已儲存）裡與 t 同盤型的紀錄 */
+  function sameTypeRecords(t) {
+    const T = CTY(), k = T.keyOf(t);
+    return history().filter((i) => i.saved && recordType(i) && T.keyOf(recordType(i)) === k);
+  }
+  /** 同盤型人數（不含目前這筆已存命例） */
+  function sharedCount(t) {
+    const self = savedEntry();
+    return sameTypeRecords(t).filter((i) => !self || histKey(i) !== histKey(self)).length;
+  }
+  /** 共盤名單：命盤庫裡與 t 同盤型的人，標出三台八座恩光天貴是否也相同 */
+  function openSharedType(t) {
+    const T = CTY();
+    if (!T) return;
+    const c = state.chart;
+    const curDay = c && T.keyOf(T.of(c)) === T.keyOf(t) ? c.lunar.day : null;
+    const self = savedEntry();
+    const members = sameTypeRecords(t);
+    showSheet('<h2>命盤庫共盤</h2><p><b>' + escHtml(T.label(t)) + '</b></p>' +
+      '<p class="meta">命盤庫裡排出同一盤型的人，依各筆自己的門派與出生地排盤，時辰不詳的不列入。三台、八座、恩光、天貴依農曆生日安星，生日相差 12 天的倍數才落同宮。</p>' +
+      (members.length ? '<div class="cmenu-list">' + members.map((i, k) => {
+        const info = recordTypeInfo(i);
+        const isSelf = !!self && histKey(self) === histKey(i);
+        const note = isSelf || curDay == null || !info ? '' : (T.sameDayStars(info.day, curDay) ? '　三台八座恩光天貴也相同' : '　三台八座恩光天貴不同');
+        return '<button type="button" class="cmenu-item" data-act="sharedLoad" data-i="' + k + '"><span>' + escHtml((i.name || '未命名') + (isSelf ? '（目前的命例）' : '')) + '</span>' +
+          '<small>' + escHtml(i.date + ' ' + i.time + ' ' + i.gender + '命' + (info ? '・農曆 ' + info.day + ' 日' : '') + note) + '</small></button>';
+      }).join('') + '</div>' : '<p class="mean" id="sharedEmpty">命盤庫裡沒有同盤型的命盤。</p>') +
+      '<p><button type="button" data-act="sharedFind">🔍 找同盤型生辰（不限命盤庫）</button></p>');
+    state.sheetAct = (d) => {
+      if (d.act === 'sharedLoad') {
+        const rec = members[+d.i];
+        if (!rec) return;
+        state.sheetAct = null;
+        closeSheet();
+        applyInput(rec);
+        $('hint').textContent = '已載入命盤' + (rec.name ? '「' + rec.name + '」' : '') + '（共盤）';
+      } else if (d.act === 'sharedFind') openSameType(t);
+    };
+  }
+
   /** 找同盤型：列出年份範圍內排出同一盤型的生辰，點選載入 */
   function openSameType(t, range) {
     const T = CTY();
@@ -1149,11 +1209,14 @@
     const hits = T.findSameType(t, { fromYear: from, toYear: to, school: readSchoolStore() });
     const c = state.chart;
     const isCur = (h) => c && c.birthSolar && h.y === c.birthSolar.y && h.m === c.birthSolar.m && h.d === c.birthSolar.d && h.hourZhi === c.hourZhi;
+    const savedAt = {};
+    sameTypeRecords(t).forEach((i) => { try { const rc = chartOfInput(i); savedAt[rc.birthSolar.y + '-' + rc.birthSolar.m + '-' + rc.birthSolar.d + '-' + rc.hourZhi] = i.name || '未命名'; } catch (e) { /* 排不出的略過 */ } });
+    const savedMark = (h) => { const n = savedAt[h.y + '-' + h.m + '-' + h.d + '-' + h.hourZhi]; return n ? '　★ ' + escHtml(n) : ''; };
     showSheet('<h2>找同盤型</h2><p><b>' + escHtml(T.label(t)) + '</b></p>' +
       '<p class="meta">同盤型：十四主星、六吉六煞、祿存天馬、生年四化、宮干與大限全同；只有三台、八座、恩光、天貴依生日可能不同。子時以 00:30 代表；閏月、換年與晚子時依目前門派設定。</p>' +
       '<div class="synform"><input id="sameFrom" type="number" value="' + from + '" style="width:6em"> – <input id="sameTo" type="number" value="' + to + '" style="width:6em"><button type="button" class="go" data-act="sameSearch">查詢</button></div>' +
       '<p class="meta" id="sameCount">' + from + '–' + to + ' 年共 ' + hits.length + ' 筆' + (hits.length >= 500 ? '（只列前 500 筆）' : '') + '</p>' +
-      '<div class="cmenu-list">' + hits.map((h, i) => '<button type="button" class="cmenu-item" data-act="sameLoad" data-i="' + i + '"><span>' + h.dateText + '　' + h.hourText + (isCur(h) ? '　（目前的盤）' : '') +
+      '<div class="cmenu-list">' + hits.map((h, i) => '<button type="button" class="cmenu-item" data-act="sameLoad" data-i="' + i + '"><span>' + h.dateText + '　' + h.hourText + (isCur(h) ? '　（目前的盤）' : '') + savedMark(h) +
         '</span><small>農曆 ' + Z.GAN[((h.lunar.year - 4) % 10 + 10) % 10] + Z.ZHI[((h.lunar.year - 4) % 12 + 12) % 12] + '年' + (h.lunar.isLeap ? '閏' : '') + h.lunar.month + '月' + h.lunar.day + '日</small></button>').join('') + '</div>');
     state.sheetAct = (d) => {
       if (d.act === 'sameSearch') {
@@ -2422,6 +2485,7 @@
       ['groupSynBtn', '多人關係圖', '三人以上兩兩合盤評分矩陣與祿忌流向圖', '👥 合盤與比對'],
       ['pairTimelineBtn', '雙人時間軸', '疊合兩人一生運勢曲線，標記結婚／同祿同忌／大限飛忌年份', '👥 合盤與比對'],
       ['similarBtn', '相似命盤比對', '搜尋同命宮主星、同格局或同大限走向並對照經歷', '👥 合盤與比對'],
+      ['sharedBtn', '命盤庫共盤', '列出命盤庫裡和目前命盤同一盤型的人，並標出三台八座是否也相同', '👥 合盤與比對'],
       ['statsBtn', '同類盤統計', '依分類與標籤統計命盤紀錄裡的同類盤', '👥 合盤與比對'],
       ['rectifyBtn', '定盤', '時辰不確定時，用十二時辰比對', '⏱ 時辰與定盤'],
       ['unknownHourBtn', '時辰不詳', '不知道出生時辰：列出 12 個時辰都一樣的部分與各宮可能的主星', '⏱ 時辰與定盤'],
@@ -2500,6 +2564,7 @@
     '多人關係圖': '三人 團隊 家人 合盤 祿忌流向 網路圖',
     '雙人時間軸': '合盤 曲線 走勢 結婚 流年 時間軸 兩人',
     '相似命盤比對': '同格局 同主星 相似',
+    '命盤庫共盤': '共盤 同盤 同盤型 一樣的盤 命盤庫',
     '同類盤統計': '標籤 分類 統計 分布',
     '定盤': '時辰 校正 事件 不確定',
     '時辰不詳': '時辰 不知道 未知',
@@ -2560,6 +2625,7 @@
 
   function runTool(id) {
     if (id === 'dialBtn') { openDial(); return; }
+    if (id === 'sharedBtn') { if (CTY() && state.chart) openSharedType(CTY().of(state.chart)); return; }
     if (id === 'dualBtn') { openDual(); return; }
     if (id === 'crossFlyBtn') { openCrossFly(); return; }
     if (id === 'peopleBtn') { openPeopleBoard(); return; }
@@ -6302,11 +6368,28 @@
     const leapDiff = leapOf.filter((s) => s.differs).length;
     const leapChg = allHist.filter((i, k) => leapOf[k].changes);
     const cats = uniq(allHist.filter((i) => i.saved).map((i) => i.category || '未分類'));
-    const list = allHist.filter((i) => !hc || (hc === '*saved' ? i.saved : i.saved && (i.category || '未分類') === hc));
+    // 共盤：已儲存命盤依盤型分組（盤型 key → 紀錄），及每筆所屬組
+    const CTm = CTY();
+    const shared = CTm ? CTm.sharedTypeGroups(allHist.filter((i) => i.saved), recordType) : new Map();
+    const groupOf = new Map();
+    shared.forEach((v, k) => v.forEach((i) => groupOf.set(i, k)));
+    if (state.histType && !shared.has(state.histType)) state.histType = '';
+    const list = allHist.filter((i) => (!hc || (hc === '*saved' ? i.saved : i.saved && (i.category || '未分類') === hc)) &&
+      (!state.histType || groupOf.get(i) === state.histType) && (!state.histShared || groupOf.has(i)));
+    if (state.histShared && !state.histType) {
+      const order = new Map();
+      list.forEach((i) => { if (!order.has(groupOf.get(i))) order.set(groupOf.get(i), order.size); });
+      const pos = new Map(list.map((i, k) => [i, k]));
+      list.sort((a, b) => order.get(groupOf.get(a)) - order.get(groupOf.get(b)) || pos.get(a) - pos.get(b));
+    }
     let html = '<h2>命盤紀錄</h2><button data-act="libraryBackupStatus">備份狀態</button><button data-act="libraryBatch">批次分類／標籤與匯出</button><p class="meta">按「排盤」時自動存在本機（未儲存的最多 100 筆）；按摘要列的「☆ 儲存」可取名、分類，已儲存的不會被擠掉。點一筆即重新排盤。</p>';
     if (cats.length) {
       const c = (v, label) => '<button type="button" class="chip' + (hc === v ? ' on' : '') + '" data-act="hcat" data-v="' + escHtml(v) + '">' + escHtml(label) + '</button>';
       html += '<div class="synform">' + c('', '全部') + c('*saved', '★ 已儲存') + cats.map((x) => c(x, x)).join('') + '</div>';
+    }
+    if (shared.size || state.histType) {
+      html += '<div class="synform"><button type="button" class="chip' + (state.histShared ? ' on' : '') + '" data-act="hshared" title="命盤庫裡排出同一張盤（年干支、性別、月、時、紫微位置全同）的人">👥 只看共盤（' + shared.size + ' 組）</button>' +
+        (state.histType ? '<button type="button" class="chip on" data-act="htypeClear">盤型：' + escHtml(CTm.label(recordType(shared.get(state.histType)[0]))) + ' ✕</button>' : '') + '</div>';
     }
     if (leapDiff) {
       html += confirmLeap
@@ -6321,7 +6404,8 @@
     html += list.map((i, k) => {
       const ls = leapOf[allHist.indexOf(i)];
       return '<button class="cand" data-h="' + k + '">' +
-        (i.saved ? '★ <b>' + escHtml(i.name || '未命名') + '</b>　<small>' + escHtml(i.category || '未分類') + '</small><br>' : '') +
+        (i.saved ? '★ <b>' + escHtml(i.name || '未命名') + '</b>　<small>' + escHtml(i.category || '未分類') + '</small>' +
+          (groupOf.has(i) ? ' <span class="shared-tag" data-act="htype" data-v="' + escHtml(groupOf.get(i)) + '" title="點選只看這個盤型">共盤 ' + shared.get(groupOf.get(i)).length + '</span>' : '') + '<br>' : '') +
         '<b>' + escHtml(i.date + ' ' + (i.hourUnknown ? '時辰不詳' : i.time) + ' ' + i.gender) + '</b>' +
         (i.place ? '　' + escHtml(i.place) : '') + (i.year ? '　流年 ' + escHtml(i.year) : '') +
         (T && T.tagsOf(i).length ? '<br>🏷 ' + escHtml(T.tagsOf(i).join('、')) : '') +
@@ -6332,6 +6416,9 @@
     showSheet(html);
     state.sheetAct = (d) => {
       if (d.act === 'hcat') { state.histCat = d.v; openHistory(); }
+      else if (d.act === 'hshared') { state.histShared = !state.histShared; openHistory(); }
+      else if (d.act === 'htype') { state.histType = state.histType === d.v ? '' : d.v; openHistory(); }
+      else if (d.act === 'htypeClear') { state.histType = ''; openHistory(); }
       else if (d.act === 'libraryBackupStatus') personal().backup();
       else if (d.act === 'libraryBatch') personal().batch();
       else if (d.act === 'leapAsk') openHistory(true);
@@ -6342,7 +6429,8 @@
         openHistory();
       }
     };
-    $('sheetContent').querySelectorAll('[data-h]').forEach((b) => { b.onclick = () => {
+    $('sheetContent').querySelectorAll('[data-h]').forEach((b) => { b.onclick = (e) => {
+      if (e && e.target && e.target.closest && e.target.closest('[data-act]')) return; // 點到「共盤 N」標籤
       const rec = list[+b.dataset.h];
       closeSheet();
       applyInput(rec);

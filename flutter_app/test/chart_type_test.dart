@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ziwei/chart_type.dart';
+import 'package:ziwei/shensha.dart';
 import 'package:ziwei/ziwei.dart' as zw;
 
 void main() {
@@ -74,5 +75,37 @@ void main() {
     }
     expect(ChartType.yearZhiOptions(7), [1, 3, 5, 7, 9, 11]); // 辛：丑卯巳未酉亥
     expect(ChartType.yearZhiOptions(0), [0, 2, 4, 6, 8, 10]);
+  });
+
+  test('共盤分組只留 2 人以上，略過排不出盤型的', () {
+    const a = ChartType(yearGan: 7, yearZhi: 5, gender: '男', month: 5, hourZhi: 8, ziweiIndex: 9);
+    const b = ChartType(yearGan: 7, yearZhi: 5, gender: '女', month: 5, hourZhi: 8, ziweiIndex: 9);
+    final items = <(String, ChartType?)>[('r0', a), ('r1', b), ('r2', null), ('r3', a), ('r4', a)];
+    final g = sharedTypeGroups(items, (it) => it.$2);
+    expect(g.keys, [a.key]);
+    expect(g[a.key]!.map((e) => e.$1), ['r0', 'r3', 'r4']);
+  });
+
+  test('同盤型的三台八座恩光天貴：農曆日相差 12 的倍數才全同（與神煞安星一致）', () {
+    const t = ChartType(yearGan: 7, yearZhi: 5, gender: '男', month: 5, hourZhi: 8, ziweiIndex: 9);
+    for (final rule in zw.School.shenshaRuleOptions.keys) {
+      final school = zw.School.fromJson({...const zw.School().toJson(), 'shenshaRule': rule});
+      final hits = findSameType(t, fromYear: 1800, toYear: 2200, school: school);
+      expect(hits.length, greaterThan(3));
+      final charts = [
+        for (final h in hits) zw.chartFromLunar(h.y, h.m, h.d, h.hour, h.minute, t.gender, h.lunar, school: school)
+      ];
+      List<int?> dayStars(zw.Chart c) {
+        final m = shenshaOf(c);
+        return [m['三台'], m['八座'], m['恩光'], m['天貴']];
+      }
+
+      for (final x in charts) {
+        for (final y in charts) {
+          expect(sameDayStars(x.lunar.day, y.lunar.day), dayStars(x).toString() == dayStars(y).toString(),
+              reason: '$rule ${x.lunar.day} / ${y.lunar.day}');
+        }
+      }
+    }
   });
 }
