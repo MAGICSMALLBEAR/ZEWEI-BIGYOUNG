@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:material_ui/material_ui.dart';
 import 'arrow_style.dart';
 import 'palace_tools.dart';
+import 'self_hua_geometry.dart';
 import 'ziwei.dart' as zw;
 
 /// 宮位飛星（祿、權、科、忌）動態連線與自化標註畫布
@@ -16,8 +18,12 @@ class FlyingLinesPainter extends CustomPainter {
   /// 箭頭樣式與四化顏色（顯示設定）
   final ArrowStyle style;
 
+  /// 不畫的四化（祿權科忌篩選）
+  final Set<String> hiddenHua;
+
   FlyingLinesPainter({
     this.style = const ArrowStyle(),
+    this.hiddenHua = const {},
     required this.chart,
     required this.sourceIndex,
     required this.grid,
@@ -162,7 +168,7 @@ class FlyingLinesPainter extends CustomPainter {
     const order = ['祿', '權', '科', '忌'];
     int byHua(FlyingMark a, FlyingMark b) => order.indexOf(a.hua) - order.indexOf(b.hua);
     final byTarget = <int, List<FlyingMark>>{};
-    for (final m in marks.where((m) => !m.self)) {
+    for (final m in marks.where((m) => !m.self && !hiddenHua.contains(m.hua))) {
       byTarget.putIfAbsent(m.target, () => []).add(m);
     }
     final labels = <(List<Offset>, List<(String, Color)>)>[];
@@ -289,48 +295,32 @@ class FlyingLinesPainter extends CustomPainter {
         oldDelegate.cellWidth != cellWidth ||
         oldDelegate.cellHeight != cellHeight ||
         oldDelegate.isDark != isDark ||
-        oldDelegate.style != style;
+        oldDelegate.style != style ||
+        !setEquals(oldDelegate.hiddenHua, hiddenHua);
   }
 }
 
 // ------------------------------------------------------------ 自化箭頭（盤面「自化」顯示方式）
 /// 一支自化箭頭：從 [from] 指向 [to]
 class SelfHuaArrow {
-  const SelfHuaArrow(this.palace, this.hua, this.star, this.centripetal, this.from, this.to);
+  const SelfHuaArrow(this.palace, this.hua, this.star, this.centripetal, this.from, this.to, {this.long = false});
   final int palace;
   final String hua, star;
   final bool centripetal;
   final Offset from, to;
+
+  /// 向心長線：由對宮內緣穿過中宮指進本宮
+  final bool long;
 }
 
-/// 自化箭頭位置：方向一律「由盤心往外」——
-/// 離心（本宮干化本宮星）畫在宮格外緣、往盤外指；向心（對宮干化入）畫在宮格內緣、由盤心指進宮內。
-/// 角落宮走斜向；同一邊有多支時沿邊錯開。
-List<SelfHuaArrow> selfHuaArrows(zw.Chart chart, Map<int, List<int>> grid, double cw, double ch) {
-  final all = selfHuaOf(chart);
-  final out = <SelfHuaArrow>[];
-  for (var i = 0; i < 12; i++) {
-    final pos = grid[i]!;
-    final dx = pos[0] == 0 ? -1.0 : (pos[0] == 3 ? 1.0 : 0.0);
-    final dy = pos[1] == 0 ? -1.0 : (pos[1] == 3 ? 1.0 : 0.0);
-    final len = math.sqrt(dx * dx + dy * dy);
-    final u = Offset(dx / len, dy / len);
-    final perp = Offset(-u.dy, u.dx);
-    final center = Offset((pos[0] + 0.5) * cw, (pos[1] + 0.5) * ch);
-    final half = Offset(dx * cw / 2, dy * ch / 2);
-    for (final centripetal in [false, true]) {
-      final list = all.where((h) => h.palace == i && h.centripetal == centripetal).toList();
-      final edge = centripetal ? center - half : center + half;
-      for (var k = 0; k < list.length; k++) {
-        final shift = perp * ((k - (list.length - 1) / 2) * 9);
-        final base = edge + shift;
-        out.add(SelfHuaArrow(i, list[k].hua, list[k].star, centripetal,
-            centripetal ? base - u * 10 : base - u * 2, centripetal ? base + u * 2 : base + u * 10));
-      }
-    }
-  }
-  return out;
-}
+/// 自化箭頭位置（計算見 self_hua_geometry.dart selfHuaPoints）
+List<SelfHuaArrow> selfHuaArrows(zw.Chart chart, Map<int, List<int>> grid, double cw, double ch,
+        {bool longCentripetal = false, Set<String> hiddenHua = const {}}) =>
+    [
+      for (final p in selfHuaPoints(selfHuaOf(chart), grid, cw, ch,
+          longCentripetal: longCentripetal, hiddenHua: hiddenHua))
+        SelfHuaArrow(p.palace, p.hua, p.star, p.centripetal, Offset(p.x1, p.y1), Offset(p.x2, p.y2), long: p.long),
+    ];
 
 class SelfHuaArrowPainter extends CustomPainter {
   SelfHuaArrowPainter({
@@ -339,19 +329,25 @@ class SelfHuaArrowPainter extends CustomPainter {
     required this.cellWidth,
     required this.cellHeight,
     this.style = const ArrowStyle(),
+    this.longCentripetal = false,
+    this.hiddenHua = const {},
   });
   final zw.Chart chart;
   final Map<int, List<int>> grid;
   final double cellWidth, cellHeight;
   final ArrowStyle style;
+  final bool longCentripetal;
+  final Set<String> hiddenHua;
 
   @override
   void paint(Canvas canvas, Size size) {
-    for (final a in selfHuaArrows(chart, grid, cellWidth, cellHeight)) {
-      final color = style.color(a.hua);
+    for (final a in selfHuaArrows(chart, grid, cellWidth, cellHeight,
+        longCentripetal: longCentripetal, hiddenHua: hiddenHua)) {
+      // 長線穿過中宮：略透明，不完全蓋住中宮文字
+      final color = a.long ? style.color(a.hua).withValues(alpha: 0.78) : style.color(a.hua);
       final paint = Paint()
         ..color = color
-        ..strokeWidth = 1.8
+        ..strokeWidth = a.long ? 1.6 : 1.8
         ..strokeCap = StrokeCap.round;
       canvas.drawLine(a.from, a.to, paint);
       final d = a.to - a.from;
@@ -368,5 +364,10 @@ class SelfHuaArrowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SelfHuaArrowPainter old) =>
-      old.chart != chart || old.cellWidth != cellWidth || old.cellHeight != cellHeight || old.style != style;
+      old.chart != chart ||
+      old.cellWidth != cellWidth ||
+      old.cellHeight != cellHeight ||
+      old.style != style ||
+      old.longCentripetal != longCentripetal ||
+      !setEquals(old.hiddenHua, hiddenHua);
 }

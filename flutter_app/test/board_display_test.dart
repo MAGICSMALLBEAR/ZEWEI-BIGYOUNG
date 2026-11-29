@@ -112,4 +112,46 @@ void main() {
       expect(rect.contains(a.to), a.centripetal, reason: '${a.palace} ${a.star} ${a.centripetal}');
     }
   });
+
+  test('向心長線：由對宮內緣穿過中宮指進本宮；祿權科忌篩選與設定正規化', () {
+    const grid = {
+      5: [0, 0], 6: [1, 0], 7: [2, 0], 8: [3, 0],
+      4: [0, 1], 9: [3, 1],
+      3: [0, 2], 10: [3, 2],
+      2: [0, 3], 1: [1, 3], 0: [2, 3], 11: [3, 3],
+    };
+    const boardCenter = Offset(200, 250);
+    var longSeen = 0;
+    for (var y = 1960; y < 2000; y += 3) {
+      final c = zw.chartFromSolar(y, (y % 12) + 1, 10, (y * 7) % 24, 30, y.isEven ? '男' : '女');
+      final all = selfHuaOf(c);
+      final arrows = selfHuaArrows(c, grid, 100, 125, longCentripetal: true);
+      expect(arrows.length, all.length);
+      for (final a in arrows.where((a) => a.centripetal)) {
+        expect(a.long, isTrue);
+        longSeen++;
+        final pos = grid[a.palace]!, opp = grid[(a.palace + 6) % 12]!;
+        final rect = Rect.fromLTWH(pos[0] * 100.0, pos[1] * 125.0, 100, 125);
+        final oppRect = Rect.fromLTWH(opp[0] * 100.0, opp[1] * 125.0, 100, 125);
+        expect(rect.contains(a.to), isTrue, reason: '箭頭進本宮 ${a.palace} ${a.star}');
+        expect(oppRect.inflate(4).contains(a.from), isTrue, reason: '從對宮出發 ${a.palace} ${a.star}');
+        // 線段經過盤心附近（錯開最多數支 × 9）
+        final d = a.to - a.from;
+        final t = ((boardCenter - a.from).dx * d.dx + (boardCenter - a.from).dy * d.dy) / (d.distance * d.distance);
+        final nearest = a.from + d * t;
+        expect((nearest - boardCenter).distance, lessThan(30), reason: '穿過中宮 ${a.palace}');
+      }
+      for (final a in arrows.where((a) => !a.centripetal)) {
+        expect(a.long, isFalse);
+      }
+      final noJi = selfHuaArrows(c, grid, 100, 125, longCentripetal: true, hiddenHua: {'忌', '祿'});
+      expect(noJi.map((a) => a.hua).toSet().intersection({'忌', '祿'}), isEmpty);
+      expect(noJi.length, all.where((h) => h.hua != '忌' && h.hua != '祿').length);
+    }
+    expect(longSeen, greaterThan(5));
+    expect(hiddenHuaOf({}), isEmpty);
+    expect(hiddenHuaOf({'hiddenHua': ['科', 'x', '祿']}), {'科', '祿'});
+    expect(selfHuaLongOf({'selfHuaLong': true}), isTrue);
+    expect(selfHuaLongOf({'selfHuaLong': 'true'}), isFalse);
+  });
 }

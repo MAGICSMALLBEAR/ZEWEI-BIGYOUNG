@@ -633,7 +633,7 @@ extension _PalaceTools on _ChartPageState {
     if (_shownSelfHua && !_selfHuaArrows) {
       final style = _library.settings['selfHuaBadgeStyle'] as String?;
       for (final h in selfHuaOf(_chart!)
-          .where((h) => h.palace == p.index && h.star == star)) {
+          .where((h) => h.palace == p.index && h.star == star && !_hiddenHua.contains(h.hua))) {
         final sym = _selfHuaSymbol(h.centripetal, style);
         final col = h.hua == '忌'
             ? dk(const Color(0xFFD83B01))
@@ -643,7 +643,7 @@ extension _PalaceTools on _ChartPageState {
     }
     if (_shownFlying != null) {
       marks.addAll(flyingFrom(_chart!, _shownFlying!)
-          .where((m) => m.star == star)
+          .where((m) => m.star == star && !_hiddenHua.contains(m.hua))
           .map((m) => ('飛${m.hua}', dk(const Color(0xFF8E44AD)))));
     }
     return [

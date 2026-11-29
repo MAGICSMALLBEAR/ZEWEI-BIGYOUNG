@@ -14,6 +14,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'board_themes_data.dart';
 
+export 'self_hua_geometry.dart' show hiddenHuaOf, selfHuaLongOf;
+
 const Map<String, String> boardDensities = {
   'compact': '精簡',
   'standard': '標準',

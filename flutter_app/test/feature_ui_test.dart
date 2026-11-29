@@ -8,6 +8,7 @@ import 'ui_helpers.dart';
 import 'package:ziwei/main.dart';
 import 'package:ziwei/chart_type.dart';
 import 'package:ziwei/dial_chart_ui.dart';
+import 'package:ziwei/flying_painter.dart';
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/extra.dart' as ex;
 import 'package:ziwei/bazi.dart' as bz;
@@ -868,6 +869,42 @@ void main() {
     expect(find.byKey(const ValueKey('rec-type-filter')), findsOneWidget);
     expect(find.textContaining('盤型：${t.label}'), findsOneWidget);
     expect(find.text('不同盤'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('四化篩選與向心長線：盤旁切換寫入設定，自化箭頭與星曜四化標籤跟著變', (tester) async {
+    await start(tester);
+    SelfHuaArrowPainter? painter() {
+      final f = find.descendant(of: find.byKey(const ValueKey('self-hua-arrows')), matching: find.byType(CustomPaint));
+      return f.evaluate().isEmpty ? null : tester.widget<CustomPaint>(f.first).painter as SelfHuaArrowPainter?;
+    }
+
+    expect(find.byKey(const ValueKey('hua-filter-忌')), findsOneWidget);
+    // 自化箭頭關閉時不出現「向心長線」
+    if (painter() == null) await tap(tester, find.byKey(const ValueKey('layer-selfHua')));
+    expect(painter(), isNotNull);
+    expect(find.byKey(const ValueKey('layer-selfHuaLong')), findsOneWidget);
+    expect(painter()!.longCentripetal, isFalse);
+    await tap(tester, find.byKey(const ValueKey('layer-selfHuaLong')));
+    expect(memoryData.settings['selfHuaLong'], isTrue);
+    expect(painter()!.longCentripetal, isTrue);
+    expect(find.text('自化：往外離心；向心由對宮穿過中宮'), findsOneWidget);
+
+    // 盤面上的「忌」字（星曜四化小標籤；盤旁「忌」篩選鈕本身恆有一個）
+    int jiCount() => find.text('忌', findRichText: true).evaluate().length;
+    final before = jiCount();
+    expect(before, greaterThan(1));
+    await tap(tester, find.byKey(const ValueKey('hua-filter-忌')));
+    await tap(tester, find.byKey(const ValueKey('hua-filter-權')));
+    expect(memoryData.settings['hiddenHua'], ['權', '忌']);
+    expect(painter()!.hiddenHua, {'權', '忌'});
+    expect(jiCount(), lessThan(before));
+    await tap(tester, find.byKey(const ValueKey('hua-filter-忌')));
+    await tap(tester, find.byKey(const ValueKey('hua-filter-權')));
+    expect(memoryData.settings['hiddenHua'], isEmpty);
+
+    await tap(tester, find.byKey(const ValueKey('layer-selfHua'))); // 改回徽章
+    expect(find.byKey(const ValueKey('layer-selfHuaLong')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

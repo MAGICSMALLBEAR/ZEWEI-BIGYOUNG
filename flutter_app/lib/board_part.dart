@@ -98,6 +98,8 @@ extension _BoardUi on _ChartPageState {
                                   cellWidth: cw,
                                   cellHeight: ch,
                                   style: _arrow,
+                                  longCentripetal: _selfHuaLong,
+                                  hiddenHua: _hiddenHua,
                                 ),
                               ),
                             ),
@@ -124,6 +126,7 @@ extension _BoardUi on _ChartPageState {
                               child: CustomPaint(
                                 painter: FlyingLinesPainter(
                                   style: _arrow,
+                                  hiddenHua: _hiddenHua,
                                   chart: chart,
                                   sourceIndex: _shownFlying!,
                                   grid: _grid,
@@ -250,10 +253,11 @@ extension _BoardUi on _ChartPageState {
     // 自化計算（自化忌、自化祿、自化權、自化科）
     final pGanIdx = zw.ganChars.indexOf(p.gan);
     final pSihua = zw.sihuaQuad(pGanIdx, _chart!.geng, _chart!.school);
-    final selfJi = !arrows && p.stars.contains(pSihua[3]);
-    final selfLu = p.stars.contains(pSihua[0]);
-    final selfQuan = p.stars.contains(pSihua[1]);
-    final selfKe = p.stars.contains(pSihua[2]);
+    final hh = _hiddenHua;
+    final selfJi = !arrows && !hh.contains('忌') && p.stars.contains(pSihua[3]);
+    final selfLu = !hh.contains('祿') && p.stars.contains(pSihua[0]);
+    final selfQuan = !hh.contains('權') && p.stars.contains(pSihua[1]);
+    final selfKe = !hh.contains('科') && p.stars.contains(pSihua[2]);
 
     // 流運星（流月／流日／流時）
     final activeFlow = (_monthP != null &&
@@ -1031,6 +1035,7 @@ extension _BoardUi on _ChartPageState {
           ),
         ]),
         _layerChips(),
+        _huaFilterChips(),
       ]),
     );
   }
@@ -1063,7 +1068,7 @@ extension _BoardUi on _ChartPageState {
             _chart!,
             _hiddenStars.contains('periodHua') ? const [('本命', null)] : _layers,
             star))
-          if (h.$1 != '本命' || !_hiddenStars.contains('birthHua')) h,
+          if ((h.$1 != '本命' || !_hiddenStars.contains('birthHua')) && !_hiddenHua.contains(h.$2)) h,
       ];
 
   /// 一顆輔星在宮格裡佔的寬度：星名＋四化小標籤＋自化／飛化標記
@@ -1251,9 +1256,10 @@ extension _BoardUi on _ChartPageState {
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Wrap(spacing: 6, children: [
                             for (final h in const ['祿', '權', '科', '忌'])
-                              Text('● $h',
-                                  style: TextStyle(fontSize: 9, color: _arrow.color(h))),
-                            Text('自化：往外離心、往內向心',
+                              if (!_hiddenHua.contains(h))
+                                Text('● $h',
+                                    style: TextStyle(fontSize: 9, color: _arrow.color(h))),
+                            Text(_selfHuaLong ? '自化：往外離心；向心由對宮穿過中宮' : '自化：往外離心、往內向心',
                                 style: TextStyle(fontSize: 8, color: pal.muted)),
                           ]),
                         ),

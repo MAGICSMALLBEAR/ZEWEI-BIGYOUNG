@@ -1407,6 +1407,24 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     check(shL().innerHTML.startsWith('<svg') && shL().innerHTML.includes('<line') && store.center.innerHTML.includes('shlegend') &&
           !gridHtml().includes('class="selfhua"'), '自化模式畫邊緣箭頭與圖例');
     check(store.modeBar.innerHTML.includes('class="pchip on" data-mode="zihua"'), '目前模式高亮');
+    // 四化篩選（祿權科忌）與向心長線
+    {
+      const pickBar = (attr, ds) => store.modeBar.onclick({ target: { closest: (sel) => (sel === '[' + attr + ']' ? { dataset: ds } : null) } });
+      const pv = () => JSON.parse(globalThis.localStorage.getItem('ziwei.prefs'));
+      check(['祿', '權', '科', '忌'].every((h) => store.modeBar.innerHTML.includes('data-hua="' + h + '"')) && store.modeBar.innerHTML.includes('data-shlong="1"'), '盤旁有祿權科忌篩選與向心長線');
+      const longOf = () => (shL().innerHTML.match(/class="sh-long"/g) || []).length;
+      const shortCp = (shL().innerHTML.match(/向心自化/g) || []).length;
+      pickBar('data-shlong', { shlong: '1' });
+      check(shortCp > 0 && pv().selfHuaLong === true && store.center.innerHTML.includes('向心由對宮穿過中宮') && longOf() === shortCp, '向心長線：寫入設定、圖例改字、向心箭頭全改長線（' + shortCp + ' 支）');
+      const jiMarks = () => (gridHtml().match(/>忌</g) || []).length;
+      const ji0 = jiMarks();
+      pickBar('data-hua', { hua: '忌' });
+      pickBar('data-hua', { hua: '權' });
+      check(JSON.stringify(pv().hiddenHua) === '["權","忌"]' && !shL().innerHTML.includes('自化忌') && !shL().innerHTML.includes('自化權') &&
+        (ji0 === 0 || jiMarks() < ji0) && store.modeBar.innerHTML.includes('class="pchip" data-hua="忌"'), '隱藏化忌、化權：盤面與自化箭頭不畫，篩選鈕不高亮');
+      pickBar('data-hua', { hua: '忌' }); pickBar('data-hua', { hua: '權' }); pickBar('data-shlong', { shlong: '1' });
+      check(pv().hiddenHua.length === 0 && pv().selfHuaLong === false && longOf() === 0, '四化篩選與向心長線還原');
+    }
     pickMode('teach');
     check(document.documentElement.style.props['--bf-main'] === '1.3' && shL().innerHTML === '' && !gridHtml().includes('紅鸞'), '教學模式：主星放大、不列雜曜');
     pickMode('sanhe');

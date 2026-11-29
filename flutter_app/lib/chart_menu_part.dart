@@ -40,6 +40,46 @@ extension _ChartMenuUi on _ChartPageState {
     return _applyBoardSettings({'hiddenStarGroups': next.toList()..sort()});
   }
 
+  /// 祿權科忌篩選：切換一種四化在盤面上顯示與否
+  Future<void> _toggleHua(String hua) {
+    final next = {..._hiddenHua};
+    next.contains(hua) ? next.remove(hua) : next.add(hua);
+    return _applyBoardSettings({
+      'hiddenHua': [for (final h in const ['祿', '權', '科', '忌']) if (next.contains(h)) h],
+    });
+  }
+
+  /// 盤面上方的四化篩選（祿權科忌）與向心長線開關
+  Widget _huaFilterChips() {
+    Widget chip(Key key, String label, bool on, String tip, VoidCallback onTap, {Color? color}) => Padding(
+          padding: const EdgeInsets.only(right: 3),
+          child: Tooltip(
+            message: tip,
+            child: FilterChip(
+              key: key,
+              label: Text(label, style: TextStyle(fontSize: 12, color: on ? color : null)),
+              selected: on,
+              showCheckmark: false,
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+              onSelected: (_) => onTap(),
+            ),
+          ),
+        );
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      const Text('四化', style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
+      const SizedBox(width: 4),
+      for (final h in const ['祿', '權', '科', '忌'])
+        chip(ValueKey('hua-filter-$h'), h, !_hiddenHua.contains(h), '盤面顯示化$h（星曜四化、自化與飛星連線）',
+            () => _toggleHua(h),
+            color: _arrow.color(h)),
+      if (_selfHuaArrows)
+        chip(const ValueKey('layer-selfHuaLong'), '向心長線', _selfHuaLong, '向心自化改畫成由對宮穿過中宮的長線',
+            () => _applyBoardSettings({'selfHuaLong': !_selfHuaLong})),
+    ]);
+  }
+
   /// 盤面上方的圖層列（生年／自化／神煞／左右／昌曲）
   Widget _layerChips() => Row(mainAxisSize: MainAxisSize.min, children: [
         const Text('圖層', style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),

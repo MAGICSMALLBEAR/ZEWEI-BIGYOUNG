@@ -371,6 +371,10 @@
   }
   const SELF_HUA_DISPLAYS = { badge: '宮名旁徽章', arrow: '宮格邊緣箭頭' };
   const selfHuaDisplayOf = (s) => (s && s.selfHuaDisplay === 'arrow' ? 'arrow' : 'badge');
+  /** 盤面隱藏的四化（星曜四化小標籤、自化箭頭與徽章、飛星連線）；同 App self_hua_geometry.dart hiddenHuaOf */
+  const hiddenHuaOf = (s) => (s && Array.isArray(s.hiddenHua) ? ['祿', '權', '科', '忌'].filter((h) => s.hiddenHua.includes(h)) : []);
+  /** 向心自化畫成由對宮穿過中宮的長線 */
+  const selfHuaLongOf = (s) => !!(s && s.selfHuaLong === true);
   const BOARD_LAYOUTS = { classic: '現代卡片', traditional: '傳統直書' };
   const BOARD_LAYOUT_DESC = {
     classic: '現代卡片：橫排星曜、圓角標籤與自動收合（+N），手機單手好讀',
@@ -381,7 +385,7 @@
   const api = {
     BOARD_FONT_PARTS, BOARD_FONT_STEPS, boardFontOf, STAR_GROUP_LABELS, STAR_GROUP_NOTES, STAR_GROUP_NAMES, COMPACT_AUX_STARS,
     hiddenStarGroupsOf, starHidden, BOARD_MODES, BOARD_MODE_DESC, boardModeOf, densityPreset, boardModePreset,
-    SELF_HUA_DISPLAYS, selfHuaDisplayOf, BOARD_LAYOUTS, BOARD_LAYOUT_DESC, boardLayoutOf,
+    SELF_HUA_DISPLAYS, selfHuaDisplayOf, hiddenHuaOf, selfHuaLongOf, BOARD_LAYOUTS, BOARD_LAYOUT_DESC, boardLayoutOf,
     SELF_HUA_BADGE_STYLES, selfHuaBadgeStyleOf, selfHuaSymbol,
     BOARD_BORDER_STYLES, borderStyleOf, STAR_CATEGORIES, STAR_COLOR_PRESETS, DEFAULT_STAR_COLORS, starColorsOf,
     DISPLAY_NAME_GROUPS, DISPLAY_NAME_LABELS, normalizeDisplayNames, applyDisplayNames, displayName, annotatedName,

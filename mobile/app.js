@@ -489,7 +489,8 @@
     // 十二神（長生、博士、歲前、將前），預設不顯示
     const godsByP = (window.Shensha && state.showGods) ? window.Shensha.twelveGodsOf(chart) : null;
     // 自化標記：↻＝離心（本宮干化本宮星）、向＝向心（對宮干化入）
-    const selfHua = (window.ZiweiTools && state.showSelfHua) ? window.ZiweiTools.selfHuaOf(chart) : [];
+    const hiddenHua = PR.hiddenHuaOf(prefs());
+    const selfHua = (window.ZiweiTools && state.showSelfHua) ? window.ZiweiTools.selfHuaOf(chart).filter((h) => !hiddenHua.includes(h.hua)) : [];
     const laiyin = window.ZiweiTools ? window.ZiweiTools.laiyinIndex(chart) : -1;
     const notesNow = palaceNotes();
     const compact = densityOf(prefs()) === 'compact';
@@ -530,7 +531,7 @@
       // 四化以小標籤顯示，顏色依層：本命紅、大限綠、流年藍（吳明光盤面的配色）
       // 強化三代飛星重疊碰撞標記（雙忌、三忌、疊祿等）
       const badges = (s) => {
-        const huaList = Z.huaOf(chart, ov, s).filter(([layer]) => (!hidden.has('periodHua') || layer === '本命') && (layer !== '本命' || !hidden.has('birthHua')));
+        const huaList = Z.huaOf(chart, ov, s).filter(([layer, mk]) => (!hidden.has('periodHua') || layer === '本命') && (layer !== '本命' || !hidden.has('birthHua')) && !hiddenHua.includes(mk));
         const jiCount = huaList.filter(([, mk]) => mk === '忌').length;
         const luCount = huaList.filter(([, mk]) => mk === '祿').length;
         let collisionHtml = '';
@@ -911,7 +912,8 @@
       size = { w: 400, h: 500 };
     }
     const st = boardArrowStyle();
-    const arrows = window.ZiweiFlying.selfHuaArrows(window.ZiweiTools.selfHuaOf(chart), rects, GRID);
+    const arrows = window.ZiweiFlying.selfHuaArrows(window.ZiweiTools.selfHuaOf(chart), rects, GRID,
+      { long: PR.selfHuaLongOf(prefs()), hidden: PR.hiddenHuaOf(prefs()) });
     layer.innerHTML = window.ZiweiFlying.selfHuaSvg(arrows, size, (h) => PR.cssColor(st.colors[h]));
   }
 
@@ -930,10 +932,20 @@
       '<button type="button" class="pchip' + (k === curLayout ? ' on' : '') + '" data-layout="' + k + '" title="' + escHtml(PR.BOARD_LAYOUT_DESC[k]) + '">' +
       PR.BOARD_LAYOUTS[k].slice(0, 2) + '</button>').join('') +
       '<span class="mlabel" style="margin-left:8px">圖層</span>' + BOARD_LAYER_CHIPS.map(([k, label]) =>
-      '<button type="button" class="pchip' + (layerOn(k) ? ' on' : '') + '" data-layer="' + k + '" title="' + escHtml(BOARD_LAYER_TIPS[k]) + '">' + label + '</button>').join('');
+      '<button type="button" class="pchip' + (layerOn(k) ? ' on' : '') + '" data-layer="' + k + '" title="' + escHtml(BOARD_LAYER_TIPS[k]) + '">' + label + '</button>').join('') +
+      '<span class="mlabel" style="margin-left:8px">四化</span>' + (() => {
+        const hh = PR.hiddenHuaOf(prefs()), st = boardArrowStyle();
+        return PR.HUA_ORDER.map((h) => '<button type="button" class="pchip' + (hh.includes(h) ? '' : ' on') + '" data-hua="' + h + '" title="盤面顯示化' + h + '（星曜四化、自化與飛星連線）"' +
+          (hh.includes(h) ? '' : ' style="color:' + PR.cssColor(st.colors[h]) + '"') + '>' + h + '</button>').join('');
+      })() +
+      (PR.selfHuaDisplayOf(prefs()) === 'arrow' ? '<button type="button" class="pchip' + (PR.selfHuaLongOf(prefs()) ? ' on' : '') + '" data-shlong="1" title="向心自化改畫成由對宮穿過中宮的長線">向心長線</button>' : '');
     bar.onclick = (e) => {
       const cm = e && e.target && e.target.closest ? e.target.closest('[data-cmenu]') : null;
       if (cm && cm.dataset && cm.dataset.cmenu) { openChartMenu(); return; }
+      const hb = e && e.target && e.target.closest ? e.target.closest('[data-hua]') : null;
+      if (hb && hb.dataset && hb.dataset.hua) { toggleHua(hb.dataset.hua); return; }
+      const sl = e && e.target && e.target.closest ? e.target.closest('[data-shlong]') : null;
+      if (sl && sl.dataset && sl.dataset.shlong) { applyBoardPatch({ selfHuaLong: !PR.selfHuaLongOf(prefs()) }); return; }
       const dl = e && e.target && e.target.closest ? e.target.closest('[data-dial]') : null;
       if (dl && dl.dataset && dl.dataset.dial) { if (state.dialOpen) closeDial(); else openDial(); return; }
       const ly = e && e.target && e.target.closest ? e.target.closest('[data-layer]') : null;
@@ -956,6 +968,12 @@
   }
 
   // ---------------------------------------------------------- 命盤選單（盤旁「命盤 ▾」）與圖層開關（同 App chart_menu_part.dart）
+  /** 祿權科忌篩選：切換一種四化在盤面上顯示與否（同 App chart_menu_part.dart _toggleHua） */
+  function toggleHua(h) {
+    const hh = PR.hiddenHuaOf(prefs());
+    const next = hh.includes(h) ? hh.filter((x) => x !== h) : hh.concat(h);
+    applyBoardPatch({ hiddenHua: PR.HUA_ORDER.filter((x) => next.includes(x)) });
+  }
   const BOARD_LAYER_CHIPS = [['birthHua', '生年'], ['selfHua', '自化'], ['shensha', '神煞'], ['zuoyou', '左右'], ['changqu', '昌曲']];
   const BOARD_LAYER_TIPS = {
     birthHua: '標示本命（生年）祿權科忌',
@@ -1254,7 +1272,8 @@
     const st = boardArrowStyle();
     const shapes = window.ZiweiFlying.layout({
       chart, source: state.flySource, rects, gridPos: GRID, size, style: st,
-      colorOf: (h) => PR.cssColor(st.colors[h]), flyingFrom: window.ZiweiTools.flyingFrom,
+      colorOf: (h) => PR.cssColor(st.colors[h]),
+      flyingFrom: (c, src) => { const hh = PR.hiddenHuaOf(prefs()); return window.ZiweiTools.flyingFrom(c, src).filter((m) => m.self || !hh.includes(m.hua)); },
     });
     layer.innerHTML = window.ZiweiFlying.toSvg(shapes, size);
   }
@@ -2110,8 +2129,9 @@
       : PR.centerLayoutOf(p.centerLayout);
     const lines = PR.center.centerLines({ chart, ov, record: savedEntry() || {}, sharedText: p.centerText || '', privacy: !!state.privacy }, centerLay);
     const st = boardArrowStyle();
-    const legend = PR.selfHuaDisplayOf(p) === 'arrow' ? '<div class="shlegend" data-nodk>' + PR.HUA_ORDER.map((h) =>
-      '<span style="color:' + PR.cssColor(st.colors[h]) + '">● ' + h + '</span>').join('') + '<small>自化：往外離心、往內向心</small></div>' : '';
+    const legend = PR.selfHuaDisplayOf(p) === 'arrow' ? '<div class="shlegend" data-nodk>' + PR.HUA_ORDER.filter((h) => !PR.hiddenHuaOf(p).includes(h)).map((h) =>
+      '<span style="color:' + PR.cssColor(st.colors[h]) + '">● ' + h + '</span>').join('') +
+      '<small>' + (PR.selfHuaLongOf(p) ? '自化：往外離心；向心由對宮穿過中宮' : '自化：往外離心、往內向心') + '</small></div>' : '';
     const tradLegend = trad
       ? '<div class="t-cleg"><span class="t-sq n"></span>祿 <span class="t-sq a"></span>權 <span class="t-sq d"></span>科 <span class="t-sq f"></span>忌</div>'
       : '';

@@ -609,6 +609,12 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   /// 自化以宮格邊緣箭頭常駐顯示
   bool get _selfHuaArrows => selfHuaDisplayOf(_library.settings) == 'arrow';
 
+  /// 盤面隱藏的四化（祿權科忌篩選）
+  Set<String> get _hiddenHua => hiddenHuaOf(_library.settings);
+
+  /// 向心自化畫成穿過中宮的長線
+  bool get _selfHuaLong => selfHuaLongOf(_library.settings);
+
   /// 盤面版型：classic 現代卡片 / traditional 傳統直書
   String get _boardLayout => boardLayoutOf(_library.settings);
 

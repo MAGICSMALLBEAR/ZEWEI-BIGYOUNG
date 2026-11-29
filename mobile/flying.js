@@ -227,10 +227,15 @@
   /**
    * 自化箭頭（同 flying_painter.dart selfHuaArrows）：方向一律「由盤心往外」——
    * 離心畫在宮格外緣往盤外指；向心畫在宮格內緣由盤心指進宮內；角落宮走斜向，同邊多支沿邊錯開 9px。
+   * opts.long：向心改畫長線——由對宮內緣穿過中宮指進本宮內緣，同一組對宮（互相向心時合併）沿宮格邊錯開 9px（平行線）；
+   * opts.hidden：不畫的四化（祿權科忌篩選）。同 App self_hua_geometry.dart selfHuaPoints。
    * @param list selfHuaOf(chart) 的結果 [{ palace, hua, star, centripetal }]
    * @param rects 宮位 → { x, y, w, h }；gridPos 宮位 → [col, row]
    */
-  function selfHuaArrows(list, rects, gridPos) {
+  function selfHuaArrows(list, rects, gridPos, opts) {
+    const o = opts || {};
+    const hidden = o.hidden || [];
+    list = list.filter((h) => !hidden.includes(h.hua));
     const out = [];
     for (let i = 0; i < 12; i++) {
       const [col, row] = gridPos[i];
@@ -239,7 +244,7 @@
       const len = Math.hypot(dx, dy);
       const u = [dx / len, dy / len], perp = [-u[1], u[0]];
       const cx = r.x + r.w / 2, cy = r.y + r.h / 2, hx = dx * r.w / 2, hy = dy * r.h / 2;
-      [false, true].forEach((cp) => {
+      (o.long ? [false] : [false, true]).forEach((cp) => {
         const items = list.filter((h) => h.palace === i && !!h.centripetal === cp);
         const ex = cp ? cx - hx : cx + hx, ey = cp ? cy - hy : cy + hy;
         items.forEach((h, k) => {
@@ -251,6 +256,36 @@
         });
       });
     }
+    if (o.long) {
+      // 宮格面向盤心的內緣點；角宮的內角再沿對角線往宮內移 inset，錯開的線頭才不會跑出宮格
+      const inner = (i, inset) => {
+        const [col, row] = gridPos[i];
+        const r = rects[i];
+        const dx = col === 0 ? -1 : (col === 3 ? 1 : 0), dy = row === 0 ? -1 : (row === 3 ? 1 : 0);
+        const k = dx !== 0 && dy !== 0 ? inset / Math.SQRT2 : 0;
+        return [r.x + r.w / 2 - dx * r.w / 2 + dx * k, r.y + r.h / 2 - dy * r.h / 2 + dy * k];
+      };
+      for (let a = 0; a < 6; a++) {
+        const b = a + 6;
+        const items = [a, b].flatMap((p) => list.filter((h) => h.centripetal && h.palace === p));
+        if (!items.length) continue;
+        const inset = 4 + (items.length - 1) / 2 * 9;
+        const [ax, ay] = inner(a, inset), [bx, by] = inner(b, inset);
+        // 錯開方向沿宮格邊（與短箭頭相同，取 a 宮往外方向的垂直向），兩端都留在宮緣上
+        const [ca, ra] = gridPos[a];
+        const dax = ca === 0 ? -1 : (ca === 3 ? 1 : 0), day = ra === 0 ? -1 : (ra === 3 ? 1 : 0), dal = Math.hypot(dax, day);
+        const px = -day / dal, py = dax / dal;
+        items.forEach((h, k) => {
+          const sh = (k - (items.length - 1) / 2) * 9;
+          const toA = h.palace === a;
+          const sx = (toA ? bx : ax) + px * sh, sy = (toA ? by : ay) + py * sh;
+          const ex = (toA ? ax : bx) + px * sh, ey = (toA ? ay : by) + py * sh;
+          const vl = Math.hypot(ex - sx, ey - sy), vx = (ex - sx) / vl, vy = (ey - sy) / vl;
+          out.push({ palace: h.palace, hua: h.hua, star: h.star, centripetal: true, long: true,
+            from: [sx + vx * 3, sy + vy * 3], to: [ex + vx * 2, ey + vy * 2] });
+        });
+      }
+    }
     return out;
   }
 
@@ -260,9 +295,11 @@
       const [x1, y1] = a.from, [x2, y2] = a.to;
       const d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d, nx = -uy, ny = ux;
       const c = colorOf(a.hua);
-      return '<line x1="' + f(x1) + '" y1="' + f(y1) + '" x2="' + f(x2) + '" y2="' + f(y2) + '" stroke="' + c + '" stroke-width="1.8" stroke-linecap="round"/>' +
+      // 長線穿過中宮：略透明，不完全蓋住中宮文字
+      return '<line x1="' + f(x1) + '" y1="' + f(y1) + '" x2="' + f(x2) + '" y2="' + f(y2) + '" stroke="' + c + '" stroke-width="' + (a.long ? '1.6' : '1.8') + '"' +
+        (a.long ? ' stroke-opacity="0.78" class="sh-long"' : '') + ' stroke-linecap="round"/>' +
         '<path d="M' + f(x2 + ux * 2) + ' ' + f(y2 + uy * 2) + 'L' + f(x2 - ux * 4 + nx * 3.2) + ' ' + f(y2 - uy * 4 + ny * 3.2) +
-        'L' + f(x2 - ux * 4 - nx * 3.2) + ' ' + f(y2 - uy * 4 - ny * 3.2) + 'Z" fill="' + c + '"><title>' + esc(a.star + (a.centripetal ? ' 向心自化' : ' 離心自化') + a.hua) + '</title></path>';
+        'L' + f(x2 - ux * 4 - nx * 3.2) + ' ' + f(y2 - uy * 4 - ny * 3.2) + 'Z" fill="' + c + '"' + (a.long ? ' fill-opacity="0.78"' : '') + '><title>' + esc(a.star + (a.centripetal ? ' 向心自化' : ' 離心自化') + a.hua) + '</title></path>';
     }).join('');
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size.w + '" height="' + size.h + '" style="overflow:visible">' + body + '</svg>';
   }
