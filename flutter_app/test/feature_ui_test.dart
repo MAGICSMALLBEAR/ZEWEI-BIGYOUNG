@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,6 +11,7 @@ import 'package:ziwei/chart_type.dart';
 import 'package:ziwei/dial_chart_ui.dart';
 import 'package:ziwei/flying_painter.dart';
 import 'package:ziwei/library_data.dart';
+import 'package:ziwei/annotation.dart';
 import 'package:ziwei/extra.dart' as ex;
 import 'package:ziwei/bazi.dart' as bz;
 import 'package:ziwei/ziwei.dart' as zw;
@@ -657,6 +659,134 @@ void main() {
 
     await openTool(tester, '雙人看盤');
     expect(find.byKey(const ValueKey('dual-annotations')), findsOneWidget, reason: '雙人看盤顯示已存筆跡');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('畫筆進階：飛化箭頭吸附宮位、印章序號、文字字級底色、雷射筆不存檔、選取移動改色、圖層、只用觸控筆', (tester) async {
+    await start(tester);
+    Map? annoMap() => memoryData.records.firstOrNull?['annotations'] as Map?;
+    List annos() => (annoMap()?['strokes'] as List?) ?? const [];
+    await tap(tester, find.byKey(const ValueKey('board-draw-btn')));
+    await openTool(tester, '儲存命盤');
+    await tester.enterText(field('姓名／稱呼 *'), '畫筆進階');
+    await tap(tester, find.text('確定儲存'));
+    await settle(tester);
+    // 等「已儲存」提示收起，不擋住畫筆鍵
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+    if (find.byKey(const ValueKey('annotation-toolbar')).evaluate().isEmpty) {
+      await tap(tester, find.byKey(const ValueKey('board-draw-btn')));
+    }
+    final layer = find.byKey(const ValueKey('annotation-input'));
+    Future<Offset> cell(int c, int r) async {
+      await tester.ensureVisible(layer);
+      await tester.pump();
+      final rc = tester.getRect(layer);
+      return rc.topLeft + Offset(rc.width * (c + 0.5) / 4, rc.height * (r + 0.5) / 4);
+    }
+
+    // 飛化箭頭：選「忌」，從左上宮拖到右下宮，吸附在兩宮中心、顏色跟四化
+    await tap(tester, find.byKey(const ValueKey('anno-tool-fly')));
+    await tap(tester, find.byKey(const ValueKey('anno-hua-忌')));
+    var from = await cell(0, 0);
+    await tester.timedDragFrom(from + const Offset(6, 4), (await cell(3, 3)) - from, const Duration(milliseconds: 300));
+    await settle(tester);
+    final fly = annos().last as Map;
+    expect([fly['k'], fly['t'], fly['c']], ['fly', '忌', '#d83b01']);
+    expect(fly['p'], [[0.125, 0.125], [0.875, 0.875]]);
+    // 從中宮開始拉不成立
+    from = await cell(1, 1);
+    await tester.timedDragFrom(from, const Offset(80, 0), const Duration(milliseconds: 300));
+    await settle(tester);
+    expect(annos(), hasLength(1));
+
+    // 印章：序號自動遞增，也可換成符號
+    await tap(tester, find.byKey(const ValueKey('anno-tool-stamp')));
+    await tester.tapAt(await cell(1, 0));
+    await settle(tester);
+    await tester.tapAt(await cell(2, 0));
+    await settle(tester);
+    expect(annos().where((e) => e['k'] == 'stamp').map((e) => e['t']), ['1', '2']);
+    await tap(tester, find.byKey(const ValueKey('anno-stamp-✓')));
+    await tester.tapAt(await cell(3, 0));
+    await settle(tester);
+    expect((annos().last as Map)['t'], '✓');
+
+    // 文字：特大字＋底色
+    await tap(tester, find.byKey(const ValueKey('anno-tool-text')));
+    await tap(tester, find.byKey(const ValueKey('anno-size-特大')));
+    await tester.tapAt(await cell(0, 1));
+    await settle(tester);
+    await tester.enterText(find.byKey(const ValueKey('anno-text-field')), '重點');
+    await tap(tester, find.byKey(const ValueKey('anno-text-ok')));
+    final txt = annos().last as Map;
+    expect([txt['t'], txt['f'], txt['b']], ['重點', 0.07, true]);
+
+    // 雷射筆：畫完看得到、不存檔，約 2 秒後淡掉
+    final before = annos().length;
+    await tap(tester, find.byKey(const ValueKey('anno-tool-laser')));
+    await tester.timedDragFrom(await cell(0, 2), const Offset(60, 20), const Duration(milliseconds: 200));
+    await tester.pump();
+    AnnotationPainter painter() => tester
+        .widget<CustomPaint>(find.descendant(of: layer, matching: find.byType(CustomPaint)))
+        .painter as AnnotationPainter;
+    expect(painter().laser, hasLength(1));
+    expect(painter().laserAlpha, 1);
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(painter().laserAlpha, inExclusiveRange(0, 1), reason: '停留 1.2 秒後開始淡出');
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pump();
+    expect(painter().laser, isEmpty);
+    expect(annos(), hasLength(before), reason: '雷射筆不存檔');
+
+    // 選取：拖曳序號 1 往下移、改顏色、刪除
+    await tap(tester, find.byKey(const ValueKey('anno-tool-select')));
+    final idx = annos().indexWhere((e) => e['t'] == '1');
+    final y0 = ((annos()[idx]['p'] as List).first as List)[1] as num;
+    await tester.timedDragFrom(await cell(1, 0), const Offset(0, 40), const Duration(milliseconds: 300));
+    await settle(tester);
+    expect(((annos()[idx]['p'] as List).first as List)[1] as num, greaterThan(y0), reason: '拖曳移動');
+    expect(find.byKey(const ValueKey('anno-sel-delete')), findsOneWidget);
+    await tap(tester, find.byKey(ValueKey('anno-color-${annotationColors[1].toRadixString(16)}')));
+    expect(annos()[idx]['c'], '#1565c0', reason: '選取後改顏色');
+    await tap(tester, find.byKey(const ValueKey('anno-sel-delete')));
+    expect(annos().where((e) => e['t'] == '1'), isEmpty);
+
+    // 圖層：新增「流年」，新筆畫在這一層；隱藏、刪除（連同該層筆跡）
+    await tap(tester, find.byKey(const ValueKey('anno-layer-add')));
+    await tester.enterText(find.byKey(const ValueKey('anno-layer-name')), '流年');
+    await tap(tester, find.byKey(const ValueKey('anno-layer-name-ok')));
+    expect(annoMap()!['layers'], [{'n': '圖層 1'}, {'n': '流年'}]);
+    await tap(tester, find.byKey(const ValueKey('anno-tool-rect')));
+    await tester.timedDragFrom(await cell(3, 1), const Offset(30, 30), const Duration(milliseconds: 300));
+    await settle(tester);
+    expect((annos().last as Map)['l'], 1);
+    await tap(tester, find.byKey(const ValueKey('anno-layer-eye-1')));
+    expect(annoMap()!['layers'], [{'n': '圖層 1'}, {'n': '流年', 'h': true}]);
+    await tap(tester, find.byKey(const ValueKey('anno-layer-delete')));
+    await tap(tester, find.byKey(const ValueKey('anno-layer-delete-ok')));
+    expect(annoMap()!.containsKey('layers'), isFalse);
+    expect(annos().where((e) => e['l'] == 1), isEmpty);
+
+    // 只用觸控筆：手指拖曳不畫，觸控筆才畫；設定存在本機
+    await tap(tester, find.byKey(const ValueKey('anno-stylus')));
+    expect(memoryData.settings['annoStylusOnly'], isTrue);
+    await tap(tester, find.byKey(const ValueKey('anno-tool-pen')));
+    final n0 = annos().length;
+    await tester.timedDragFrom(await cell(0, 3), const Offset(60, -20), const Duration(milliseconds: 300));
+    await settle(tester);
+    expect(annos(), hasLength(n0), reason: '手指不畫線');
+    final g = await tester.startGesture(await cell(0, 3), kind: PointerDeviceKind.stylus);
+    for (var i = 0; i < 6; i++) {
+      await g.moveBy(const Offset(10, -3));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await settle(tester);
+    expect(annos(), hasLength(n0 + 1), reason: '觸控筆畫線');
+    expect(LibraryData.shareableSettings(memoryData.settings).containsKey('annoStylusOnly'), isFalse, reason: '不跟著備份');
+    await tap(tester, find.byKey(const ValueKey('anno-stylus')));
+    expect(memoryData.settings['annoStylusOnly'], isFalse);
     expect(tester.takeException(), isNull);
   });
 

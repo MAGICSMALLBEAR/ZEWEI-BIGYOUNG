@@ -1,6 +1,49 @@
-// 畫筆標註資料格式與橡皮擦判定（與 PWA mobile/annotate_test.mjs 相同案例）
+// 畫筆標註資料格式與橡皮擦判定（與 PWA mobile/annotate_test.mjs 相同案例），
+// 並與 PWA 讀同一份 app/fixtures/annotate.json 對跑：飛化箭頭、印章、文字字級與底色、圖層、雷射筆、選取、繪圖指令
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ziwei/annotation.dart';
+
+Map<String, dynamic> _js(Stroke s) => {
+      'k': s.kind,
+      'c': s.hex,
+      'w': s.width,
+      'p': [
+        for (final p in s.points) [p.dx, p.dy]
+      ],
+      't': s.text,
+      'l': s.layer,
+      if (s.size != null) 'f': s.size,
+      if (s.bg) 'b': true,
+    };
+Map<String, dynamic> _jsLayer(AnnoLayer l) => {'n': l.name, 'h': l.hidden};
+Map<String, dynamic> _geom(FlyGeom g) => {'x1': g.x1, 'y1': g.y1, 'x2': g.x2, 'y2': g.y2, 'mx': g.mx, 'my': g.my, 'r': g.r};
+List<Stroke> _strokes(dynamic list) => [for (final e in list as List) Stroke.fromJson(e)!];
+List<AnnoLayer> _layers(dynamic list) => [for (final e in list as List) AnnoLayer(e['n'] as String, e['h'] == true)];
+Offset _pt(dynamic p) => Offset((p[0] as num).toDouble(), (p[1] as num).toDouble());
+
+/// 深度比較；數字容許 0.011（基準檔的像素位置四捨五入到小數 2 位）
+void _same(dynamic got, dynamic want, String path) {
+  if (want is num && got is num) {
+    expect((got - want).abs() <= 0.011, isTrue, reason: '$path：$got ≠ $want');
+  } else if (want is List) {
+    expect(got, isA<List>(), reason: path);
+    expect((got as List).length, want.length, reason: '$path 長度');
+    for (var i = 0; i < want.length; i++) {
+      _same(got[i], want[i], '$path[$i]');
+    }
+  } else if (want is Map) {
+    expect(got, isA<Map>(), reason: path);
+    expect((got as Map).keys.toSet(), want.keys.toSet(), reason: '$path 欄位');
+    for (final k in want.keys) {
+      _same(got[k], want[k], '$path.$k');
+    }
+  } else {
+    expect(got, want, reason: path);
+  }
+}
 
 void main() {
   final strokes = [
@@ -55,7 +98,7 @@ void main() {
   test('控制器：新增、刪除、清除與復原重做，每次變動都通知存檔', () {
     final c = AnnotationController();
     final saved = <int>[];
-    c.onChanged = (s) => saved.add(s.length);
+    c.onChanged = (d) => saved.add(d.strokes.length);
     c.add(strokes[0]);
     c.add(strokes[1]);
     c.removeAt(0);
@@ -103,5 +146,134 @@ void main() {
     expect(c.limitHit, isFalse);
     c.add(line);
     expect(c.strokes.last.points, hasLength(2), reason: '收筆抽稀');
+  });
+
+  group('與 PWA 對跑 app/fixtures/annotate.json', () {
+    final fx = jsonDecode(File('../app/fixtures/annotate.json').readAsStringSync()) as Map<String, dynamic>;
+    final rich = _strokes(fx['rich']);
+    final layers3 = _layers(fx['layers3']);
+
+    test('讀檔正規化（新欄位、不合格的飛化與印章、雷射筆不存檔）', () {
+      for (final c in fx['strokeOf'] as List) {
+        final s = Stroke.fromJson(c['in']);
+        if (c['out'] == null) {
+          expect(s, isNull, reason: '${c['in']}');
+        } else {
+          _same(_js(s!), c['out'], '${c['in']}');
+        }
+      }
+    });
+
+    test('命盤紀錄讀寫與圖層', () {
+      for (final c in fx['docOf'] as List) {
+        final d = docOf(c['in'] as Map?);
+        _same({'strokes': d.strokes.map(_js).toList(), 'layers': d.layers.map(_jsLayer).toList()}, c['out'], 'docOf');
+        _same(annotationsJson(d.strokes, d.layers), c['json'], 'toJson');
+      }
+    });
+
+    test('圖層操作', () {
+      var d = AnnoDoc(rich);
+      final steps = <String, AnnoDoc Function(AnnoDoc)>{
+        '起始': (x) => x,
+        '加大限': (x) => addAnnoLayer(x, '大限'),
+        '加空白名稱': (x) => addAnnoLayer(x, '   '),
+        '改名': (x) => renameAnnoLayer(x, 2, '流年流年流年流年流年流年'),
+        '隱藏第二層': (x) => setAnnoLayerHidden(x, 1, true),
+        '刪第二層': (x) => deleteAnnoLayer(x, 1),
+        '刪超出': (x) => deleteAnnoLayer(x, 5),
+        '刪第一層': (x) => deleteAnnoLayer(x, 0),
+        '只剩一層不刪': (x) => deleteAnnoLayer(x, 0),
+        '加滿': (x) {
+          var y = x;
+          for (var i = 0; i < 7; i++) {
+            y = addAnnoLayer(y, suggestLayerName(y.layers));
+          }
+          return y;
+        },
+      };
+      final want = fx['layerSteps'] as List;
+      expect(want.map((e) => e['step']), steps.keys);
+      var i = 0;
+      for (final f in steps.values) {
+        d = f(d);
+        _same(annotationsJson(d.strokes, d.layers), want[i]['json'], '${want[i]['step']}');
+        expect(suggestLayerName(d.layers), want[i]['suggest']);
+        i++;
+      }
+    });
+
+    test('宮格吸附、飛化箭頭位置、雷射筆淡出、序號、平移、字寬', () {
+      for (final c in fx['palaceCell'] as List) {
+        final got = palaceCell(_pt(c['p']));
+        _same(got == null ? null : [got.$1, got.$2], c['out'], 'palaceCell ${c['p']}');
+      }
+      for (final c in fx['snapFly'] as List) {
+        final got = snapFly(_pt(c['a']), _pt(c['b']));
+        _same(got?.map((o) => [o.dx, o.dy]).toList(), c['out'], 'snapFly ${c['a']}');
+      }
+      final flies = [
+        for (final s in rich.where((s) => s.kind == 'fly')) flyGeom(s, 400, 500),
+        flyGeom(const Stroke('fly', 0, 0.007, [Offset(0.875, 0.125), Offset(0.875, 0.125)], '祿'), 360, 360),
+        flyGeom(const Stroke('fly', 0, 0.007, [Offset(0.125, 0.375), Offset(0.875, 0.375)], '祿'), 800, 600),
+      ];
+      _same(flies.map(_geom).toList(), fx['flyGeom'], 'flyGeom');
+      for (final c in fx['laserAlpha'] as List) {
+        _same(laserAlpha(c[0] as int), c[1], 'laserAlpha ${c[0]}');
+      }
+      const stamps = [
+        Stroke('stamp', 0, 0.007, [Offset.zero], '99'),
+        Stroke('stamp', 0, 0.007, [Offset.zero], '7'),
+      ];
+      expect([
+        nextStampNumber(const [], 0),
+        nextStampNumber(rich, 0),
+        nextStampNumber(rich, 1),
+        nextStampNumber(rich, 2),
+        nextStampNumber(stamps, 0),
+      ], fx['nextStampNumber']);
+      _same([
+        _js(translateStroke(rich[0], 0.1, -0.05)),
+        _js(translateStroke(rich[3], 1, 1)),
+        _js(translateStroke(rich[5], 0.2, 0.2)),
+        _js(translateStroke(rich[8], -0.5, 0)),
+      ], fx['translate'], 'translate');
+      for (final c in fx['textEm'] as List) {
+        _same(textEm(c[0] as String), c[1], 'textEm ${c[0]}');
+      }
+    });
+
+    test('點選與橡皮擦（含隱藏圖層）', () {
+      for (final c in fx['hit'] as List) {
+        final p = _pt(c['p']);
+        expect(hitStroke(rich, p, 1.25), c['all'], reason: '${c['p']}');
+        expect(hitStroke(rich, p, 1.25, layers: layers3), c['layered'], reason: '${c['p']} 分圖層');
+      }
+    });
+
+    test('繪圖指令（App 畫布與 PWA SVG、分享圖同一組）', () {
+      const laser = [
+        Stroke('laser', 0xFFD32F2F, 0.007, [Offset(0.2, 0.2), Offset(0.3, 0.25), Offset(0.4, 0.2)]),
+        Stroke('laser', 0xFFD32F2F, 0.007, [Offset(0.6, 0.6)]),
+      ];
+      final got = {
+        '全部': annotationOps(rich, 400, 500),
+        '隱藏大限、選取第 6 筆': annotationOps(rich, 400, 500, layers: layers3, selected: 6),
+        '選取隱藏中的筆不畫框': annotationOps(rich, 400, 500, layers: layers3, selected: 9),
+        '畫到一半＋雷射筆淡出': annotationOps(strokes.sublist(0, 1), 300, 360,
+            preview: const Stroke('arrow', 0xFF000000, 0.007, [Offset(0.1, 0.1), Offset(0.4, 0.3)]),
+            laser: laser,
+            laserAlpha: 0.5),
+        '雷射筆畫到一半': annotationOps(const [], 300, 360,
+            preview: const Stroke('laser', 0xFF1565C0, 0.004, [Offset(0.1, 0.1), Offset(0.2, 0.2)])),
+        '雷射筆已淡完': annotationOps(const [], 300, 360,
+            laser: const [Stroke('laser', 0xFF1565C0, 0.004, [Offset(0.1, 0.1), Offset(0.2, 0.2)])], laserAlpha: 0),
+      };
+      final want = fx['ops'] as List;
+      expect(want.map((e) => e['name']), got.keys);
+      for (final c in want) {
+        _same(got[c['name']], c['ops'], '${c['name']}');
+      }
+    });
   });
 }

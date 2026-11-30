@@ -1806,6 +1806,90 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
       check(histAnno().strokes.map((s) => s.k).join() === 'pen', '復原文字');
       globalThis.prompt = prevPrompt;
     }
+    // 0.71.0：飛化箭頭、印章、文字字級與底色、雷射筆、選取移動改色、圖層、只用觸控筆
+    {
+      // 假 DOM 的盤面 320×200：宮格（欄 c、列 r）中心
+      const at = (c, r) => [(c + 0.5) * 80, (r + 0.5) * 50];
+      const strokesNow = () => histAnno().strokes;
+      const last = () => strokesNow()[strokesNow().length - 1];
+      draw({ draw: 'tool', v: 'fly' });
+      check(store.drawBar.innerHTML.includes('data-draw="hua" data-v="忌"'), '飛化工具顯示祿權科忌');
+      draw({ draw: 'hua', v: '忌' });
+      drag(...at(0, 0), ...at(3, 3));
+      check(last().k === 'fly' && last().t === '忌' && last().c === '#d83b01' && JSON.stringify(last().p) === '[[0.125,0.125],[0.875,0.875]]',
+        '飛化箭頭吸附兩宮中心：' + JSON.stringify(last()));
+      check(annoL().innerHTML.includes('>忌</text>'), '飛化箭頭畫出四化標籤');
+      const n0 = strokesNow().length;
+      drag(...at(1.2, 1.2), ...at(3, 1));
+      check(strokesNow().length === n0, '從中宮開始拉不成立');
+
+      draw({ draw: 'tool', v: 'stamp' });
+      drag(...at(1, 0), ...at(1, 0));
+      drag(...at(2, 0), ...at(2, 0));
+      check(strokesNow().filter((s) => s.k === 'stamp').map((s) => s.t).join() === '1,2', '序號印章自動遞增');
+      draw({ draw: 'stamp', v: '科' });
+      drag(...at(3, 0), ...at(3, 0));
+      check(last().t === '科' && last().c === '#0078d4', '四化印章用四化顏色');
+
+      draw({ draw: 'tool', v: 'text' });
+      draw({ draw: 'size', v: '0.07' });
+      drag(...at(0, 1), ...at(0, 1));
+      document.getElementById('annoTextIn').value = '重點';
+      act({ act: 'atOk' });
+      check(last().t === '重點' && last().f === 0.07 && last().b === true, '文字字級與底色：' + JSON.stringify(last()));
+      check(annoL().innerHTML.includes('fill-opacity="0.82"'), '文字底色畫出');
+
+      const nL = strokesNow().length;
+      draw({ draw: 'tool', v: 'laser' });
+      check(store.drawBar.innerHTML.includes('不會存檔'), '雷射筆說明');
+      drag(...at(0, 2), ...at(1, 2));
+      check(strokesNow().length === nL && annoL().innerHTML.includes('stroke-opacity="0.28"'), '雷射筆畫出但不存檔');
+
+      draw({ draw: 'tool', v: 'select' });
+      const iStamp = strokesNow().findIndex((s) => s.t === '1');
+      const y0 = strokesNow()[iStamp].p[0][1];
+      drag(...at(1, 0), at(1, 0)[0], at(1, 0)[1] + 20);
+      check(strokesNow()[iStamp].p[0][1] > y0, '選取後拖曳移動');
+      check(store.drawBar.innerHTML.includes('data-draw="selDel"') && annoL().innerHTML.includes('stroke-dasharray'), '選取框與刪除鍵');
+      draw({ draw: 'color', v: '#1565c0' });
+      check(strokesNow()[iStamp].c === '#1565c0', '選取後改顏色');
+      draw({ draw: 'selDel' });
+      check(!strokesNow().some((s) => s.t === '1'), '刪除選取的筆');
+
+      draw({ draw: 'layerAdd' });
+      check(store.sheetContent.innerHTML.includes('id="annoLayerIn"') && store.sheetContent.innerHTML.includes('value="本命"'), '新增圖層建議名稱');
+      document.getElementById('annoLayerIn').value = '流年';
+      act({ act: 'alOk' });
+      check(JSON.stringify(histAnno().layers) === '[{"n":"圖層 1"},{"n":"流年"}]', '新增圖層並存檔：' + JSON.stringify(histAnno().layers));
+      draw({ draw: 'tool', v: 'rect' });
+      drag(...at(3, 1), at(3, 1)[0] + 20, at(3, 1)[1] + 20);
+      check(last().k === 'rect' && last().l === 1, '新筆畫在目前圖層');
+      check(annoL().innerHTML.includes('fill="none" stroke-linejoin'), '方框畫出');
+      draw({ draw: 'eye', v: '1' });
+      check(histAnno().layers[1].h === true && !annoL().innerHTML.includes('fill="none" stroke-linejoin'), '隱藏圖層不畫');
+      draw({ draw: 'layerDel' });
+      check(!histAnno().layers && !strokesNow().some((s) => (s.l || 0) === 1), '刪除圖層連同筆跡：' + JSON.stringify(histAnno().layers));
+
+      const prefsNow = () => JSON.parse(globalThis.localStorage.getItem('ziwei.prefs') || '{}');
+      draw({ draw: 'stylus' });
+      check(prefsNow().annoStylusOnly === true && store.drawBar.innerHTML.includes('手指一指捲動'), '只用觸控筆設定');
+      draw({ draw: 'tool', v: 'pen' });
+      const nP = strokesNow().length;
+      const L = annoL();
+      const ptr = (type, id) => [
+        { clientX: 50, clientY: 300, pointerType: type, pointerId: id, preventDefault() {} },
+        { clientX: 80, clientY: 280, pointerType: type, pointerId: id },
+      ];
+      { const [d0, d1] = ptr('touch', 7); L.onpointerdown(d0); L.onpointermove(d1); L.onpointerup(d1); }
+      check(strokesNow().length === nP, '只用觸控筆時手指不畫');
+      { const [d0, d1] = ptr('pen', 8); L.onpointerdown(d0); L.onpointermove(d1); L.onpointerup(d1); }
+      check(strokesNow().length === nP + 1, '觸控筆照常畫');
+      check(!window.ZiweiBackup.PREF_KEYS.includes('annoStylusOnly'), '只用觸控筆不進備份');
+      draw({ draw: 'stylus' });
+      check(prefsNow().annoStylusOnly === false, '關閉只用觸控筆');
+      draw({ draw: 'undo' });
+      draw({ draw: 'tool', v: 'pen' });
+    }
     draw({ draw: 'done' });
     check(store.drawBar.innerHTML === '' && store.zoomBar.innerHTML.includes('data-z="annoVis"'), '完成後可隱藏筆跡');
     zb('annoVis');

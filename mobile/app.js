@@ -3940,7 +3940,7 @@
     const center = '<div class="dcenter"><div class="ctitle">' + escHtml(s.name) + '</div>' +
       rows.map(([k, v]) => '<div class="crow"><b>' + k + '</b>' + escHtml(v) + '</div>').join('') + bz +
       '<div class="legend"><i class="hua n">本命</i>' + (ov ? '<i class="hua d">大限</i><i class="hua a">流年</i>' : '') + '</div></div>';
-    const strokes = AN && s.record ? AN.strokesOf(s.record) : [];
+    const strokes = AN && s.record ? (() => { const d = AN.docOf(s.record); return AN.visibleStrokes(d.strokes, d.layers); })() : [];
     return '<div class="dgrid" data-side="' + side + '">' + cells + center +
       (strokes.length ? '<div class="flylayer dannolayer" data-side="' + side + '"></div>' : '') + '</div>';
   }
@@ -3976,21 +3976,33 @@
     if (AN && el.querySelectorAll) {
       el.querySelectorAll('.dannolayer').forEach((ly) => {
         const s = d.sides[+ly.dataset.side], g = ly.parentNode;
-        if (s && s.record && g) ly.innerHTML = AN.toSvg(AN.strokesOf(s.record), g.clientWidth || 400, g.clientHeight || 500);
+        if (s && s.record && g) {
+          const dd = AN.docOf(s.record);
+          ly.innerHTML = AN.toSvg(dd.strokes, g.clientWidth || 400, g.clientHeight || 500, null, { layers: dd.layers });
+        }
       });
     }
   }
 
   // ---------------------------------------------------------- 畫筆標註（同 App annotation.dart；筆跡存在命盤紀錄 annotations）
+  // 工具：筆、螢光筆、雷射筆（不存檔、約 2 秒淡出）、箭頭、飛化（吸附宮位）、直線、方框、圓圈、文字（字級、底色）、印章（序號、符號、四化）、選取（移動、改色）、橡皮擦；
+  // 圖層（最多 6 層，可隱藏，隱藏的層不進分享圖）；只用觸控筆畫（手指一指捲動、兩指縮放）
   const AN = window.ZiweiAnnotate;
-  state.anno = { strokes: [], undo: [], redo: [], tool: 'pen', color: AN ? AN.COLORS[0] : '#d32f2f', width: 0.007, editing: false, visible: true, key: null, preview: null };
+  state.anno = {
+    strokes: [], layers: AN ? AN.layersOf(null) : [], active: 0, undo: [], redo: [],
+    tool: 'pen', color: AN ? AN.COLORS[0] : '#d32f2f', width: 0.007, textSize: 0.035, textBg: true, stamp: '#', flyHua: '祿',
+    editing: false, visible: true, key: null, preview: null, selected: null, moving: null, laser: [], laserUp: null, laserTimer: null,
+  };
+  /** 只用觸控筆畫（存在本機顯示設定，不進備份：手機沒有筆） */
+  const annoStylusOnly = () => prefs().annoStylusOnly === true;
+  const annoDoc = () => ({ strokes: state.anno.strokes, layers: state.anno.layers });
   function annoKey() {
     const s = savedEntry();
     if (s) return histKey(currentInput());
     const c = state.chart;
     return c ? 'unsaved:' + c.birthSolar.y + '-' + c.birthSolar.m + '-' + c.birthSolar.d + ' ' + c.birthTime + ' ' + c.gender : '';
   }
-  /** 換盤時載入該盤筆跡；未存檔時畫的筆跡在儲存命盤後一併寫入 */
+  /** 換盤時載入該盤筆跡與圖層；未存檔時畫的筆跡在儲存命盤後一併寫入 */
   function syncAnno() {
     if (!AN) return;
     const a = state.anno, k = annoKey();
@@ -3998,47 +4010,76 @@
     const saved = savedEntry();
     const c = state.chart;
     const unsavedSig = c ? 'unsaved:' + c.birthSolar.y + '-' + c.birthSolar.m + '-' + c.birthSolar.d + ' ' + c.birthTime + ' ' + c.gender : '';
-    const carry = unsavedSig && a.key === unsavedSig && saved && !AN.strokesOf(saved).length && a.strokes.length ? a.strokes : null;
+    const carry = unsavedSig && a.key === unsavedSig && saved && AN.isEmptyDoc(AN.strokesOf(saved), AN.layersOf(saved.annotations)) &&
+      !AN.isEmptyDoc(a.strokes, a.layers);
     a.key = k;
     if (carry) { saveAnno(); return; }
-    a.strokes = saved ? AN.strokesOf(saved) : [];
-    a.undo = []; a.redo = []; a.preview = null; a.editing = false; a.tool = 'pen';
+    const d = saved ? AN.docOf(saved) : { strokes: [], layers: AN.layersOf(null) };
+    a.strokes = d.strokes; a.layers = d.layers; a.active = 0;
+    a.undo = []; a.redo = []; a.preview = null; a.editing = false; a.tool = 'pen'; a.selected = null; a.moving = null; a.laser = []; a.laserUp = null;
   }
   function saveAnno() {
     const k = histKey(currentInput());
     if (!savedEntry()) return;
-    const strokes = state.anno.strokes;
+    const a = state.anno;
     saveList('ziwei.history', history().map((i) => {
       if (histKey(i) !== k) return i;
       const n = { ...i };
-      if (strokes.length) n.annotations = AN.toJson(strokes); else delete n.annotations;
+      if (!AN.isEmptyDoc(a.strokes, a.layers)) n.annotations = AN.toJson(a.strokes, a.layers); else delete n.annotations;
       return n;
     }));
   }
-  function annoCommit(next) {
+  function annoFix() {
     const a = state.anno;
-    a.undo.push(a.strokes); a.redo = []; a.strokes = next; a.preview = null; a.limitHit = false;
+    if (a.active >= a.layers.length) a.active = a.layers.length - 1;
+    if (a.active < 0) a.active = 0;
+    if (a.selected != null && (!a.strokes[a.selected] || (a.layers[a.strokes[a.selected].l || 0] || {}).h)) a.selected = null;
+  }
+  function annoCommit(next, nextLayers) {
+    const a = state.anno;
+    a.undo.push(annoDoc()); a.redo = [];
+    a.strokes = next;
+    if (nextLayers) a.layers = nextLayers;
+    a.preview = null; a.moving = null; a.limitHit = false;
+    annoFix();
     saveAnno(); drawAnno(); renderDrawBar();
   }
-  /** 加一筆：筆與螢光筆先抽稀；超過筆數或總點數上限就不加，工具列顯示提示（同 AnnotationController.add） */
+  function annoRestore(d) {
+    const a = state.anno;
+    a.strokes = d.strokes; a.layers = d.layers; a.selected = null; a.moving = null; a.limitHit = false;
+    annoFix();
+    saveAnno(); drawAnno();
+  }
+  /** 加一筆：畫在目前圖層（該層隱藏時一併顯示）；筆與螢光筆先抽稀；超過筆數或總點數上限就不加，工具列顯示提示（同 AnnotationController.add） */
   function annoAdd(stroke) {
     const a = state.anno, f = AN.finish(stroke);
     if (!AN.canAdd(a.strokes, f)) { a.limitHit = true; a.preview = null; drawAnno(); renderDrawBar(); return; }
-    annoCommit(a.strokes.concat([f]));
+    const l = f.l || 0;
+    annoCommit(a.strokes.concat([f]), a.layers[l] && a.layers[l].h ? AN.setLayerHidden(annoDoc(), l, false).layers : null);
   }
-  /** 文字工具的輸入面板（同 App 的「加入文字」對話框；取代瀏覽器內建 prompt） */
-  function annoAskText(at) {
+  const annoSel = () => {
     const a = state.anno;
-    showSheet('<h2>加入文字</h2>' +
-      '<input type="text" id="annoTextIn" maxlength="' + AN.MAX_TEXT + '" placeholder="例如：這一年換工作" style="width:100%;font-size:calc(15px * var(--fs, 1));padding:8px;" autocomplete="off">' +
-      '<p class="meta" id="annoTextCount">0 / ' + AN.MAX_TEXT + '</p>' +
+    return a.tool === 'select' && a.selected != null ? a.strokes[a.selected] || null : null;
+  };
+  function annoReplaceSelected(n) {
+    const a = state.anno;
+    if (a.selected == null || !a.strokes[a.selected]) return;
+    const next = a.strokes.slice();
+    next[a.selected] = n;
+    annoCommit(next);
+  }
+  /** 文字工具的輸入面板（同 App 的「加入文字」對話框；取代瀏覽器內建 prompt）；initial 有值時為修改 */
+  function annoAskText(initial, done) {
+    showSheet('<h2>' + (initial ? '修改文字' : '加入文字') + '</h2>' +
+      '<input type="text" id="annoTextIn" maxlength="' + AN.MAX_TEXT + '" value="' + escHtml(initial || '') + '" placeholder="例如：這一年換工作" style="width:100%;font-size:calc(15px * var(--fs, 1));padding:8px;" autocomplete="off">' +
+      '<p class="meta" id="annoTextCount">' + String(initial || '').length + ' / ' + AN.MAX_TEXT + '</p>' +
       '<div class="dsrow" style="justify-content:flex-end;gap:8px;"><button type="button" class="cand" data-act="atCancel">取消</button>' +
-      '<button type="button" class="go" data-act="atOk">加入</button></div>');
+      '<button type="button" class="go" data-act="atOk">' + (initial ? '修改' : '加入') + '</button></div>');
     const inp = $('annoTextIn');
     const ok = () => {
       const t = String((inp && inp.value) || '').trim().slice(0, AN.MAX_TEXT);
       closeSheet();
-      if (t) annoAdd({ k: 'text', c: a.color, w: a.width, p: [at], t });
+      if (t) done(t);
     };
     if (inp) {
       inp.oninput = () => { const c = $('annoTextCount'); if (c) c.textContent = inp.value.length + ' / ' + AN.MAX_TEXT; };
@@ -4050,17 +4091,52 @@
       else if (d.act === 'atCancel') closeSheet();
     };
   }
+  /** 圖層名稱輸入面板（新增、改名） */
+  function annoAskName(title, initial, done) {
+    showSheet('<h2>' + escHtml(title) + '</h2>' +
+      '<input type="text" id="annoLayerIn" maxlength="' + AN.MAX_LAYER_NAME + '" value="' + escHtml(initial || '') + '" placeholder="例如：大限、流年" style="width:100%;font-size:calc(15px * var(--fs, 1));padding:8px;" autocomplete="off">' +
+      '<div class="dsrow" style="justify-content:flex-end;gap:8px;margin-top:8px;"><button type="button" class="cand" data-act="alCancel">取消</button>' +
+      '<button type="button" class="go" data-act="alOk">確定</button></div>');
+    const inp = $('annoLayerIn');
+    const ok = () => { const n = String((inp && inp.value) || ''); closeSheet(); done(n); };
+    if (inp) inp.onkeydown = (e) => { if (e && e.key === 'Enter') { if (e.preventDefault) e.preventDefault(); ok(); } };
+    state.sheetAct = (d) => {
+      if (d.act === 'alOk') ok();
+      else if (d.act === 'alCancel') closeSheet();
+    };
+  }
   function gridSize() {
     const g = $('grid');
     return { w: (g && g.clientWidth) || 400, h: (g && g.clientHeight) || 500 };
+  }
+  const annoLaserAlpha = () => (state.anno.laserUp == null ? 1 : AN.laserAlpha(Date.now() - state.anno.laserUp));
+  /** 雷射筆淡出：每一格重畫，淡完就清掉 */
+  function annoLaserTick() {
+    const a = state.anno;
+    if (a.laserTimer) return;
+    const next = (f) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(f) : setTimeout(f, 40)) || true;
+    const step = () => {
+      a.laserTimer = null;
+      if (!a.laser.length || a.laserUp == null) return;
+      if (annoLaserAlpha() <= 0) { a.laser = []; a.laserUp = null; drawAnno(); return; }
+      drawAnno();
+      a.laserTimer = next(step);
+    };
+    a.laserTimer = next(step);
   }
   function drawAnno() {
     const layer = state.annoLayer, a = state.anno;
     if (!layer || !AN) return;
     if (layer.classList && typeof layer.classList.toggle === 'function') layer.classList.toggle('editing', a.editing);
-    if ((!a.visible && !a.editing) || (!a.strokes.length && !a.preview)) { layer.innerHTML = ''; return; }
+    const laserOn = a.laser.length || (a.preview && a.preview.k === 'laser');
+    if ((!a.visible && !a.editing) || (!a.strokes.length && !a.preview && !laserOn)) { layer.innerHTML = ''; return; }
     const { w, h } = gridSize();
-    layer.innerHTML = AN.toSvg(a.strokes, w, h, a.preview);
+    let strokes = a.strokes;
+    if (a.moving && strokes[a.moving.i]) {
+      strokes = strokes.slice();
+      strokes[a.moving.i] = AN.translate(strokes[a.moving.i], a.moving.dx, a.moving.dy);
+    }
+    layer.innerHTML = AN.toSvg(strokes, w, h, a.preview, { layers: a.layers, selected: a.editing ? a.selected : null, laser: a.laser, laserAlpha: annoLaserAlpha() });
   }
   function annoPoint(e) {
     const g = $('grid');
@@ -4068,42 +4144,151 @@
     return [(e.clientX - r.left) / (r.width || 1), (e.clientY - r.top) / (r.height || 1)];
   }
   function bindAnnoLayer(layer) {
-    let start = null, pts = [], moved = false;
+    let start = null, pts = [], moved = false, dragSel = false, pid = null, pinch = null;
+    const touches = new Map();
     const a = state.anno;
-    const make = (s0, p) => ({ k: a.tool, c: a.color, w: a.width, p: a.tool === 'pen' || a.tool === 'hl' ? pts.slice() : [s0, p], t: '' });
+    const idOf = (e) => (e && e.pointerId != null ? e.pointerId : 'p');
+    const isFinger = (e) => annoStylusOnly() && e && e.pointerType === 'touch';
+    const aspect = () => { const { w, h } = gridSize(); return h / w; };
+    const make = (s0, p) => ({ k: a.tool, c: a.color, w: a.width, p: a.tool === 'pen' || a.tool === 'hl' ? pts.slice() : [s0, p], t: '', l: a.active });
+    const flyPreview = (s0, p) => {
+      const cb = AN.palaceCell(p);
+      return { k: 'fly', c: AN.HUA_COLORS[a.flyHua], w: a.width, p: [AN.cellCenter(AN.palaceCell(s0)), cb ? AN.cellCenter(cb) : p], t: a.flyHua, l: a.active };
+    };
+    const erase = (p) => {
+      const i = AN.hitStroke(a.strokes, p, aspect(), null, a.layers);
+      if (i == null) return;
+      if (a.selected === i) a.selected = null; else if (a.selected != null && a.selected > i) a.selected--;
+      annoCommit(a.strokes.filter((_, k) => k !== i));
+    };
+    // 只用觸控筆時，手指一指捲動、兩指縮放（畫筆層擋住了瀏覽器原生手勢，改由這裡處理）
+    function fingerPan(e, phase) {
+      const id = idOf(e);
+      if (phase === 'down') {
+        touches.set(id, [e.clientX, e.clientY]);
+        if (touches.size === 2) {
+          const [p, q] = [...touches.values()];
+          pinch = { d: Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, z: state.zoom || 1 };
+        }
+        return;
+      }
+      if (phase === 'move') {
+        const prev = touches.get(id);
+        if (!prev) return;
+        touches.set(id, [e.clientX, e.clientY]);
+        if (touches.size >= 2 && pinch) {
+          const [p, q] = [...touches.values()];
+          setBoardZoom(pinch.z * (Math.hypot(p[0] - q[0], p[1] - q[1]) / pinch.d));
+          return;
+        }
+        const dx = e.clientX - prev[0], dy = e.clientY - prev[1], wrap = $('gridWrap');
+        if (wrap && wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft -= dx;
+        if (wrap && state.boardFull && wrap.scrollHeight > wrap.clientHeight) wrap.scrollTop -= dy;
+        else if (typeof window.scrollBy === 'function') window.scrollBy(0, -dy);
+        return;
+      }
+      touches.delete(id);
+      if (touches.size < 2) pinch = null;
+    }
     layer.onpointerdown = (e) => {
       if (!a.editing) return;
       if (e.preventDefault) e.preventDefault();
+      if (isFinger(e)) { fingerPan(e, 'down'); return; }
+      if (pid != null) return;
+      const p0 = annoPoint(e);
+      if (a.tool === 'fly' && !AN.palaceCell(p0)) return; // 飛化要從宮位開始拉
+      pid = idOf(e);
       if (layer.setPointerCapture && e.pointerId != null) { try { layer.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ } }
-      start = annoPoint(e); pts = [start]; moved = false;
+      start = p0; pts = [start]; moved = false; dragSel = false;
+      if (a.tool === 'select') {
+        const i = AN.hitStroke(a.strokes, start, aspect(), null, a.layers);
+        a.selected = i; a.moving = null;
+        dragSel = i != null && a.strokes[i].k !== 'fly';
+        drawAnno(); renderDrawBar();
+      } else if (a.tool === 'laser') a.laserUp = null;
     };
     layer.onpointermove = (e) => {
-      if (!a.editing || !start) return;
+      if (!a.editing) return;
+      if (isFinger(e)) { fingerPan(e, 'move'); return; }
+      if (!start || idOf(e) !== pid) return;
       const p = annoPoint(e);
       if (Math.hypot(p[0] - start[0], p[1] - start[1]) > 0.005) moved = true;
-      const { w, h } = gridSize();
-      if (a.tool === 'erase') { const i = AN.hitStroke(a.strokes, p, h / w); if (i != null) annoCommit(a.strokes.filter((_, k) => k !== i)); return; }
-      if (a.tool === 'text') return;
-      if (pts.length < AN.MAX_POINTS) pts.push(p);
-      a.preview = make(start, p); drawAnno();
+      switch (a.tool) {
+        case 'erase': erase(p); return;
+        case 'text': case 'stamp': return;
+        case 'select':
+          if (dragSel) { a.moving = { i: a.selected, dx: p[0] - start[0], dy: p[1] - start[1] }; drawAnno(); }
+          return;
+        case 'fly': a.preview = flyPreview(start, p); drawAnno(); return;
+        case 'laser':
+          if (pts.length < AN.MAX_POINTS) pts.push(p);
+          a.preview = { k: 'laser', c: a.color, w: a.width, p: pts.slice() }; drawAnno();
+          return;
+        default:
+          if (pts.length < AN.MAX_POINTS) pts.push(p);
+          a.preview = make(start, p); drawAnno();
+      }
     };
     layer.onpointerup = (e) => {
-      if (!a.editing || !start) return;
+      if (!a.editing) return;
+      if (isFinger(e)) { fingerPan(e, 'up'); return; }
+      if (!start || idOf(e) !== pid) return;
       const p = annoPoint(e), s0 = start;
-      start = null;
-      const { w, h } = gridSize();
-      if (a.tool === 'erase') { const i = AN.hitStroke(a.strokes, p, h / w); if (i != null) annoCommit(a.strokes.filter((_, k) => k !== i)); return; }
-      if (a.tool === 'text') { annoAskText(s0); return; }
-      if (!moved && a.tool !== 'pen' && a.tool !== 'hl') { a.preview = null; drawAnno(); return; }
-      if ((a.tool === 'pen' || a.tool === 'hl') && pts.length < AN.MAX_POINTS) pts.push(p);
-      annoAdd(make(s0, p));
+      start = null; pid = null;
+      switch (a.tool) {
+        case 'erase': erase(p); return;
+        case 'select':
+          if (dragSel && moved && a.selected != null) {
+            const n = AN.translate(a.strokes[a.selected], p[0] - s0[0], p[1] - s0[1]);
+            a.moving = null;
+            annoReplaceSelected(n);
+          } else if (a.moving) { a.moving = null; drawAnno(); }
+          dragSel = false;
+          return;
+        case 'text':
+          annoAskText('', (t) => {
+            const s = { k: 'text', c: a.color, w: a.width, p: [s0], t, l: a.active, f: a.textSize };
+            if (a.textBg) s.b = true;
+            annoAdd(s);
+          });
+          return;
+        case 'stamp': {
+          const t = a.stamp === '#' ? AN.nextStampNumber(a.strokes, a.active) : a.stamp;
+          annoAdd({ k: 'stamp', c: AN.HUA_COLORS[t] || a.color, w: a.width, p: [s0], t, l: a.active, f: a.textSize });
+          return;
+        }
+        case 'fly': {
+          const snap = AN.snapFly(s0, p);
+          if (!snap) { a.preview = null; drawAnno(); return; }
+          annoAdd({ k: 'fly', c: AN.HUA_COLORS[a.flyHua], w: a.width, p: snap, t: a.flyHua, l: a.active });
+          return;
+        }
+        case 'laser':
+          if (pts.length < AN.MAX_POINTS) pts.push(p);
+          a.laser = a.laser.concat([{ k: 'laser', c: a.color, w: a.width, p: pts.slice() }]);
+          a.laserUp = Date.now(); a.preview = null;
+          drawAnno(); annoLaserTick();
+          return;
+        case 'pen': case 'hl':
+          if (pts.length < AN.MAX_POINTS) pts.push(p);
+          annoAdd(make(s0, p));
+          return;
+        default:
+          if (!moved) { a.preview = null; drawAnno(); return; }
+          annoAdd(make(s0, p));
+      }
     };
-    layer.onpointercancel = () => { start = null; a.preview = null; drawAnno(); };
+    layer.onpointercancel = (e) => {
+      if (isFinger(e)) { fingerPan(e, 'up'); return; }
+      start = null; pid = null; dragSel = false; a.moving = null; a.preview = null; drawAnno();
+    };
   }
   function setAnnoEditing(on) {
-    state.anno.editing = !!on;
-    if (on) state.anno.visible = true;
-    state.anno.preview = null;
+    const a = state.anno;
+    a.editing = !!on;
+    if (on) a.visible = true;
+    else { a.selected = null; a.moving = null; a.laser = []; a.laserUp = null; }
+    a.preview = null;
     drawAnno(); renderDrawBar(); setBoardZoom(state.zoom || 1);
   }
   /** 畫筆工具列（畫筆模式時顯示在盤面上方） */
@@ -4111,31 +4296,131 @@
     const bar = $('drawBar'), a = state.anno;
     if (!bar || !AN) return;
     if (!a.editing) { bar.innerHTML = ''; return; }
-    const chip = (act, v, label, on) => '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-draw="' + act + '" data-v="' + v + '">' + label + '</button>';
+    const chip = (act, v, label, on, style) => '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-draw="' + act + '" data-v="' + escHtml(String(v)) + '"' +
+      (style ? ' style="' + style + '"' : '') + '>' + escHtml(label) + '</button>';
+    const note = (t) => '<span class="meta">' + t + '</span>';
+    const sel = annoSel(), kind = sel ? sel.k : a.tool;
+    const sizes = (cur) => note('字級') + AN.TEXT_SIZES.map(([l, v]) => chip('size', v, l, cur === v)).join('');
+    const huaStyle = (h) => (AN.HUA_COLORS[h] ? 'color:' + AN.HUA_COLORS[h] + ';font-weight:700' : '');
+    let opts = '';
+    if (kind === 'fly') opts = AN.HUA.map((h) => chip('hua', h, h, (sel ? sel.t : a.flyHua) === h, huaStyle(h))).join('') + (sel ? '' : note('從一宮拖到另一宮；點同一宮是自化'));
+    else if (kind === 'stamp') opts = (sel ? '' : AN.STAMPS.map(([v, l]) => chip('stamp', v, l, a.stamp === v, huaStyle(v))).join('')) + sizes(sel ? AN.fontRatio(sel) : a.textSize);
+    else if (kind === 'text') opts = sizes(sel ? sel.f : a.textSize) + chip('bg', '', '底色', sel ? !!sel.b : a.textBg) + (sel ? '<button type="button" class="mini" data-draw="selText">✎ 改文字</button>' : '');
+    else if (kind === 'laser') opts = note('放開後約 2 秒自動消失，不會存檔');
+    else if (kind === 'select') opts = note('點一下筆跡選取，拖曳可移動（飛化箭頭固定在宮位）');
+    if (sel) {
+      if ((sel.l || 0) !== a.active && a.layers[a.active]) opts += '<button type="button" class="mini" data-draw="selLayer">移到「' + escHtml(a.layers[a.active].n) + '」</button>';
+      opts += '<button type="button" class="mini" data-draw="selDel">🗑 刪除</button>';
+    }
+    const curColor = sel ? sel.c : a.color, curWidth = sel ? sel.w : a.width;
     bar.innerHTML = '<div class="dsrow">' + Object.keys(AN.TOOLS).map((k) => chip('tool', k, AN.TOOLS[k], a.tool === k)).join('') + '</div>' +
-      '<div class="dsrow">' + AN.COLORS.map((c) => '<button type="button" class="swatch' + (a.color === c ? ' on' : '') + '" data-draw="color" data-v="' + c +
+      (opts ? '<div class="dsrow annoopts">' + opts + '</div>' : '') +
+      '<div class="dsrow">' + AN.COLORS.map((c) => '<button type="button" class="swatch' + (curColor === c ? ' on' : '') + '" data-draw="color" data-v="' + c +
         '" style="background:' + c + '" aria-label="顏色"></button>').join('') +
-      AN.WIDTHS.map(([l, w]) => chip('width', w, l, a.width === w)).join('') +
+      AN.WIDTHS.map(([l, w]) => chip('width', w, l, curWidth === w)).join('') +
       '<button type="button" class="mini" data-draw="undo"' + (a.undo.length ? '' : ' disabled') + '>↶ 復原</button>' +
       '<button type="button" class="mini" data-draw="redo"' + (a.redo.length ? '' : ' disabled') + '>↷ 重做</button>' +
       '<button type="button" class="mini" data-draw="clear"' + (a.strokes.length ? '' : ' disabled') + '>清除</button>' +
       '<button type="button" class="go" data-draw="done">完成</button></div>' +
+      '<div class="dsrow annolayers">' + note('圖層') + a.layers.map((l, i) => chip('layer', i, l.n, a.active === i) +
+        '<button type="button" class="mini" data-draw="eye" data-v="' + i + '" title="' + (l.h ? '顯示' : '隱藏') + '「' + escHtml(l.n) + '」">' + (l.h ? '🙈' : '👁') + '</button>').join('') +
+      (a.layers.length < AN.MAX_LAYERS ? '<button type="button" class="mini" data-draw="layerAdd" title="新增圖層">＋ 圖層</button>' : '') +
+      '<button type="button" class="mini" data-draw="layerRename" title="目前圖層改名">改名</button>' +
+      (a.layers.length > 1 ? '<button type="button" class="mini" data-draw="layerDel" title="刪除目前圖層與這一層的筆跡">刪除圖層</button>' : '') +
+      chip('stylus', '', '只用觸控筆畫', annoStylusOnly()) + '</div>' +
       (a.limitHit ? '<p class="meta" style="color:#b3121b;font-weight:600;">已達筆跡上限（每張盤 ' + AN.MAX_STROKES + ' 筆、' + AN.MAX_TOTAL_POINTS.toLocaleString('en-US') + ' 點），請擦掉部分筆跡再畫</p>' : '') +
-      '<p class="meta">' + (savedEntry() ? '筆跡自動存在這張命盤，隨備份帶走；畫筆模式時暫停點宮位' : '這張盤還沒儲存：筆跡先留在畫面上，儲存命盤後才會保存') + '</p>';
+      '<p class="meta">' + (savedEntry() ? '筆跡自動存在這張命盤，隨備份帶走；畫筆模式時暫停點宮位' : '這張盤還沒儲存：筆跡先留在畫面上，儲存命盤後才會保存') +
+      (annoStylusOnly() ? '；手指一指捲動、兩指縮放' : '') + '</p>';
   }
   function onDrawBarClick(e) {
     const b = e && e.target && e.target.closest ? e.target.closest('[data-draw]') : null;
     const a = state.anno;
     if (!b || b.disabled) return;
-    const v = b.dataset.v;
+    const v = b.dataset.v, sel = annoSel();
     switch (b.dataset.draw) {
-      case 'tool': a.tool = v; break;
-      case 'color': a.color = v; break;
-      case 'width': a.width = +v; break;
-      case 'undo': if (a.undo.length) { a.redo.push(a.strokes); a.strokes = a.undo.pop(); a.limitHit = false; saveAnno(); drawAnno(); } break;
-      case 'redo': if (a.redo.length) { a.undo.push(a.strokes); a.strokes = a.redo.pop(); a.limitHit = false; saveAnno(); drawAnno(); } break;
+      case 'tool':
+        if (a.tool !== v) { a.selected = null; a.moving = null; }
+        a.tool = v; a.preview = null; drawAnno();
+        break;
+      case 'color':
+        a.color = v;
+        if (sel && sel.k !== 'fly') { annoReplaceSelected(Object.assign({}, sel, { c: v })); return; }
+        break;
+      case 'width':
+        a.width = +v;
+        if (sel && sel.k !== 'text' && sel.k !== 'stamp') { annoReplaceSelected(Object.assign({}, sel, { w: +v })); return; }
+        break;
+      case 'size':
+        a.textSize = +v;
+        if (sel && (sel.k === 'text' || sel.k === 'stamp')) { annoReplaceSelected(Object.assign({}, sel, { f: +v })); return; }
+        break;
+      case 'bg': {
+        const on = sel ? !sel.b : !a.textBg;
+        a.textBg = on;
+        if (sel && sel.k === 'text') {
+          const n = Object.assign({}, sel);
+          if (on) n.b = true; else delete n.b;
+          annoReplaceSelected(n);
+          return;
+        }
+        break;
+      }
+      case 'stamp': a.stamp = v; break;
+      case 'hua':
+        a.flyHua = v;
+        if (sel && sel.k === 'fly') { annoReplaceSelected(Object.assign({}, sel, { t: v, c: AN.HUA_COLORS[v] })); return; }
+        break;
+      case 'selDel':
+        if (sel) { const i = a.selected; a.selected = null; annoCommit(a.strokes.filter((_, k) => k !== i)); }
+        return;
+      case 'selLayer':
+        if (sel) annoReplaceSelected(Object.assign({}, sel, { l: a.active }));
+        return;
+      case 'selText':
+        if (sel && sel.k === 'text') annoAskText(sel.t, (t) => annoReplaceSelected(Object.assign({}, sel, { t })));
+        return;
+      case 'layer': {
+        const i = +v;
+        if (!a.layers[i]) return;
+        a.active = i;
+        if (a.layers[i].h) { annoCommit(a.strokes, AN.setLayerHidden(annoDoc(), i, false).layers); return; }
+        break;
+      }
+      case 'eye': {
+        const i = +v;
+        if (!a.layers[i]) return;
+        annoCommit(a.strokes, AN.setLayerHidden(annoDoc(), i, !a.layers[i].h).layers);
+        return;
+      }
+      case 'layerAdd':
+        annoAskName('新增圖層', AN.suggestLayerName(a.layers), (n) => {
+          const d = AN.addLayer(annoDoc(), n);
+          a.active = d.layers.length - 1;
+          annoCommit(d.strokes, d.layers);
+        });
+        return;
+      case 'layerRename': {
+        const i = a.active;
+        annoAskName('圖層改名', a.layers[i].n, (n) => { const d = AN.renameLayer(annoDoc(), i, n); annoCommit(d.strokes, d.layers); });
+        return;
+      }
+      case 'layerDel': {
+        const i = a.active, n = a.strokes.filter((s) => (s.l || 0) === i).length;
+        if (a.layers.length > 1 && (typeof window.confirm !== 'function' || window.confirm('刪除圖層「' + a.layers[i].n + '」？這一層的 ' + n + ' 筆筆跡會一起刪除（可按「復原」找回）'))) {
+          const d = AN.deleteLayer(annoDoc(), i);
+          if (a.active > i) a.active--;
+          a.selected = null;
+          annoCommit(d.strokes, d.layers);
+        }
+        return;
+      }
+      case 'stylus':
+        store('ziwei.prefs', JSON.stringify({ ...prefs(), annoStylusOnly: !annoStylusOnly() }));
+        break;
+      case 'undo': if (a.undo.length) { a.redo.push(annoDoc()); annoRestore(a.undo.pop()); } break;
+      case 'redo': if (a.redo.length) { a.undo.push(annoDoc()); annoRestore(a.redo.pop()); } break;
       case 'clear':
-        if (a.strokes.length && (typeof window.confirm !== 'function' || window.confirm('清除這張盤的全部筆跡？（清除後仍可按「復原」找回）'))) annoCommit([]);
+        if (a.strokes.length && (typeof window.confirm !== 'function' || window.confirm('清除這張盤所有圖層的筆跡？（清除後仍可按「復原」找回）'))) { a.selected = null; annoCommit([]); }
         return;
       case 'done': setAnnoEditing(false); return;
       default: return;
@@ -8089,12 +8374,14 @@
     if (!state.chart) return;
     let template = 'classic';
     let privacy = false;
-    let withAnno = !!(state.anno && state.anno.visible && state.anno.strokes.length);
+    // 隱藏的圖層不進分享圖
+    const shareStrokes = () => (state.anno && AN ? AN.visibleStrokes(state.anno.strokes, state.anno.layers) : []);
+    let withAnno = !!(state.anno && state.anno.visible && shareStrokes().length);
     let withMark = false;
     const boardTpl = (t) => t === 'classic' || t === 'hires';
 
     function renderModal() {
-      const annoCount = state.anno && state.anno.strokes ? state.anno.strokes.length : 0;
+      const annoCount = shareStrokes().length;
       const html = '<h2>📸 分享命盤圖片</h2>' +
         '<p class="meta">支援 6 款專屬海報版型（古典水墨、現代高雅、科技星空、紫微帝闕、青竹幽蘭、硃砂曜石）、經典全盤、四宮長圖與高解析長圖（全盤加整盤文字），支援隱私遮罩。</p>' +
         '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' +
@@ -8138,7 +8425,7 @@
           privacy,
           notes: palaceNotes(),
           palette: sharePalette(),
-          annotations: (boardTpl(template) && withAnno) ? state.anno.strokes : [],
+          annotations: (boardTpl(template) && withAnno) ? shareStrokes() : [],
           ...(boardTpl(template) ? shareBoardExtras() : {}),
           ...(template === 'hires' ? {
             lines: window.ZiweiChartText ? window.ZiweiChartText.longImageLines(currentChartText(false), privacy) : [],

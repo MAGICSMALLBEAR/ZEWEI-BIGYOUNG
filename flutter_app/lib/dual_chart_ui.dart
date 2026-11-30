@@ -636,7 +636,9 @@ class DualBoard extends StatelessWidget {
             if (strokesOf(side.record).isNotEmpty)
               Positioned.fill(
                 key: const ValueKey('dual-annotations'),
-                child: IgnorePointer(child: CustomPaint(painter: AnnotationPainter(strokesOf(side.record)))),
+                child: IgnorePointer(
+                    child: CustomPaint(
+                        painter: AnnotationPainter(docOf(side.record).strokes, layers: docOf(side.record).layers))),
               ),
           ]),
         ),

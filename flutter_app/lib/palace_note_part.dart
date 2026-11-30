@@ -22,32 +22,34 @@ extension _PalaceNoteUi on _ChartPageState {
     final c = _chart;
     final unsavedSig = c == null ? '' : 'unsaved:${c.birthY}-${c.birthM}-${c.birthD} ${c.birthTime} ${c.gender}';
     final sameUnsaved = unsavedSig.isNotEmpty && _annotKey == unsavedSig;
-    final carry = sameUnsaved && _activeRecord.isNotEmpty && strokesOf(_activeRecord).isEmpty && _annot.strokes.isNotEmpty
-        ? _annot.strokes
+    final carry = sameUnsaved && _activeRecord.isNotEmpty && docOf(_activeRecord).isEmpty && !_annot.doc.isEmpty
+        ? _annot.doc
         : null;
     _annotKey = k;
     if (carry != null) {
       Future.microtask(() => _saveAnnotations(carry));
       return;
     }
-    _annot.loadSilently(_activeRecord.isEmpty ? const [] : strokesOf(_activeRecord));
+    final doc = _activeRecord.isEmpty ? const AnnoDoc([]) : docOf(_activeRecord);
+    _annot.loadSilently(doc.strokes, doc.layers);
+    _annot.stylusOnly = _library.settings['annoStylusOnly'] == true;
     _annot.editing = false;
     _annot.tool = 'pen'; // 換盤時回到筆，和 PWA 一致
     _annotEditingSeen = false;
   }
 
   /// 筆跡改變時排入存檔（AnnotationSaver 合併連續變更、依序寫入）
-  Future<void> _saveAnnotations(List<Stroke> strokes) {
+  Future<void> _saveAnnotations(AnnoDoc doc) {
     if (_activeRecord.isEmpty) return Future.value();
-    return _annotSaver.save(LibraryData.identity(_activeRecord), strokes);
+    return _annotSaver.save(LibraryData.identity(_activeRecord), doc);
   }
 
   /// 實際寫入：在資料寫入佇列中才把筆跡套到最新的命盤清單，不用呼叫當時的舊快照，
   /// 以免和同時進行的其他存檔（宮位筆記等）互相覆蓋
-  Future<void> _writeAnnotations(String id, List<Stroke> strokes) async {
+  Future<void> _writeAnnotations(String id, AnnoDoc doc) async {
     try {
       final next = await _libraryController.update((cur) {
-        applyRecordAnnotations(cur.records, id, strokes, LibraryData.identity);
+        applyRecordAnnotations(cur.records, id, doc, LibraryData.identity);
         return cur;
       });
       if (!mounted) return;
@@ -61,12 +63,12 @@ extension _PalaceNoteUi on _ChartPageState {
     }
   }
 
-  Future<String?> _askAnnotationText() {
-    final ctrl = TextEditingController();
+  Future<String?> _askAnnotationText([String initial = '']) {
+    final ctrl = TextEditingController(text: initial);
     return showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('加入文字'),
+        title: Text(initial.isEmpty ? '加入文字' : '修改文字'),
         content: TextField(
           key: const ValueKey('anno-text-field'),
           controller: ctrl,
@@ -91,6 +93,7 @@ extension _PalaceNoteUi on _ChartPageState {
             ? const SizedBox.shrink()
             : AnnotationToolbar(
                 controller: _annot,
+                askText: _askAnnotationText,
                 hint: _activeRecord.isEmpty
                     ? '這張盤還沒儲存：筆跡先留在畫面上，儲存命盤後才會保存'
                     : '筆跡自動存在這張命盤，隨備份帶走；畫筆模式時暫停縮放與點宮位',

@@ -431,6 +431,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
     LectureMarkHost.current = _lectureMarkHost;
     _yearCtrl = TextEditingController(text: _year?.toString() ?? '');
     _annot.onChanged = _saveAnnotations;
+    _annot.onStylusOnlyChanged = (v) => _setBoardFlag('annoStylusOnly', v);
     // 進出畫筆模式時重建盤面（停用縮放手勢、宮格點選）
     _annot.addListener(() {
       if (_annotEditingSeen != _annot.editing) {

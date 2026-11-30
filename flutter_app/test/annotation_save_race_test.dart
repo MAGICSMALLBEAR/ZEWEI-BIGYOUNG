@@ -54,8 +54,8 @@ void main() {
     return (c, disk);
   }
 
-  Future<void> Function(String, List<Stroke>) writer(LibraryController c) => (rid, strokes) => c.update((cur) {
-        applyRecordAnnotations(cur.records, rid, strokes, LibraryData.identity);
+  Future<void> Function(String, AnnoDoc) writer(LibraryController c) => (rid, doc) => c.update((cur) {
+        applyRecordAnnotations(cur.records, rid, doc, LibraryData.identity);
         return cur;
       });
 
@@ -66,12 +66,12 @@ void main() {
 
     // 畫三筆、復原兩次、重做一次，全部在第一次寫入完成前發生
     final futures = [
-      saver.save(id, a),
-      saver.save(id, ab),
-      saver.save(id, abc),
-      saver.save(id, ab),
-      saver.save(id, a),
-      saver.save(id, ab),
+      saver.save(id, AnnoDoc(a)),
+      saver.save(id, AnnoDoc(ab)),
+      saver.save(id, AnnoDoc(abc)),
+      saver.save(id, AnnoDoc(ab)),
+      saver.save(id, AnnoDoc(a)),
+      saver.save(id, AnnoDoc(ab)),
     ];
     expect(saver.busy, isTrue);
     await disk.drain();
@@ -88,7 +88,7 @@ void main() {
     final saver = AnnotationSaver(writer(c));
 
     // 先排一筆筆跡，寫入還沒完成時，別處修改同一張盤的宮位筆記與另一張盤的名字
-    final s1 = saver.save(id, [_dot(0.1)]);
+    final s1 = saver.save(id, AnnoDoc([_dot(0.1)]));
     final note = c.update((cur) {
       final i = cur.records.indexWhere((r) => LibraryData.identity(r) == id);
       cur.records[i] = {...cur.records[i], 'palaceNotes': {'命宮': '這一年換工作'}};
@@ -100,7 +100,7 @@ void main() {
       return cur;
     });
     // 再補一筆筆跡
-    final s2 = saver.save(id, [_dot(0.1), _dot(0.2)]);
+    final s2 = saver.save(id, AnnoDoc([_dot(0.1), _dot(0.2)]));
     await disk.drain();
     await Future.wait([s1, s2, note, rename]);
 
@@ -114,25 +114,32 @@ void main() {
     final records = <Map<String, dynamic>>[
       {'id': id, 'annotations': annotationsJson([_dot(0.1)])},
     ];
-    expect(applyRecordAnnotations(records, id, const [], LibraryData.identity), isTrue);
+    expect(applyRecordAnnotations(records, id, const AnnoDoc([]), LibraryData.identity), isTrue);
     expect(records.first.containsKey('annotations'), isFalse);
-    expect(applyRecordAnnotations(records, 'missing', [_dot(0.2)], LibraryData.identity), isFalse);
+    // 沒有筆跡但有自訂圖層時仍要存（圖層名稱不能因為還沒畫就消失）
+    expect(applyRecordAnnotations(records, id, const AnnoDoc([], [AnnoLayer('本命'), AnnoLayer('大限')]), LibraryData.identity), isTrue);
+    expect(records.first['annotations'], {
+      'v': 1,
+      'strokes': [],
+      'layers': [{'n': '本命'}, {'n': '大限'}],
+    });
+    expect(applyRecordAnnotations(records, 'missing', AnnoDoc([_dot(0.2)]), LibraryData.identity), isFalse);
   });
 
   test('寫入失敗後仍會繼續寫排隊中較新的筆跡', () async {
     var calls = 0;
     final written = <int>[];
     final gate = Completer<void>();
-    final saver = AnnotationSaver((rid, strokes) async {
+    final saver = AnnotationSaver((rid, doc) async {
       calls++;
       if (calls == 1) {
         await gate.future;
         throw StateError('disk full');
       }
-      written.add(strokes.length);
+      written.add(doc.strokes.length);
     });
-    final f1 = saver.save(id, [_dot(0.1)]);
-    final f2 = saver.save(id, [_dot(0.1), _dot(0.2)]);
+    final f1 = saver.save(id, AnnoDoc([_dot(0.1)]));
+    final f2 = saver.save(id, AnnoDoc([_dot(0.1), _dot(0.2)]));
     gate.complete();
     await Future.wait([f1, f2]);
     expect(written, [2]);

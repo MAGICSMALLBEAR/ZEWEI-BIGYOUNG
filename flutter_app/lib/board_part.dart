@@ -53,8 +53,9 @@ extension _BoardUi on _ChartPageState {
             minScale: 1,
             maxScale: 3,
             // 畫筆模式時停用縮放與拖曳，觸控交給筆跡層
-            panEnabled: _zoomed && !_annot.editing,
-            scaleEnabled: _ChartPageState._touchZoom && !_annot.editing,
+            // 只用觸控筆畫時，手指照常拖曳與縮放（觸控筆由筆跡層先搶下）
+            panEnabled: _zoomed && (!_annot.editing || _annot.stylusOnly),
+            scaleEnabled: _ChartPageState._touchZoom && (!_annot.editing || _annot.stylusOnly),
             clipBehavior: Clip.hardEdge,
             onInteractionEnd: (_) {
               final z = _zoomCtrl.value.getMaxScaleOnAxis() > 1.01;

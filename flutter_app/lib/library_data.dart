@@ -374,6 +374,7 @@ class LibraryData {
       diskSettings(s)
         ..remove('syncBaselines')
         ..remove('backupState')
+        ..remove('annoStylusOnly')
         ..remove(appLockSetting);
 
   /// 以備份的設定為主，但本機已有的金鑰、WebDAV 帳密與 App 啟動鎖保留不動，
@@ -385,7 +386,8 @@ class LibraryData {
     if (key is String && key.isNotEmpty) out[geminiKeySetting] = key;
     if (local[aiKeysSetting] is Map) out[aiKeysSetting] = local[aiKeysSetting];
     if (local[webdavSetting] is Map) out[webdavSetting] = local[webdavSetting];
-    for (final key in ['backupState', 'syncBaselines', appLockSetting]) {
+    // 只用觸控筆畫是這台裝置的習慣（手機沒有筆），不跟著備份換到別台
+    for (final key in ['backupState', 'syncBaselines', 'annoStylusOnly', appLockSetting]) {
       if (local.containsKey(key)) {
         out[key] = local[key];
       } else {

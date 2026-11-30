@@ -166,6 +166,48 @@ try {
     innerOuter?.hint && innerOuter.tabCount.includes('5張') && innerOuter.times.includes('7 次') && innerOuter.thumbs === 5 &&
     innerOuter.summary.includes('外顯（夫妻宮）') && innerOuter.summary.includes('內心（官祿宮）'), JSON.stringify(innerOuter));
 
+  // 畫筆（0.71.0）：真 Pointer Events 畫飛化箭頭（吸附宮位、四化標籤）、雷射筆約 2 秒淡掉、只用觸控筆時手指不畫、觸控筆照畫
+  const annoCase = await ev(`(async () => {
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    const grid = document.getElementById('grid');
+    grid.scrollIntoView({ block: 'center' });
+    document.querySelector('#zoomBar [data-z="draw"]').click();
+    const layer = document.getElementById('annoLayer');
+    const bar = () => document.getElementById('drawBar');
+    const pick = (draw, v) => bar().querySelector('[data-draw="' + draw + '"]' + (v != null ? '[data-v="' + v + '"]' : '')).click();
+    const at = (c, r) => { const g = grid.getBoundingClientRect(); return [g.left + g.width * (c + 0.5) / 4, g.top + g.height * (r + 0.5) / 4]; };
+    const stroke = (from, to, type, id) => {
+      const opt = (p) => ({ clientX: p[0], clientY: p[1], pointerId: id, pointerType: type, bubbles: true, cancelable: true, isPrimary: true });
+      layer.dispatchEvent(new PointerEvent('pointerdown', opt(from)));
+      for (let i = 1; i <= 4; i++) layer.dispatchEvent(new PointerEvent('pointermove', opt([from[0] + (to[0] - from[0]) * i / 4, from[1] + (to[1] - from[1]) * i / 4])));
+      layer.dispatchEvent(new PointerEvent('pointerup', opt(to)));
+    };
+    const count = (re) => (layer.innerHTML.match(re) || []).length;
+    pick('tool', 'fly'); pick('hua', '權');
+    stroke(at(0, 0), at(3, 2), 'mouse', 11);
+    const fly = { label: layer.innerHTML.includes('>權</text>'), color: layer.innerHTML.includes('#7a209e') };
+    pick('tool', 'laser');
+    stroke(at(0, 3), at(2, 3), 'mouse', 12);
+    const laserOn = layer.innerHTML.includes('stroke-opacity="0.28"');
+    await sleep(2300);
+    const laserOff = !layer.innerHTML.includes('stroke-opacity="0.28"');
+    pick('stylus');
+    pick('tool', 'pen');
+    const before = count(/<polyline/g);
+    stroke(at(1, 0), at(2, 0), 'touch', 13);
+    const fingerNoDraw = count(/<polyline/g) === before;
+    stroke(at(1, 0), at(2, 0), 'pen', 14);
+    const penDraws = count(/<polyline/g) === before + 1;
+    const stylusHint = bar().textContent.includes('手指一指捲動');
+    pick('stylus');
+    const layersRow = !!bar().querySelector('[data-draw="layerAdd"]') && !!bar().querySelector('[data-draw="layer"][data-v="0"]');
+    pick('done');
+    return { fly, laserOn, laserOff, fingerNoDraw, penDraws, stylusHint, layersRow, stylusPref: JSON.parse(localStorage.getItem('ziwei.prefs') || '{}').annoStylusOnly };
+  })()`);
+  check('真瀏覽器畫筆：飛化箭頭吸附宮位與四化標籤、雷射筆約 2 秒淡掉、只用觸控筆時手指不畫、觸控筆照畫、圖層列',
+    annoCase?.fly?.label && annoCase.fly.color && annoCase.laserOn && annoCase.laserOff && annoCase.fingerNoDraw && annoCase.penDraws &&
+    annoCase.stylusHint && annoCase.layersRow && annoCase.stylusPref === false, JSON.stringify(annoCase));
+
   // 3. 改 sw.js 版號 → 檢查更新 → 出現提示；按重新整理 → 提示消失
   const ancient = await ev(`(() => { document.getElementById('date').value='1600-01-01'; document.getElementById('time').value='12:00'; document.getElementById('place').value=''; document.getElementById('year').value='2026'; document.getElementById('form').dispatchEvent(new Event('submit', {bubbles:true,cancelable:true})); return {year:document.getElementById('year').value,hint:document.getElementById('hint').textContent,cells:document.querySelectorAll('.cell').length}; })()`);
   check('1600 年古例可排盤並回到出生農曆年', ancient.year === '1599' && ancient.cells === 12 && ancient.hint.includes('歷代官曆'), JSON.stringify(ancient));

@@ -139,6 +139,23 @@ check(annotated.ops.some((o) => o.t === 'text' && o.text === '標註重點'), '�
 annotated.ops.filter((o) => o.t === 'polyline' || o.t === 'poly').forEach((o) => {
   o.points.forEach(([x, y]) => check(x >= 0 && x <= 1080 && y >= 0 && y <= 1080, '筆跡點超出畫布'));
 });
+// 0.71.0：飛化箭頭、印章、文字底色也進分享圖（與盤面同一組繪圖指令）
+{
+  const rich = Share.buildOps(chart, null, 1080, Z.ZHI, {
+    annotations: [
+      { k: 'fly', c: '#d83b01', w: 0.007, p: [[0.125, 0.125], [0.875, 0.875]], t: '忌' },
+      { k: 'stamp', c: '#d32f2f', w: 0.007, p: [[0.4, 0.3]], t: '1' },
+      { k: 'stamp', c: '#1565c0', w: 0.007, p: [[0.6, 0.3]], t: '？' },
+      { k: 'text', c: '#212121', w: 0.007, p: [[0.3, 0.6]], t: '底色字', f: 0.05, b: true },
+    ],
+  });
+  check(rich.ops.some((o) => o.t === 'text' && o.text === '忌' && o.color === '#ffffff' && o.align === 'center'), '飛化箭頭的四化標籤');
+  check(rich.ops.some((o) => o.t === 'poly' && o.color === '#d83b01'), '飛化箭頭頭');
+  check(rich.ops.some((o) => o.t === 'circle' && o.color === '#d32f2f'), '序號印章實心圓');
+  check(rich.ops.some((o) => o.t === 'strokeOval' && o.rx === o.ry && o.color === '#1565c0'), '符號印章外圈');
+  check(rich.ops.some((o) => o.t === 'rect' && o.alpha === 0.82 && o.color === '#ffffff'), '文字底色');
+  check(rich.ops.some((o) => o.t === 'text' && o.text === '底色字' && o.weight === 'bold'), '文字');
+}
 
 // 8. 經典全盤跟著顯示設定：每宮歲數、外圍方位、自化邊緣箭頭（同 App 擷取盤面）
 {

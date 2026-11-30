@@ -83,7 +83,7 @@ extension _ShareUi on _ChartPageState {
                     SwitchListTile(
                       key: const ValueKey('share-with-annotations'),
                       title: const Text('附上畫筆標註'),
-                      subtitle: Text('在${selectedTemplate == 'hires' ? '高解析長圖' : '經典全盤分享圖'}顯示目前的 ${_annot.strokes.length} 筆標註'),
+                      subtitle: Text('在${selectedTemplate == 'hires' ? '高解析長圖' : '經典全盤分享圖'}顯示目前的 ${visibleStrokes(_annot.strokes, _annot.layers).length} 筆標註（隱藏的圖層不帶）'),
                       value: withAnnotations,
                       onChanged: capturing
                           ? null
@@ -199,6 +199,11 @@ extension _ShareUi on _ChartPageState {
 
     final Uint8List bytes;
     if (result == 'classic' || result == 'hires') {
+      // 選取框與雷射筆只在畫面上，截圖前清掉
+      if (_annot.selected != null || _annot.laser.isNotEmpty) {
+        _annot.clearTransient();
+        await WidgetsBinding.instance.endOfFrame;
+      }
       final prevVisible = _annot.visible;
       if (withAnnotations != prevVisible) {
         _annot.set(visible: withAnnotations);
