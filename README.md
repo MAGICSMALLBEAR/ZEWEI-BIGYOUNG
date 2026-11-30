@@ -15,7 +15,7 @@
   <a href="https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases">下載安裝檔</a>
 </p>
 
-> **目前版本 0.71.0+76**。最新 Android 安裝檔 `ziwei-0.71.0.apk` 與 Windows 免安裝版 `ziwei-0.71.0-windows-x64.zip` 已發布於 [GitHub Release v0.71.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.71.0)（本機副本在 `flutter_app/release/`，附 `.sha256`）；iOS 最新仍為 0.62.0。支援 Android 7.0／iOS 15／Windows 10 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
+> **目前版本 0.71.0+76**。最新 Android 安裝檔 `ziwei-0.71.0.apk`、iOS 未簽章 `ziwei-0.71.0-ios-unsigned.ipa` 與 Windows 免安裝版 `ziwei-0.71.0-windows-x64.zip` 已發布於 [GitHub Release v0.71.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.71.0)（本機副本在 `flutter_app/release/`，附 `.sha256`）。支援 Android 7.0／iOS 15／Windows 10 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
 
 0.71.0 畫筆標註補齊七項：吸附宮位的飛化箭頭、雷射筆、圖層、選取移動改色、印章（序號、符號、四化）、只用觸控筆畫、文字字級與底色（PWA `v81`）。0.70.0 新增大耕命盤起卦（太歲入卦、運限官祿宮起卦，大耕進階班 p16）、紫微牌卡「內外雙主星」牌陣與「想一個數字洗幾次」，合盤子女、父母關係的看重宮位改依教材，修正 App 畫筆筆跡連續復原時的存檔競態（PWA `v80`）。0.69.0 紫微牌卡 71 張插畫全部到齊（Codex 繪製的水墨淡彩，天機、太陽、巨門、天同巨門的人物改為男性重畫；PWA `v79`）。0.68.0 Windows 桌面版的語音生辰改用 Windows 內建語音輸入：按麥克風會把游標放進文字框並模擬 Win＋H，說出的生辰直接打進欄位並即時解析；台語不支援時會提示改用國語（PWA `v78`）。0.67.0 紫微牌卡改成圖卡抽牌：洗牌、牌背攤開憑直覺點選、翻牌與倒位，程式繪製牌面並可換成 AI 繪製的插畫（[繪圖提示詞](docs/紫微牌卡_牌面繪圖提示詞.md)，PWA `v77`）。0.66.0 紫微占卦第二階段：大耕版「數字推算」（洛書九宮數，可選單位並提示超出時間範圍）、存檔時設定回饋提醒（列入待回驗清單）、應驗統計（依版本、起卦方式、問題類型）與「問 AI 解卦」；飛星標籤不再蓋住宮名（PWA `v76`）。0.65.0 盤面加入「祿權科忌」四化篩選與「向心長線」：向心自化可改畫成由對宮穿過中宮的長線，四化可個別隱藏（PWA `v75`）。0.64.0 新增「命盤庫共盤」：命盤庫裡同一盤型的人自動歸組並標「共盤 N」，可只看同組、從命盤選單或撥盤面板查看名單，並標出三台八座恩光天貴是否也相同（PWA `v74`）。0.63.0 在盤面上方加入「命盤選單」（盤式、截圖、命例、本命格局數、匿名顯示、快速定位今年／本月／今日）與生年、自化、神煞、左右、昌曲圖層開關，並新增「撥盤與找同盤型」：直接點年干、年支、命宮、紫微、月、時組盤，或列出 1600–2600 年間排出同一張盤的所有生辰（App／PWA `v73`）。 [撥盤說明](docs/使用手冊.md#dial)
 
@@ -81,7 +81,7 @@
 |---|---|---|
 | Android | 安裝工作區 APK 或從 GitHub Release 下載，開啟「紫微斗數」 | 本機 `ziwei-0.62.0.apk`（51.9 MiB）採用相同的正式簽章，可覆蓋安裝 0.61.0。本機打包用 `python tools/build_apk.py` |
 | Web PWA | 本機伺服器，或自己的 HTTPS 靜態站點 | 第一次完整載入後可離線（`sw.js` `v75`）；本機 HTTP 的 `localhost` 可測試，手機透過一般區網 HTTP 時不保證離線安裝功能 |
-| iOS | 使用工作區 `flutter_app/release/` 或 GitHub Release 的未簽章 `.ipa`，用 Sideloadly／AltStore 以自己的 Apple ID 簽章安裝 | 最新為 `ziwei-0.62.0-ios-unsigned.ipa`（31.8 MiB，最低 iOS 15，由 CI Run `#46166053952` macOS 節點建置）；免費 Apple ID 每 7 天要重簽；尚待實機驗收 |
+| iOS | 使用工作區 `flutter_app/release/` 或 GitHub Release 的未簽章 `.ipa`，用 Sideloadly／AltStore 以自己的 Apple ID 簽章安裝 | 最新為 `ziwei-0.71.0-ios-unsigned.ipa`（44.7 MiB，最低 iOS 15，由 CI Run `#46449700895` macOS 節點建置）；免費 Apple ID 每 7 天要重簽；尚待實機驗收 |
 | Windows | 解壓 `flutter_app/release/ziwei-0.62.0-windows-x64.zip`（36.3 MiB）執行 `ziwei.exe`，或執行 `python tools/build_windows.py --install --shortcut` 一鍵建置並部署桌面捷徑 | 已部署本機 `%LOCALAPPDATA%\ZiweiDesktop\ziwei.exe`；支援寬螢幕可調寬度與收合三欄、桌面快捷鍵（`Ctrl+K`/`S`/`F`/`O`/`B`/`I`、`F11`）、滑鼠拖曳捲動、系統存檔開檔與標題列深淺色同步、視窗尺寸記憶與單一實例 |
 
 本機及已發布的安裝檔均附 `.sha256`。私人倉庫的 Release 需登入下載。 [GitHub Releases](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases)
