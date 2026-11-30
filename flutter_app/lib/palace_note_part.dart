@@ -36,17 +36,29 @@ extension _PalaceNoteUi on _ChartPageState {
     _annotEditingSeen = false;
   }
 
-  Future<void> _saveAnnotations(List<Stroke> strokes) async {
-    if (_activeRecord.isEmpty) return;
-    final r = {..._activeRecord};
-    if (strokes.isEmpty) {
-      r.remove('annotations');
-    } else {
-      r['annotations'] = annotationsJson(strokes);
+  /// 筆跡改變時排入存檔（AnnotationSaver 合併連續變更、依序寫入）
+  Future<void> _saveAnnotations(List<Stroke> strokes) {
+    if (_activeRecord.isEmpty) return Future.value();
+    return _annotSaver.save(LibraryData.identity(_activeRecord), strokes);
+  }
+
+  /// 實際寫入：在資料寫入佇列中才把筆跡套到最新的命盤清單，不用呼叫當時的舊快照，
+  /// 以免和同時進行的其他存檔（宮位筆記等）互相覆蓋
+  Future<void> _writeAnnotations(String id, List<Stroke> strokes) async {
+    try {
+      final next = await _libraryController.update((cur) {
+        applyRecordAnnotations(cur.records, id, strokes, LibraryData.identity);
+        return cur;
+      });
+      if (!mounted) return;
+      if (_activeRecord.isNotEmpty && LibraryData.identity(_activeRecord) == id) {
+        _activeRecord = next.records.where((r) => LibraryData.identity(r) == id).firstOrNull ?? _activeRecord;
+        _annotKey = _annotationKey;
+      }
+      _refresh(() {});
+    } catch (e) {
+      _message('筆跡未儲存：$e');
     }
-    final id = LibraryData.identity(r);
-    await _saveHistory([for (final x in _history) LibraryData.identity(x) == id ? r : x]);
-    _annotKey = _annotationKey;
   }
 
   Future<String?> _askAnnotationText() {

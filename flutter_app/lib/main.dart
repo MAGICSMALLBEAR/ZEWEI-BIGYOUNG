@@ -387,6 +387,8 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   final ScrollController _rightPaneScroll = ScrollController();
   /// 畫筆標註（筆跡存在命盤紀錄 annotations）
   final _annot = AnnotationController();
+  /// 筆跡存檔排隊（快速連續復原／重做只寫最後一次，套用在最新資料上）
+  late final _annotSaver = AnnotationSaver(_writeAnnotations);
   String? _annotKey;
   bool _annotEditingSeen = false;
   static bool get _touchZoom =>

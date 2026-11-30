@@ -86,6 +86,57 @@ Map<String, dynamic> annotationsJson(List<Stroke> strokes) => {
       'strokes': [for (final s in strokes.take(maxStrokes)) s.toJson()],
     };
 
+/// 把筆跡寫進「當下最新」的命盤清單（在存檔佇列裡才套用，不拿呼叫當時的舊快照，
+/// 以免蓋掉這段期間其他地方存進去的變更，例如宮位筆記）；找不到該盤回傳 false
+bool applyRecordAnnotations(List<Map<String, dynamic>> records, String id, List<Stroke> strokes,
+    String Function(Map<String, dynamic>) identityOf) {
+  final i = records.indexWhere((r) => identityOf(r) == id);
+  if (i < 0) return false;
+  final r = {...records[i]};
+  if (strokes.isEmpty) {
+    r.remove('annotations');
+  } else {
+    r['annotations'] = annotationsJson(strokes);
+  }
+  records[i] = r;
+  return true;
+}
+
+/// 筆跡存檔排隊：同一時間只寫一次；寫入期間又有變更時只保留最後一次，
+/// 快速連續復原／重做不會互相覆蓋，也不會每按一下就整份資料寫一次。
+class AnnotationSaver {
+  AnnotationSaver(this.write);
+
+  /// 實際寫入（命盤識別碼、筆跡）；錯誤由呼叫端自行處理，這裡只保證排隊順序
+  final Future<void> Function(String id, List<Stroke> strokes) write;
+  (String, List<Stroke>)? _queued;
+  Future<void>? _running;
+
+  /// 排入一次存檔；回傳的 Future 在這次（或合併後更新的）筆跡寫完時完成
+  Future<void> save(String id, List<Stroke> strokes) {
+    _queued = (id, List.unmodifiable(strokes));
+    return _running ??= _drain();
+  }
+
+  bool get busy => _running != null;
+
+  Future<void> _drain() async {
+    try {
+      while (_queued != null) {
+        final (id, strokes) = _queued!;
+        _queued = null;
+        try {
+          await write(id, strokes);
+        } catch (_) {
+          // 寫入失敗由 write 自己提示；繼續寫排隊中較新的筆跡
+        }
+      }
+    } finally {
+      _running = null;
+    }
+  }
+}
+
 /// 備份與匯入檢查（null＝格式正確）
 String? annotationsError(dynamic raw) {
   if (raw == null) return null;
