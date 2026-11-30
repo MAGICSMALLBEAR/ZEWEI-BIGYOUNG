@@ -696,6 +696,31 @@ act({ act: 'zgRecords' });
 act({ act: 'dvOpen', v: legacyDiv.id });
 check(store.sheetContent.innerHTML.includes('舊版時間盤') && store.sheetContent.innerHTML.includes('舊版程式解讀：舊文字') &&
   !store.sheetContent.innerHTML.includes('data-act="dvBoard"'), '舊版紀錄應保留文字並顯示來源');
+// 大耕命盤起卦（進階班 p16）：只在大耕版；用目前盤面的命盤立極，太歲入卦與運限官祿宮起卦
+store.divineBtn.onclick();
+act({ act: 'zgSchool', v: 'jian' });
+check(!store.sheetContent.innerHTML.includes('data-v="natal"'), '簡少年版不應有命盤起卦');
+act({ act: 'zgSchool', v: 'dageng' });
+act({ act: 'zgMethod', v: 'natal' });
+check(store.sheetContent.innerHTML.includes('data-zg="natal-note"') && store.sheetContent.innerHTML.includes('data-act="zgNatalMode"'), '命盤起卦應顯示說明與兩種方式');
+el('zgQ').value = '新認識的他是什麼樣的人';
+act({ act: 'zgCast' });
+check(store.sheetContent.innerHTML.includes('請點對方的生肖'), '太歲入卦沒選生肖應提示');
+act({ act: 'zgNatalZodiac', v: '馬' });
+act({ act: 'zgNatalGan', v: '0' });
+act({ act: 'zgCast' });
+if (store.sheetContent.innerHTML.includes('data-act="zgRepeatGo"')) act({ act: 'zgRepeatGo' });
+check(store.sheetContent.innerHTML.includes('命盤起卦：太歲入卦：對方屬馬、甲年生，卦盤命宮在午') && store.sheetContent.innerHTML.includes('對方生年四化（甲干）'),
+  '太歲入卦：對方生肖地支當卦命宮、對方生年四化入卦');
+act({ act: 'zgNatalMode', v: 'career' });
+act({ act: 'zgNatalLayer', v: '流年' });
+el('zgNatalYear').value = '2026';
+act({ act: 'zgCast' });
+if (store.sheetContent.innerHTML.includes('data-act="zgRepeatGo"')) act({ act: 'zgRepeatGo' });
+check(store.sheetContent.innerHTML.includes('運限官祿宮起卦：2026年的流年官祿宮（戌），卦盤命宮在戌') && store.sheetContent.innerHTML.includes('<b>檢查（'),
+  '運限官祿宮起卦：2026 流年官祿宮在戌，並列出 p16 檢查項');
+act({ act: 'zgSchool', v: 'jian' });
+check(!store.sheetContent.innerHTML.includes('data-zg="natal-note"'), '換回簡少年版時起卦方式應回到生肖');
 // 占卦第二階段：大耕版數字推算、問 AI、回饋提醒排入待回驗、應驗統計
 localStorage.setItem('ziwei.divinations', '[]');
 store.divineBtn.onclick();

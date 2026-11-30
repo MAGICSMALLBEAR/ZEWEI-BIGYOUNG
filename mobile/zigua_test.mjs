@@ -96,7 +96,54 @@ const repeats = {
 const sims = [['下個月業績如何？', '下個月業績如何'], ['下個月業績如何', '下個月的業績會如何'], ['他愛不愛我', '我們是否會結婚'], ['', 'x']]
   .map(([a, b]) => G.similarity(a, b));
 
-const fixture = { now: NOW, topics: G.TOPICS, luoshu: G.LUOSHU, casts, lines, recs, records, nowIso, repeats, sims, advice: G.ADVICE, notices: G.NOTICES };
+// 大耕命盤起卦（進階班 p16）：太歲入卦、運限官祿宮起卦（大限／流年／流月）
+const natalBirths = [
+  { y: 1990, m: 7, d: 12, h: 4, mi: 56, gender: '男' },
+  { y: 1985, m: 2, d: 20, h: 13, mi: 10, gender: '女' },
+  { y: 2001, m: 11, d: 3, h: 22, mi: 40, gender: '男' },
+];
+const natalOpts = [
+  { mode: 'taisui', zodiac: '馬', gan: 0 },
+  { mode: 'taisui', zodiac: '兔' },
+  { mode: 'taisui', zodiac: '豬', gan: 9 },
+  { mode: 'career', layer: '流年', year: 2026 },
+  { mode: 'career', layer: '大限', year: 2026 },
+  { mode: 'career', layer: '流月', year: 2026, month: 3 },
+  { mode: 'career', layer: '流月', year: 2025, month: 6, leap: true },
+];
+const natal = [];
+natalBirths.forEach((nb, bi) => natalOpts.forEach((opts, k) => {
+  const topic = G.TOPICS[(bi * 7 + k) % G.TOPICS.length].id;
+  const cast = G.makeCast({ method: 'natal', seed: 77 + k, topic, school: 'dageng', natalBirth: nb, natal: opts, range: '三個月內' });
+  if (!cast) { natal.push({ natalBirth: nb, opts, topic, cast: null }); return; }
+  const chart = G.castChart(cast);
+  const dageng = G.read(chart, cast, 'dageng', data);
+  natal.push({ natalBirth: nb, opts, topic, cast, names: chart.palaces.map((p) => p.name), dageng,
+    jian: G.read(chart, cast, 'jian', data), lines: G.readingLines(cast, dageng, '他是什麼樣的人'),
+    rec: G.recordOf(cast, dageng, '他是什麼樣的人', '2026-11-30T08:00:00.000Z', 'div-n' + bi + k),
+    ai: G.aiDoc(cast, dageng, '他是什麼樣的人', ['命宮：子', '其他'].join(String.fromCharCode(10)), null) });
+}));
+// 不合法：簡少年版不能用命盤起卦、缺生肖、未出生的大限、流月缺月份
+assert.equal(G.makeCast({ method: 'natal', seed: 1, topic: 'love', school: 'jian', natalBirth: natalBirths[0], natal: natalOpts[0] }), null);
+assert.equal(G.makeCast({ method: 'natal', seed: 1, topic: 'love', school: 'dageng', natalBirth: natalBirths[0], natal: { mode: 'taisui' } }), null);
+assert.equal(G.makeCast({ method: 'natal', seed: 1, topic: 'love', school: 'dageng', natalBirth: natalBirths[0], natal: { mode: 'career', layer: '大限', year: 1980 } }), null);
+assert.equal(G.makeCast({ method: 'natal', seed: 1, topic: 'love', school: 'dageng', natalBirth: natalBirths[0], natal: { mode: 'career', layer: '流月', year: 2026 } }), null);
+assert.equal(G.makeCast({ method: 'natal', seed: 1, topic: 'love', school: 'dageng', natal: natalOpts[0] }), null, '沒有命主生辰');
+// 太歲入卦：對方生肖地支即卦的命宮；運限官祿宮：該運限命宮順數第 5 宮（官祿）
+natal.filter((x) => x.cast).forEach((x) => {
+  assert.equal(x.names[x.cast.branch], '命宮');
+  if (x.opts.mode === 'taisui') assert.equal(x.cast.branch, G.ZODIAC.indexOf(x.opts.zodiac));
+  assert.deepEqual(x.cast.eventPalaces, ['命宮', '遷移']);
+  assert.ok(x.dageng.signs.some((s) => s.part === '桃花星') && x.dageng.signs.some((s) => s.part === '化祿祿存'));
+  if (x.cast.natal.overlayGan != null) assert.ok(x.dageng.signs.some((s) => s.part === '入卦四化'));
+  else assert.ok(!x.dageng.signs.some((s) => s.part === '入卦四化'));
+});
+{
+  const y = natal.find((x) => x.opts.layer === '流年' && x.natalBirth === natalBirths[0]).cast;
+  assert.equal(y.branch, 10, '2026 丙午年：流年命宮在午，官祿在戌');
+}
+
+const fixture = { now: NOW, topics: G.TOPICS, luoshu: G.LUOSHU, casts, lines, recs, records, nowIso, repeats, sims, advice: G.ADVICE, notices: G.NOTICES, natal };
 
 // ---------------------------------------------------------------- 規則檢查
 for (const x of casts) {

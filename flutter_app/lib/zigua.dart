@@ -155,12 +155,25 @@ Map<String, dynamic>? makeCast({
   String range = '',
   List<String>? palaces,
   zw.School? chartSchool,
+  Map<String, dynamic>? natalBirth,
+  Map<String, dynamic>? natal,
 }) {
   final s = seed & 0xFFFFFFFF;
   var branch = -1;
   var steps = <int>[];
   Map<String, dynamic> birth;
-  if (method == 'time') {
+  Map<String, dynamic>? natalInfo;
+  if (method == 'natal') {
+    // 大耕命盤起卦只在大耕版；要有命主自己的生辰
+    if (school != 'dageng' || natalBirth == null || natal == null) return null;
+    birth = {for (final k in const ['y', 'm', 'd', 'h', 'mi', 'gender']) k: natalBirth[k]};
+    final nc = natalCastOf(
+        ziguaChart({'birth': birth, 'method': 'time', if (chartSchool != null) 'chartSchool': chartSchool.toJson()}), natal);
+    if (nc == null) return null;
+    branch = nc['branch'] as int;
+    natalInfo = nc['natal'] as Map<String, dynamic>;
+    input = natalInfo['label'] as String;
+  } else if (method == 'time') {
     final t = now!;
     birth = {'y': t['y'], 'm': t['m'], 'd': t['d'], 'h': t['h'], 'mi': t['mi'], 'gender': ziguaRng(s)() < 0.5 ? '男' : '女'};
   } else {
@@ -171,7 +184,12 @@ Map<String, dynamic>? makeCast({
     birth = ziguaRandomBirth(s);
   }
   final t = ziguaTopicById(topic);
-  final ps = palaces != null && palaces.isNotEmpty ? [...palaces] : [t.palace, ...t.withPalaces];
+  // 命盤起卦：卦盤命宮代表對方（外顯）、遷移看另一面（內心）（大耕進階班 p16；內外雙宮：超準紫微牌 1 p016）
+  final ps = palaces != null && palaces.isNotEmpty
+      ? [...palaces]
+      : method == 'natal'
+          ? ['命宮', '遷移']
+          : [t.palace, ...t.withPalaces];
   final dg = school == 'dageng';
   final c = <String, dynamic>{
     'v': 2,
@@ -186,11 +204,76 @@ Map<String, dynamic>? makeCast({
     'eventPalaces': ps,
     'range': dg ? range : '',
     if (chartSchool != null) 'chartSchool': chartSchool.toJson(),
+    if (natalInfo != null) 'natal': natalInfo,
   };
   if (method == 'time') {
     c['branch'] = ziguaChart(c).mingIndex;
   }
   return c;
+}
+
+// ---------------------------------------------------------------- 大耕命盤起卦（大耕進階班 p16）
+/// 運限官祿宮起卦可選的運限層
+const List<String> ziguaNatalLayers = ['大限', '流年', '流月'];
+
+/// 命盤起卦：在命主自己的本命盤上立極（大耕進階班 p16）。
+/// - taisui（太歲入卦）：對方生肖的地支當卦的命宮；知道對方生年天干時，把對方生年四化入卦。
+/// - career（運限官祿宮起卦）：選定時間點的運限（大限／流年／流月）官祿宮當卦的命宮，該運限四化入卦。
+///   p16：「認識的時間點判讀對方是什麼樣子的人」「當下的時間點判讀對方當前的狀態」。
+/// 回傳 {branch, natal}；缺生肖、年份不在大限範圍等不合法時回傳 null
+Map<String, dynamic>? natalCastOf(zw.Chart chart, Map<String, dynamic> o) {
+  final mode = o['mode'];
+  if (mode == 'taisui') {
+    final z = ziguaZodiac.indexOf('${o['zodiac'] ?? ''}');
+    if (z < 0) return null;
+    final g = o['gan'];
+    final gan = g is int && g >= 0 && g < 10 ? g : null;
+    return {
+      'branch': z,
+      'natal': {
+        'mode': 'taisui',
+        'zodiac': ziguaZodiac[z],
+        'gan': gan,
+        'overlayGan': gan,
+        'overlayLabel': gan == null ? '' : '對方生年四化（${zw.ganChars[gan]}干）',
+        'label': '太歲入卦：對方屬${ziguaZodiac[z]}${gan == null ? '' : '、${zw.ganChars[gan]}年生'}',
+      },
+    };
+  }
+  if (mode == 'career') {
+    final layer = o['layer'];
+    final year = o['year'];
+    final month = o['month'];
+    final leap = o['leap'] == true;
+    if (!ziguaNatalLayers.contains(layer) || year is! int) return null;
+    if (layer == '流月' && (month is! int || month < 1 || month > 12)) return null;
+    final zw.Period p;
+    try {
+      p = switch (layer) {
+        '大限' => zw.decadeOf(chart, year - chart.lunar.year + 1),
+        '流年' => zw.yearPeriod(year, geng: chart.geng, school: chart.school),
+        _ => zw.monthPeriod(chart, year, month as int, leap: leap),
+      };
+    } catch (_) {
+      return null;
+    }
+    final guan = (p.mingIndex + 4) % 12; // 該運限的官祿宮
+    final when = layer == '流月' ? '$year年${leap ? '閏' : ''}$month月' : '$year年';
+    return {
+      'branch': guan,
+      'natal': {
+        'mode': 'career',
+        'layer': layer,
+        'year': year,
+        'month': layer == '流月' ? month : null,
+        'leap': layer == '流月' && leap,
+        'overlayGan': p.gan,
+        'overlayLabel': '$layer四化（${zw.ganChars[p.gan]}干）',
+        'label': '運限官祿宮起卦：$when的$layer官祿宮（${zw.zhiChars[guan]}）',
+      },
+    };
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------- 解卦共用
@@ -529,7 +612,7 @@ Map<String, dynamic> _readJian(zw.Chart c, List<String> palaces, ZiguaData data)
 }
 
 // ---------------------------------------------------------------- 大耕版
-Map<String, dynamic> _readDageng(zw.Chart c, List<String> palaces, ZiguaData data, String topicId) {
+Map<String, dynamic> _readDageng(zw.Chart c, List<String> palaces, ZiguaData data, String topicId, [Map? natal]) {
   final e = _idxOf(c, palaces[0]);
   final inner = palaces.length > 1 ? _idxOf(c, palaces[1]) : zw.opposite(e);
   final focus = [for (final p in palaces) _idxOf(c, p)].where((i) => i >= 0).toList();
@@ -537,7 +620,9 @@ Map<String, dynamic> _readDageng(zw.Chart c, List<String> palaces, ZiguaData dat
   final signs = <Map<String, dynamic>>[];
   void step(int i, String role) {
     final name = c.palaces[i].name;
-    if (topic != null) {
+    if (natal != null) {
+      signs.add(_sign(name, role, '宮位', '命盤起卦（${natal['label']}）：看卦盤${_fullPalace(name)}', '中', 1, '大耕進階班 p16'));
+    } else if (topic != null) {
       signs.add(_sign(name, role, '宮位', '問「${topic.label}」看${_fullPalace(name)}（${topic.source}）', '中', 1, ''));
     }
     signs.addAll(_starSigns(c, i, role, 1, 'dageng', data, true));
@@ -576,6 +661,8 @@ Map<String, dynamic> _readDageng(zw.Chart c, List<String> palaces, ZiguaData dat
   for (final (h, s) in _natalHuaAt(c, ah)) {
     signs.add(_sign(c.palaces[ah].name, '潛在', '暗合四化', '$s化$h', _huaTone[h]!, 1, ''));
   }
+  final overlay = natal == null ? const <(String, String, int)>[] : _overlayHua(c, natal);
+  if (natal != null) signs.addAll(_natalSigns(c, e, inner, natal, overlay));
   final others = <Map<String, dynamic>>[];
   for (final i in focus) {
     final qm = _mainsAt(c, i).isNotEmpty ? _mainsAt(c, i) : _mainsAt(c, zw.opposite(i));
@@ -589,10 +676,114 @@ Map<String, dynamic> _readDageng(zw.Chart c, List<String> palaces, ZiguaData dat
     'good': signs.where((s) => s['tone'] == '吉').length,
     'bad': signs.where((s) => s['tone'] == '凶').length,
     'weighted': false,
-    'note': '跡象同時存在，無所謂抵銷（大耕進階班 p6）；只列項數，不加權、不互相比較。疊宮（前因後果）要用運限盤，占卦盤只有一張，這次不看。',
-    'highlights': _highlightsOf(c, e),
+    'note': natal != null
+        ? '命盤起卦：在命主本命盤上立極（大耕進階班 p16），論卦要參詳「時」「空」環境因子。跡象同時存在，無所謂抵銷（大耕進階班 p6）；只列項數，不加權、不互相比較。'
+        : '跡象同時存在，無所謂抵銷（大耕進階班 p6）；只列項數，不加權、不互相比較。疊宮（前因後果）要用運限盤，占卦盤只有一張，這次不看。',
+    'highlights': [..._overlayHighlights(c, e, natal, overlay), ..._highlightsOf(c, e)],
     'others': others,
   };
+}
+
+// ---- 命盤起卦的入卦四化與 p16 檢查項
+const List<String> _peachStars = ['貪狼', '廉貞', '紅鸞', '天喜', '天姚', '咸池'];
+// 官非星與帶官非性質的化忌：同合盤關係判讀（大耕初階班 p90；簡少年天刑；吳明光第 19 節）
+const List<String> _guanfeiStars = ['廉貞', '天相', '破軍', '天刑'];
+const List<String> _guanfeiJi = ['廉貞', '巨門', '天相', '文昌'];
+
+/// 入卦四化：[化, 星, 所在宮]（對方生年干或運限干；星不在盤上的略過）
+List<(String, String, int)> _overlayHua(zw.Chart c, Map natal) {
+  final g = natal['overlayGan'];
+  if (g is! int) return const [];
+  final q = zw.sihuaQuad(g, c.geng, c.school);
+  final out = <(String, String, int)>[];
+  for (final (k, h) in _hua.indexed) {
+    final i = c.palaces.indexWhere((p) => p.stars.contains(q[k]));
+    if (i >= 0) out.add((h, q[k], i));
+  }
+  return out;
+}
+
+String _roleOf(int i, int e, int inner) => i == e
+    ? '外顯'
+    : i == inner
+        ? '內心'
+        : zw.sanhe(e).contains(i)
+            ? '結構'
+            : i == zw.anhe(e)
+                ? '潛在'
+                : '入卦';
+
+List<Map<String, dynamic>> _natalSigns(zw.Chart c, int e, int inner, Map natal, List<(String, String, int)> overlay) {
+  const src = '大耕進階班 p16';
+  final out = <Map<String, dynamic>>[];
+  final label = '${natal['overlayLabel']}';
+  for (final (h, s, i) in overlay) {
+    final name = c.palaces[i].name;
+    out.add(_sign(name, _roleOf(i, e, inner), '入卦四化',
+        '$label：$s化$h入$name${h == '忌' ? '（沖${c.palaces[zw.opposite(i)].name}）' : ''}', _huaTone[h]!, 1, src));
+  }
+  // p16 論卦檢查：桃花星、吉星的風險、化祿／祿存、官非星曜的組成（範圍：卦命宮的三方四正）
+  final eName = c.palaces[e].name;
+  final quad = [e, zw.opposite(e), ...zw.sanhe(e)];
+  String at(Iterable<(String, int)> xs) => xs.map((x) => '${x.$1}（${c.palaces[x.$2].name}）').join('、');
+  final peach = <(String, int)>[
+    for (final i in quad)
+      for (final s in _peachStars)
+        if (c.palaces[i].stars.contains(s)) (s, i),
+  ];
+  out.add(_sign(eName, '檢查', '桃花星', peach.isEmpty ? '三方四正沒有桃花星' : '桃花星：${at(peach)}', '中', 1, src));
+  final good = <(String, int)>[
+    for (final i in [e, zw.opposite(e)])
+      for (final s in _good)
+        if (c.palaces[i].stars.contains(s)) (s, i),
+  ];
+  if (good.isNotEmpty) {
+    out.add(_sign(eName, '檢查', '吉星的風險', '吉星：${at(good)}——吉星也有風險，別只看好的一面', '中', 1, src));
+  }
+  final lu = <(String, int)>[];
+  for (final i in quad) {
+    for (final (h, s) in _natalHuaAt(c, i)) {
+      if (h == '祿') lu.add(('生年$s化祿', i));
+    }
+    for (final (h, s, j) in overlay) {
+      if (h == '祿' && j == i) lu.add(('入卦$s化祿', i));
+    }
+    if (c.palaces[i].stars.contains('祿存')) lu.add(('祿存', i));
+  }
+  out.add(_sign(eName, '檢查', '化祿祿存', lu.isEmpty ? '三方四正沒有化祿、祿存' : at(lu), lu.isEmpty ? '中' : '吉', 1, src));
+  for (final i in quad) {
+    final stars = c.palaces[i].stars;
+    final gf = [for (final s in _guanfeiStars) if (stars.contains(s)) s];
+    final ji = <String>[
+      for (final (h, s) in _natalHuaAt(c, i))
+        if (h == '忌') s,
+      for (final (h, s, j) in overlay)
+        if (h == '忌' && j == i) s,
+    ];
+    final jiGf = [for (final s in ji) if (_guanfeiJi.contains(s)) s];
+    if (gf.isEmpty && jiGf.isEmpty) continue;
+    final ys = [for (final s in const ['擎羊', '陀羅']) if (stars.contains(s)) s];
+    final heavy = ji.isNotEmpty || ys.isNotEmpty;
+    final parts = <String>[
+      if (gf.isNotEmpty) '官非星：${gf.join('、')}',
+      if (jiGf.isNotEmpty) '${jiGf.join('、')}化忌',
+      if (heavy) '同宮有${{...ji.map((s) => '$s化忌'), ...ys}.join('、')}，組合起來有官非風險（程式整理）',
+    ];
+    out.add(_sign(c.palaces[i].name, '檢查', '官非星', parts.join('；'), heavy ? '凶' : '中', 1, src));
+  }
+  return out;
+}
+
+List<String> _overlayHighlights(zw.Chart c, int e, Map? natal, List<(String, String, int)> overlay) {
+  if (natal == null) return const [];
+  final ol = natal['overlayLabel'];
+  final out = <String>['${natal['label']}（大耕進階班 p16）：卦盤${c.palaces[e].name}代表所問的對象或事。'];
+  for (final (h, s, i) in overlay) {
+    if (i == e && h == '祿') out.add('$ol的$s化祿入${c.palaces[e].name}：對方帶來資源、好處。');
+    if (i == e && h == '忌') out.add('$ol的$s化忌入${c.palaces[e].name}：在意、卡住的點在這裡。');
+    if (i == zw.opposite(e) && h == '忌') out.add('$ol的$s化忌入${c.palaces[i].name}，沖${c.palaces[e].name}。');
+  }
+  return out;
 }
 
 List<String> _highlightsOf(zw.Chart c, int e) {
@@ -613,7 +804,7 @@ List<String> _highlightsOf(zw.Chart c, int e) {
 Map<String, dynamic> ziguaRead(zw.Chart chart, Map<String, dynamic> cast, String school, ZiguaData data) {
   final palaces = (cast['eventPalaces'] as List).cast<String>();
   return school == 'dageng'
-      ? _readDageng(chart, palaces, data, cast['topic'] as String)
+      ? _readDageng(chart, palaces, data, cast['topic'] as String, cast['natal'] as Map?)
       : _readJian(chart, palaces, data);
 }
 
@@ -678,6 +869,7 @@ Map<String, dynamic> ziguaRecordOf(
     'seed': cast['seed'],
     'birth': cast['birth'],
     if (cast['chartSchool'] != null) 'chartSchool': cast['chartSchool'],
+    if (cast['natal'] != null) 'natal': cast['natal'],
     'eventPalaces': cast['eventPalaces'],
     'range': cast['range'],
     'tone': {'good': reading['good'], 'bad': reading['bad']},
@@ -703,6 +895,7 @@ List<String> ziguaReadingLines(Map<String, dynamic> cast, Map<String, dynamic> r
   final how = switch (cast['method']) {
     'zodiac' => '生肖起卦 ${cast['input']}',
     'number' => '數字起卦 ${cast['input']}（$steps）',
+    'natal' => '命盤起卦 ${cast['input']}（大耕進階班 p16）',
     _ => '時間起卦（非教材做法）',
   };
   final lines = <String>[
@@ -810,7 +1003,7 @@ Map<String, dynamic> ziguaOutcomeStats(List<Map<String, dynamic>> records) {
     'total': row('all', '全部', judged),
     'groups': [
       {'by': 'school', 'label': '版本', 'rows': group('school', const [('jian', '簡少年版'), ('dageng', '大耕版')])},
-      {'by': 'method', 'label': '起卦方式', 'rows': group('method', const [('zodiac', '生肖'), ('number', '數字'), ('time', '時間')])},
+      {'by': 'method', 'label': '起卦方式', 'rows': group('method', const [('zodiac', '生肖'), ('number', '數字'), ('time', '時間'), ('natal', '命盤')])},
       {'by': 'topicId', 'label': '問題類型', 'rows': group('topicId', [for (final t in ziguaTopics) (t.id, t.label)])},
     ],
   };
@@ -827,8 +1020,11 @@ const List<String> ziguaAiPrompts = [
 String ziguaAiDoc(Map<String, dynamic> cast, Map<String, dynamic> reading, String question, String chartText,
     {Map<String, dynamic>? numbers}) {
   final lines = <String>[
-    '以下是一次紫微占卦的卦盤，不是任何人的本命盤：${cast['method'] == 'time' ? '以起卦當下時間排盤' : '亂序盤依起卦地支重新立極'}，'
-        '請只就這個問題解卦，不要當成本命盤論個性或一生。',
+    cast['method'] == 'natal'
+        ? '以下是一次紫微占卦的卦盤：用命主自己的本命盤依起卦地支重新立極（大耕進階班 p16，${cast['input']}），'
+            '卦盤命宮代表所問的對象或事；請只就這個問題解卦，不要當成命主本人的本命盤論個性或一生。'
+        : '以下是一次紫微占卦的卦盤，不是任何人的本命盤：${cast['method'] == 'time' ? '以起卦當下時間排盤' : '亂序盤依起卦地支重新立極'}，'
+            '請只就這個問題解卦，不要當成本命盤論個性或一生。',
     '',
     ...ziguaReadingLines(cast, reading, question),
     if (numbers != null && (numbers['combos'] as List).isNotEmpty) ...[

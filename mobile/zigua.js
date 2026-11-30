@@ -118,8 +118,16 @@
   function makeCast(o) {
     const method = o.method;
     const seed = o.seed >>> 0;
-    let branch = -1, steps = [], birth;
-    if (method === 'time') {
+    let branch = -1, steps = [], birth, natalInfo = null, input = o.input;
+    if (method === 'natal') {
+      // 大耕命盤起卦只在大耕版；要有命主自己的生辰
+      if (o.school !== 'dageng' || !o.natalBirth || !o.natal) return null;
+      const nb = o.natalBirth;
+      birth = { y: nb.y, m: nb.m, d: nb.d, h: nb.h, mi: nb.mi, gender: nb.gender };
+      const nc = natalCastOf(castChart({ birth, method: 'time', chartSchool: o.chartSchool ? Z.schoolFrom(o.chartSchool) : undefined }), o.natal);
+      if (!nc) return null;
+      branch = nc.branch; natalInfo = nc.natal; input = natalInfo.label;
+    } else if (method === 'time') {
       const t = o.now;
       birth = { y: t.y, m: t.m, d: t.d, h: t.h, mi: t.mi, gender: rng(seed)() < 0.5 ? '男' : '女' };
     } else {
@@ -129,12 +137,51 @@
       birth = randomBirth(seed);
     }
     const topic = TOPICS.find((t) => t.id === o.topic) || TOPICS[TOPICS.length - 1];
-    const palaces = o.palaces && o.palaces.length ? o.palaces.slice() : [topic.palace, ...topic.with];
-    const c = { v: 2, school: o.school === 'dageng' ? 'dageng' : 'jian', method, input: method === 'time' ? '' : String(o.input), steps,
+    // 命盤起卦：卦盤命宮代表對方（外顯）、遷移看另一面（內心）（大耕進階班 p16；內外雙宮：超準紫微牌 1 p016）
+    const palaces = o.palaces && o.palaces.length ? o.palaces.slice() : method === 'natal' ? ['命宮', '遷移'] : [topic.palace, ...topic.with];
+    const c = { v: 2, school: o.school === 'dageng' ? 'dageng' : 'jian', method, input: method === 'time' ? '' : String(input), steps,
       branch, seed, birth, topic: topic.id, eventPalaces: palaces, range: o.school === 'dageng' ? (o.range || '') : '' };
     if (o.chartSchool) c.chartSchool = Z.schoolFrom(o.chartSchool);
+    if (natalInfo) c.natal = natalInfo;
     if (method === 'time') c.branch = castChart(c, o.chartSchool).mingIndex;
     return c;
+  }
+
+  // ---------------------------------------------------------------- 大耕命盤起卦（大耕進階班 p16；同 App natalCastOf）
+  const NATAL_LAYERS = ['大限', '流年', '流月'];
+  /**
+   * 命盤起卦：在命主自己的本命盤上立極（大耕進階班 p16）。
+   * taisui（太歲入卦）：對方生肖的地支當卦的命宮；知道對方生年天干時，把對方生年四化入卦。
+   * career（運限官祿宮起卦）：選定時間點的運限（大限／流年／流月）官祿宮當卦的命宮，該運限四化入卦。
+   * 回傳 { branch, natal }；不合法時回傳 null
+   */
+  function natalCastOf(chart, o) {
+    if (o.mode === 'taisui') {
+      const z = ZODIAC.indexOf(String(o.zodiac || ''));
+      if (z < 0) return null;
+      const gan = Number.isInteger(o.gan) && o.gan >= 0 && o.gan < 10 ? o.gan : null;
+      return { branch: z, natal: { mode: 'taisui', zodiac: ZODIAC[z], gan, overlayGan: gan,
+        overlayLabel: gan == null ? '' : '對方生年四化（' + Z.GAN[gan] + '干）',
+        label: '太歲入卦：對方屬' + ZODIAC[z] + (gan == null ? '' : '、' + Z.GAN[gan] + '年生') } };
+    }
+    if (o.mode === 'career') {
+      const layer = o.layer, year = o.year, month = o.month, leap = o.leap === true;
+      if (!NATAL_LAYERS.includes(layer) || !Number.isInteger(year)) return null;
+      if (layer === '流月' && !(Number.isInteger(month) && month >= 1 && month <= 12)) return null;
+      let p;
+      try {
+        p = layer === '大限' ? Z.decadeOf(chart, year - chart.lunar.year + 1)
+          : layer === '流年' ? Z.yearPeriod(chart, year) : Z.monthPeriod(chart, year, month, leap);
+      } catch (e) {
+        return null;
+      }
+      const guan = (p.mingIndex + 4) % 12; // 該運限的官祿宮
+      const when = layer === '流月' ? year + '年' + (leap ? '閏' : '') + month + '月' : year + '年';
+      return { branch: guan, natal: { mode: 'career', layer, year, month: layer === '流月' ? month : null, leap: layer === '流月' && leap,
+        overlayGan: p.gan, overlayLabel: layer + '四化（' + Z.GAN[p.gan] + '干）',
+        label: '運限官祿宮起卦：' + when + '的' + layer + '官祿宮（' + Z.ZHI[guan] + '）' } };
+    }
+    return null;
   }
 
   // ---------------------------------------------------------------- 解卦共用
@@ -359,7 +406,7 @@
   }
 
   // ---------------------------------------------------------------- 大耕版
-  function readDageng(c, palaces, data, topicId) {
+  function readDageng(c, palaces, data, topicId, natal) {
     const E = idxOf(c, palaces[0]);
     const inner = palaces.length > 1 ? idxOf(c, palaces[1]) : Z.opposite(E);
     const focus = palaces.map((p) => idxOf(c, p)).filter((i) => i >= 0);
@@ -367,7 +414,8 @@
     const signs = [];
     const step = (i, role) => {
       const name = c.palaces[i].name;
-      if (topic) signs.push(sign(name, role, '宮位', '問「' + topic.label + '」看' + fullPalace(name) + '（' + topic.source + '）', '中', 1, ''));
+      if (natal) signs.push(sign(name, role, '宮位', '命盤起卦（' + natal.label + '）：看卦盤' + fullPalace(name), '中', 1, '大耕進階班 p16'));
+      else if (topic) signs.push(sign(name, role, '宮位', '問「' + topic.label + '」看' + fullPalace(name) + '（' + topic.source + '）', '中', 1, ''));
       signs.push(...starSigns(c, i, role, 1, 'dageng', data, true));
       const o = Z.opposite(i);
       if (!focus.includes(o)) {
@@ -391,6 +439,8 @@
     const ah = Z.anhe(E);
     signs.push(sign(c.palaces[ah].name, '潛在', '暗合', c.palaces[ah].name + '：' + (mainsAt(c, ah).join('、') || '空宮'), '中', 1, ''));
     natalHuaAt(c, ah).forEach(([h, s]) => signs.push(sign(c.palaces[ah].name, '潛在', '暗合四化', s + '化' + h, HUA_TONE[h], 1, '')));
+    const overlay = natal ? overlayHua(c, natal) : [];
+    if (natal) signs.push(...natalSigns(c, E, inner, natal, overlay));
     const good = signs.filter((s) => s.tone === '吉').length;
     const bad = signs.filter((s) => s.tone === '凶').length;
     const others = [];
@@ -399,8 +449,79 @@
       others.push(...teacherStarQuotes(data.teachers, '簡少年', qm, c.palaces[i].name), ...teacherStarQuotes(data.teachers, '吳明光', qm, c.palaces[i].name));
     });
     return { school: 'dageng', signs, good, bad, weighted: false,
-      note: '跡象同時存在，無所謂抵銷（大耕進階班 p6）；只列項數，不加權、不互相比較。疊宮（前因後果）要用運限盤，占卦盤只有一張，這次不看。',
-      highlights: highlightsOf(c, E, signs), others };
+      note: natal
+        ? '命盤起卦：在命主本命盤上立極（大耕進階班 p16），論卦要參詳「時」「空」環境因子。跡象同時存在，無所謂抵銷（大耕進階班 p6）；只列項數，不加權、不互相比較。'
+        : '跡象同時存在，無所謂抵銷（大耕進階班 p6）；只列項數，不加權、不互相比較。疊宮（前因後果）要用運限盤，占卦盤只有一張，這次不看。',
+      highlights: [...overlayHighlights(c, E, natal, overlay), ...highlightsOf(c, E, signs)], others };
+  }
+
+  // ---- 命盤起卦的入卦四化與 p16 檢查項（同 App）
+  const PEACH_STARS = ['貪狼', '廉貞', '紅鸞', '天喜', '天姚', '咸池'];
+  // 官非星與帶官非性質的化忌：同合盤關係判讀（大耕初階班 p90；簡少年天刑；吳明光第 19 節）
+  const GUANFEI_STARS = ['廉貞', '天相', '破軍', '天刑'];
+  const GUANFEI_JI = ['廉貞', '巨門', '天相', '文昌'];
+  /** 入卦四化：[化, 星, 所在宮]（對方生年干或運限干；星不在盤上的略過） */
+  function overlayHua(c, natal) {
+    const g = natal.overlayGan;
+    if (!Number.isInteger(g)) return [];
+    const q = Z.sihuaQuad(g, c.school || c.geng);
+    const out = [];
+    HUA.forEach((h, k) => { const i = c.palaces.findIndex((p) => p.stars.includes(q[k])); if (i >= 0) out.push([h, q[k], i]); });
+    return out;
+  }
+  const roleOf = (i, E, inner) => (i === E ? '外顯' : i === inner ? '內心' : Z.sanhe(E).includes(i) ? '結構' : i === Z.anhe(E) ? '潛在' : '入卦');
+  function natalSigns(c, E, inner, natal, overlay) {
+    const src = '大耕進階班 p16';
+    const out = [];
+    const label = String(natal.overlayLabel);
+    overlay.forEach(([h, s, i]) => {
+      const name = c.palaces[i].name;
+      out.push(sign(name, roleOf(i, E, inner), '入卦四化', label + '：' + s + '化' + h + '入' + name + (h === '忌' ? '（沖' + c.palaces[Z.opposite(i)].name + '）' : ''), HUA_TONE[h], 1, src));
+    });
+    // p16 論卦檢查：桃花星、吉星的風險、化祿／祿存、官非星曜的組成（範圍：卦命宮的三方四正）
+    const eName = c.palaces[E].name;
+    const quad = [E, Z.opposite(E), ...Z.sanhe(E)];
+    const at = (xs) => xs.map(([s, i]) => s + '（' + c.palaces[i].name + '）').join('、');
+    const peach = [];
+    quad.forEach((i) => PEACH_STARS.forEach((s) => { if (c.palaces[i].stars.includes(s)) peach.push([s, i]); }));
+    out.push(sign(eName, '檢查', '桃花星', peach.length ? '桃花星：' + at(peach) : '三方四正沒有桃花星', '中', 1, src));
+    const good = [];
+    [E, Z.opposite(E)].forEach((i) => GOOD.forEach((s) => { if (c.palaces[i].stars.includes(s)) good.push([s, i]); }));
+    if (good.length) out.push(sign(eName, '檢查', '吉星的風險', '吉星：' + at(good) + '——吉星也有風險，別只看好的一面', '中', 1, src));
+    const lu = [];
+    quad.forEach((i) => {
+      natalHuaAt(c, i).forEach(([h, s]) => { if (h === '祿') lu.push(['生年' + s + '化祿', i]); });
+      overlay.forEach(([h, s, j]) => { if (h === '祿' && j === i) lu.push(['入卦' + s + '化祿', i]); });
+      if (c.palaces[i].stars.includes('祿存')) lu.push(['祿存', i]);
+    });
+    out.push(sign(eName, '檢查', '化祿祿存', lu.length ? at(lu) : '三方四正沒有化祿、祿存', lu.length ? '吉' : '中', 1, src));
+    quad.forEach((i) => {
+      const stars = c.palaces[i].stars;
+      const gf = GUANFEI_STARS.filter((s) => stars.includes(s));
+      const ji = [...natalHuaAt(c, i).filter(([h]) => h === '忌').map(([, s]) => s),
+        ...overlay.filter(([h, , j]) => h === '忌' && j === i).map(([, s]) => s)];
+      const jiGf = ji.filter((s) => GUANFEI_JI.includes(s));
+      if (!gf.length && !jiGf.length) return;
+      const ys = ['擎羊', '陀羅'].filter((s) => stars.includes(s));
+      const heavy = ji.length > 0 || ys.length > 0;
+      const parts = [];
+      if (gf.length) parts.push('官非星：' + gf.join('、'));
+      if (jiGf.length) parts.push(jiGf.join('、') + '化忌');
+      if (heavy) parts.push('同宮有' + [...new Set([...ji.map((s) => s + '化忌'), ...ys])].join('、') + '，組合起來有官非風險（程式整理）');
+      out.push(sign(c.palaces[i].name, '檢查', '官非星', parts.join('；'), heavy ? '凶' : '中', 1, src));
+    });
+    return out;
+  }
+  function overlayHighlights(c, E, natal, overlay) {
+    if (!natal) return [];
+    const ol = natal.overlayLabel;
+    const out = [natal.label + '（大耕進階班 p16）：卦盤' + c.palaces[E].name + '代表所問的對象或事。'];
+    overlay.forEach(([h, s, i]) => {
+      if (i === E && h === '祿') out.push(ol + '的' + s + '化祿入' + c.palaces[E].name + '：對方帶來資源、好處。');
+      if (i === E && h === '忌') out.push(ol + '的' + s + '化忌入' + c.palaces[E].name + '：在意、卡住的點在這裡。');
+      if (i === Z.opposite(E) && h === '忌') out.push(ol + '的' + s + '化忌入' + c.palaces[i].name + '，沖' + c.palaces[E].name + '。');
+    });
+    return out;
   }
 
   function highlightsOf(c, E, signs) {
@@ -417,7 +538,7 @@
   /** 解卦：school 'jian' | 'dageng'；data = { kb: {id: entry}, teachers: [entries], patterns } */
   function read(chart, cast, school, data) {
     const palaces = cast.eventPalaces;
-    return school === 'dageng' ? readDageng(chart, palaces, data, cast.topic) : readJian(chart, palaces, data);
+    return school === 'dageng' ? readDageng(chart, palaces, data, cast.topic, cast.natal || null) : readJian(chart, palaces, data);
   }
 
   // ---------------------------------------------------------------- 一事不二問
@@ -447,7 +568,7 @@
   /** 判讀摘要文字（複製、AI 用；宮名用內部名稱） */
   function readingLines(cast, reading, question) {
     const lines = ['【紫微占卦（' + (reading.school === 'dageng' ? '大耕版' : '簡少年版') + '）】', '問題：' + question,
-      '起卦：' + ({ zodiac: '生肖起卦 ' + cast.input, number: '數字起卦 ' + cast.input + '（' + cast.steps.join(' → ') + '）', time: '時間起卦（非教材做法）' }[cast.method]),
+      '起卦：' + ({ zodiac: '生肖起卦 ' + cast.input, number: '數字起卦 ' + cast.input + '（' + cast.steps.join(' → ') + '）', natal: '命盤起卦 ' + cast.input + '（大耕進階班 p16）', time: '時間起卦（非教材做法）' }[cast.method]),
       '命宮：' + Z.ZHI[cast.branch] + '；事件宮：' + cast.eventPalaces.join('、'),
       '吉 ' + reading.good + '／凶 ' + reading.bad + '（' + reading.note + '）'];
     reading.highlights.forEach((h) => lines.push('・' + h));
@@ -464,6 +585,7 @@
       v: 2, school: reading.school, method: cast.method, input: cast.input, steps: cast.steps, branch: cast.branch,
       seed: cast.seed, birth: cast.birth, eventPalaces: cast.eventPalaces, range: cast.range,
       ...(cast.chartSchool ? { chartSchool: cast.chartSchool } : {}),
+      ...(cast.natal ? { natal: cast.natal } : {}),
       tone: { good: reading.good, bad: reading.bad },
       verdict: '', verdictTitle: (reading.school === 'dageng' ? '大耕版' : '簡少年版') + '　吉 ' + fmtN(reading.good) + '／凶 ' + fmtN(reading.bad),
       palace: cast.eventPalaces[0], explanation: reading.highlights.join('\n'),
@@ -534,7 +656,7 @@
       total: row('all', '全部', judged),
       groups: [
         { by: 'school', label: '版本', rows: group('school', [['jian', '簡少年版'], ['dageng', '大耕版']]) },
-        { by: 'method', label: '起卦方式', rows: group('method', [['zodiac', '生肖'], ['number', '數字'], ['time', '時間']]) },
+        { by: 'method', label: '起卦方式', rows: group('method', [['zodiac', '生肖'], ['number', '數字'], ['time', '時間'], ['natal', '命盤']]) },
         { by: 'topicId', label: '問題類型', rows: group('topicId', TOPICS.map((t) => [t.id, t.label])) },
       ],
     };
@@ -548,7 +670,9 @@
   ];
   /** 帶給 AI 助教的卦盤文字：問題、派別、事件宮、吉凶跡象、數字推算（大耕版）與卦盤本身（chartText 由畫面以 chart_text 產生） */
   function aiDoc(cast, reading, question, chartText, nums) {
-    const lines = ['以下是一次紫微占卦的卦盤，不是任何人的本命盤：' + (cast.method === 'time' ? '以起卦當下時間排盤' : '亂序盤依起卦地支重新立極') +
+    const lines = [cast.method === 'natal'
+      ? '以下是一次紫微占卦的卦盤：用命主自己的本命盤依起卦地支重新立極（大耕進階班 p16，' + cast.input + '），卦盤命宮代表所問的對象或事；請只就這個問題解卦，不要當成命主本人的本命盤論個性或一生。'
+      : '以下是一次紫微占卦的卦盤，不是任何人的本命盤：' + (cast.method === 'time' ? '以起卦當下時間排盤' : '亂序盤依起卦地支重新立極') +
       '，請只就這個問題解卦，不要當成本命盤論個性或一生。', '', ...readingLines(cast, reading, question)];
     if (nums && nums.combos.length) {
       lines.push('', '【數字推算（洛書九宮數，大耕進階班 p72）】',
@@ -562,6 +686,7 @@
   }
 
   const api = { recordOf, ZODIAC, LUOSHU, TOPICS, NOTICES, RANGES, ADVICE, castBranch, rng, randomBirth, seedOf, makeCast, castChart,
+    NATAL_LAYERS, natalCastOf,
     ruleMatches, condHolds, toneOfText, read, readJian, readDageng, similarity, repeatCheck, readingLines,
     UNITS, numberPalaces, rangeLimit, numbers, remindDays, outcomeStats, AI_PROMPTS, aiDoc };
   if (isNode) module.exports = api;

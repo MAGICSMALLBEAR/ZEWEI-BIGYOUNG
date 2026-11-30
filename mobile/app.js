@@ -5978,7 +5978,7 @@
 
   // ---------------------------------------------------------- 紫微占卦（紫卦）：簡少年版／大耕版（引擎 zigua.js；App 對應 lib/divination_ui.dart）
   const ZG_TONE = { 吉: '#107c41', 凶: '#b3121b' };
-  const ZG_ROLES = { jian: ['本宮', '對宮', '一起看', '三方', '暗合', '夾'], dageng: ['外顯', '內心', '結構', '潛在'] };
+  const ZG_ROLES = { jian: ['本宮', '對宮', '一起看', '三方', '暗合', '夾'], dageng: ['外顯', '內心', '結構', '潛在', '入卦', '檢查'] };
   const zgLabel = (s) => (s === 'dageng' ? '大耕版' : '簡少年版');
   const zgNum = (v) => String(Math.round(v * 100) / 100);
   const zgSchool = () => ((readAppExtra().settings || {}).divinationSchool === 'dageng' ? 'dageng' : 'jian');
@@ -5990,7 +5990,8 @@
   const zgData = () => ({ kb: byId, teachers: teachEntries(), patterns: effectivePatterns() || window.PATTERNS || { patterns: [] } });
   const zgStepsText = (cb) => cb.steps.join(' → ') + '，從子位數到' + Z.ZHI[cb.branch];
   const zgMethodText = (cast) => (cast.method === 'zodiac' ? '生肖起卦：' + cast.input
-    : cast.method === 'number' ? '數字起卦：' + cast.input + '（' + zgStepsText(cast) + '）' : '時間起卦（非教材做法）');
+    : cast.method === 'number' ? '數字起卦：' + cast.input + '（' + zgStepsText(cast) + '）'
+      : cast.method === 'natal' ? '命盤起卦：' + cast.input + '，卦盤命宮在' + Z.ZHI[cast.branch] + '（大耕進階班 p16）' : '時間起卦（非教材做法）');
   const zgResultContext = (cast, question) => ({ cast, question, compare: false, chart: null, readings: {},
     num: { palaces: window.ZiweiZigua.numberPalaces(cast.topic, cast.eventPalaces), unit: '', custom: '' } });
 
@@ -6020,12 +6021,13 @@
   }
 
   function zgCastOfRecord(record) {
-    const { school, method, input, steps, branch, seed, birth, topicId, eventPalaces, range, chartSchool } = record;
-    if (record.v !== 2 || !['zodiac', 'number', 'time'].includes(method) || !Z.ZHI[branch] ||
+    const { school, method, input, steps, branch, seed, birth, topicId, eventPalaces, range, chartSchool, natal } = record;
+    if (record.v !== 2 || !['zodiac', 'number', 'time', 'natal'].includes(method) || !Z.ZHI[branch] ||
+        (method === 'natal' && !(natal && typeof natal === 'object')) ||
         !birth || !['y', 'm', 'd', 'h', 'mi'].every((k) => Number.isInteger(birth[k])) ||
         !Array.isArray(eventPalaces) || !Z.PALACE_NAMES.includes(eventPalaces[0])) return null;
     return { v: 2, school: school === 'dageng' ? 'dageng' : 'jian', method, input, steps: steps || [], branch, seed,
-      birth, topic: topicId, eventPalaces, range, chartSchool };
+      birth, topic: topicId, eventPalaces, range, chartSchool, ...(method === 'natal' ? { natal } : {}) };
   }
 
   /** 一版解卦：吉凶並列、重點、依角色分段、其他老師參考、一般建議（收合） */
@@ -6126,13 +6128,20 @@
     const G = window.ZiweiZigua;
     if (!G) return;
     if (!teachersReady()) loadTeachers();
-    const f = { school: zgSchool(), question: '', topic: 'love', custom: '命宮', range: '三個月內', method: 'zodiac', zodiac: '', number: '', error: '', repeat: null };
+    const nowD = new Date();
+    const thisLunarYear = Z.toLunar({ y: nowD.getFullYear(), m: nowD.getMonth() + 1, d: nowD.getDate() }).year;
+    const f = { school: zgSchool(), question: '', topic: 'love', custom: '命宮', range: '三個月內', method: 'zodiac', zodiac: '', number: '', error: '', repeat: null,
+      // 大耕命盤起卦（進階班 p16）：太歲入卦（對方生肖、生年天干）或運限官祿宮起卦（運限層、時間點）
+      natalMode: 'taisui', otherZodiac: '', otherGan: null, layer: '流年', year: thisLunarYear, month: 1, leap: false };
     let res = null, saved = null;
     const sync = () => {
       const question = String($('zgQ').value || '');
       if (question.trim() !== f.question.trim()) f.repeat = null;
       f.question = question;
       if (f.method === 'number') f.number = String($('zgNum').value || '').trim();
+      if ($('zgNatalYear')) { const y = parseInt($('zgNatalYear').value, 10); if (Number.isInteger(y)) f.year = y; }
+      if ($('zgNatalMonth')) f.month = parseInt($('zgNatalMonth').value, 10) || 1;
+      if ($('zgNatalLeap')) f.leap = !!$('zgNatalLeap').checked;
     };
     const chip = (act, v, label, on) => '<button type="button" class="chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + escHtml(v) + '">' + escHtml(label) + '</button>';
 
@@ -6154,6 +6163,7 @@
           (f.range === '半年內' || f.range === '一年以上' ? '<p data-zg="range-warn" style="color:' + ZG_TONE.凶 + '">大耕：盡可能問三個月內的事，唯有能力優異的占卦者才能推算到更長的時間。</p>' : '');
       }
       html += '<h3>起卦方式</h3><div class="synform">' + chip('zgMethod', 'zodiac', '生肖', f.method === 'zodiac') + chip('zgMethod', 'number', '數字', f.method === 'number') +
+        (f.school === 'dageng' ? chip('zgMethod', 'natal', '命盤', f.method === 'natal') : '') +
         chip('zgMethod', 'time', '時間（非教材）', f.method === 'time') + '</div>';
       if (f.method === 'zodiac') {
         html += '<p class="meta">針對這件事，直覺說出一個生肖（簡少年 Ch24 p122）：</p><div class="synform">' + G.ZODIAC.map((z) => chip('zgZodiac', z, z, f.zodiac === z)).join('') + '</div>';
@@ -6161,6 +6171,23 @@
         html += '<p class="meta">直覺說出 3 位數，加總到 12 以內，從子位順數（簡少年 Ch24 p124）：</p>' +
           '<div class="synform"><input id="zgNum" aria-label="三位數" inputmode="numeric" maxlength="3" placeholder="例如 789" value="' + escHtml(f.number) + '"></div>' +
           '<p id="zgSteps">' + (cb ? escHtml(zgStepsText(cb)) : '') + '</p>';
+      } else if (f.method === 'natal') {
+        html += '<p class="meta" data-zg="natal-note">' + (state.chart
+          ? '用你自己的本命盤立極（大耕進階班 p16）；卦盤命宮代表對方，外顯看命宮、內心看遷移。'
+          : '命盤起卦用你自己的本命盤立極（大耕進階班 p16）。目前沒有命盤，請先在盤面排好自己的命盤。') + '</p>' +
+          '<div class="synform">' + chip('zgNatalMode', 'taisui', '太歲入卦', f.natalMode === 'taisui') + chip('zgNatalMode', 'career', '運限官祿宮起卦', f.natalMode === 'career') + '</div>';
+        if (f.natalMode === 'taisui') {
+          html += '<p class="meta">對方的生肖（對方生肖的地支在你盤上當卦的命宮）：</p><div class="synform">' +
+            G.ZODIAC.map((z) => chip('zgNatalZodiac', z, z, f.otherZodiac === z)).join('') + '</div>' +
+            '<p class="meta">對方生年天干（知道的話，把對方生年四化入卦；不知道可不選）：</p><div class="synform">' + chip('zgNatalGan', '', '不知道', f.otherGan == null) +
+            [...Z.GAN].map((g, k) => chip('zgNatalGan', String(k), g, f.otherGan === k)).join('') + '</div>';
+        } else {
+          html += '<p class="meta">時間點：認識對方的時候看「對方是什麼樣的人」，現在看「對方當前的狀態」（進階班 p16）。取該運限的官祿宮當卦的命宮，該運限四化入卦。</p>' +
+            '<div class="synform">' + G.NATAL_LAYERS.map((l) => chip('zgNatalLayer', l, l, f.layer === l)).join('') + '</div>' +
+            '<div class="synform">農曆年 <input id="zgNatalYear" aria-label="農曆年" type="number" inputmode="numeric" min="1600" max="2600" style="width:6em" value="' + f.year + '">' +
+            (f.layer === '流月' ? ' 月 <select id="zgNatalMonth" aria-label="農曆月">' + Array.from({ length: 12 }, (_, k) => '<option value="' + (k + 1) + '"' + (f.month === k + 1 ? ' selected' : '') + '>' + (k + 1) + ' 月</option>').join('') + '</select>' +
+              ' <label><input id="zgNatalLeap" type="checkbox"' + (f.leap ? ' checked' : '') + '> 閏月</label>' : '') + '</div>';
+        }
       } else html += '<p class="meta">用占卜當下的時間排盤（舊版做法，非教材做法），命宮照該盤。</p>';
       if (f.error) html += '<p data-zg="error" style="color:' + ZG_TONE.凶 + '">' + escHtml(f.error) + '</p>';
       if (f.repeat) {
@@ -6194,7 +6221,16 @@
       const q = f.question.trim();
       if (!q) { f.error = '請先寫下要問的問題（兩位老師都要求問題要清楚）。'; render(); return; }
       const input = f.method === 'zodiac' ? f.zodiac : f.method === 'number' ? f.number : '';
-      if (f.method !== 'time' && !G.castBranch(f.method, input)) {
+      const natalOpts = f.method !== 'natal' ? null : f.natalMode === 'taisui'
+        ? { mode: 'taisui', zodiac: f.otherZodiac, gan: f.otherGan }
+        : { mode: 'career', layer: f.layer, year: f.year, ...(f.layer === '流月' ? { month: f.month, leap: f.leap } : {}) };
+      const natalBirth = f.method === 'natal' && state.chart ? { ...state.chart.birthSolar, mi: state.chart.birthSolar.mi || 0, gender: state.chart.gender } : null;
+      if (f.method === 'natal') {
+        const err = !state.chart ? '命盤起卦要用你自己的命盤：請先在盤面排好自己的命盤再來。'
+          : f.natalMode === 'taisui' && !f.otherZodiac ? '請點對方的生肖。'
+            : !G.natalCastOf(state.chart, natalOpts) ? '這個時間點不在命盤的運限範圍內（例如出生之前），請換一個年份。' : '';
+        if (err) { f.error = err; render(); return; }
+      } else if (f.method !== 'time' && !G.castBranch(f.method, input)) {
         f.error = f.method === 'zodiac' ? '請點一個生肖。' : '請輸入 3 位數（000 不行）。';
         render();
         return;
@@ -6207,7 +6243,7 @@
       const ci = Z.PALACE_NAMES.indexOf(f.custom);
       const c = G.makeCast({ method: f.method, input, seed: G.seedOf(now.getTime()), topic: f.topic, school: f.school,
         now: { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate(), h: now.getHours(), mi: now.getMinutes() }, range: f.range,
-        palaces: f.topic === 'other' ? [f.custom, Z.PALACE_NAMES[(ci + 6) % 12]] : null, chartSchool: readSchoolStore() });
+        palaces: f.topic === 'other' ? [f.custom, Z.PALACE_NAMES[(ci + 6) % 12]] : null, chartSchool: readSchoolStore(), natalBirth, natal: natalOpts });
       f.error = ''; f.repeat = null;
       res = zgResultContext(c, q);
       saved = null;
@@ -6217,12 +6253,20 @@
     function onAct(d) {
       sync();
       if (res && zgResultAct(res, d, render)) return;
-      if (d.act === 'zgSchool') { f.school = d.v === 'dageng' ? 'dageng' : 'jian'; setZgSchool(f.school); f.repeat = null; render(); }
+      if (d.act === 'zgSchool') {
+        f.school = d.v === 'dageng' ? 'dageng' : 'jian'; setZgSchool(f.school); f.repeat = null;
+        if (f.school !== 'dageng' && f.method === 'natal') f.method = 'zodiac'; // 命盤起卦只在大耕版
+        render();
+      }
       else if (d.act === 'zgTopic') { f.topic = d.v; f.repeat = null; render(); }
       else if (d.act === 'zgPalace') { f.custom = d.v; render(); }
       else if (d.act === 'zgRange') { f.range = d.v; render(); }
       else if (d.act === 'zgMethod') { f.method = d.v; f.error = ''; render(); }
       else if (d.act === 'zgZodiac') { f.zodiac = d.v; render(); }
+      else if (d.act === 'zgNatalMode') { f.natalMode = d.v === 'career' ? 'career' : 'taisui'; f.error = ''; render(); }
+      else if (d.act === 'zgNatalZodiac') { f.otherZodiac = d.v; render(); }
+      else if (d.act === 'zgNatalGan') { f.otherGan = d.v === '' ? null : Number(d.v); render(); }
+      else if (d.act === 'zgNatalLayer') { f.layer = d.v; render(); }
       else if (d.act === 'zgCast') cast(false);
       else if (d.act === 'zgRepeatGo') cast(!!f.repeat);
       else if (d.act === 'zgRepeatCancel') { f.repeat = null; render(); }

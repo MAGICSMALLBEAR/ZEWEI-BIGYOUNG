@@ -29,6 +29,7 @@ String _numText(Object v) {
 String ziguaMethodText(Map<String, dynamic> cast) => switch (cast['method']) {
       'zodiac' => '生肖起卦：${cast['input']}',
       'number' => '數字起卦：${cast['input']}（${(cast['steps'] as List).join(' → ')}，從子位數到${zw.zhiChars[cast['branch'] as int]}）',
+      'natal' => '命盤起卦：${cast['input']}，卦盤命宮在${zw.zhiChars[cast['branch'] as int]}（大耕進階班 p16）',
       _ => '時間起卦（非教材做法）',
     };
 
@@ -38,7 +39,7 @@ class ZiguaReadingView extends StatelessWidget {
   final Map<String, dynamic> reading;
 
   static const _jianRoles = ['本宮', '對宮', '一起看', '三方', '暗合', '夾'];
-  static const _dagengRoles = ['外顯', '內心', '結構', '潛在'];
+  static const _dagengRoles = ['外顯', '內心', '結構', '潛在', '入卦', '檢查'];
 
   @override
   Widget build(BuildContext context) {
@@ -340,7 +341,7 @@ class _ZiguaResultViewState extends State<ZiguaResultView> {
 class DivinationPage extends StatefulWidget {
   const DivinationPage({super.key, this.chart, this.store, this.data, this.chartSchool = const zw.School(), this.onAskAi});
 
-  /// 保留參數（舊呼叫端）；占卦盤用亂序盤，不用本命盤
+  /// 命主本命盤：只有大耕版「命盤起卦」用來立極（進階班 p16）；生肖、數字起卦仍用亂序盤
   final zw.Chart? chart;
 
   /// 占卦紀錄庫；未提供時不顯示存檔與紀錄功能
@@ -366,6 +367,15 @@ class _DivinationPageState extends State<DivinationPage> {
   String range = '三個月內';
   String method = 'zodiac';
   String? zodiac;
+
+  /// 大耕命盤起卦（進階班 p16）：太歲入卦（對方生肖、生年天干）或運限官祿宮起卦（運限層、時間點）
+  String natalMode = 'taisui';
+  String? otherZodiac;
+  int? otherGan;
+  String natalLayer = '流年';
+  late int natalYear = zw.lunarYearOf(DateTime.now());
+  int natalMonth = 1;
+  bool natalLeap = false;
   Map<String, dynamic>? cast;
   String castQuestion = '';
   Map<String, dynamic>? saved;
@@ -381,7 +391,10 @@ class _DivinationPageState extends State<DivinationPage> {
   Map<String, dynamic> get _settings => widget.store?.settings() ?? const {};
 
   Future<void> _setSchool(String s) async {
-    setState(() => school = s);
+    setState(() {
+      school = s;
+      if (s != 'dageng' && method == 'natal') method = 'zodiac'; // 命盤起卦只在大耕版
+    });
     final st = widget.store;
     if (st != null) {
       st.settings()['divinationSchool'] = s;
@@ -439,7 +452,32 @@ class _DivinationPageState extends State<DivinationPage> {
       return;
     }
     final input = method == 'zodiac' ? (zodiac ?? '') : method == 'number' ? _number.text.trim() : '';
-    if (method != 'time' && castBranch(method, input) == null) {
+    final natalOpts = method != 'natal'
+        ? null
+        : natalMode == 'taisui'
+            ? <String, dynamic>{'mode': 'taisui', 'zodiac': otherZodiac, 'gan': otherGan}
+            : <String, dynamic>{
+                'mode': 'career',
+                'layer': natalLayer,
+                'year': natalYear,
+                if (natalLayer == '流月') 'month': natalMonth,
+                if (natalLayer == '流月') 'leap': natalLeap,
+              };
+    if (method == 'natal') {
+      final ch = widget.chart;
+      if (ch == null) {
+        setState(() => error = '命盤起卦要用你自己的命盤：請先在盤面排好自己的命盤再來。');
+        return;
+      }
+      if (natalMode == 'taisui' && otherZodiac == null) {
+        setState(() => error = '請點對方的生肖。');
+        return;
+      }
+      if (natalCastOf(ch, natalOpts!) == null) {
+        setState(() => error = '這個時間點不在命盤的運限範圍內（例如出生之前），請換一個年份。');
+        return;
+      }
+    } else if (method != 'time' && castBranch(method, input) == null) {
       setState(() => error = method == 'zodiac' ? '請點一個生肖。' : '請輸入 3 位數（000 不行）。');
       return;
     }
@@ -457,6 +495,17 @@ class _DivinationPageState extends State<DivinationPage> {
       range: range,
       palaces: topic == 'other' ? [customPalace, zw.palaceNames[(zw.palaceNames.indexOf(customPalace) + 6) % 12]] : null,
       chartSchool: widget.chartSchool,
+      natalBirth: method == 'natal' && widget.chart != null
+          ? {
+              'y': widget.chart!.birthY,
+              'm': widget.chart!.birthM,
+              'd': widget.chart!.birthD,
+              'h': widget.chart!.hour,
+              'mi': widget.chart!.minute,
+              'gender': widget.chart!.gender,
+            }
+          : null,
+      natal: natalOpts,
     );
     setState(() {
       error = null;
@@ -481,6 +530,76 @@ class _DivinationPageState extends State<DivinationPage> {
         ],
       ),
     );
+  }
+
+  /// 大耕命盤起卦的輸入：在自己的本命盤上立極（大耕進階班 p16）
+  Widget _natalInputs() {
+    ChoiceChip chip(String key, String label, bool on, VoidCallback tap) => ChoiceChip(
+        key: ValueKey(key),
+        label: Text(label, style: const TextStyle(fontSize: 12)),
+        selected: on,
+        visualDensity: VisualDensity.compact,
+        onSelected: (_) => setState(tap));
+    const muted = TextStyle(fontSize: 12, color: _muted, height: 1.4);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(
+          widget.chart == null
+              ? '命盤起卦用你自己的本命盤立極（大耕進階班 p16）。目前沒有命盤，請先在盤面排好自己的命盤。'
+              : '用你自己的本命盤立極（大耕進階班 p16）；卦盤命宮代表對方，外顯看命宮、內心看遷移。',
+          key: const ValueKey('zg-natal-note'),
+          style: muted),
+      Wrap(spacing: 4, children: [
+        chip('zg-natal-taisui', '太歲入卦', natalMode == 'taisui', () => natalMode = 'taisui'),
+        chip('zg-natal-career', '運限官祿宮起卦', natalMode == 'career', () => natalMode = 'career'),
+      ]),
+      if (natalMode == 'taisui') ...[
+        const Text('對方的生肖（對方生肖的地支在你盤上當卦的命宮）：', style: muted),
+        Wrap(spacing: 4, children: [
+          for (final z in ziguaZodiac) chip('zg-natal-zodiac-$z', z, otherZodiac == z, () => otherZodiac = z),
+        ]),
+        const Text('對方生年天干（知道的話，把對方生年四化入卦；不知道可不選）：', style: muted),
+        Wrap(spacing: 4, children: [
+          chip('zg-natal-gan-none', '不知道', otherGan == null, () => otherGan = null),
+          for (var g = 0; g < 10; g++) chip('zg-natal-gan-$g', zw.ganChars[g], otherGan == g, () => otherGan = g),
+        ]),
+      ] else ...[
+        const Text('時間點：認識對方的時候看「對方是什麼樣的人」，現在看「對方當前的狀態」（進階班 p16）。'
+            '取該運限的官祿宮當卦的命宮，該運限四化入卦。', style: muted),
+        Wrap(spacing: 4, children: [
+          for (final l in ziguaNatalLayers) chip('zg-natal-layer-$l', l, natalLayer == l, () => natalLayer = l),
+        ]),
+        Row(children: [
+          const Text('農曆年：', style: TextStyle(fontSize: 12)),
+          IconButton(
+              key: const ValueKey('zg-natal-year-dec'),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.remove, size: 18),
+              onPressed: () => setState(() => natalYear--)),
+          Text('$natalYear', key: const ValueKey('zg-natal-year'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          IconButton(
+              key: const ValueKey('zg-natal-year-inc'),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.add, size: 18),
+              onPressed: () => setState(() => natalYear++)),
+          if (natalLayer == '流月') ...[
+            const Text('月：', style: TextStyle(fontSize: 12)),
+            DropdownButton<int>(
+              key: const ValueKey('zg-natal-month'),
+              value: natalMonth,
+              isDense: true,
+              items: [for (var m = 1; m <= 12; m++) DropdownMenuItem(value: m, child: Text('$m 月'))],
+              onChanged: (v) => setState(() => natalMonth = v ?? natalMonth),
+            ),
+            Checkbox(
+                key: const ValueKey('zg-natal-leap'),
+                value: natalLeap,
+                visualDensity: VisualDensity.compact,
+                onChanged: (v) => setState(() => natalLeap = v ?? false)),
+            const Text('閏月', style: TextStyle(fontSize: 12)),
+          ],
+        ]),
+      ],
+    ]);
   }
 
   @override
@@ -567,10 +686,12 @@ class _DivinationPageState extends State<DivinationPage> {
           const SizedBox(height: 10),
           const Text('③ 起卦方式', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'zodiac', label: Text('生肖', key: ValueKey('zg-method-zodiac'))),
-              ButtonSegment(value: 'number', label: Text('數字', key: ValueKey('zg-method-number'))),
-              ButtonSegment(value: 'time', label: Text('時間（非教材）', key: ValueKey('zg-method-time'))),
+            segments: [
+              const ButtonSegment(value: 'zodiac', label: Text('生肖', key: ValueKey('zg-method-zodiac'))),
+              const ButtonSegment(value: 'number', label: Text('數字', key: ValueKey('zg-method-number'))),
+              if (school == 'dageng')
+                const ButtonSegment(value: 'natal', label: Text('命盤', key: ValueKey('zg-method-natal'))),
+              const ButtonSegment(value: 'time', label: Text('時間（非教材）', key: ValueKey('zg-method-time'))),
             ],
             selected: {method},
             onSelectionChanged: (s) => setState(() => method = s.first),
@@ -601,7 +722,9 @@ class _DivinationPageState extends State<DivinationPage> {
             if (steps != null)
               Text('${(steps['steps'] as List).join(' → ')}，從子位數到${zw.zhiChars[steps['branch'] as int]}',
                   key: const ValueKey('zg-number-steps'), style: const TextStyle(fontSize: 12)),
-          ] else
+          ] else if (method == 'natal')
+            _natalInputs()
+          else
             const Text('用占卜當下的時間排盤（舊版做法，非教材做法），命宮照該盤。', style: TextStyle(fontSize: 12, color: _muted)),
           const SizedBox(height: 10),
           if (error != null) Text(error!, key: const ValueKey('zg-error'), style: TextStyle(color: ziguaToneColor('凶'))),

@@ -9,6 +9,7 @@ import 'package:ziwei/divination_records.dart';
 import 'package:ziwei/divination_ui.dart';
 import 'package:ziwei/organizer.dart';
 import 'package:ziwei/zigua.dart';
+import 'package:ziwei/ziwei.dart' as zw;
 
 void main() {
   final kbList = (jsonDecode(File('assets/kb.json').readAsStringSync())['entries'] as List).cast<Map<String, dynamic>>();
@@ -269,5 +270,69 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('dv-stats')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('zs-empty')), findsOneWidget);
+  });
+
+  testWidgets('大耕命盤起卦（進階班 p16）：只在大耕版、要有命盤；太歲入卦與運限官祿宮起卦，存檔後可重開同一張卦盤', (tester) async {
+    final me = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
+    await tester.binding.setSurfaceSize(const Size(900, 4000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    // 簡少年版沒有命盤起卦
+    await tester.pumpWidget(MaterialApp(home: DivinationPage(store: store(), data: Future.value(data), chart: me)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('zg-method-natal')), findsNothing);
+    await tap(tester, find.byKey(const ValueKey('zg-school-dageng')));
+    await tap(tester, find.byKey(const ValueKey('zg-method-natal')));
+    expect(find.textContaining('卦盤命宮代表對方'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('zg-question')), '新認識的他是什麼樣的人');
+    // 太歲入卦：沒選生肖要提示
+    await tap(tester, find.byKey(const ValueKey('zg-cast')));
+    expect(find.text('請點對方的生肖。'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('zg-natal-zodiac-馬')));
+    await tap(tester, find.byKey(const ValueKey('zg-natal-gan-0')));
+    await tap(tester, find.byKey(const ValueKey('zg-cast')));
+    expect(find.byKey(const ValueKey('zg-reading-dageng')), findsOneWidget);
+    expect(find.textContaining('命盤起卦：太歲入卦：對方屬馬、甲年生，卦盤命宮在午'), findsOneWidget);
+    expect(find.byKey(const ValueKey('zg-role-dageng-檢查')), findsOneWidget);
+    expect(find.byKey(const ValueKey('zg-role-dageng-外顯')), findsOneWidget);
+    // 運限官祿宮起卦：2026 流年官祿宮在戌
+    await tap(tester, find.byKey(const ValueKey('zg-natal-career')));
+    await tap(tester, find.byKey(const ValueKey('zg-natal-layer-流年')));
+    while (tester.widget<Text>(find.byKey(const ValueKey('zg-natal-year'))).data != '2026') {
+      final y = int.parse(tester.widget<Text>(find.byKey(const ValueKey('zg-natal-year'))).data!);
+      await tap(tester, find.byKey(ValueKey(y > 2026 ? 'zg-natal-year-dec' : 'zg-natal-year-inc')));
+    }
+    await tap(tester, find.byKey(const ValueKey('zg-cast')));
+    expect(find.textContaining('運限官祿宮起卦：2026年的流年官祿宮（戌），卦盤命宮在戌'), findsOneWidget);
+    expect(find.textContaining('流年四化（丙干）'), findsWidgets);
+    await tester.dragUntilVisible(find.byKey(const ValueKey('zg-save')), mainList, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tap(tester, find.byKey(const ValueKey('zg-save')));
+    await tap(tester, find.text('確定儲存'));
+    expect(records.single['method'], 'natal');
+    expect((records.single['natal'] as Map)['layer'], '流年');
+    // 紀錄庫重開同一張卦盤
+    await tester.pumpWidget(MaterialApp(home: DivinationRecordsPage(store: store(), data: Future.value(data))));
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('新認識的他是什麼樣的人'));
+    await tap(tester, find.byKey(const ValueKey('zg-reopen')));
+    expect(find.textContaining('運限官祿宮起卦：2026年的流年官祿宮（戌），卦盤命宮在戌'), findsOneWidget);
+    expect(find.textContaining('流年四化（丙干）'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('大耕命盤起卦：沒有命盤時提示先排盤', (tester) async {
+    await pump(tester);
+    await tap(tester, find.byKey(const ValueKey('zg-school-dageng')));
+    await tap(tester, find.byKey(const ValueKey('zg-method-natal')));
+    expect(find.textContaining('目前沒有命盤'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('zg-question')), '他是什麼樣的人');
+    await tap(tester, find.byKey(const ValueKey('zg-natal-zodiac-兔')));
+    await tap(tester, find.byKey(const ValueKey('zg-cast')));
+    expect(find.textContaining('請先在盤面排好自己的命盤'), findsWidgets);
+    expect(find.byKey(const ValueKey('zg-reading-dageng')), findsNothing);
+    // 換回簡少年版時起卦方式回到生肖
+    await tap(tester, find.byKey(const ValueKey('zg-school-jian')));
+    expect(find.byKey(const ValueKey('zg-method-natal')), findsNothing);
+    expect(find.byKey(const ValueKey('zg-zodiac-兔')), findsOneWidget);
   });
 }

@@ -591,6 +591,7 @@ class _DivinationRecordsPageState extends State<DivinationRecordsPage> {
       'seed': r['seed'],
       'birth': r['birth'],
       'chartSchool': r['chartSchool'],
+      if (r['natal'] != null) 'natal': r['natal'],
       'topic': r['topicId'],
       'eventPalaces': r['eventPalaces'],
       'range': r['range'] ?? '',

@@ -104,6 +104,39 @@ try {
   check('真瀏覽器可起卦、重開原卦比較兩派，並快取新版引擎',
     zigua?.steps === '789 → 24 → 6，從子位數到巳' && zigua.sameBoard && zigua.twoReadings && zigua.cached, JSON.stringify(zigua));
 
+  // 大耕命盤起卦（進階班 p16）：只在大耕版；用目前盤面的命盤，運限官祿宮起卦（2026 流年官祿在戌）並存檔、重開
+  const natalCast = await ev(`(async () => { let step = 'start'; try {
+    const click = (act, value) => { step = act + ' ' + (value == null ? '' : value); document.querySelector('[data-act="' + act + '"]' + (value != null ? '[data-v="' + value + '"]' : '')).click(); };
+    const has = (sel) => !!document.querySelector(sel);
+    document.querySelector('#dock [data-g="2"]').click();
+    document.querySelector('[data-tool="divineBtn"]').click();
+    click('zgSchool', 'jian');
+    const jianHasNatal = has('[data-act="zgMethod"][data-v="natal"]');
+    click('zgSchool', 'dageng');
+    click('zgMethod', 'natal');
+    document.getElementById('zgQ').value = '瀏覽器命盤起卦測試';
+    click('zgNatalMode', 'career');
+    click('zgNatalLayer', '流年');
+    document.getElementById('zgNatalYear').value = '2026';
+    click('zgCast');
+    if (has('[data-act="zgRepeatGo"]')) click('zgRepeatGo');
+    for (let i = 0; !has('[data-zg="reading-dageng"]') && i < 100; i++) await new Promise(r => setTimeout(r, 50));
+    const methodText = (document.querySelector('[data-zg="method"]') || {}).textContent || '';
+    const reading = (document.querySelector('[data-zg="reading-dageng"]') || {}).textContent || '';
+    click('zgSave');
+    click('dsSave');
+    click('zgRecords');
+    const rec = [...document.querySelectorAll('[data-act="dvOpen"]')].find((b) => b.textContent.includes('瀏覽器命盤起卦測試'));
+    if (rec) rec.click();
+    if (has('[data-act="dvBoard"]')) click('dvBoard');
+    const reopened = (document.querySelector('[data-zg="method"]') || {}).textContent || '';
+    document.getElementById('close').click();
+    return { jianHasNatal, methodText, checks: reading.includes('檢查（'), overlay: reading.includes('流年四化（丙干）'), reopened };
+  } catch (e) { return { error: String(e), step, sheet: (document.getElementById('sheetContent') || {}).textContent?.slice(0, 300) }; } })()`);
+  check('真瀏覽器大耕命盤起卦：只在大耕版，運限官祿宮起卦（2026 流年官祿在戌），存檔後可重開',
+    natalCast && !natalCast.error && !natalCast.jianHasNatal && natalCast.methodText.includes('運限官祿宮起卦：2026年的流年官祿宮（戌），卦盤命宮在戌') &&
+    natalCast.checks && natalCast.overlay && natalCast.reopened.includes('卦盤命宮在戌'), JSON.stringify(natalCast));
+
   // 紫微牌卡「內外雙主星」（《超準紫微牌 1》p016）：感情桃花外顯夫妻、內心官祿；想的數字決定洗幾次；不挑牌直接抽 5 張與合論
   const innerOuter = await ev(`(async () => {
     const wait = async (fn) => { for (let i = 0; !fn() && i < 100; i++) await new Promise(r => setTimeout(r, 50)); return fn(); };
