@@ -16,6 +16,12 @@ for (const s of DATA.shuffles) {
   eq('洗牌 ' + s.deck + ' ' + s.seed, got, s.cards);
   if (new Set(got.map((x) => x.id)).size !== C.deckOf(s.deck).length) fails.push('洗牌後牌數不對 ' + s.deck);
 }
+for (const s of DATA.shufflesTimes) eq('洗 ' + s.times + ' 次 ' + s.deck, C.shuffleDeck(s.deck, s.seed, s.times), s.cards);
+for (const t of DATA.innerOuter) {
+  const p = C.innerOuterPalaces(t.topic);
+  eq('內外宮 ' + t.topic, [p.outer, p.inner, p.source], [t.outer, t.inner, t.source]);
+  eq('內外合論 ' + t.topic, C.innerOuterSummary(t.topic, t.cards), t.summary);
+}
 eq('牌面樣式', C.ALL_CARDS.map(C.faceSpec), DATA.faces);
 eq('牌背', C.BACK_SPEC, DATA.back);
 eq('插畫檔名', [...C.ALL_CARDS.map(C.artFile), C.BACK_ART], DATA.art);

@@ -15,7 +15,7 @@ void main() {
   dynamic j(Object? x) => jsonDecode(jsonEncode(x));
 
   test('牌陣、洗牌、插畫檔名、牌面樣式與對照資料一致', () {
-    for (final m in const ['single', 'classic', 'timeFlow']) {
+    for (final m in const ['single', 'classic', 'timeFlow', 'innerOuter']) {
       expect([for (final p in cardSpreadPlan(m)) {'position': p.position, 'deck': p.deck}], fx['plans'][m]);
     }
     for (final s in (fx['shuffles'] as List).cast<Map>()) {
@@ -23,6 +23,25 @@ void main() {
       expect([for (final c in got) {'id': c.id, 'upright': c.upright}], s['cards']);
       expect({for (final c in got) c.id}.length, cardDeckOf(s['deck'] as String).length);
     }
+    // 想一個數字洗幾次：0 與 1 相同、超過 99 以 99 計
+    for (final s in (fx['shufflesTimes'] as List).cast<Map>()) {
+      final got = cardShuffle(s['deck'] as String, s['seed'] as int, s['times'] as int);
+      expect([for (final c in got) {'id': c.id, 'upright': c.upright}], s['cards']);
+    }
+    expect(cardShuffle('main', 9, 1), cardShuffle('main', 9));
+    expect(cardShuffle('main', 9, 7), isNot(cardShuffle('main', 9)));
+    expect(cardShuffle('main', 9, 150), cardShuffle('main', 9, 99));
+    // 內外雙主星：外顯／內心宮與合論文字
+    for (final t in (fx['innerOuter'] as List).cast<Map>()) {
+      final p = cardInnerOuterPalaces(t['topic'] as String);
+      expect([p.outer, p.inner, p.source], [t['outer'], t['inner'], t['source']]);
+      final cards = [
+        for (final c in (t['cards'] as List).cast<Map>())
+          (name: c['name'] as String, upright: c['upright'] as bool, number: c['number'] as int?, keywords: c['keywords'] as String)
+      ];
+      expect(cardInnerOuterSummary(t['topic'] as String, cards), t['summary']);
+    }
+    expect(cardInnerOuterPalaces('感情桃花'), (outer: '夫妻', inner: '官祿', source: '超準紫微牌 1 p016'));
     expect(j([for (final c in allZiweiCards) cardFaceSpec(c)]), fx['faces']);
     expect(j(cardBackSpec), fx['back']);
     expect([for (final c in allZiweiCards) cardArtFile(c), cardBackArtFile], fx['art']);
@@ -95,7 +114,7 @@ void main() {
 
   testWidgets('時間之流：三張都從主星牌抽，抽過的位置空出、不會重複', (tester) async {
     await pump(tester);
-    await tester.tap(find.text('時間之流'));
+    await tester.tap(find.byKey(const ValueKey('cd-mode-2')));
     await tester.pumpAndSettle();
     await shuffle(tester);
     await pick(tester, 0);
@@ -116,7 +135,7 @@ void main() {
 
   testWidgets('不挑牌直接抽與單牌直斷', (tester) async {
     await pump(tester);
-    await tester.tap(find.text('單牌直斷'));
+    await tester.tap(find.byKey(const ValueKey('cd-mode-0')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('cd-quick')));
     await tester.pump(const Duration(milliseconds: 800));
@@ -124,5 +143,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('cd-slot-0')), findsOneWidget);
     expect(find.textContaining('【單牌直斷】'), findsOneWidget);
+  });
+
+  testWidgets('內外雙主星：五張依外顯主星、外顯輔星、內心主星、內心輔星、長生抽；想的數字決定洗幾次', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byKey(const ValueKey('cd-mode-3')));
+    await tester.pumpAndSettle();
+    // 預設主題工作事業：外顯官祿、內心夫妻；換成感情桃花：外顯夫妻、內心官祿（超準紫微牌 1 p016）
+    expect(find.textContaining('外顯看官祿宮、內心看夫妻宮'), findsOneWidget);
+    await tester.tap(find.text('感情桃花'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('外顯看夫妻宮、內心看官祿宮（超準紫微牌 1 p016）'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('cd-times')), '7');
+    await shuffle(tester);
+    expect(find.text('依您想的數字洗了 7 次'), findsOneWidget);
+    expect(find.text('請抽第 1 張（共 5 張）：外顯主星（表面狀態）'), findsOneWidget);
+    await pick(tester, 0);
+    expect(find.text('請抽第 2 張（共 5 張）：外顯輔星（外在助力或阻力）'), findsOneWidget);
+    await pick(tester, 0);
+    expect(find.text('請抽第 3 張（共 5 張）：內心主星（隱藏的內心）'), findsOneWidget);
+    // 主星牌已抽走第 0 張，空出來不能再抽
+    expect(find.byKey(const ValueKey('cd-pick-0')), findsNothing);
+    await pick(tester, 1);
+    await pick(tester, 1);
+    expect(find.text('請抽第 5 張（共 5 張）：長生牌（狀況與數字）'), findsOneWidget);
+    await pick(tester, 4);
+    final faces = tester.widgetList<ZiweiCardFace>(find.byType(ZiweiCardFace)).toList();
+    expect({for (final f in faces) f.card.id}.length, 5);
+    expect(find.textContaining('【內外雙主星合論】'), findsOneWidget);
+    expect(find.textContaining('外顯（夫妻宮）'), findsOneWidget);
+    expect(find.textContaining('內心（官祿宮）'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

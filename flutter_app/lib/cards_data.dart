@@ -824,12 +824,44 @@ List<({String position, String deck})> cardSpreadPlan(String mode) => switch (mo
           (position: '現在（瓶頸與局勢）', deck: 'main'),
           (position: '未來（走向與結果）', deck: 'main'),
         ],
+      // 內外雙主星牌組（《超準紫微牌 1》p016）：外顯主星＋輔星、內心第二主星＋第二輔星，最後長生牌看狀況與數字
+      'innerOuter' => const [
+          (position: '外顯主星（表面狀態）', deck: 'main'),
+          (position: '外顯輔星（外在助力或阻力）', deck: 'aux'),
+          (position: '內心主星（隱藏的內心）', deck: 'main'),
+          (position: '內心輔星（內心的牽動）', deck: 'aux'),
+          (position: '長生牌（狀況與數字）', deck: 'life'),
+        ],
       _ => const [
           (position: '主星牌（心態與核心）', deck: 'main'),
           (position: '輔星牌（外力與變化）', deck: 'aux'),
           (position: '長生牌（時空與應期）', deck: 'life'),
         ],
     };
+
+/// 內外雙主星：問事主題對應的外顯宮與內心宮。
+/// 《超準紫微牌 1》p016：所有宮位至少由內外兩個宮位表示，一個外顯、一個內心；
+/// 論感情除了夫妻宮還要看對面的官祿宮（「愛情的隱藏宮位是工作」）。其他主題依同一原則取對宮（程式整理）。
+({String outer, String inner, String source}) cardInnerOuterPalaces(String topic) => switch (topic) {
+      '感情桃花' => (outer: '夫妻', inner: '官祿', source: '超準紫微牌 1 p016'),
+      '工作事業' => (outer: '官祿', inner: '夫妻', source: '夫官一線（依 p016 原則，程式整理）'),
+      '個人理財' => (outer: '財帛', inner: '福德', source: '財福一線（依 p016 原則，程式整理）'),
+      '健康心靈' => (outer: '疾厄', inner: '父母', source: '疾父一線（依 p016 原則，程式整理）'),
+      _ => (outer: '命宮', inner: '遷移', source: '命遷一線（依 p016 原則，程式整理）'),
+    };
+
+/// 內外雙主星的合論（依抽牌順序：外顯主星、外顯輔星、內心主星、內心輔星、長生）
+List<String> cardInnerOuterSummary(String topic, List<({String name, bool upright, int? number, String keywords})> cards) {
+  final p = cardInnerOuterPalaces(topic);
+  String ori(bool up) => up ? '正位' : '倒位';
+  final o1 = cards[0], o2 = cards[1], i1 = cards[2], i2 = cards[3], life = cards[4];
+  return [
+    '外顯（${p.outer}宮）：${o1.name}（${ori(o1.upright)}）＋${o2.name}（${ori(o2.upright)}）——事情表面上呈現的狀態，以及外在的助力或阻力。',
+    '內心（${p.inner}宮）：${i1.name}（${ori(i1.upright)}）＋${i2.name}（${ori(i2.upright)}）——不容易說出口的內心狀況，常是表面現象的真正原因。',
+    '狀況與數字：${life.name}（${ori(life.upright)}${life.number == null ? '' : '，數字 ${life.number}'}），事情目前處於「${life.keywords}」的階段。',
+    '看法：內外兩組一起看，外顯與內心一致時跡象較明確；不一致時以內心那組找癥結（${p.source}）。',
+  ];
+}
 
 List<ZiweiCard> cardDeckOf(String deck) => allZiweiCards.where((c) => c.deck == deck).toList();
 
@@ -847,17 +879,23 @@ double Function() cardRng(int seed) {
 }
 
 /// 洗牌：Fisher–Yates 打亂一組牌，每張再決定正位或倒位（各半）。牌背朝上攤開後，使用者點第幾張就抽到那張
-List<({String id, bool upright})> cardShuffle(String deck, int seed) {
+/// [times]：心裡想的數字就洗幾次（《超準紫微牌 1》p014、p016；1–99，預設洗一次，與 0.67.0 結果相同）
+List<({String id, bool upright})> cardShuffle(String deck, int seed, [int times = 1]) {
   final r = cardRng(seed);
   final ids = [for (final c in cardDeckOf(deck)) c.id];
-  for (var i = ids.length - 1; i > 0; i--) {
-    final j = (r() * (i + 1)).floor();
-    final t = ids[i];
-    ids[i] = ids[j];
-    ids[j] = t;
+  for (var n = cardShuffleTimes(times); n > 0; n--) {
+    for (var i = ids.length - 1; i > 0; i--) {
+      final j = (r() * (i + 1)).floor();
+      final t = ids[i];
+      ids[i] = ids[j];
+      ids[j] = t;
+    }
   }
   return [for (final id in ids) (id: id, upright: r() >= 0.5)];
 }
+
+/// 洗牌次數：心裡想的數字限 1–99，沒填或不是數字就洗一次
+int cardShuffleTimes(int? n) => n == null || n < 1 ? 1 : (n > 99 ? 99 : n);
 
 ZiweiCard cardById(String id) => allZiweiCards.firstWhere((c) => c.id == id);
 

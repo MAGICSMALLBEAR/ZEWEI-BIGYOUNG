@@ -26,9 +26,12 @@ class ZiweiCardsPage extends StatefulWidget {
 }
 
 class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
-  int _spreadMode = 1; // 0: 單牌直斷, 1: 大耕三牌占, 2: 時間之流
+  int _spreadMode = 1; // 0: 單牌直斷, 1: 大耕三牌占, 2: 時間之流, 3: 內外雙主星
   String _selectedTopic = '工作事業';
   final TextEditingController _questionController = TextEditingController();
+  /// 心裡想的數字＝洗牌次數（《超準紫微牌 1》p014、p016；可留空）
+  final TextEditingController _timesController = TextEditingController();
+  int _shuffledTimes = 1;
   List<DrawnCard>? _drawnCards;
   bool _isShuffling = false;
 
@@ -39,7 +42,7 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
   final Map<String, Set<int>> _taken = {};
   List<DrawnCard> _picked = [];
 
-  String get _modeId => const ['single', 'classic', 'timeFlow'][_spreadMode];
+  String get _modeId => const ['single', 'classic', 'timeFlow', 'innerOuter'][_spreadMode];
   List<({String position, String deck})> get _plan => cardSpreadPlan(_modeId);
   bool get _picking => _decks.isNotEmpty && _drawnCards == null;
 
@@ -55,9 +58,11 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
     await Future.delayed(const Duration(milliseconds: 700));
     if (!mounted) return;
     final seed = DateTime.now().microsecondsSinceEpoch & 0xFFFFFFFF;
+    final times = cardShuffleTimes(int.tryParse(_timesController.text.trim()));
     setState(() {
+      _shuffledTimes = times;
       for (final (k, d) in {for (final p in _plan) p.deck}.indexed) {
-        _decks[d] = cardShuffle(d, seed + k * 7919);
+        _decks[d] = cardShuffle(d, seed + k * 7919, times);
         _taken[d] = {};
       }
       _isShuffling = false;
@@ -90,6 +95,13 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
       final next = List.generate(_decks[pos.deck]!.length, (i) => i).firstWhere((i) => !taken.contains(i));
       _pick(next);
     }
+  }
+
+  @override
+  void dispose() {
+    _questionController.dispose();
+    _timesController.dispose();
+    super.dispose();
   }
 
   void _zoom(DrawnCard d) => showDialog<void>(
@@ -243,23 +255,38 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
             // 牌陣選擇
             const Text('選擇牌陣', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
             const SizedBox(height: 8),
-            SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 0, label: Text('單牌直斷')),
-                ButtonSegment(value: 1, label: Text('大耕三牌占')),
-                ButtonSegment(value: 2, label: Text('時間之流')),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final (i, label) in const ['單牌直斷', '大耕三牌占', '時間之流', '內外雙主星'].indexed)
+                  ChoiceChip(
+                    key: ValueKey('cd-mode-$i'),
+                    label: Text('$label（${cardSpreadPlan(const ['single', 'classic', 'timeFlow', 'innerOuter'][i]).length} 張）',
+                        style: const TextStyle(fontSize: 12.5)),
+                    selected: _spreadMode == i,
+                    onSelected: (_) => setState(() {
+                      _spreadMode = i;
+                      _drawnCards = null;
+                      _picked = [];
+                      _decks.clear();
+                      _taken.clear();
+                    }),
+                  ),
               ],
-              selected: {_spreadMode},
-              onSelectionChanged: (set) {
-                setState(() {
-                  _spreadMode = set.first;
-                  _drawnCards = null;
-                  _picked = [];
-                  _decks.clear();
-                  _taken.clear();
-                });
-              },
             ),
+            if (_modeId == 'innerOuter') ...[
+              const SizedBox(height: 6),
+              Builder(builder: (context) {
+                final p = cardInnerOuterPalaces(_selectedTopic);
+                return Text(
+                  key: const ValueKey('cd-inner-outer-hint'),
+                  '內外雙主星：同一件事用一外一內兩個宮位看。$_selectedTopic的外顯看${p.outer}宮、內心看${p.inner}宮'
+                  '（${p.source}）。依序抽外顯主星、外顯輔星、內心主星、內心輔星，最後抽長生牌看狀況與數字。',
+                  style: TextStyle(fontSize: 12, height: 1.4, color: dk(const Color(0xFF5E35B1))),
+                );
+              }),
+            ],
             const SizedBox(height: 14),
 
             // 問題範疇與自訂問題
@@ -290,6 +317,19 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
               decoration: InputDecoration(
                 hintText: '默念您的問題（例如：下個月是否適合提離職？）',
                 hintStyle: const TextStyle(fontSize: 12),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              key: const ValueKey('cd-times'),
+              controller: _timesController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: '心裡想一個數字（就洗幾次牌，1–99，可留空）',
+                labelStyle: const TextStyle(fontSize: 12),
+                isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               ),
@@ -328,6 +368,12 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
             if (_isShuffling)
               const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: _ShufflingStack()),
             if (_decks.isNotEmpty && !_isShuffling) ...[
+              if (_shuffledTimes > 1)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text('依您想的數字洗了 $_shuffledTimes 次', key: const ValueKey('cd-times-done'),
+                      textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
+                ),
               _slots(),
               const SizedBox(height: 12),
               if (_picking && _picked.length < _plan.length) _spread(),
@@ -576,6 +622,11 @@ class _ZiweiCardsPageState extends State<ZiweiCardsPage> {
           '・內在主心骨：${mainC.card.name}（${mainC.orientationLabel}），反映您對$_selectedTopic的本質心態。\n'
           '・外在推動力：${auxC.card.name}（${auxC.orientationLabel}），外力給予${auxC.isUpright ? '正面助力或催化' : '干擾或需克服之考驗'}。\n'
           '・運勢時空與應期：${lifeC.card.name}（${lifeC.orientationLabel}，數值 ${lifeC.card.number ?? '-'}），象徵事件發展目前處於${lifeC.card.keywords}階段，推估應期週期與數字指引為 ${lifeC.card.number ?? '1'}。';
+    } else if (cards.length == 5 && _modeId == 'innerOuter') {
+      final lines = cardInnerOuterSummary(_selectedTopic, [
+        for (final c in cards) (name: c.card.name, upright: c.isUpright, number: c.card.number, keywords: c.card.keywords)
+      ]);
+      summary = '【內外雙主星合論】：\n・${lines.join('\n・')}';
     } else if (cards.length == 3 && _spreadMode == 2) {
       summary = '【時間之流推論】：\n'
           '・過去（起因）：${cards[0].card.name}（${cards[0].orientationLabel}）\n'

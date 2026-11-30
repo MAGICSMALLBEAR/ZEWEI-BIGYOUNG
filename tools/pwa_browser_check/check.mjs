@@ -104,6 +104,35 @@ try {
   check('真瀏覽器可起卦、重開原卦比較兩派，並快取新版引擎',
     zigua?.steps === '789 → 24 → 6，從子位數到巳' && zigua.sameBoard && zigua.twoReadings && zigua.cached, JSON.stringify(zigua));
 
+  // 紫微牌卡「內外雙主星」（《超準紫微牌 1》p016）：感情桃花外顯夫妻、內心官祿；想的數字決定洗幾次；不挑牌直接抽 5 張與合論
+  const innerOuter = await ev(`(async () => {
+    const wait = async (fn) => { for (let i = 0; !fn() && i < 100; i++) await new Promise(r => setTimeout(r, 50)); return fn(); };
+    const sheet = () => document.getElementById('sheetContent');
+    document.querySelector('#dock [data-g="2"]').click();
+    document.querySelector('[data-tool="cardsBtn"]').click();
+    sheet().querySelector('.card-spread-tab[data-m="innerOuter"]').click();
+    sheet().querySelector('.card-topic-btn[data-t="感情桃花"]').click();
+    const hint = (sheet().querySelector('[data-zc-inner-outer]') || {}).textContent || '';
+    const times = document.getElementById('cardTimes');
+    times.value = '7';
+    times.dispatchEvent(new Event('input'));
+    document.getElementById('cardQuickBtn').click();
+    await wait(() => sheet().querySelector('[data-zc-inner-outer-summary]'));
+    const h = sheet().innerHTML;
+    const result = {
+      hint: hint.includes('外顯看夫妻宮、內心看官祿宮'),
+      tabCount: (sheet().querySelector('.card-spread-tab[data-m="innerOuter"]') || {}).textContent || '',
+      times: (sheet().querySelector('[data-zc-times]') || {}).textContent || '',
+      thumbs: (h.match(/data-zc-thumb="/g) || []).length,
+      summary: (sheet().querySelector('[data-zc-inner-outer-summary]') || {}).textContent || '',
+    };
+    document.getElementById('close').click();
+    return result;
+  })()`);
+  check('真瀏覽器內外雙主星：外顯夫妻、內心官祿，洗 7 次、抽 5 張並出現合論',
+    innerOuter?.hint && innerOuter.tabCount.includes('5張') && innerOuter.times.includes('7 次') && innerOuter.thumbs === 5 &&
+    innerOuter.summary.includes('外顯（夫妻宮）') && innerOuter.summary.includes('內心（官祿宮）'), JSON.stringify(innerOuter));
+
   // 3. 改 sw.js 版號 → 檢查更新 → 出現提示；按重新整理 → 提示消失
   const ancient = await ev(`(() => { document.getElementById('date').value='1600-01-01'; document.getElementById('time').value='12:00'; document.getElementById('place').value=''; document.getElementById('year').value='2026'; document.getElementById('form').dispatchEvent(new Event('submit', {bubbles:true,cancelable:true})); return {year:document.getElementById('year').value,hint:document.getElementById('hint').textContent,cells:document.querySelectorAll('.cell').length}; })()`);
   check('1600 年古例可排盤並回到出生農曆年', ancient.year === '1599' && ancient.cells === 12 && ancient.hint.includes('歷代官曆'), JSON.stringify(ancient));

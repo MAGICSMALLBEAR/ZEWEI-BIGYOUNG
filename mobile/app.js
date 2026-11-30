@@ -5780,14 +5780,15 @@
     const C = window.ZiweiCards;
 
     let selectedTopic = '工作事業';
-    let selectedMode = 'classic'; // 'single', 'classic', 'timeFlow'
+    let selectedMode = 'classic'; // 'single', 'classic', 'timeFlow', 'innerOuter'
     let questionText = '';
+    let timesText = '', shuffledTimes = 1; // 心裡想的數字＝洗牌次數（《超準紫微牌 1》p014、p016；可留空）
     let drawnResult = null;
     // 圖卡抽牌：洗好的各組牌（牌背朝上攤開）、已抽的位置與牌
     let decks = null, taken = {}, picked = [], shuffling = false, zoom = null;
     const plan = () => C.spreadPlan(selectedMode);
     const resetDraw = () => { decks = null; taken = {}; picked = []; drawnResult = null; zoom = null; };
-    const keepQuestion = () => { const q = $('cardQuestion'); if (q) questionText = q.value; };
+    const keepQuestion = () => { const q = $('cardQuestion'); if (q) questionText = q.value; const t = $('cardTimes'); if (t) timesText = t.value; };
 
     function shuffle(then) {
       resetDraw();
@@ -5795,8 +5796,10 @@
       renderCards();
       setTimeout(() => {
         const seed = (Date.now() * 1000 + Math.floor(Math.random() * 1000)) >>> 0;
+        const times = C.shuffleTimes(parseInt(String(timesText).trim(), 10));
+        shuffledTimes = times;
         decks = {};
-        [...new Set(plan().map((p) => p.deck))].forEach((d, k) => { decks[d] = C.shuffleDeck(d, (seed + k * 7919) >>> 0); taken[d] = new Set(); });
+        [...new Set(plan().map((p) => p.deck))].forEach((d, k) => { decks[d] = C.shuffleDeck(d, (seed + k * 7919) >>> 0, times); taken[d] = new Set(); });
         shuffling = false;
         if (then) then();
         renderCards();
@@ -5859,12 +5862,18 @@
       C.SPREAD_MODES.forEach((m) => {
         const isSel = m.id === selectedMode;
         html += '<div class="card-spread-tab ' + (isSel ? 'active' : '') + '" data-m="' + m.id + '">' +
-          '<b>' + m.name + '</b><div style="font-size:calc(10px * var(--fs, 1));opacity:0.8;">' + (m.id === 'single' ? '1張' : '3張') + '</div></div>';
+          '<b>' + m.name + '</b><div style="font-size:calc(10px * var(--fs, 1));opacity:0.8;">' + C.spreadPlan(m.id).length + '張</div></div>';
       });
       html += '</div>';
+      if (selectedMode === 'innerOuter') {
+        const io = C.innerOuterPalaces(selectedTopic);
+        html += '<p class="meta" data-zc-inner-outer>內外雙主星：同一件事用一外一內兩個宮位看。' + escHtml(selectedTopic) + '的外顯看' + io.outer + '宮、內心看' + io.inner + '宮（' +
+          escHtml(io.source) + '）。依序抽外顯主星、外顯輔星、內心主星、內心輔星，最後抽長生牌看狀況與數字。</p>';
+      }
 
       html += '<div style="font-size:calc(12px * var(--fs, 1));font-weight:600;margin-bottom:6px;">③ 具體占問問題（可留空）：</div>' +
-        '<div style="margin-bottom:12px;"><input id="cardQuestion" type="text" placeholder="例如：這份新工作的發展前景如何？" value="' + escHtml(questionText) + '" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);box-sizing:border-box;"></div>';
+        '<div style="margin-bottom:12px;"><input id="cardQuestion" type="text" placeholder="例如：這份新工作的發展前景如何？" value="' + escHtml(questionText) + '" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);box-sizing:border-box;"></div>' +
+        '<div style="margin-bottom:12px;"><input id="cardTimes" type="number" inputmode="numeric" min="1" max="99" placeholder="心裡想一個數字（就洗幾次牌，1–99，可留空）" value="' + escHtml(timesText) + '" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);box-sizing:border-box;"></div>';
 
       html += '<div style="display:flex;gap:8px;">' +
         '<button type="button" id="cardDrawBtn" class="go" style="flex:1;padding:10px;font-size:calc(14px * var(--fs, 1));font-weight:700;"' + (shuffling ? ' disabled' : '') + '>' +
@@ -5873,6 +5882,7 @@
 
       if (shuffling) html += '<div class="zc-shuffling" data-zc-shuffling>' + [0, 1, 2].map((k) => '<div class="zc-sh zc-sh' + k + '">' + cardBackHtml(C) + '</div>').join('') + '</div>';
       if (decks && !shuffling) {
+        if (shuffledTimes > 1) html += '<p class="meta" style="text-align:center" data-zc-times>依您想的數字洗了 ' + shuffledTimes + ' 次</p>';
         html += slotsHtml();
         if (!drawnResult && picked.length < plan().length) html += spreadHtml();
       }
@@ -5901,6 +5911,10 @@
             '</div>';
         });
         html += '</div>';
+        if (selectedMode === 'innerOuter' && drawnResult.length === 5) {
+          const lines = C.innerOuterSummary(selectedTopic, drawnResult.map((d) => ({ name: d.card.name, upright: d.isUpright, number: d.card.number == null ? null : d.card.number, keywords: d.card.keywords })));
+          html += '<div class="card-advice-box" data-zc-inner-outer-summary><b>內外雙主星合論：</b><br>' + lines.map((l) => '・' + escHtml(l)).join('<br>') + '</div>';
+        }
       }
       if (zoom) {
         html += '<div class="zc-zoom" data-zc-zoom>' + cardFaceHtml(C, zoom.card, zoom.isUpright) +
@@ -5950,6 +5964,8 @@
 
       const qEl = $('cardQuestion');
       if (qEl) qEl.oninput = () => { questionText = qEl.value; };
+      const tEl = $('cardTimes');
+      if (tEl) tEl.oninput = () => { timesText = tEl.value; };
 
       const drawBtn = $('cardDrawBtn');
       if (drawBtn) drawBtn.onclick = () => { keepQuestion(); shuffle(); };
