@@ -331,7 +331,7 @@
     "田宅"
    ],
    "expect": "子女",
-   "source": "程式整理",
+   "source": "大耕進階班 p50（子田線、親子關係與孩子性格）、p54–55（小孩命盤、本命子女宮、太歲入卦）",
    "sources": [
     "生年",
     "命宮"
@@ -342,10 +342,11 @@
    "label": "父母",
    "palaces": [
     "父母",
-    "命宮"
+    "兄弟",
+    "田宅"
    ],
    "expect": "父母",
-   "source": "程式整理",
+   "source": "大耕入門班 p16（父母宮＝父親與上位者、兄弟宮＝母親、田宅宮＝家人關係）、進階班 p58–59",
    "sources": [
     "生年",
     "命宮"
@@ -17536,7 +17537,7 @@
      "landStars": [
       "太陽"
      ],
-     "landKey": false,
+     "landKey": true,
      "hits": [
       {
        "hua": "祿",
@@ -17545,7 +17546,7 @@
        "toPalace": "田宅",
        "clash": -1,
        "clashPalace": "",
-       "key": false
+       "key": true
       },
       {
        "hua": "權",
@@ -17572,7 +17573,7 @@
        "toPalace": "交友",
        "clash": 5,
        "clashPalace": "兄弟",
-       "key": false
+       "key": true
       }
      ],
      "periodHits": []
@@ -17672,7 +17673,7 @@
         "toPalace": "兄弟",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "科",
@@ -17721,7 +17722,7 @@
         "toPalace": "兄弟",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "權",
@@ -17748,7 +17749,7 @@
         "toPalace": "遷移",
         "clash": 6,
         "clashPalace": "命宮",
-        "key": true
+        "key": false
        }
       ],
       "periodHits": []
@@ -17770,7 +17771,7 @@
       "landStars": [
        "太陰"
       ],
-      "landKey": false,
+      "landKey": true,
       "hits": [
        {
         "hua": "祿",
@@ -17847,7 +17848,7 @@
         "toPalace": "田宅",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "科",
@@ -17896,7 +17897,7 @@
         "toPalace": "田宅",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "權",
@@ -17923,7 +17924,7 @@
         "toPalace": "交友",
         "clash": 5,
         "clashPalace": "兄弟",
-        "key": false
+        "key": true
        }
       ],
       "periodHits": []
@@ -17945,7 +17946,7 @@
       "landStars": [
        "破軍"
       ],
-      "landKey": true,
+      "landKey": false,
       "hits": [
        {
         "hua": "祿",
@@ -17981,7 +17982,7 @@
         "toPalace": "遷移",
         "clash": 6,
         "clashPalace": "命宮",
-        "key": true
+        "key": false
        }
       ],
       "periodHits": []
@@ -18003,7 +18004,7 @@
       "landStars": [
        "太陽"
       ],
-      "landKey": false,
+      "landKey": true,
       "hits": [
        {
         "hua": "祿",
@@ -18039,7 +18040,7 @@
         "toPalace": "田宅",
         "clash": 3,
         "clashPalace": "子女",
-        "key": false
+        "key": true
        }
       ],
       "periodHits": []
@@ -18079,7 +18080,7 @@
         "toPalace": "命宮",
         "clash": -1,
         "clashPalace": "",
-        "key": true
+        "key": false
        },
        {
         "hua": "科",
@@ -18097,7 +18098,7 @@
         "toPalace": "兄弟",
         "clash": 11,
         "clashPalace": "交友",
-        "key": false
+        "key": true
        }
       ],
       "periodHits": []
@@ -18128,7 +18129,7 @@
         "toPalace": "命宮",
         "clash": -1,
         "clashPalace": "",
-        "key": true
+        "key": false
        },
        {
         "hua": "權",
@@ -18146,7 +18147,7 @@
         "toPalace": "田宅",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "忌",
@@ -18244,7 +18245,7 @@
         "toPalace": "命宮",
         "clash": -1,
         "clashPalace": "",
-        "key": true
+        "key": false
        },
        {
         "hua": "權",
@@ -18262,7 +18263,7 @@
         "toPalace": "田宅",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "忌",
@@ -18313,7 +18314,7 @@
         "toPalace": "命宮",
         "clash": -1,
         "clashPalace": "",
-        "key": true
+        "key": false
        },
        {
         "hua": "科",
@@ -18331,7 +18332,7 @@
         "toPalace": "兄弟",
         "clash": 11,
         "clashPalace": "交友",
-        "key": false
+        "key": true
        }
       ],
       "periodHits": []
@@ -18413,7 +18414,7 @@
       "landStars": [
        "破軍"
       ],
-      "landKey": true,
+      "landKey": false,
       "hits": [
        {
         "hua": "祿",
@@ -18449,7 +18450,7 @@
         "toPalace": "遷移",
         "clash": 6,
         "clashPalace": "命宮",
-        "key": true
+        "key": false
        }
       ],
       "periodHits": [
@@ -18487,7 +18488,7 @@
         "toPalace": "遷移",
         "clash": 6,
         "clashPalace": "命宮",
-        "key": true
+        "key": false
        }
       ]
      },
@@ -18526,7 +18527,7 @@
         "toPalace": "命宮",
         "clash": -1,
         "clashPalace": "",
-        "key": true
+        "key": false
        },
        {
         "hua": "科",
@@ -18544,7 +18545,7 @@
         "toPalace": "兄弟",
         "clash": 11,
         "clashPalace": "交友",
-        "key": false
+        "key": true
        }
       ],
       "periodHits": [
@@ -18582,7 +18583,7 @@
         "toPalace": "遷移",
         "clash": 6,
         "clashPalace": "命宮",
-        "key": true
+        "key": false
        }
       ]
      }
@@ -18613,7 +18614,7 @@
        "toPalace": "田宅",
        "clash": -1,
        "clashPalace": "",
-       "key": false
+       "key": true
       },
       {
        "hua": "權",
@@ -18699,7 +18700,7 @@
         "toPalace": "命宮",
         "clash": 6,
         "clashPalace": "遷移",
-        "key": true
+        "key": false
        }
       ],
       "periodHits": []
@@ -18730,7 +18731,7 @@
         "toPalace": "田宅",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "權",
@@ -18757,7 +18758,7 @@
         "toPalace": "遷移",
         "clash": 0,
         "clashPalace": "命宮",
-        "key": true
+        "key": false
        }
       ],
       "periodHits": []
@@ -18798,7 +18799,7 @@
         "toPalace": "命宮",
         "clash": -1,
         "clashPalace": "",
-        "key": true
+        "key": false
        },
        {
         "hua": "科",
@@ -18807,7 +18808,7 @@
         "toPalace": "兄弟",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "忌",
@@ -18839,7 +18840,7 @@
        "天機",
        "巨門"
       ],
-      "landKey": false,
+      "landKey": true,
       "hits": [
        {
         "hua": "祿",
@@ -18848,7 +18849,7 @@
         "toPalace": "命宮",
         "clash": -1,
         "clashPalace": "",
-        "key": true
+        "key": false
        },
        {
         "hua": "權",
@@ -18933,7 +18934,7 @@
         "toPalace": "田宅",
         "clash": 9,
         "clashPalace": "子女",
-        "key": false
+        "key": true
        }
       ],
       "periodHits": []
@@ -18965,7 +18966,7 @@
         "toPalace": "命宮",
         "clash": -1,
         "clashPalace": "",
-        "key": true
+        "key": false
        },
        {
         "hua": "權",
@@ -19015,7 +19016,7 @@
        "武曲",
        "天府"
       ],
-      "landKey": true,
+      "landKey": false,
       "hits": [
        {
         "hua": "祿",
@@ -19051,7 +19052,7 @@
         "toPalace": "田宅",
         "clash": 9,
         "clashPalace": "子女",
-        "key": false
+        "key": true
        }
       ],
       "periodHits": []
@@ -19073,7 +19074,7 @@
       "landStars": [
        "天同"
       ],
-      "landKey": false,
+      "landKey": true,
       "hits": [
        {
         "hua": "祿",
@@ -19091,7 +19092,7 @@
         "toPalace": "兄弟",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "科",
@@ -19100,7 +19101,7 @@
         "toPalace": "田宅",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "忌",
@@ -19109,7 +19110,7 @@
         "toPalace": "田宅",
         "clash": 9,
         "clashPalace": "子女",
-        "key": false
+        "key": true
        }
       ],
       "periodHits": []
@@ -19140,7 +19141,7 @@
         "toPalace": "兄弟",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "權",
@@ -19149,7 +19150,7 @@
         "toPalace": "田宅",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "科",
@@ -19196,7 +19197,7 @@
         "toPalace": "田宅",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "權",
@@ -19272,7 +19273,7 @@
         "toPalace": "命宮",
         "clash": -1,
         "clashPalace": "",
-        "key": true
+        "key": false
        },
        {
         "hua": "忌",
@@ -19319,7 +19320,7 @@
         "toPalace": "田宅",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "科",
@@ -19370,7 +19371,7 @@
         "toPalace": "田宅",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "權",
@@ -19397,7 +19398,7 @@
         "toPalace": "遷移",
         "clash": 0,
         "clashPalace": "命宮",
-        "key": true
+        "key": false
        }
       ],
       "periodHits": []
@@ -19420,7 +19421,7 @@
        "天機",
        "巨門"
       ],
-      "landKey": false,
+      "landKey": true,
       "hits": [
        {
         "hua": "祿",
@@ -19429,7 +19430,7 @@
         "toPalace": "命宮",
         "clash": -1,
         "clashPalace": "",
-        "key": true
+        "key": false
        },
        {
         "hua": "權",
@@ -19516,7 +19517,7 @@
         "toPalace": "命宮",
         "clash": 6,
         "clashPalace": "遷移",
-        "key": true
+        "key": false
        }
       ],
       "periodHits": [
@@ -19527,7 +19528,7 @@
         "toPalace": "兄弟",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "權",
@@ -19536,7 +19537,7 @@
         "toPalace": "田宅",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "科",
@@ -19594,7 +19595,7 @@
         "toPalace": "命宮",
         "clash": -1,
         "clashPalace": "",
-        "key": true
+        "key": false
        },
        {
         "hua": "科",
@@ -19603,7 +19604,7 @@
         "toPalace": "兄弟",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "忌",
@@ -19623,7 +19624,7 @@
         "toPalace": "兄弟",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "權",
@@ -19632,7 +19633,7 @@
         "toPalace": "田宅",
         "clash": -1,
         "clashPalace": "",
-        "key": false
+        "key": true
        },
        {
         "hua": "科",
@@ -52112,7 +52113,7 @@
          "太陽",
          "巨門"
         ],
-        "landKey": false,
+        "landKey": true,
         "hits": [
          {
           "hua": "祿",
@@ -52275,46 +52276,87 @@
          "verdict": "吉凶並見"
         },
         {
-         "target": "命宮",
-         "index": 11,
+         "target": "兄弟",
+         "index": 10,
          "items": [
           {
-           "what": "化科",
-           "star": "文昌",
-           "at": 5,
+           "what": "化權",
+           "star": "天機",
+           "at": 4,
            "rel": "照",
            "weight": 0.3
           },
           {
-           "what": "祿存",
+           "what": "擎羊",
            "star": "",
-           "at": 5,
-           "rel": "照",
-           "weight": 0.6
+           "at": 6,
+           "rel": "三合",
+           "weight": -0.25
           },
           {
-           "what": "天魁",
+           "what": "陀羅",
            "star": "",
-           "at": 11,
-           "rel": "入",
+           "at": 4,
+           "rel": "照",
+           "weight": -0.3
+          },
+          {
+           "what": "魁鉞夾",
+           "star": "",
+           "at": 10,
+           "rel": "夾",
            "weight": 0.5
           }
          ],
          "base": {
           "info": [
-           "主星 天府（得）"
+           "空宮（借對宮 天梁天機）"
+          ],
+          "good": [],
+          "bad": [
+           "煞忌沖",
+           "陰煞：傳統為小人暗害；偏向靈性、業力上的欠債關係所引發（使用者補充）"
+          ],
+          "level": "弱"
+         },
+         "plus": 0.8,
+         "minus": 0.55,
+         "verdict": "吉凶並見"
+        },
+        {
+         "target": "田宅",
+         "index": 2,
+         "items": [
+          {
+           "what": "擎羊",
+           "star": "",
+           "at": 6,
+           "rel": "三合",
+           "weight": -0.25
+          },
+          {
+           "what": "天魁",
+           "star": "",
+           "at": 11,
+           "rel": "暗合",
+           "weight": 0.3
+          }
+         ],
+         "base": {
+          "info": [
+           "主星 太陽（旺）、巨門（廟）"
           ],
           "good": [
-           "吉星 天馬"
+           "左右拱"
           ],
           "bad": [
            "煞忌沖"
           ],
           "level": "普通"
          },
-         "plus": 1.4,
-         "minus": 0,
-         "verdict": "良好互動"
+         "plus": 0.3,
+         "minus": 0.25,
+         "verdict": "無明顯互動"
         }
        ]
       },
@@ -52346,7 +52388,7 @@
         "land": 10,
         "landPalace": "兄弟",
         "landStars": [],
-        "landKey": false,
+        "landKey": true,
         "hits": [
          {
           "hua": "祿",
@@ -52382,7 +52424,7 @@
           "toPalace": "交友",
           "clash": 10,
           "clashPalace": "兄弟",
-          "key": false
+          "key": true
          }
         ],
         "periodHits": []
@@ -52530,49 +52572,90 @@
          "verdict": "吉凶並見"
         },
         {
-         "target": "命宮",
-         "index": 11,
+         "target": "兄弟",
+         "index": 10,
          "items": [
           {
-           "what": "祿存",
-           "star": "",
-           "at": 5,
-           "rel": "照",
-           "weight": 0.6
+           "what": "化忌",
+           "star": "天機",
+           "at": 4,
+           "rel": "沖",
+           "weight": -1.5
           },
           {
-           "what": "天鉞",
+           "what": "擎羊",
            "star": "",
-           "at": 7,
+           "at": 6,
            "rel": "三合",
-           "weight": 0.25
+           "weight": -0.25
+          },
+          {
+           "what": "陀羅",
+           "star": "",
+           "at": 4,
+           "rel": "照",
+           "weight": -0.3
           }
          ],
          "base": {
           "info": [
-           "主星 天府（得）"
+           "空宮（借對宮 天梁天機）"
+          ],
+          "good": [],
+          "bad": [
+           "煞忌沖",
+           "陰煞：傳統為小人暗害；偏向靈性、業力上的欠債關係所引發（使用者補充）"
+          ],
+          "level": "弱"
+         },
+         "plus": 0,
+         "minus": 2.05,
+         "verdict": "負面互動"
+        },
+        {
+         "target": "田宅",
+         "index": 2,
+         "items": [
+          {
+           "what": "化科",
+           "star": "右弼",
+           "at": 8,
+           "rel": "照",
+           "weight": 0.3
+          },
+          {
+           "what": "擎羊",
+           "star": "",
+           "at": 6,
+           "rel": "三合",
+           "weight": -0.25
+          }
+         ],
+         "base": {
+          "info": [
+           "主星 太陽（旺）、巨門（廟）"
           ],
           "good": [
-           "吉星 天馬"
+           "左右拱"
           ],
           "bad": [
            "煞忌沖"
           ],
           "level": "普通"
          },
-         "plus": 0.85,
-         "minus": 0,
+         "plus": 0.3,
+         "minus": 0.25,
          "verdict": "無明顯互動"
         }
        ]
       }
      ],
-     "good": 1,
-     "bad": 0,
-     "total": 4,
-     "verdict": "良好互動"
+     "good": 0,
+     "bad": 1,
+     "total": 6,
+     "verdict": "略偏負面"
     },
-    "balance": "你助對方較多",
+    "balance": "有好有壞或不明顯",
     "affinity": {
      "type": "child",
      "checks": [
@@ -52619,7 +52702,7 @@
        "dir": "me→other",
        "hit": false,
        "label": "",
-       "detail": "你的生年化祿、祿存所在地支，在對方盤不是父母、命宮",
+       "detail": "你的生年化祿、祿存所在地支，在對方盤不是父母、兄弟、田宅",
        "source": "吳明光第 21 節",
        "extended": true,
        "polar": 1
@@ -52627,8 +52710,8 @@
       {
        "method": "地支疊盤",
        "dir": "me→other",
-       "hit": false,
-       "label": "",
+       "hit": true,
+       "label": "你剋對方",
        "detail": "你的生年化忌（廉貞）在寅，寅在對方盤是田宅",
        "source": "吳明光第 21 節",
        "extended": true,
@@ -52636,7 +52719,7 @@
       }
      ],
      "links": [],
-     "pattern": "單向旺（他旺你）",
+     "pattern": "旺中帶剋",
      "note": "前提：彼此熟識、有密切互動才成立；帶財、帶災講的是合作結果，不代表對方的人品（吳明光第 25 節）。"
     },
     "alerts": [
@@ -52807,7 +52890,7 @@
           "toPalace": "田宅",
           "clash": -1,
           "clashPalace": "",
-          "key": false
+          "key": true
          },
          {
           "hua": "權",
@@ -52950,63 +53033,100 @@
          "verdict": "吉凶並見"
         },
         {
-         "target": "命宮",
-         "index": 0,
+         "target": "兄弟",
+         "index": 11,
          "items": [
           {
-           "what": "化科",
-           "star": "紫微",
-           "at": 4,
+           "what": "化祿",
+           "star": "天機",
+           "at": 3,
            "rel": "三合",
-           "weight": 0.25
-          },
-          {
-           "what": "化忌",
-           "star": "太陰",
-           "at": 1,
-           "rel": "暗合",
-           "weight": -0.9
-          },
-          {
-           "what": "擎羊",
-           "star": "",
-           "at": 4,
-           "rel": "三合",
-           "weight": -0.25
-          },
-          {
-           "what": "天魁",
-           "star": "",
-           "at": 0,
-           "rel": "入",
            "weight": 0.5
           },
           {
-           "what": "天鉞",
+           "what": "化權",
+           "star": "天梁",
+           "at": 5,
+           "rel": "照",
+           "weight": 0.3
+          },
+          {
+           "what": "祿存",
            "star": "",
-           "at": 8,
+           "at": 3,
            "rel": "三合",
-           "weight": 0.25
+           "weight": 0.5
+          },
+          {
+           "what": "陀羅",
+           "star": "",
+           "at": 2,
+           "rel": "暗合",
+           "weight": -0.3
           }
          ],
          "base": {
           "info": [
-           "主星 天府（廟）、武曲（旺）"
+           "主星 天同（廟）"
           ],
           "good": [
-           "祿權夾",
-           "左右拱",
-           "昌曲拱",
-           "暗合宮 太陰化祿"
+           "吉星 天馬、天魁",
+           "本命天同化權"
           ],
           "bad": [
-           "離心自化忌（武曲）：力量外洩"
+           "煞忌沖"
           ],
           "level": "穩"
          },
-         "plus": 1,
-         "minus": 1.15,
-         "verdict": "吉凶並見"
+         "plus": 1.3,
+         "minus": 0.3,
+         "verdict": "良好互動"
+        },
+        {
+         "target": "田宅",
+         "index": 3,
+         "items": [
+          {
+           "what": "化祿",
+           "star": "天機",
+           "at": 3,
+           "rel": "入",
+           "weight": 1
+          },
+          {
+           "what": "祿存",
+           "star": "",
+           "at": 3,
+           "rel": "入",
+           "weight": 1
+          },
+          {
+           "what": "羊陀夾",
+           "star": "",
+           "at": 3,
+           "rel": "夾",
+           "weight": -0.5
+          }
+         ],
+         "base": {
+          "info": [
+           "主星 天機（旺）、巨門（廟）"
+          ],
+          "good": [
+           "本命天機化科",
+           "魁鉞拱"
+          ],
+          "bad": [
+           "煞星 地劫",
+           "本命巨門化忌",
+           "離心自化權（巨門）：力量外洩",
+           "煞忌沖"
+          ],
+          "level": "弱"
+         },
+         "plus": 2,
+         "minus": 0.5,
+         "verdict": "良好互動"
         }
        ]
       },
@@ -53076,7 +53196,7 @@
           "toPalace": "命宮",
           "clash": 6,
           "clashPalace": "遷移",
-          "key": true
+          "key": false
          }
         ],
         "periodHits": []
@@ -53199,64 +53319,115 @@
          "verdict": "吉凶並見"
         },
         {
-         "target": "命宮",
-         "index": 0,
+         "target": "兄弟",
+         "index": 11,
          "items": [
           {
-           "what": "化權",
-           "star": "紫微",
-           "at": 4,
+           "what": "化祿",
+           "star": "天梁",
+           "at": 5,
+           "rel": "照",
+           "weight": 0.6
+          },
+          {
+           "what": "祿存",
+           "star": "",
+           "at": 11,
+           "rel": "入",
+           "weight": 1
+          },
+          {
+           "what": "天魁",
+           "star": "",
+           "at": 3,
            "rel": "三合",
            "weight": 0.25
           },
           {
-           "what": "化科",
-           "star": "左輔",
-           "at": 6,
+           "what": "天鉞",
+           "star": "",
+           "at": 5,
            "rel": "照",
            "weight": 0.3
           },
           {
-           "what": "化忌",
-           "star": "武曲",
-           "at": 0,
-           "rel": "入",
-           "weight": -1.5
-          },
-          {
-           "what": "擎羊",
+           "what": "羊陀夾",
            "star": "",
-           "at": 0,
-           "rel": "入",
+           "at": 11,
+           "rel": "夾",
            "weight": -0.5
           }
          ],
          "base": {
           "info": [
-           "主星 天府（廟）、武曲（旺）"
+           "主星 天同（廟）"
           ],
           "good": [
-           "祿權夾",
-           "左右拱",
-           "昌曲拱",
-           "暗合宮 太陰化祿"
+           "吉星 天馬、天魁",
+           "本命天同化權"
           ],
           "bad": [
-           "離心自化忌（武曲）：力量外洩"
+           "煞忌沖"
           ],
           "level": "穩"
          },
-         "plus": 0.55,
-         "minus": 2,
-         "verdict": "負面互動"
+         "plus": 2.15,
+         "minus": 0.5,
+         "verdict": "良好互動"
+        },
+        {
+         "target": "田宅",
+         "index": 3,
+         "items": [
+          {
+           "what": "祿存",
+           "star": "",
+           "at": 11,
+           "rel": "三合",
+           "weight": 0.5
+          },
+          {
+           "what": "陀羅",
+           "star": "",
+           "at": 10,
+           "rel": "暗合",
+           "weight": -0.3
+          },
+          {
+           "what": "天魁",
+           "star": "",
+           "at": 3,
+           "rel": "入",
+           "weight": 0.5
+          }
+         ],
+         "base": {
+          "info": [
+           "主星 天機（旺）、巨門（廟）"
+          ],
+          "good": [
+           "本命天機化科",
+           "魁鉞拱"
+          ],
+          "bad": [
+           "煞星 地劫",
+           "本命巨門化忌",
+           "離心自化權（巨門）：力量外洩",
+           "煞忌沖"
+          ],
+          "level": "弱"
+         },
+         "plus": 1,
+         "minus": 0.3,
+         "verdict": "無明顯互動"
         }
        ]
       }
      ],
-     "good": 0,
-     "bad": 1,
-     "total": 4,
-     "verdict": "負面互動"
+     "good": 3,
+     "bad": 0,
+     "total": 6,
+     "verdict": "良好互動"
     },
     "toOther": {
      "type": "child",
@@ -53771,7 +53942,7 @@
      "total": 4,
      "verdict": "良好互動"
     },
-    "balance": "不對等",
+    "balance": "互相成就",
     "affinity": {
      "type": "parent",
      "checks": [
@@ -53787,9 +53958,9 @@
       {
        "method": "地支疊盤",
        "dir": "other→me",
-       "hit": false,
-       "label": "",
-       "detail": "對方的生年化祿、祿存所在地支，在你盤不是父母、命宮",
+       "hit": true,
+       "label": "對方旺你",
+       "detail": "對方的祿存在卯，卯在你盤是田宅",
        "source": "吳明光第 21 節",
        "extended": true,
        "polar": 1
@@ -53835,26 +54006,10 @@
       }
      ],
      "links": [],
-     "pattern": "單向剋（你剋他）",
+     "pattern": "旺中帶剋",
      "note": "前提：彼此熟識、有密切互動才成立；帶財、帶災講的是合作結果，不代表對方的人品（吳明光第 25 節）。"
     },
-    "alerts": [
-     {
-      "dir": "other→me",
-      "kind": "官非",
-      "at": 0,
-      "palace": "命宮",
-      "items": [
-       "本命命宮（壬午）的擎羊入"
-      ],
-      "reasons": [
-       "擎羊入武曲／七殺：因財持刀"
-      ],
-      "cause": "組合",
-      "text": "對方本命命宮（壬午）的擎羊入你命宮：擎羊入武曲／七殺：因財持刀，組合起來的官非風險",
-      "source": "大耕進階班 p41；大耕初階班 p33、p90；吳明光第 19 節；簡少年 ch1-6 天刑"
-     }
-    ],
+    "alerts": [],
     "details": [],
     "traits": {
      "a": {
@@ -76711,7 +76866,7 @@
           "toPalace": "命宮",
           "clash": -1,
           "clashPalace": "",
-          "key": true
+          "key": false
          },
          {
           "hua": "權",
@@ -76738,7 +76893,7 @@
           "toPalace": "交友",
           "clash": 11,
           "clashPalace": "兄弟",
-          "key": false
+          "key": true
          }
         ],
         "periodHits": []
@@ -76875,37 +77030,125 @@
          "verdict": "吉凶並見"
         },
         {
-         "target": "命宮",
-         "index": 0,
+         "target": "兄弟",
+         "index": 11,
          "items": [
           {
-           "what": "化祿",
-           "star": "天梁",
-           "at": 0,
+           "what": "化科",
+           "star": "左輔",
+           "at": 7,
+           "rel": "三合",
+           "weight": 0.25
+          },
+          {
+           "what": "化忌",
+           "star": "武曲",
+           "at": 5,
+           "rel": "沖",
+           "weight": -1.5
+          },
+          {
+           "what": "祿存",
+           "star": "",
+           "at": 11,
            "rel": "入",
            "weight": 1
           },
           {
-           "what": "擎羊",
+           "what": "天魁",
            "star": "",
-           "at": 0,
-           "rel": "入",
+           "at": 3,
+           "rel": "三合",
+           "weight": 0.25
+          },
+          {
+           "what": "天鉞",
+           "star": "",
+           "at": 5,
+           "rel": "照",
+           "weight": 0.3
+          },
+          {
+           "what": "羊陀夾",
+           "star": "",
+           "at": 11,
+           "rel": "夾",
            "weight": -0.5
           }
          ],
          "base": {
           "info": [
-           "主星 天梁（廟）"
+           "主星 天相（得）"
           ],
-          "good": [],
+          "good": [
+           "左右拱"
+          ],
           "bad": [
+           "對宮本命文昌化忌沖",
            "煞忌沖"
           ],
           "level": "弱"
          },
-         "plus": 1,
-         "minus": 0.5,
+         "plus": 1.8,
+         "minus": 2,
          "verdict": "吉凶並見"
+        },
+        {
+         "target": "田宅",
+         "index": 3,
+         "items": [
+          {
+           "what": "化權",
+           "star": "紫微",
+           "at": 9,
+           "rel": "照",
+           "weight": 0.3
+          },
+          {
+           "what": "化科",
+           "star": "左輔",
+           "at": 7,
+           "rel": "三合",
+           "weight": 0.25
+          },
+          {
+           "what": "祿存",
+           "star": "",
+           "at": 11,
+           "rel": "三合",
+           "weight": 0.5
+          },
+          {
+           "what": "陀羅",
+           "star": "",
+           "at": 10,
+           "rel": "暗合",
+           "weight": -0.3
+          },
+          {
+           "what": "天魁",
+           "star": "",
+           "at": 3,
+           "rel": "入",
+           "weight": 0.5
+          }
+         ],
+         "base": {
+          "info": [
+           "空宮（借對宮 紫微貪狼）"
+          ],
+          "good": [
+           "左右拱",
+           "暗合宮 巨門化祿"
+          ],
+          "bad": [
+           "煞星 鈴星"
+          ],
+          "level": "穩"
+         },
+         "plus": 1.55,
+         "minus": 0.3,
+         "verdict": "良好互動"
         }
        ]
       },
@@ -76973,7 +77216,7 @@
           "toPalace": "兄弟",
           "clash": 5,
           "clashPalace": "交友",
-          "key": false
+          "key": true
          }
         ],
         "periodHits": []
@@ -77103,61 +77346,114 @@
          "verdict": "吉凶並見"
         },
         {
-         "target": "命宮",
-         "index": 0,
+         "target": "兄弟",
+         "index": 11,
          "items": [
           {
-           "what": "化祿",
-           "star": "太陽",
-           "at": 6,
+           "what": "化權",
+           "star": "武曲",
+           "at": 5,
            "rel": "照",
-           "weight": 0.6
+           "weight": 0.3
           },
           {
-           "what": "化科",
-           "star": "天同",
-           "at": 4,
+           "what": "化忌",
+           "star": "天相",
+           "at": 11,
+           "rel": "入",
+           "weight": -1.5
+          },
+          {
+           "what": "陀羅",
+           "star": "",
+           "at": 7,
+           "rel": "三合",
+           "weight": -0.25
+          },
+          {
+           "what": "天鉞",
+           "star": "",
+           "at": 7,
            "rel": "三合",
            "weight": 0.25
-          },
-          {
-           "what": "祿存",
-           "star": "",
-           "at": 8,
-           "rel": "三合",
-           "weight": 0.5
-          },
-          {
-           "what": "天魁",
-           "star": "",
-           "at": 1,
-           "rel": "暗合",
-           "weight": 0.3
           }
          ],
          "base": {
           "info": [
-           "主星 天梁（廟）"
+           "主星 天相（得）"
           ],
-          "good": [],
+          "good": [
+           "左右拱"
+          ],
           "bad": [
+           "對宮本命文昌化忌沖",
            "煞忌沖"
           ],
           "level": "弱"
          },
-         "plus": 1.65,
-         "minus": 0,
-         "verdict": "良好互動"
+         "plus": 0.55,
+         "minus": 1.75,
+         "verdict": "負面互動"
+        },
+        {
+         "target": "田宅",
+         "index": 3,
+         "items": [
+          {
+           "what": "化忌",
+           "star": "天相",
+           "at": 11,
+           "rel": "三合",
+           "weight": -0.75
+          },
+          {
+           "what": "擎羊",
+           "star": "",
+           "at": 9,
+           "rel": "照",
+           "weight": -0.3
+          },
+          {
+           "what": "陀羅",
+           "star": "",
+           "at": 7,
+           "rel": "三合",
+           "weight": -0.25
+          },
+          {
+           "what": "天鉞",
+           "star": "",
+           "at": 7,
+           "rel": "三合",
+           "weight": 0.25
+          }
+         ],
+         "base": {
+          "info": [
+           "空宮（借對宮 紫微貪狼）"
+          ],
+          "good": [
+           "左右拱",
+           "暗合宮 巨門化祿"
+          ],
+          "bad": [
+           "煞星 鈴星"
+          ],
+          "level": "穩"
+         },
+         "plus": 0.25,
+         "minus": 1.3,
+         "verdict": "負面互動"
         }
        ]
       }
      ],
      "good": 1,
-     "bad": 0,
-     "total": 4,
-     "verdict": "良好互動"
+     "bad": 2,
+     "total": 6,
+     "verdict": "吉凶並見"
     },
-    "balance": "你助對方較多",
+    "balance": "有好有壞或不明顯",
     "affinity": {
      "type": "child",
      "checks": [
@@ -77204,7 +77500,7 @@
        "dir": "me→other",
        "hit": false,
        "label": "",
-       "detail": "你的生年化祿、祿存所在地支，在對方盤不是父母、命宮",
+       "detail": "你的生年化祿、祿存所在地支，在對方盤不是父母、兄弟、田宅",
        "source": "吳明光第 21 節",
        "extended": true,
        "polar": 1
@@ -77241,6 +77537,22 @@
       ],
       "cause": "組合",
       "text": "對方本命命宮（庚子）的天相化忌入、本命命宮（庚子）的擎羊入你疾厄：天相化忌本身帶官非性質；你疾厄有天相；擎羊與化忌同時在這一宮，組合起來的官非風險",
+      "source": "大耕進階班 p41；大耕初階班 p33、p90；吳明光第 19 節；簡少年 ch1-6 天刑"
+     },
+     {
+      "dir": "me→other",
+      "kind": "官非",
+      "at": 11,
+      "palace": "兄弟",
+      "items": [
+       "本命命宮（庚寅）的天相化忌入"
+      ],
+      "reasons": [
+       "天相化忌本身帶官非性質",
+       "對方兄弟有天相"
+      ],
+      "cause": "組合",
+      "text": "你本命命宮（庚寅）的天相化忌入對方兄弟：天相化忌本身帶官非性質；對方兄弟有天相，組合起來的官非風險",
       "source": "大耕進階班 p41；大耕初階班 p33、p90；吳明光第 19 節；簡少年 ch1-6 天刑"
      }
     ],
@@ -77386,7 +77698,7 @@
         "landStars": [
          "天府"
         ],
-        "landKey": false,
+        "landKey": true,
         "hits": [
          {
           "hua": "祿",
@@ -77422,7 +77734,7 @@
           "toPalace": "交友",
           "clash": 1,
           "clashPalace": "兄弟",
-          "key": false
+          "key": true
          }
         ],
         "periodHits": []
@@ -77541,51 +77853,107 @@
          "verdict": "吉凶並見"
         },
         {
-         "target": "命宮",
-         "index": 2,
+         "target": "兄弟",
+         "index": 1,
+         "items": [
+          {
+           "what": "化忌",
+           "star": "貪狼",
+           "at": 7,
+           "rel": "沖",
+           "weight": -1.5
+          },
+          {
+           "what": "祿存",
+           "star": "",
+           "at": 0,
+           "rel": "暗合",
+           "weight": 0.6
+          },
+          {
+           "what": "擎羊",
+           "star": "",
+           "at": 1,
+           "rel": "入",
+           "weight": -0.5
+          },
+          {
+           "what": "天鉞",
+           "star": "",
+           "at": 5,
+           "rel": "三合",
+           "weight": 0.25
+          }
+         ],
+         "base": {
+          "info": [
+           "空宮（借對宮 武曲貪狼）"
+          ],
+          "good": [
+           "祿馬拱"
+          ],
+          "bad": [
+           "煞星 地劫",
+           "煞忌沖"
+          ],
+          "level": "弱"
+         },
+         "plus": 0.85,
+         "minus": 2,
+         "verdict": "負面互動"
+        },
+        {
+         "target": "田宅",
+         "index": 5,
          "items": [
           {
            "what": "化權",
            "star": "巨門",
            "at": 8,
-           "rel": "照",
+           "rel": "暗合",
            "weight": 0.3
           },
           {
-           "what": "化科",
-           "star": "太陰",
-           "at": 6,
+           "what": "擎羊",
+           "star": "",
+           "at": 1,
            "rel": "三合",
-           "weight": 0.25
+           "weight": -0.25
           },
           {
            "what": "陀羅",
            "star": "",
            "at": 11,
-           "rel": "暗合",
+           "rel": "照",
            "weight": -0.3
+          },
+          {
+           "what": "天鉞",
+           "star": "",
+           "at": 5,
+           "rel": "入",
+           "weight": 0.5
           }
          ],
          "base": {
           "info": [
-           "空宮（借對宮 太陽巨門）"
+           "主星 天府（得）"
           ],
           "good": [
-           "吉星 天鉞",
-           "左右拱",
-           "昌曲拱",
-           "魁鉞拱",
-           "三奇拱（本命）"
+           "吉星 天馬",
+           "祿馬拱",
+           "暗合宮 太陽化權",
+           "暗合宮 巨門化祿"
           ],
           "bad": [
-           "對宮本命文昌化忌沖",
-           "煞忌沖"
+           "煞忌沖",
+           "暗合宮 文昌化忌"
           ],
           "level": "穩"
          },
-         "plus": 0.55,
-         "minus": 0.3,
-         "verdict": "無明顯互動"
+         "plus": 0.8,
+         "minus": 0.55,
+         "verdict": "吉凶並見"
         }
        ]
       },
@@ -77779,59 +78147,136 @@
          "verdict": "負面互動"
         },
         {
-         "target": "命宮",
-         "index": 2,
+         "target": "兄弟",
+         "index": 1,
+         "items": [
+          {
+           "what": "化權",
+           "star": "武曲",
+           "at": 7,
+           "rel": "照",
+           "weight": 0.3
+          },
+          {
+           "what": "化忌",
+           "star": "天相",
+           "at": 9,
+           "rel": "三合",
+           "weight": -0.75
+          },
+          {
+           "what": "擎羊",
+           "star": "",
+           "at": 9,
+           "rel": "三合",
+           "weight": -0.25
+          },
+          {
+           "what": "陀羅",
+           "star": "",
+           "at": 7,
+           "rel": "照",
+           "weight": -0.3
+          },
+          {
+           "what": "天魁",
+           "star": "",
+           "at": 1,
+           "rel": "入",
+           "weight": 0.5
+          },
+          {
+           "what": "天鉞",
+           "star": "",
+           "at": 7,
+           "rel": "照",
+           "weight": 0.3
+          }
+         ],
+         "base": {
+          "info": [
+           "空宮（借對宮 武曲貪狼）"
+          ],
+          "good": [
+           "祿馬拱"
+          ],
+          "bad": [
+           "煞星 地劫",
+           "煞忌沖"
+          ],
+          "level": "弱"
+         },
+         "plus": 1.1,
+         "minus": 1.3,
+         "verdict": "吉凶並見"
+        },
+        {
+         "target": "田宅",
+         "index": 5,
          "items": [
           {
            "what": "化祿",
            "star": "太陽",
            "at": 8,
-           "rel": "照",
+           "rel": "暗合",
            "weight": 0.6
           },
           {
-           "what": "化科",
-           "star": "天同",
-           "at": 6,
+           "what": "化忌",
+           "star": "天相",
+           "at": 9,
            "rel": "三合",
-           "weight": 0.25
+           "weight": -0.75
           },
           {
            "what": "祿存",
            "star": "",
            "at": 8,
-           "rel": "照",
+           "rel": "暗合",
            "weight": 0.6
+          },
+          {
+           "what": "擎羊",
+           "star": "",
+           "at": 9,
+           "rel": "三合",
+           "weight": -0.25
+          },
+          {
+           "what": "天魁",
+           "star": "",
+           "at": 1,
+           "rel": "三合",
+           "weight": 0.25
           }
          ],
          "base": {
           "info": [
-           "空宮（借對宮 太陽巨門）"
+           "主星 天府（得）"
           ],
           "good": [
-           "吉星 天鉞",
-           "左右拱",
-           "昌曲拱",
-           "魁鉞拱",
-           "三奇拱（本命）"
+           "吉星 天馬",
+           "祿馬拱",
+           "暗合宮 太陽化權",
+           "暗合宮 巨門化祿"
           ],
           "bad": [
-           "對宮本命文昌化忌沖",
-           "煞忌沖"
+           "煞忌沖",
+           "暗合宮 文昌化忌"
           ],
           "level": "穩"
          },
          "plus": 1.45,
-         "minus": 0,
-         "verdict": "良好互動"
+         "minus": 1,
+         "verdict": "吉凶並見"
         }
        ]
       }
      ],
-     "good": 1,
-     "bad": 1,
-     "total": 4,
-     "verdict": "吉凶並見"
+     "good": 0,
+     "bad": 2,
+     "total": 6,
+     "verdict": "負面互動"
     },
     "toOther": {
      "type": "child",
@@ -78331,7 +78776,7 @@
      "total": 4,
      "verdict": "吉凶並見"
     },
-    "balance": "有好有壞或不明顯",
+    "balance": "對方給你的壓力較多",
     "affinity": {
      "type": "parent",
      "checks": [
@@ -78349,7 +78794,7 @@
        "dir": "other→me",
        "hit": false,
        "label": "",
-       "detail": "對方的生年化祿、祿存所在地支，在你盤不是父母、命宮",
+       "detail": "對方的生年化祿、祿存所在地支，在你盤不是父母、兄弟、田宅",
        "source": "吳明光第 21 節",
        "extended": true,
        "polar": 1
@@ -78357,8 +78802,8 @@
       {
        "method": "地支疊盤",
        "dir": "other→me",
-       "hit": false,
-       "label": "",
+       "hit": true,
+       "label": "對方剋你",
        "detail": "對方的生年化忌（文昌）在巳，巳在你盤是田宅",
        "source": "吳明光第 21 節",
        "extended": true,
@@ -78395,7 +78840,7 @@
       }
      ],
      "links": [],
-     "pattern": "單向旺（你旺他）",
+     "pattern": "旺中帶剋",
      "note": "前提：彼此熟識、有密切互動才成立；帶財、帶災講的是合作結果，不代表對方的人品（吳明光第 25 節）。"
     },
     "alerts": [
@@ -78657,9 +79102,10 @@
   [
    "【關係判讀（對方是你的子女）】",
    "- 星系格：你 紫府廉武相（經營型）↔ 對方 紫府廉武相（經營型）：同為紫府廉武相，步調與價值觀接近",
-   "- 互動判斷：對方→你 無明顯互動（良好 0、負面 0／共 4 宮）；你→對方 良好互動（良好 1、負面 0／共 4 宮）；整體：你助對方較多",
-   "- 緣分結構：單向旺（他旺你）",
+   "- 互動判斷：對方→你 無明顯互動（良好 0、負面 0／共 4 宮）；你→對方 略偏負面（良好 0、負面 1／共 6 宮）；整體：有好有壞或不明顯",
+   "- 緣分結構：旺中帶剋",
    "  ・對方旺你（對方的生年化祿（武曲）在丑，丑在你盤是田宅；吳明光第 21 節，延伸）",
+   "  ・你剋對方（你的生年化忌（廉貞）在寅，寅在對方盤是田宅；吳明光第 21 節，延伸）",
    "- 官非與小人提醒（程式整理，僅供參考）：",
    "  ・[官非｜組合] 對方生年（年柱 己丑）的文曲化忌入、本命命宮（乙亥）的陀羅入你官祿：你官祿有廉貞；陀羅與化忌同時在這一宮，組合起來的官非風險",
    "- 合盤前提：彼此有密切互動才成立（簡少年 Ch21、吳明光第 21 與 25 節）。關係類型照實際的互動來選，不照名義上的稱呼（大耕進階班 p13、p57）。"
@@ -78667,11 +79113,10 @@
   [
    "【關係判讀（對方是你的父母）】",
    "- 星系格：你 紫府廉武相（經營型）↔ 對方 殺破狼（開創型）：紫府廉武相配殺破狼：氣質不同，可以分工",
-   "- 互動判斷：對方→你 負面互動（良好 0、負面 1／共 4 宮）；你→對方 良好互動（良好 1、負面 0／共 4 宮）；整體：不對等",
-   "- 緣分結構：單向剋（你剋他）",
+   "- 互動判斷：對方→你 良好互動（良好 3、負面 0／共 6 宮）；你→對方 良好互動（良好 1、負面 0／共 4 宮）；整體：互相成就",
+   "- 緣分結構：旺中帶剋",
+   "  ・對方旺你（對方的祿存在卯，卯在你盤是田宅；吳明光第 21 節，延伸）",
    "  ・你剋對方（你的生年化忌（巨門）在卯，卯在對方盤是子女；吳明光第 21 節，延伸）",
-   "- 官非與小人提醒（程式整理，僅供參考）：",
-   "  ・[官非｜組合] 對方本命命宮（壬午）的擎羊入你命宮：擎羊入武曲／七殺：因財持刀，組合起來的官非風險",
    "- 合盤前提：彼此有密切互動才成立（簡少年 Ch21、吳明光第 21 與 25 節）。關係類型照實際的互動來選，不照名義上的稱呼（大耕進階班 p13、p57）。"
   ],
   [
@@ -78884,18 +79329,20 @@
   [
    "【關係判讀（對方是你的子女）】",
    "- 星系格：你 機月同梁（穩定型）↔ 對方 機月同梁（穩定型）：同為機月同梁，步調與價值觀接近",
-   "- 互動判斷：對方→你 無明顯互動（良好 0、負面 0／共 4 宮）；你→對方 良好互動（良好 1、負面 0／共 4 宮）；整體：你助對方較多",
+   "- 互動判斷：對方→你 無明顯互動（良好 0、負面 0／共 4 宮）；你→對方 吉凶並見（良好 1、負面 2／共 6 宮）；整體：有好有壞或不明顯",
    "- 緣分結構：單向剋（他剋你）",
    "  ・對方剋你（對方的生年化忌（文昌）在巳，巳在你盤是田宅；吳明光第 21 節，延伸）",
    "- 官非與小人提醒（程式整理，僅供參考）：",
    "  ・[官非｜組合] 對方本命命宮（庚子）的天相化忌入、本命命宮（庚子）的擎羊入你疾厄：天相化忌本身帶官非性質；你疾厄有天相；擎羊與化忌同時在這一宮，組合起來的官非風險",
+   "  ・[官非｜組合] 你本命命宮（庚寅）的天相化忌入對方兄弟：天相化忌本身帶官非性質；對方兄弟有天相，組合起來的官非風險",
    "- 合盤前提：彼此有密切互動才成立（簡少年 Ch21、吳明光第 21 與 25 節）。關係類型照實際的互動來選，不照名義上的稱呼（大耕進階班 p13、p57）。"
   ],
   [
    "【關係判讀（對方是你的父母）】",
    "- 星系格：你 機月同梁（穩定型）↔ 對方 機月同梁（穩定型）：同為機月同梁，步調與價值觀接近",
-   "- 互動判斷：對方→你 吉凶並見（良好 1、負面 1／共 4 宮）；你→對方 吉凶並見（良好 1、負面 1／共 4 宮）；整體：有好有壞或不明顯",
-   "- 緣分結構：單向旺（你旺他）",
+   "- 互動判斷：對方→你 負面互動（良好 0、負面 2／共 6 宮）；你→對方 吉凶並見（良好 1、負面 1／共 4 宮）；整體：對方給你的壓力較多",
+   "- 緣分結構：旺中帶剋",
+   "  ・對方剋你（對方的生年化忌（文昌）在巳，巳在你盤是田宅；吳明光第 21 節，延伸）",
    "  ・你旺對方（你的祿存在酉，酉在對方盤是子女；吳明光第 21 節，延伸）",
    "- 官非與小人提醒（程式整理，僅供參考）：",
    "  ・[官非｜組合] 對方本命命宮（庚子）的天相化忌入、本命命宮（庚子）的擎羊入你疾厄：天相化忌本身帶官非性質；你疾厄有天相；擎羊與化忌同時在這一宮，組合起來的官非風險",

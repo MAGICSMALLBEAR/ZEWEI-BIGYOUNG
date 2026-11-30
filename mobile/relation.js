@@ -20,8 +20,8 @@
     { id: 'colleague', label: '同事／下屬／客戶', palaces: ['交友', '官祿'], expect: '交友', source: '大耕進階班 p29–30、p57', sources: ['生年', '命宮', '官祿', '交友'] },
     { id: 'friend', label: '朋友', palaces: ['交友', '遷移'], expect: '交友', source: '大耕進階班 p57', sources: ['生年', '命宮', '交友'] },
     { id: 'sibling', label: '手足', palaces: ['兄弟', '田宅'], expect: '兄弟', source: '大耕進階班 p59', sources: ['生年', '命宮', '兄弟'] },
-    { id: 'child', label: '子女', palaces: ['子女', '田宅'], expect: '子女', source: '程式整理', sources: ['生年', '命宮'] },
-    { id: 'parent', label: '父母', palaces: ['父母', '命宮'], expect: '父母', source: '程式整理', sources: ['生年', '命宮'] },
+    { id: 'child', label: '子女', palaces: ['子女', '田宅'], expect: '子女', source: '大耕進階班 p50（子田線、親子關係與孩子性格）、p54–55（小孩命盤、本命子女宮、太歲入卦）', sources: ['生年', '命宮'] },
+    { id: 'parent', label: '父母', palaces: ['父母', '兄弟', '田宅'], expect: '父母', source: '大耕入門班 p16（父母宮＝父親與上位者、兄弟宮＝母親、田宅宮＝家人關係）、進階班 p58–59', sources: ['生年', '命宮'] },
   ];
   /** 方向不對稱的類型反過來看：對方是我的上司＝我是對方的下屬；子女↔父母 */
   const INVERSE_TYPE = { boss: 'colleague', child: 'parent', parent: 'child' };
