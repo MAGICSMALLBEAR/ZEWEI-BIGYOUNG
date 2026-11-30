@@ -83,7 +83,7 @@ PAIR = {
     '武曲七殺': ('兩名武將在風雪中拔刀開路', 'two male warriors drawing blades to cut a path through a snowstorm, swift and decisive pioneers'),
     '武曲破軍': ('將軍把舊兵器投入熔爐，鑄成新錢幣，爐火通紅', 'a male general casting old weapons into a glowing furnace and forging new coins, a turning point in fortune, a new road opened'),
     '天同太陰': ('滿月下母子在荷塘泛舟，水波溫柔', 'a mother and child drifting in a small boat on a lotus pond under the full moon, gentle ripples, tender and serene'),
-    '天同巨門': ('少年推開沉重斑駁的舊門，門內春花盛開', 'a youth pushing open a heavy weathered gate to find spring blossoms inside, sweetness after hardship'),
+    '天同巨門': ('少年男子推開沉重斑駁的舊門，門內春花盛開', 'a young man (male, short topknot, plain robe) pushing open a heavy weathered gate to find spring blossoms inside, sweetness after hardship'),
     '天同天梁': ('老人帶著孩童在溪邊松蔭下垂釣，悠閒自在', 'an old man and a child fishing in the shade of a great pine by a stream, carefree and protected'),
     '廉貞天府': ('精明的官員在井然有序的府庫裡燭下核帳', 'a sharp-minded male official reviewing accounts by steady candlelight in an orderly treasury, wealth and virtue together'),
     '廉貞貪狼': ('燈火夜宴中光彩奪目的舞者，周圍紅蓮與桃花', 'a dazzling dancer at a lantern-lit night banquet surrounded by red lotuses and peach blossoms, irresistible charm'),
