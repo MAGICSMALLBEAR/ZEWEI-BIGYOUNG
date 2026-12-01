@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,6 +16,7 @@ import 'package:ziwei/career_fit.dart';
 import 'package:ziwei/chart_link.dart';
 import 'package:ziwei/cities.dart';
 import 'package:ziwei/daily_brief.dart';
+import 'package:ziwei/daily_reminder_ui.dart';
 import 'package:ziwei/extra.dart' as ex;
 import 'package:ziwei/leap_rule.dart';
 import 'package:ziwei/library_data.dart';
@@ -172,6 +174,32 @@ void main() {
       expect((stored['input'] as Map)['id'], 'me');
       await tap(tester, find.text('送一則測試通知'));
       expect(dailyCalls.any((c) => c.method == 'notifyNow'), true);
+      expect(find.textContaining('桌面小工具：'), findsOneWidget);
+    });
+
+    testWidgets('Windows：每日提醒頁改說明系統匣（N9，原生端 daily_tray_channel.cpp）', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      try {
+        await tester.pumpWidget(MaterialApp(
+          home: DailyReminderPage(
+            settings: const {'notify': true, 'hour': 7, 'minute': 30},
+            records: const [
+              {'id': 'me', 'name': '本人', 'date': '1990-07-12', 'time': '04:56', 'gender': '男', 'place': ''}
+            ],
+            currentInput: null,
+            chartOf: (i) => zw.chartFromSolar(1990, 7, 12, 4, 56, '男'),
+            onSave: (s) async => null,
+            onShareIcs: (name, ics) async {},
+            onOpenDay: (input, day) {},
+          ),
+        ));
+        await tester.pump();
+        expect(find.textContaining('系統匣：工作列右下角'), findsOneWidget);
+        expect(find.textContaining('（App 開著或留在系統匣時）'), findsOneWidget);
+        expect(find.textContaining('桌面小工具：'), findsNothing);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     });
   });
 

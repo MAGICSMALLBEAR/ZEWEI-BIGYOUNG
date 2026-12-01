@@ -10,6 +10,7 @@ add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
   "main.cpp"
   "device_channel.cpp"
+  "daily_tray_channel.cpp"
   "tts_channel.cpp"
   "secrets_channel.cpp"
   "utils.cpp"

@@ -31,8 +31,8 @@ class FollowupSchedule {
   }
 }
 
-/// 每日流日提醒與待回驗推播的原生橋接（Android DailyFortune.kt、iOS AppDelegate.swift）。
-/// Windows 與測試環境沒有這條通道：呼叫會丟 MissingPluginException，介面改提示用 .ics。
+/// 每日流日提醒與待回驗推播的原生橋接（Android DailyFortune.kt、iOS AppDelegate.swift、Windows daily_tray_channel.cpp 系統匣）。
+/// 測試環境與 PWA 沒有這條通道：呼叫會丟 MissingPluginException，介面改提示用 .ics。
 class DailyService {
   static const channel = MethodChannel('tw.dageng.ziwei/daily');
 

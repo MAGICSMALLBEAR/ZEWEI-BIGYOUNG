@@ -31,6 +31,8 @@ bool FlutterWindow::OnCreate() {
   device_ = std::make_unique<DeviceChannel>(
       flutter_controller_->engine()->messenger(), GetHandle(),
       [this](const std::string& mode) { SetThemeMode(mode); });
+  daily_ = std::make_unique<DailyTrayChannel>(
+      flutter_controller_->engine()->messenger(), GetHandle());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -46,6 +48,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  daily_ = nullptr;
   device_ = nullptr;
   secrets_ = nullptr;
   tts_ = nullptr;
@@ -61,6 +64,9 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
   if (tts_ && tts_->HandleMessage(message)) {
+    return 0;
+  }
+  if (daily_ && daily_->HandleMessage(message, wparam, lparam)) {
     return 0;
   }
 

@@ -85,6 +85,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   if (instance_mutex != nullptr && GetLastError() == ERROR_ALREADY_EXISTS) {
     HWND existing = FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", kWindowTitle);
     if (existing != nullptr) {
+      // 關閉視窗時留在系統匣的話，視窗是隱藏的
+      if (!IsWindowVisible(existing)) {
+        ShowWindow(existing, SW_SHOW);
+      }
       if (IsIconic(existing)) {
         ShowWindow(existing, SW_RESTORE);
       }

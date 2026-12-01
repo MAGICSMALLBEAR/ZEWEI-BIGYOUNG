@@ -20,7 +20,7 @@ extension _DailyUi on _ChartPageState {
     return input;
   }
 
-  /// 依設定算好未來 60 天推給原生；沒有原生通道（Windows、測試）時略過
+  /// 依設定算好未來 60 天推給原生（Android 小工具、iOS 通知、Windows 系統匣）；沒有原生通道（PWA、測試）時略過
   Future<Map<String, dynamic>?> _pushDaily() async {
     final s = _dailySettings;
     final input = _dailyInput;

@@ -1,5 +1,6 @@
 import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 
 import 'daily_brief.dart';
@@ -60,6 +61,8 @@ class _DailyReminderPageState extends State<DailyReminderPage> {
   late int _minute = (widget.settings['minute'] as int?) ?? 30;
   Map<String, dynamic>? _status;
   bool _native = true;
+  /// Windows：通知與「小工具」改由系統匣負責（windows/runner/daily_tray_channel.cpp）
+  bool get _windows => !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
   bool _busy = false;
 
   @override
@@ -189,7 +192,11 @@ class _DailyReminderPageState extends State<DailyReminderPage> {
             key: const ValueKey('daily-notify'),
             contentPadding: EdgeInsets.zero,
             title: const Text('每天通知'),
-            subtitle: Text(_notify ? '每天 ${_two(_hour)}:${_two(_minute)}' : '關閉（桌面小工具仍會顯示今天的內容）'),
+            subtitle: Text(_notify
+                ? '每天 ${_two(_hour)}:${_two(_minute)}${_windows ? '（App 開著或留在系統匣時）' : ''}'
+                : _windows
+                    ? '關閉（系統匣仍會顯示今天的內容）'
+                    : '關閉（桌面小工具仍會顯示今天的內容）'),
             value: _notify,
             onChanged: input == null || _busy ? null : _toggleNotify,
           ),
@@ -222,7 +229,11 @@ class _DailyReminderPageState extends State<DailyReminderPage> {
             ),
           ]),
           const SizedBox(height: 8),
-          Text('桌面小工具：長按桌面空白處 → 小工具 → 紫微斗數「今日流日運勢」。',
+          Text(
+              _windows
+                  ? '系統匣：工作列右下角的紫微斗數圖示，滑鼠移上去看今天的流日，右鍵看四化與宜忌；在右鍵選單勾「關閉視窗時留在系統匣」，關掉視窗也會照時間提醒。'
+                  : '桌面小工具：長按桌面空白處 → 小工具 → 紫微斗數「今日流日運勢」。',
+              key: const ValueKey('daily-widget-note'),
               style: TextStyle(fontSize: 12, color: muted)),
         ] else
           Text('這個平台沒有本機通知；可以匯出行事曆檔（.ics），匯入手機或電腦行事曆後每天提醒。',

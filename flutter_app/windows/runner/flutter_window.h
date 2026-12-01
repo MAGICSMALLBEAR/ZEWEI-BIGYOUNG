@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "daily_tray_channel.h"
 #include "device_channel.h"
 #include "tts_channel.h"
 #include "secrets_channel.h"
@@ -36,6 +37,8 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<TtsChannel> tts_;
   std::unique_ptr<SecretsChannel> secrets_;
   std::unique_ptr<DeviceChannel> device_;
+  // 每日流日系統匣（N9）
+  std::unique_ptr<DailyTrayChannel> daily_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_
