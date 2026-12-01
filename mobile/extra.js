@@ -112,6 +112,33 @@
              dstMin, lonMin, eotMin, totalMin };
   }
 
+  /** 真太陽時校正步驟（N8；同 extra.dart trueSolarSteps）。c 鐘錶時間 {y,m,d,h,mi}，r 為 trueSolar 結果；
+   *  經度校正以當地時區的標準經線為準（UTC+8＝東經 120°），與時區差＋經度差合計相同 */
+  function trueSolarSteps(c, longitude, r, place) {
+    const two = (n) => String(n).padStart(2, '0');
+    const f = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+    const hm = (t) => two(t.h) + ':' + two(t.mi);
+    const deg = (d) => (d >= 0 ? '東' : '西') + '經 ' + Math.abs(d).toFixed(2) + '°';
+    const off = 8 - r.dstMin / 60;
+    const m = Math.round(off * 60), a = Math.abs(m);
+    const zone = 'UTC' + (m >= 0 ? '+' : '−') + Math.floor(a / 60) + (a % 60 === 0 ? '' : ':' + two(a % 60));
+    const meridian = off * 15;
+    const lonFix = r.dstMin + r.lonMin;
+    const diff = longitude - meridian;
+    const ZHI = '子丑寅卯辰巳午未申酉戌亥';
+    const hourZhi = (t) => ZHI[Math.floor((t.h + 1) / 2) % 12] + '時';
+    const total = lonFix + r.eotMin;
+    const t = r.true;
+    const day = t.d !== c.d ? '（' + t.m + '/' + t.d + '）' : '';
+    return [
+      '出生地鐘錶時間：' + c.y + '-' + two(c.m) + '-' + two(c.d) + ' ' + hm(c) + (place ? '（' + place + '）' : '') + '，當地時區 ' + zone + '（已含當年日光節約或歷史時區）',
+      '經度校正：' + zone + ' 的標準經線是' + deg(meridian) + '，出生地' + deg(longitude) + '，偏' + (diff >= 0 ? '東' : '西') + ' ' + Math.abs(diff).toFixed(2) + '°，每度 4 分 → ' + f(lonFix) + ' 分',
+      '均時差：地球軌道與地軸傾斜讓當天太陽比平均時間' + (r.eotMin >= 0 ? '快' : '慢') + ' ' + Math.abs(r.eotMin).toFixed(1) + ' 分 → ' + f(r.eotMin) + ' 分',
+      '合計 ' + f(total) + ' 分：真太陽時 ' + hm(t) + day + '，屬' + hourZhi(t) +
+        (hourZhi(t) === hourZhi(c) ? '（與鐘錶時間同一時辰）' : '（鐘錶時間是' + hourZhi(c) + '，校正後換了時辰）'),
+    ];
+  }
+
   /** 時辰邊界（01:00、03:00…23:00）前後 margin 分鐘內 */
   function nearHourBoundary(h, mi, margin = 10) {
     const x = h * 60 + mi;
@@ -554,7 +581,7 @@
       }).filter(Boolean);
     }
 
-    return { DST, PLACES, PLACE_ALIASES, placeMatches, equationOfTime, trueSolar, nearHourBoundary, pillars, synastry, synastryDeep, mingSystem, systemMatch, rectify, inspectCandidateProfile, RECTIFY_TRAIT_OPTIONS, evaluateTraits, scoreDirectionalSynastry, buildGroupMatrix };
+    return { DST, PLACES, PLACE_ALIASES, placeMatches, equationOfTime, trueSolar, trueSolarSteps, nearHourBoundary, pillars, synastry, synastryDeep, mingSystem, systemMatch, rectify, inspectCandidateProfile, RECTIFY_TRAIT_OPTIONS, evaluateTraits, scoreDirectionalSynastry, buildGroupMatrix };
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = make;

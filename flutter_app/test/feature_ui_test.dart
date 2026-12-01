@@ -278,6 +278,53 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('全部格局一覽：成立條件文字、出處、本盤成立與未成立篩選、搜尋（N8）', (tester) async {
+    await start(tester);
+    await openTool(tester, '本盤格局總覽');
+    expect(find.text('成立條件（全部符合才算）'), findsWidgets, reason: '總覽每條格局附成立條件');
+    await tap(tester, find.byKey(const ValueKey('po-catalog')));
+    expect(find.text('全部格局一覽'), findsOneWidget);
+    Iterable<String> statuses() => find
+        .byWidgetPredicate((w) => w is Text && '${w.key}'.contains('pc-status-'))
+        .evaluate()
+        .map((e) => (e.widget as Text).data ?? '');
+    final all = statuses().length;
+    expect(all, greaterThanOrEqualTo(68));
+    await tap(tester, find.byKey(const ValueKey('pc-hit')));
+    expect(statuses(), isNotEmpty);
+    expect(statuses().every((t) => t.startsWith('✓ 本盤成立：')), isTrue);
+    final hit = statuses().length;
+    await tap(tester, find.byKey(const ValueKey('pc-miss')));
+    expect(statuses().every((t) => t == '本盤未成立' || t.startsWith('已停用')), isTrue);
+    expect(statuses().length, all - hit);
+    await tap(tester, find.byKey(const ValueKey('pc-all')));
+    await tester.enterText(find.byKey(const ValueKey('pc-search')), '祿逢沖破');
+    await tester.pump();
+    expect(find.byKey(const ValueKey('pc-item-lu_feng_chong_po')), findsOneWidget);
+    expect(statuses().length, 1);
+    expect(find.text('・三方四正有沖破（化忌、地空、地劫任一）'), findsOneWidget);
+    expect(find.textContaining('ch11-26'), findsWidgets, reason: '列出講義出處');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('真太陽時校正步驟：有出生地時提示旁可看逐步換算（N8）', (tester) async {
+    memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2}, records: [
+      {'id': 'r1', 'name': '台北盤', 'date': '1990-07-12', 'time': '04:56', 'gender': '男', 'year': 2026, 'place': '台北'}
+    ]);
+    await start(tester);
+    expect(find.byKey(const ValueKey('solar-steps-btn')), findsNothing, reason: '沒選出生地時沒有步驟');
+    await openTool(tester, '命盤庫（');
+    await tap(tester, find.textContaining('台北盤').first);
+    expect(find.byKey(const ValueKey('solar-steps-btn')), findsWidgets);
+    await tap(tester, find.byKey(const ValueKey('solar-steps-btn')).first);
+    expect(find.text('真太陽時怎麼算'), findsOneWidget);
+    expect(find.textContaining('1. 出生地鐘錶時間：1990-07-12 04:56（台北），當地時區 UTC+8'), findsOneWidget);
+    expect(find.textContaining('UTC+8 的標準經線是東經 120.00°'), findsOneWidget);
+    expect(find.textContaining('均時差：'), findsOneWidget);
+    expect(find.textContaining('真太陽時 04:56，屬寅時（與鐘錶時間同一時辰）'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('功能選單：分析分段、跨組找功能、轉宮查詢與完整報告入口', (tester) async {
     await start(tester);
     await tap(tester, find.text('分析').last);

@@ -48,6 +48,122 @@ extension _PalaceDetailUi on _ChartPageState {
       flow ? (h.borrowed ? '流年借星格局' : '流年格局') : (h.borrowed ? '借星格局' : '格局');
 
   /// 分析 → 本盤格局總覽：全盤命中格局依吉凶中分組，可依宮位篩選、點選跳到該宮詳情
+  /// 依編號找格局定義（含自訂）
+  Map? _patternDef(String id) {
+    for (final p in (_effectivePatterns?['patterns'] as List? ?? const [])) {
+      if (p is Map && p['id'] == id) return p;
+    }
+    return null;
+  }
+
+  /// 格局群組（@祿、@四煞…），成立條件文字用
+  Map<String, List<String>> get _patternGroups => {
+        for (final e in ((_effectivePatterns?['groups'] as Map?) ?? const {}).entries)
+          '${e.key}': (e.value as List).cast<String>(),
+      };
+
+  /// 一條格局的成立條件（小字條列）
+  Widget _patternConditions(Map pat, {Key? key}) {
+    final lines = pt.patternConditionLines(pat, _patternGroups);
+    final muted = TextStyle(fontSize: 12, height: 1.5, color: dk(const Color(0xFF6B655C)));
+    return Padding(
+      key: key,
+      padding: const EdgeInsets.only(top: 2, bottom: 2),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('成立條件（全部符合才算）', style: muted.copyWith(fontWeight: FontWeight.w600)),
+        for (final l in lines) Text('・${zw.PalaceNaming.text(l)}', style: muted),
+      ]),
+    );
+  }
+
+  /// 全部格局一覽（N8）：每條規則的成立條件、出處，以及本盤是否成立、在哪一宮
+  void _openPatternCatalog(Kb kb) {
+    final data = _effectivePatterns;
+    final chart = _chart;
+    if (data == null || chart == null) return;
+    final pats = [for (final p in (data['patterns'] as List? ?? const [])) Map<String, dynamic>.from(p as Map)];
+    final hits = pt.findPatterns(chart, data, null, true);
+    final hitAt = <String, List<pt.PatternHit>>{};
+    for (final h in hits) {
+      (hitAt[h.id] ??= []).add(h);
+    }
+    String filter = 'all';
+    String? kind;
+    final query = TextEditingController();
+    _sheet<void>((ctx, update) {
+      final q = query.text.trim();
+      bool shown(Map<String, dynamic> p) {
+        final on = hitAt.containsKey(p['id']);
+        if (filter == 'hit' && !on) return false;
+        if (filter == 'miss' && on) return false;
+        if (kind != null && p['kind'] != kind) return false;
+        return q.isEmpty || '${p['name']}${p['reading']}'.contains(q);
+      }
+
+      final hitCount = pats.where((p) => hitAt.containsKey(p['id'])).length;
+      final muted = TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)));
+      Widget chip(String key, String label, bool on, VoidCallback f) => ChoiceChip(
+            key: ValueKey('pc-$key'),
+            label: Text(label, style: const TextStyle(fontSize: 12)),
+            selected: on,
+            onSelected: (_) => update(f),
+          );
+      final list = pats.where(shown).toList();
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('全部格局一覽', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Text('共 ${pats.length} 條規則（含自訂），本盤成立 $hitCount 條（含空宮借星，不含運限疊盤）。條件由規則自動轉成文字，「本宮」指格局所在的宮。', style: muted),
+        const SizedBox(height: 6),
+        TextField(
+          key: const ValueKey('pc-search'),
+          controller: query,
+          decoration: const InputDecoration(isDense: true, prefixIcon: Icon(Icons.search, size: 18), hintText: '搜尋格局名稱或解讀'),
+          onChanged: (_) => update(() {}),
+        ),
+        const SizedBox(height: 6),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          chip('all', '全部 ${pats.length}', filter == 'all', () => filter = 'all'),
+          chip('hit', '本盤成立 $hitCount', filter == 'hit', () => filter = 'hit'),
+          chip('miss', '未成立 ${pats.length - hitCount}', filter == 'miss', () => filter = 'miss'),
+          for (final k in patternKindOrder)
+            if (pats.any((p) => p['kind'] == k))
+              chip('kind-$k', '$k格', kind == k, () => kind = kind == k ? null : k),
+        ]),
+        if (list.isEmpty) const Padding(padding: EdgeInsets.only(top: 12), child: Text('這個篩選條件下沒有格局。')),
+        for (final p in list)
+          Container(
+            key: ValueKey('pc-item-${p['id']}'),
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+            decoration: BoxDecoration(
+                border: Border(left: BorderSide(color: _kindColor[p['kind']] ?? dk(Colors.grey), width: 3))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text.rich(TextSpan(children: [
+                TextSpan(text: '${p['name']}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                TextSpan(text: '　${p['kind']}格', style: TextStyle(fontSize: 12, color: _kindColor[p['kind']])),
+              ])),
+              Text(
+                p['enabled'] == false
+                    ? '已停用（自訂格局設定）'
+                    : hitAt[p['id']] == null
+                        ? '本盤未成立'
+                        : '✓ 本盤成立：${hitAt[p['id']]!.map((h) => '${zw.pn(h.palace)}宮${h.borrowed ? '（借星）' : ''}').join('、')}',
+                key: ValueKey('pc-status-${p['id']}'),
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: hitAt[p['id']] == null ? null : FontWeight.w600,
+                    color: hitAt[p['id']] == null ? dk(const Color(0xFF8A8378)) : dk(const Color(0xFF2E7D32))),
+              ),
+              _patternConditions(p),
+              Text(zw.PalaceNaming.text('${p['reading']}'), style: const TextStyle(fontSize: 13, height: 1.6)),
+              SourceLinks(
+                  source: Map<String, dynamic>.from((p['source'] as Map?) ?? const {'teacher': '自訂規則'}),
+                  onPlayVideo: _playCourseVideo),
+            ]),
+          ),
+      ]);
+    });
+  }
+
   void _openPatternOverview(Kb kb) {
     String? kind;
     int? palace;
@@ -70,7 +186,16 @@ extension _PalaceDetailUi on _ChartPageState {
             '以 $rules 條格局規則（含自訂）檢查全盤，含空宮借星。'
             '${_overlay == null ? '' : '已疊入目前運限：只在疊盤才成立的標「流年」。'}',
             style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),
-        const SizedBox(height: 8),
+        TextButton.icon(
+          key: const ValueKey('po-catalog'),
+          icon: const Icon(Icons.rule, size: 18),
+          label: Text('全部格局一覽與成立條件（$rules 條）'),
+          onPressed: () {
+            Navigator.pop(ctx);
+            _openPatternCatalog(kb);
+          },
+        ),
+        const SizedBox(height: 4),
         if (o.total == 0) ...[
           const Text('本盤沒有符合的格局。', style: TextStyle(fontSize: 14)),
           TextButton(
@@ -132,6 +257,7 @@ extension _PalaceDetailUi on _ChartPageState {
                           child: const Text('看這一宮')),
                     ]),
                     Text(zw.PalaceNaming.text(e.hit.reading), style: const TextStyle(fontSize: 13, height: 1.6)),
+                    if (_patternDef(e.hit.id) case final def?) _patternConditions(def),
                     SourceLinks(source: e.hit.source, onPlayVideo: _playCourseVideo),
                   ]),
                 ),

@@ -47,15 +47,29 @@ extension _LayoutUi on _ChartPageState {
       ? const SizedBox.shrink()
       : Padding(
           padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-          child: SizedBox(
-            width: double.infinity,
-            child: Text(_hint,
-                style: TextStyle(
-                    fontSize: 11,
-                    color: _hint.contains('⚠') || _hint.startsWith('時辰交界')
-                        ? dk(const Color(0xFFB3121B))
-                        : dk(const Color(0xFF8A8378)))),
-          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            Expanded(
+              child: Text(_hint,
+                  style: TextStyle(
+                      fontSize: 11,
+                      color: _hint.contains('⚠') || _hint.startsWith('時辰交界')
+                          ? dk(const Color(0xFFB3121B))
+                          : dk(const Color(0xFF8A8378)))),
+            ),
+            // 有校正真太陽時才有步驟可看（N8）
+            if (_hint.startsWith('真太陽時'))
+              TextButton(
+                key: const ValueKey('solar-steps-btn'),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: const Size(0, 28),
+                  textStyle: const TextStyle(fontSize: 11.5),
+                ),
+                onPressed: _showSolarSteps,
+                child: const Text('怎麼算？'),
+              ),
+          ]),
         );
 
   /// 手機版頂端：收合時一行摘要，展開時是完整輸入表單

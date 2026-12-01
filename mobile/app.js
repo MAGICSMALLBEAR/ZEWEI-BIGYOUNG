@@ -1347,6 +1347,58 @@
     return Z.patternOverview(natal, all);
   }
 
+  /** 一條格局的成立條件（同 App _patternConditions） */
+  function patternConditionsHtml(pat) {
+    const data = effectivePatterns() || {};
+    return '<div class="pat-cond"><b>成立條件（全部符合才算）</b>' +
+      Z.patternConditionLines(pat, data.groups || {}).map((l) => '<div>・' + escHtml(ptext(l)) + '</div>').join('') + '</div>';
+  }
+  const patternDef = (id) => ((effectivePatterns() || {}).patterns || []).find((p) => p.id === id) || null;
+
+  /** 全部格局一覽（N8；同 App _openPatternCatalog）：成立條件、出處、本盤是否成立 */
+  function openPatternCatalog() {
+    const { chart } = state;
+    const data = effectivePatterns();
+    if (!chart || !data) return;
+    const pats = data.patterns || [];
+    const hitAt = {};
+    Z.findPatterns(chart, data, null, true).forEach((h) => { (hitAt[h.id] = hitAt[h.id] || []).push(h); });
+    const hitCount = pats.filter((p) => hitAt[p.id]).length;
+    const f = { filter: 'all', kind: null };
+    const status = (p) => (p.enabled === false ? '已停用（自訂格局設定）' : !hitAt[p.id] ? '本盤未成立'
+      : '✓ 本盤成立：' + hitAt[p.id].map((h) => pn(h.palace) + '宮' + (h.borrowed ? '（借星）' : '')).join('、'));
+    const listHtml = () => {
+      const q = ($('pcQ') && $('pcQ').value || '').trim();
+      const rows = pats.filter((p) => {
+        const on = !!hitAt[p.id];
+        if (f.filter === 'hit' && !on) return false;
+        if (f.filter === 'miss' && on) return false;
+        if (f.kind && p.kind !== f.kind) return false;
+        return !q || (p.name + p.reading).includes(q);
+      });
+      if (!rows.length) return '<p>這個篩選條件下沒有格局。</p>';
+      return rows.map((p) => '<div class="pat ' + escHtml(p.kind) + '" data-pc="' + escHtml(p.id) + '"><span class="k">' + escHtml(p.name) + ' <small>' + escHtml(p.kind) + '格</small></span>' +
+        '<span class="pc-status' + (hitAt[p.id] ? ' on' : '') + '">' + escHtml(status(p)) + '</span>' +
+        patternConditionsHtml(p) + '<span class="v">' + ptext(p.reading) + '</span>' + srcHtml(p.source || { teacher: '自訂規則' }) + '</div>').join('');
+    };
+    const chips = () => {
+      const chip = (act, v, label, on) => '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + v + '">' + label + '</button>';
+      return chip('pcFilter', 'all', '全部 ' + pats.length, f.filter === 'all') + chip('pcFilter', 'hit', '本盤成立 ' + hitCount, f.filter === 'hit') +
+        chip('pcFilter', 'miss', '未成立 ' + (pats.length - hitCount), f.filter === 'miss') +
+        Z.PATTERN_KIND_ORDER.filter((k) => pats.some((p) => p.kind === k)).map((k) => chip('pcKind', k, k + '格', f.kind === k)).join('');
+    };
+    showSheet('<h2>全部格局一覽</h2><p class="meta">共 ' + pats.length + ' 條規則（含自訂），本盤成立 ' + hitCount +
+      ' 條（含空宮借星，不含運限疊盤）。條件由規則自動轉成文字，「本宮」指格局所在的宮。</p>' +
+      '<input id="pcQ" type="search" placeholder="搜尋格局名稱或解讀">' +
+      '<div class="dsrow" id="pcChips">' + chips() + '</div><div id="pcList">' + listHtml() + '</div>');
+    const refresh = () => { $('pcChips').innerHTML = chips(); $('pcList').innerHTML = listHtml(); };
+    if ($('pcQ')) $('pcQ').oninput = refresh;
+    state.sheetAct = (d) => {
+      if (d.act === 'pcFilter') { f.filter = d.v; refresh(); }
+      else if (d.act === 'pcKind') { f.kind = f.kind === d.v ? null : d.v; refresh(); }
+    };
+  }
+
   function openPatternOverview(kind, palace) {
     const { chart, ov } = state;
     const o = patternOverviewData();
@@ -1356,7 +1408,8 @@
     const rules = ((effectivePatterns() || {}).patterns || []).length;
     const chip = (v, label, on) => '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-act="poKind" data-v="' + v + '">' + label + '</button>';
     let html = '<h2>本盤格局總覽</h2><p class="meta">以 ' + rules + ' 條格局規則（含自訂）檢查全盤，含空宮借星。' +
-      (ov ? '已疊入目前運限：只在疊盤才成立的標「流年」。' : '') + '</p>';
+      (ov ? '已疊入目前運限：只在疊盤才成立的標「流年」。' : '') + '</p>' +
+      '<p><button type="button" class="pchip" data-act="poCatalog">📋 全部格局一覽與成立條件（' + rules + ' 條）</button></p>';
     if (!o.total) {
       html += '<p>本盤沒有符合的格局。</p><button type="button" data-act="poRules">查看或自訂格局規則</button>';
     } else {
@@ -1374,7 +1427,7 @@
           '<div class="pat ' + h.kind + '"><span class="k">' + escHtml(h.name) + ' <small>' + pn(h.palace) + '宮' +
           (h.borrowed ? '・借星' : '') + (flow ? '・流年' : '') + '</small>' +
           ' <button type="button" class="pchip" data-act="poGo" data-v="' + h.index + '">看這一宮</button></span>' +
-          '<span class="v">' + h.reading + '</span>' + srcHtml(h.source) + '</div>').join('');
+          '<span class="v">' + h.reading + '</span>' + (patternDef(h.id) ? patternConditionsHtml(patternDef(h.id)) : '') + srcHtml(h.source) + '</div>').join('');
       });
     }
     showSheet(html);
@@ -1382,6 +1435,7 @@
       if (d.act === 'poKind') openPatternOverview(d.v, palace);
       else if (d.act === 'poPal') openPatternOverview(kind, palace === +d.v ? null : d.v);
       else if (d.act === 'poRules') { state.sheetAct = null; openCustomPatterns(); }
+      else if (d.act === 'poCatalog') { state.sheetAct = null; openPatternCatalog(); }
       else if (d.act === 'poGo') { state.sheetAct = null; openSheet(+d.v); }
     };
   }
@@ -7015,7 +7069,7 @@
     let note = '真太陽時 ' + hm(r.true) + dayShift + '　' + parts.join('、') + ' 分（' + c.label + '，UTC' + (offMin >= 0 ? '+' : '−') +
       Math.floor(Math.abs(offMin) / 60) + (Math.abs(offMin) % 60 ? ':' + pad(Math.abs(offMin) % 60) : '') + '）';
     if (X.nearHourBoundary(r.true.h, r.true.mi)) note += '　⚠ 時辰交界附近，可用「定盤」比對';
-    return { birth: r.true, note };
+    return { birth: r.true, note, steps: X.trueSolarSteps(clock, c.longitude, r, c.label) };
   }
 
   function birthTime(clock, place) {
@@ -7024,7 +7078,7 @@
       const offset = Number.isInteger(custom.offsetMinutes) ? custom.offsetMinutes : CT()?.zoneOffset(custom.zone, clock);
       if (!Number.isFinite(offset)) throw new Error('找不到出生地的時區');
       const r = X.trueSolar(clock,custom.longitude,'',null,offset / 60);
-      return { birth: r.true, note: '真太陽時 ' + hm(r.true) + '・' + custom.name };
+      return { birth: r.true, note: '真太陽時 ' + hm(r.true) + '・' + custom.name, steps: X.trueSolarSteps(clock, custom.longitude, r, custom.name) };
     }
     if (place && String(place).startsWith('city:')) {
       const r = cityBirthTime(clock, place);
@@ -7035,13 +7089,14 @@
     }
     const [lon, region] = X.PLACES[place];
     const r = X.trueSolar(clock, lon, region);
+    const steps = X.trueSolarSteps(clock, lon, r, place);
     const f = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
     const parts = ['經度 ' + f(r.lonMin), '均時差 ' + f(r.eotMin)];
     if (r.dstMin) parts.unshift((region === '台灣' && clock.y < 1946 ? 'UTC+9 ' : '日光節約 ') + f(r.dstMin));
     const dayShift = r.true.d !== clock.d ? '（' + r.true.m + '/' + r.true.d + '）' : '';
     let note = '真太陽時 ' + hm(r.true) + dayShift + '　' + parts.join('、') + ' 分';
     if (X.nearHourBoundary(r.true.h, r.true.mi)) note += '　⚠ 時辰交界附近，可用「定盤」比對';
-    return { birth: r.true, note };
+    return { birth: r.true, note, steps };
   }
 
   const SCHOOL_STORE_KEYS = {
@@ -7115,6 +7170,16 @@
       draw();
       $('hint').textContent = bt.note + (y < 1900 || y > 2100 ? '　曆法：前推格里曆、UTC+8 現代農曆回推，可能與歷代官曆不同；遠期近午夜可能差一天。' : '');
       $('hint').className = bt.note.includes('⚠') || bt.note.startsWith('時辰交界') ? 'warn' : '';
+      // 真太陽時校正步驟（N8；同 App _showSolarSteps）
+      state.solarSteps = bt.steps || null;
+      if ($('solarSteps')) {
+        $('solarSteps').innerHTML = state.solarSteps ? '<button type="button" class="mini" data-solar="1">真太陽時怎麼算？</button>' : '';
+        $('solarSteps').onclick = () => {
+          if (!state.solarSteps) return;
+          showSheet('<h2>真太陽時怎麼算</h2>' + state.solarSteps.map((t, i) => '<p class="solar-step">' + (i + 1) + '. ' + escHtml(t) + '</p>').join('') +
+            '<p class="meta">紫微斗數以出生地的太陽位置定時辰，所以用真太陽時排盤；結果在時辰交界附近時，建議再用「定盤」比對。</p>');
+        };
+      }
       const boundaryQuick = $('boundaryQuick');
       if (boundaryQuick) { boundaryQuick.style.display = bt.note.includes('交界') ? '' : 'none'; boundaryQuick.onclick = () => personal().boundary(); }
       if (ev) { remember(currentInput()); state.formOpen = false; renderSummary(); }

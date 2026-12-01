@@ -195,6 +195,34 @@ SolarResult trueSolar(DateTime clock,
       dstMin, lonMin, eotMin);
 }
 
+/// 真太陽時校正步驟（N8；同 mobile/extra.js trueSolarSteps）。[clock] 鐘錶時間（UTC 欄位當容器）
+/// 經度校正以「當地時區的標準經線」為準（UTC+8＝東經 120°），與 [trueSolar] 的時區差＋經度差合計相同。
+List<String> trueSolarSteps(DateTime clock, double longitude, SolarResult r, {String place = ''}) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  String f(double v) => '${v >= 0 ? '+' : '−'}${v.abs().toStringAsFixed(1)}';
+  String hm(DateTime t) => '${two(t.hour)}:${two(t.minute)}';
+  String deg(double d) => '${d >= 0 ? '東' : '西'}經 ${d.abs().toStringAsFixed(2)}°';
+  final off = 8 - r.dstMin / 60;
+  final m = (off * 60).round(), a = m.abs();
+  final zone = 'UTC${m >= 0 ? '+' : '−'}${a ~/ 60}${a % 60 == 0 ? '' : ':${two(a % 60)}'}';
+  final meridian = off * 15;
+  final lonFix = r.dstMin + r.lonMin;
+  final diff = longitude - meridian;
+  const zhi = '子丑寅卯辰巳午未申酉戌亥';
+  String hourZhi(DateTime t) => '${zhi[((t.hour + 1) ~/ 2) % 12]}時';
+  final total = lonFix + r.eotMin;
+  final day = r.time.day != clock.day ? '（${r.time.month}/${r.time.day}）' : '';
+  return [
+    '出生地鐘錶時間：${clock.year}-${two(clock.month)}-${two(clock.day)} ${hm(clock)}'
+        '${place.isEmpty ? '' : '（$place）'}，當地時區 $zone（已含當年日光節約或歷史時區）',
+    '經度校正：$zone 的標準經線是${deg(meridian)}，出生地${deg(longitude)}，'
+        '偏${diff >= 0 ? '東' : '西'} ${diff.abs().toStringAsFixed(2)}°，每度 4 分 → ${f(lonFix)} 分',
+    '均時差：地球軌道與地軸傾斜讓當天太陽比平均時間${r.eotMin >= 0 ? '快' : '慢'} ${r.eotMin.abs().toStringAsFixed(1)} 分 → ${f(r.eotMin)} 分',
+    '合計 ${f(total)} 分：真太陽時 ${hm(r.time)}$day，屬${hourZhi(r.time)}'
+        '${hourZhi(r.time) == hourZhi(clock) ? '（與鐘錶時間同一時辰）' : '（鐘錶時間是${hourZhi(clock)}，校正後換了時辰）'}',
+  ];
+}
+
 bool nearHourBoundary(int h, int mi, [int margin = 10]) {
   final x = h * 60 + mi;
   for (var b = 60; b <= 1380; b += 120) {

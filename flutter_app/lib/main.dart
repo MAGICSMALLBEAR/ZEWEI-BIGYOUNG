@@ -992,11 +992,60 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
 
   static String _two(int n) => n.toString().padLeft(2, '0');
 
-  /// 鐘錶時間 -> 排盤用時間（真太陽時）與提示
-  (DateTime, String) _effectiveBirth(DateTime clock, String place) {
+  /// 出生地的真太陽時換算；不校正時回傳 null（_effectiveBirth 與校正步驟共用）
+  ({ex.SolarResult r, double longitude, String label})? _solarFor(DateTime clock, String place) {
     final pl = ex.places[place];
     final custom = _customPlace(place);
-    if (pl == null && custom == null) {
+    if (pl == null && custom == null) return null;
+    final offset = custom == null
+        ? null
+        : ((custom['offsetMinutes'] as num?)?.toInt() ??
+            _offsetCache[_offsetKey(clock, place)]);
+    if (custom != null && offset == null) throw StateError('尚未取得出生地時區');
+    final longitude = custom == null ? pl!.$1 : (custom['longitude'] as num).toDouble();
+    final r = ex.trueSolar(clock,
+        longitude: longitude,
+        region: custom == null ? pl!.$2 : '',
+        offsetHours: offset == null ? null : offset / 60);
+    return (r: r, longitude: longitude, label: custom == null ? place : custom['name'] as String? ?? '');
+  }
+
+  /// 真太陽時校正步驟（N8）：時區、經度、均時差逐步列出
+  void _showSolarSteps() {
+    final clock = DateTime.utc(_birthDate.year, _birthDate.month, _birthDate.day, _birthTime.hour, _birthTime.minute);
+    ({ex.SolarResult r, double longitude, String label})? s;
+    try {
+      s = _solarFor(clock, _place);
+    } catch (_) {}
+    if (s == null) {
+      _message('沒有選出生地，排盤直接用鐘錶時間');
+      return;
+    }
+    final steps = ex.trueSolarSteps(clock, s.longitude, s.r, place: s.label);
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('真太陽時怎麼算'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (var i = 0; i < steps.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text('${i + 1}. ${steps[i]}', key: ValueKey('solar-step-$i'), style: const TextStyle(fontSize: 13.5, height: 1.5)),
+              ),
+            Text('紫微斗數以出生地的太陽位置定時辰，所以用真太陽時排盤；結果在時辰交界附近時，建議再用「定盤」比對。',
+                style: TextStyle(fontSize: 11.5, color: dk(const Color(0xFF8A8378)))),
+          ]),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('知道了'))],
+      ),
+    );
+  }
+
+  /// 鐘錶時間 -> 排盤用時間（真太陽時）與提示
+  (DateTime, String) _effectiveBirth(DateTime clock, String place) {
+    final solar = _solarFor(clock, place);
+    if (solar == null) {
       return (
         clock,
         ex.nearHourBoundary(clock.hour, clock.minute)
@@ -1004,16 +1053,9 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
             : ''
       );
     }
-    final offset = custom == null
-        ? null
-        : ((custom['offsetMinutes'] as num?)?.toInt() ??
-            _offsetCache[_offsetKey(clock, place)]);
-    if (custom != null && offset == null) throw StateError('尚未取得出生地時區');
-    final r = ex.trueSolar(clock,
-        longitude:
-            custom == null ? pl!.$1 : (custom['longitude'] as num).toDouble(),
-        region: custom == null ? pl!.$2 : '',
-        offsetHours: offset == null ? null : offset / 60);
+    final pl = ex.places[place];
+    final custom = _customPlace(place);
+    final r = solar.r;
     String f(double v) => '${v >= 0 ? '+' : '−'}${v.abs().toStringAsFixed(1)}';
     final parts = [
       if (r.dstMin != 0)

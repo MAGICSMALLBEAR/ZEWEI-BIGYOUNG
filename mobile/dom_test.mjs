@@ -367,6 +367,11 @@ check(/天相(<small[^>]*>.<\/small>)?<i class=\\"hua n\\">忌<\/i>/.test(sihuaD
 store.place.value = '台北';
 store.form.handlers.submit({ preventDefault() {} });
 check(store.hint.textContent.startsWith('真太陽時 04:'), `選台北應顯示真太陽時：${store.hint.textContent}`);
+// 真太陽時校正步驟（N8；同 App feature_ui_test「真太陽時校正步驟」）
+check(store.solarSteps.innerHTML.includes('真太陽時怎麼算？'), '選出生地後有「真太陽時怎麼算？」');
+store.solarSteps.onclick();
+check(store.sheetContent.innerHTML.includes('1. 出生地鐘錶時間：1990-07-12 04:56（台北），當地時區 UTC+8') &&
+  store.sheetContent.innerHTML.includes('UTC+8 的標準經線是東經 120.00°') && store.sheetContent.innerHTML.includes('屬寅時'), '校正步驟逐步列出時區、經度、均時差與時辰');
 check(store.place.innerHTML.includes('<option value="高雄">高雄　Kaohsiung</option>'), '出生地選單應列出城市與英文名');
 // 出生地可用英文搜尋：Kaohsiung → 只剩高雄並自動選取；Taiwan 列出台灣城市、不含北京
 store.placeQ.value = 'kaohsiung'; store.placeQ.handlers.input();
@@ -1029,6 +1034,25 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     check((po.match(/data-act="poGo"/g) || []).length === +pals[0][2], '點宮位只看該宮格局');
     act({ act: 'poGo', v: pals[0][1] });
     check(store.sheetContent.innerHTML.includes('<h2>' + c0.palaces[+pals[0][1]].name), '看這一宮應開宮位詳情');
+    // 全部格局一覽與成立條件（N8；同 App feature_ui_test「全部格局一覽」）
+    tool('patternOverviewBtn');
+    check(store.sheetContent.innerHTML.includes('成立條件（全部符合才算）') && store.sheetContent.innerHTML.includes('data-act="poCatalog"'), '總覽每條格局附成立條件與一覽入口');
+    act({ act: 'poCatalog' });
+    const list = () => (store.pcList && store.pcList.innerHTML) || store.sheetContent.innerHTML;
+    const cnt = (re) => (list().match(re) || []).length;
+    const nAll = cnt(/data-pc="/g);
+    check(store.sheetContent.innerHTML.includes('全部格局一覽') && nAll === window.PATTERNS.patterns.length, '一覽列出全部 ' + nAll + ' 條規則');
+    check(list().includes('・三方四正有沖破（化忌、地空、地劫任一）') && list().includes('ch11-26'), '成立條件文字與講義出處');
+    act({ act: 'pcFilter', v: 'hit' });
+    const nHit = cnt(/data-pc="/g);
+    const natalIds = new Set(Z.findPatterns(c0, window.PATTERNS, null, true).map((h) => h.id));
+    check(nHit === natalIds.size && cnt(/✓ 本盤成立：/g) === nHit, '本盤成立 ' + nHit + ' 條（與引擎一致）');
+    act({ act: 'pcFilter', v: 'miss' });
+    check(cnt(/data-pc="/g) === nAll - nHit && cnt(/本盤未成立/g) === nAll - nHit, '未成立篩選');
+    act({ act: 'pcFilter', v: 'all' });
+    document.getElementById('pcQ').value = '祿逢沖破';
+    document.getElementById('pcQ').oninput();
+    check(cnt(/data-pc="/g) === 1 && list().includes('data-pc="lu_feng_chong_po"'), '搜尋格局名稱');
   }
 
   // 合盤四柱：晚子時「當日」不把日柱往後

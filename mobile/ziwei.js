@@ -1038,6 +1038,47 @@
     return { match, cond };
   }
 
+  // 格局成立條件文字（N8；同 patterns.dart patternConditionLines）
+  const PATTERN_PLACE_NAMES = { self: '本宮', opp: '對宮', self_opp: '本宮或對宮', sanfang: '三合兩宮', szz: '三方四正', anhe: '暗合宮', flank: '左右夾宮' };
+  function condItem(item, groups) {
+    if (String(item).charAt(0) !== '@') return String(item);
+    const g = String(item).slice(1);
+    if (!groups || !groups[g]) return g;
+    return groups[g].length === 1 ? g + '（' + groups[g][0] + '）' : g + '（' + groups[g].join('、') + '任一）';
+  }
+  /** 一個條件的白話文字；negate 為外層有 not */
+  function patternCondText(c, groups, negate) {
+    const items = (l, sep) => l.map((it) => condItem(it, groups)).join(sep);
+    if (c.not && typeof c.not === 'object') return patternCondText(c.not, groups, !negate);
+    if (Array.isArray(c.or)) { const s = c.or.map((x) => patternCondText(x, groups)).join('，或'); return negate ? '以下都不成立：' + s : s; }
+    if (Array.isArray(c.and)) { const s = c.and.map((x) => patternCondText(x, groups)).join('，且'); return negate ? '以下不同時成立：' + s : s; }
+    if (Array.isArray(c.zhi)) return '所在宮地支' + (negate ? '不是' : '是') + c.zhi.join('、');
+    if (c.pair != null) {
+      const s = (c.pair === 'flank' ? '左右夾宮' : '本宮與對宮') + '一邊有' + items(c.a, '或') + '、另一邊有' + items(c.b, '或');
+      return negate ? '不是「' + s + '」' : s;
+    }
+    const place = PATTERN_PLACE_NAMES[c.in] || String(c.in);
+    if (Array.isArray(c.any)) {
+      if (negate) return place + '沒有' + items(c.any, '、');
+      return c.any.length === 1 ? place + '有' + items(c.any, '') : place + '有' + items(c.any, '、') + '其中之一';
+    }
+    if (Array.isArray(c.all)) {
+      const s = items(c.all, '、');
+      if (negate) return c.all.length === 1 ? place + '沒有' + s : place + '不同時有' + s;
+      return c.all.length === 1 ? place + '有' + s : place + '同時有' + s;
+    }
+    if (Array.isArray(c.count)) return place + '的' + items(c.count, '、') + (negate ? '少於' : '至少') + ' ' + (Number.isInteger(c.min) ? c.min : 1) + ' 顆';
+    return (negate ? '不符合：' : '') + JSON.stringify(c);
+  }
+  /** 一條格局的成立條件（第一行是所在宮，其後每個條件一行，全部成立才算） */
+  function patternConditionLines(pat, groups) {
+    const anchor = String(pat.anchor);
+    const zhis = Array.isArray(pat.anchor_zhi) ? pat.anchor_zhi.join('、') : '';
+    const pals = Array.isArray(pat.anchor_palace) ? pat.anchor_palace.join('、') : '';
+    return ['所在宮：' + (anchor === '*' ? '任一宮' : condItem(anchor, groups) + '所在的宮') + (zhis ? '（限地支 ' + zhis + '）' : '') + (pals ? '（限 ' + pals + '）' : '')]
+      .concat((pat.cond || []).map((c) => patternCondText(c, groups)));
+  }
+
   /** 命中的格局：[{id, name, kind, index, palace, reading, source, (borrowed)}]，依宮位、定義順序 */
   function findPatterns(chart, data, board, includeBorrowed) {
     const m = makeMatcher(data);
@@ -1770,7 +1811,7 @@
     huaOf, LAYER_COLOR: { '本命': '#c0392b', '大限': '#1e8449', '流年': '#1f5fa8' },
     topicReport, verdict, annualReview, DEFAULT_YINGQI_TARGETS, scanYingqi, compareSimilarCharts,
     layerItems, boardTokens, yearOverview, topicCheck, disasterPalaces, yuji,
-    boardOf, withBorrowedMainStars, makeMatcher, findPatterns, normalizeCustomPattern, mergePatternsData, patternOverview, PATTERN_KIND_ORDER,
+    boardOf, withBorrowedMainStars, makeMatcher, findPatterns, patternConditionLines, PATTERN_PLACE_NAMES, normalizeCustomPattern, mergePatternsData, patternOverview, PATTERN_KIND_ORDER,
     GAN, ZHI, PALACE_NAMES, MAIN_STARS, BUREAU, SIHUA,
     GENG_VARIANTS, DEFAULT_GENG, WU_VARIANTS, DEFAULT_WU, REN_VARIANTS, DEFAULT_REN, GUI_VARIANTS, DEFAULT_GUI,
     sihuaQuad, flowStars, FLOW_STARS,

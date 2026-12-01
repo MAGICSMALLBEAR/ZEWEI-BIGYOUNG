@@ -292,3 +292,72 @@ List<Map<String, dynamic>> parseCustomRulesJson(String raw) {
   }
   return out;
 }
+
+// ------------------------------------------------------------ 格局成立條件文字（N8；同 mobile/ziwei.js patternConditionLines）
+
+const Map<String, String> patternPlaceNames = {
+  'self': '本宮',
+  'opp': '對宮',
+  'self_opp': '本宮或對宮',
+  'sanfang': '三合兩宮',
+  'szz': '三方四正',
+  'anhe': '暗合宮',
+  'flank': '左右夾宮',
+};
+
+String _condItem(String item, Map<String, List<String>> groups) {
+  if (!item.startsWith('@')) return item;
+  final g = item.substring(1);
+  final members = groups[g];
+  // 群組只要有其中一顆就算（PatternMatcher._has）
+  return members == null ? g : members.length == 1 ? '$g（${members.single}）' : '$g（${members.join('、')}任一）';
+}
+
+/// 一個條件的白話文字；[negate] 為外層有 not
+String patternCondText(Map c, Map<String, List<String>> groups, {bool negate = false}) {
+  String items(List l, String sep) => [for (final it in l) _condItem('$it', groups)].join(sep);
+  if (c['not'] is Map) return patternCondText(c['not'] as Map, groups, negate: !negate);
+  if (c['or'] is List) {
+    final s = [for (final x in c['or'] as List) patternCondText(x as Map, groups)].join('，或');
+    return negate ? '以下都不成立：$s' : s;
+  }
+  if (c['and'] is List) {
+    final s = [for (final x in c['and'] as List) patternCondText(x as Map, groups)].join('，且');
+    return negate ? '以下不同時成立：$s' : s;
+  }
+  if (c['zhi'] is List) return '所在宮地支${negate ? '不是' : '是'}${(c['zhi'] as List).join('、')}';
+  if (c['pair'] != null) {
+    final where = c['pair'] == 'flank' ? '左右夾宮' : '本宮與對宮';
+    final s = '$where一邊有${items(c['a'] as List, '或')}、另一邊有${items(c['b'] as List, '或')}';
+    return negate ? '不是「$s」' : s;
+  }
+  final place = patternPlaceNames[c['in']] ?? '${c['in']}';
+  if (c['any'] is List) {
+    final l = c['any'] as List;
+    if (negate) return '$place沒有${items(l, '、')}';
+    return l.length == 1 ? '$place有${items(l, '')}' : '$place有${items(l, '、')}其中之一';
+  }
+  if (c['all'] is List) {
+    final l = c['all'] as List;
+    final s = items(l, '、');
+    if (negate) return l.length == 1 ? '$place沒有$s' : '$place不同時有$s';
+    return l.length == 1 ? '$place有$s' : '$place同時有$s';
+  }
+  if (c['count'] is List) {
+    final n = (c['min'] as int?) ?? 1;
+    return '$place的${items(c['count'] as List, '、')}${negate ? '少於' : '至少'} $n 顆';
+  }
+  return negate ? '不符合：$c' : '$c';
+}
+
+/// 一條格局的成立條件（第一行是所在宮，其後每個條件一行，全部成立才算）
+List<String> patternConditionLines(Map pat, Map<String, List<String>> groups) {
+  final anchor = '${pat['anchor']}';
+  final zhis = pat['anchor_zhi'] is List ? (pat['anchor_zhi'] as List).join('、') : '';
+  final pals = pat['anchor_palace'] is List ? (pat['anchor_palace'] as List).join('、') : '';
+  return [
+    '所在宮：${anchor == '*' ? '任一宮' : '${_condItem(anchor, groups)}所在的宮'}'
+        '${zhis.isEmpty ? '' : '（限地支 $zhis）'}${pals.isEmpty ? '' : '（限 $pals）'}',
+    for (final c in (pat['cond'] as List? ?? const [])) patternCondText(c as Map, groups),
+  ];
+}
