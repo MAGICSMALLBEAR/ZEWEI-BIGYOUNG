@@ -51,7 +51,7 @@ def _rotate(ming: int) -> dict[int, str]:
 
 
 def _sihua_of(gan: int, chart: Chart) -> dict[str, str]:
-    quad = sihua_quad(gan, chart.geng, chart.wu, chart.ren, chart.gui)
+    quad = sihua_quad(gan, chart.geng, chart.wu, chart.ren, chart.gui, chart.custom_sihua)
     return {star: mark for mark, star in zip(("祿", "權", "科", "忌"), quad)}
 
 

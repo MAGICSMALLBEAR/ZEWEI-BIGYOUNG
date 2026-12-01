@@ -82,6 +82,7 @@ global.ZiweiJianExamples = JSON.parse(require('node:fs').readFileSync(new URL('.
 global.ZiweiTimeStack = require('./time_stack.js');
 global.ZiweiFlying = require('./flying.js');
 global.ZiweiAnnotate = require('./annotate.js');
+global.ZiweiLesson = require('./lesson.js');
 global.ZiweiStudyMarks = require('./study_marks.js');
 require('./classical_encyclopedia.js');
 global.ZiweiEncyclopedia = require('./encyclopedia.js');
@@ -454,6 +455,21 @@ store.schTwin.handlers.change();
 check(!store.center.innerHTML.includes('<b>門派</b>'), '回到預設門派（閏月月中）後不顯示門派列');
 store.schLeap.value = '本月'; store.schLeap.handlers.change();
 check(store.center.innerHTML.includes('閏月本月'), '閏月改本月時盤中央應標示');
+// 自訂十干四化（同 App feature_ui_test「自訂十干四化」）：逐干改、重複時不套用、改其他門派項目不會清掉
+{
+  const cs = (g, quad) => { quad.forEach((v, i) => { document.getElementById('cs_' + g + '_' + i).value = v; }); store.schCustomSihua.onchange({ target: { dataset: { csg: String(g) } } }); };
+  check(store.sheetContent.innerHTML.includes('自訂十干四化') && store.sheetContent.innerHTML.includes('id="cs_6_3"'), '門派面板有自訂十干四化');
+  cs(6, ['太陽', '武曲', '太陰', '天同']);
+  check(localStorage.getItem('ziwei.customSihua') === '庚:太陽,武曲,太陰,天同' && store.center.innerHTML.includes('自訂四化（庚干）'), '改庚干四化：存檔並在盤中央標示');
+  const birthMarks = () => store.grid.children.map((c) => c.innerHTML).join('');
+  check(Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { customSihua: '庚:太陽,武曲,太陰,天同', leap: '本月' }).palaces.some((p) => p.sihua['太陰'] === '科') && birthMarks().includes('太陰'), '庚年生：太陰化科');
+  cs(0, ['廉貞', '廉貞', '武曲', '太陽']);
+  check(store.schCustomSihua.innerHTML !== '' && document.getElementById('csWarn').textContent.includes('不能重複') && localStorage.getItem('ziwei.customSihua') === '庚:太陽,武曲,太陰,天同', '四顆星重複時不套用');
+  store.schLeap.handlers.change();
+  check(localStorage.getItem('ziwei.customSihua') === '庚:太陽,武曲,太陰,天同', '改其他門派項目時保留自訂四化');
+  store.schCustomSihua.onclick({ target: { closest: () => ({ dataset: { csreset: '6' } }) } });
+  check(localStorage.getItem('ziwei.customSihua') === '' && !store.center.innerHTML.includes('自訂四化'), '恢復庚干預設');
+}
 store.schLabels.value = '2'; store.schLabels.handlers.change();
 check(store.grid.children.map((c) => c.innerHTML).join('').includes('大限 '), '設成兩層後宮格應顯示大限宮名');
 store.schLabels.value = '1'; store.schLabels.handlers.change();
@@ -1322,6 +1338,20 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     claudeReq[1]['anthropic-dangerous-direct-browser-access'] === 'true' && claudeReq[2].model === 'claude-opus-5-5' && claudeReq[2].fallbacks === 'default',
     `Claude 請求網址、標頭與模型：${JSON.stringify(claudeReq && claudeReq[1])}`);
   check(store.aiOut.innerHTML.includes('Claude 的建議'), 'Claude 回答應顯示');
+  // 回答裡的宮名可點，點了回盤面標出那一宮（同 App priority_features_test「AI 回答裡的宮名可點」）
+  globalThis.fetch = async () => ({ status: 200, text: async () => JSON.stringify({ content: [{ type: 'text', text: '命宮見化祿，夫妻宮要留意溝通。' }], stop_reason: 'end_turn' }) });
+  act({ act: 'aiQuick', v: '1' });
+  await wait(10);
+  {
+    const links = [...store.aiOut.innerHTML.matchAll(/class="pal-link"[^>]*data-v="(\d+)"[^>]*>([^<]+)</g)].map((m) => [m[2], +m[1]]);
+    check(links.map((l) => l[0]).join() === '命宮,夫妻宮' && store.aiOut.innerHTML.includes('點畫底線的宮名'), 'AI 回答的宮名做成連結（' + links.map((l) => l[0]).join() + '）');
+    const fuqi = links.find((l) => l[0] === '夫妻宮');
+    act({ act: 'aiPal', v: String(fuqi ? fuqi[1] : -1) });
+    const cellsNow = store.grid.children.filter((c) => c.className === 'cell');
+    check(fuqi && store.hint.textContent === '已在盤面標出夫妻宮' && cellsNow[fuqi[1]]._class.has('hl-self'), '點宮名回盤面標出夫妻宮');
+    tool('aiBtn');
+    act({ act: 'aiTab', v: 'gemini' });
+  }
   document.getElementById('aiProvider').value = 'gemini';
   document.getElementById('aiProvider').onchange();
   check(document.getElementById('aiKey').value === 'KEY123', '切回 Gemini 帶回 Gemini 的金鑰');
@@ -1524,6 +1554,24 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
       pickBar('data-hua', { hua: '忌' }); pickBar('data-hua', { hua: '權' }); pickBar('data-shlong', { shlong: '1' });
       check(pv().hiddenHua.length === 0 && pv().selfHuaLong === false && longOf() === 0, '四化篩選與向心長線還原');
     }
+    // 聚焦遮罩（同 App feature_ui_test「聚焦遮罩」）：點宮位時只留本宮、三方四正、夾宮、暗合
+    {
+      const pickLayer = (k) => store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-layer]' ? { dataset: { layer: k } } : null) } });
+      const cellsNow = () => store.grid.children.filter((c) => c.className === 'cell');
+      const dimmed = () => cellsNow().filter((c) => c._class.has('focus-dim')).map((c) => cellsNow().indexOf(c));
+      store.flyBar.onclick({ target: { closest: () => ({ dataset: { fly: 'clear' } }) } });
+      check(store.modeBar.innerHTML.includes('data-layer="focus"'), '盤旁圖層有「聚焦」');
+      cellsNow()[2].onclick({ target: null });
+      check(cellsNow()[2]._class.has('hl-self') && dimmed().length === 0, '單擊宮位即標本宮；聚焦遮罩預設關閉');
+      pickLayer('focus');
+      check(JSON.parse(globalThis.localStorage.getItem('ziwei.prefs')).focusMask === true &&
+        dimmed().sort((x, y) => x - y).join() === '0,4,5,7,9', '開聚焦：點寅宮，子辰巳未酉五宮調暗（' + dimmed().join() + '）');
+      check(window.ZiweiBackup.PREF_KEYS.includes('focusMask'), '聚焦遮罩隨備份與 App 互通');
+      pickLayer('focus');
+      check(dimmed().length === 0 && JSON.parse(globalThis.localStorage.getItem('ziwei.prefs')).focusMask === false, '關聚焦：全部恢復');
+      store.flyBar.onclick({ target: { closest: () => ({ dataset: { fly: 'clear' } }) } });
+      check(!cellsNow()[2]._class.has('hl-self'), '清除飛星時一併取消選宮標示');
+    }
     pickMode('teach');
     check(document.documentElement.style.props['--bf-main'] === '1.3' && shL().innerHTML === '' && !gridHtml().includes('紅鸞'), '教學模式：主星放大、不列雜曜');
     pickMode('sanhe');
@@ -1564,6 +1612,49 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     check(store.summary.innerHTML.includes('****-**-**'), '匿名顯示遮蔽摘要列生日');
     actD({ act: 'cmPrivacy' });
     check(!store.summary.innerHTML.includes('****-**-**'), '關閉匿名顯示');
+    // 投影上課模式（同 App feature_ui_test「投影上課模式」）
+    {
+      const bf = () => document.documentElement.style.props['--bf-main'];
+      const bf0 = bf();
+      check(store.sheetContent.innerHTML.includes('投影上課模式'), '命盤選單有投影上課模式');
+      actD({ act: 'cmProjector' });
+      const proj = (k) => store.projBar.onclick({ target: { closest: (sel) => (sel === '[data-proj]' ? { dataset: { proj: k } } : null) } });
+      check(store.projBar.innerHTML.includes('投影上課') && store.projBar.innerHTML.includes('只顯示歲數') && store.projBar.style.display === '',
+        '投影：出現頂列（只顯示歲數、聚焦、離開）');
+      check(store.center.innerHTML.includes('****-**-**') && !store.center.innerHTML.includes(store.date.value), '投影：中宮自動遮生日');
+      check(Math.abs(Number(bf()) - Number(bf0) * 1.2) < 1e-9, '投影：主星字級放大 1.2 倍（' + bf0 + ' → ' + bf() + '）');
+      proj('age');
+      check(JSON.parse(globalThis.localStorage.getItem('ziwei.prefs')).projectorAgeOnly === true && store.center.innerHTML.includes('年齡') &&
+        !store.center.innerHTML.includes('****-**-**'), '投影：只顯示歲數，中宮改列虛歲');
+      check(window.ZiweiBackup.PREF_KEYS.includes('projectorAgeOnly'), '只顯示歲數隨備份與 App 互通');
+      proj('age');
+      proj('exit');
+      check(bf() === bf0 && store.projBar.style.display === 'none' && store.center.innerHTML.includes(store.date.value),
+        '離開投影：字級、中宮生日與頂列都恢復');
+    }
+    // 逐步揭露盤面（同 App feature_ui_test「逐步揭露盤面」）
+    {
+      const cellsHtml = () => store.grid.children.filter((c) => c.className === 'cell').map((c) => c.innerHTML).join('');
+      const rv = (k) => store.revealBar.onclick({ target: { closest: (sel) => (sel === '[data-rv]' ? { dataset: { rv: k }, disabled: false } : null) } });
+      store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-cmenu]' ? { dataset: { cmenu: '1' } } : null) } });
+      check(store.sheetContent.innerHTML.includes('逐步揭露盤面'), '命盤選單有逐步揭露盤面');
+      actD({ act: 'cmReveal' });
+      check(store.revealBar.innerHTML.includes('逐步揭露 1/5・宮名'), '揭露第一步：只有宮名');
+      check(cellsHtml().includes('命宮') && !cellsHtml().includes('紫微') && !cellsHtml().includes('空宮') && !cellsHtml().includes('祿存') && !cellsHtml().includes('class="hua'),
+        '第一步：宮名在，主星、空宮、輔星、四化都不顯示');
+      rv('next');
+      check(cellsHtml().includes('紫微') && !cellsHtml().includes('class="hua'), '第二步：出現主星、仍無四化');
+      rv('next');
+      check(store.revealBar.innerHTML.includes('3/5・四化') && cellsHtml().includes('class="hua') && !cellsHtml().includes('祿存'), '第三步：出現四化、仍無輔星');
+      rv('next');
+      check(cellsHtml().includes('祿存'), '第四步：出現輔星煞星');
+      rv('prev');
+      check(!cellsHtml().includes('祿存'), '上一步：輔星再隱藏');
+      rv('all');
+      check(store.revealBar.innerHTML.includes('5/5・運限') && store.revealBar.innerHTML.includes('已全部打開') && cellsHtml().includes('祿存'), '全部打開');
+      rv('end');
+      check(store.revealBar.innerHTML === '' && cellsHtml().includes('紫微'), '結束逐步揭露：控制列消失、盤面完整');
+    }
 
     // 撥盤：換年干、命宮、生月即時重排；找同盤型可載入；還原回原盤
     const date0 = store.date.value, time0 = store.time.value;
@@ -1978,6 +2069,48 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     check(ops.some((o) => o.t === 'text' && String(o.text).includes('我的筆記：命宮筆記')), '四宮長圖應附上宮位筆記');
     const mops = require('./share.js').buildOps(Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男'), null, 600, Z.ZHI, { template: 'modern', notes: { '命宮': '命宮筆記：個性急' } }).ops;
     check(mops.some((o) => o.t === 'text' && String(o.text).includes('我的命宮筆記')), '現代卡片應放命宮筆記');
+  }
+
+  // ---------------------------------------------------------- 講解步驟（同 App feature_ui_test「講解步驟」）
+  {
+    const cur = { date: store.date.value, time: store.time.value, gender: store.gender.value, place: store.place.value || '' };
+    const hk = (i) => [i.date, i.time, i.gender, i.place || ''].join('|');
+    const rec = () => JSON.parse(globalThis.localStorage.getItem('ziwei.history')).find((i) => hk(i) === hk(cur));
+    const actL = (d) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-act]' ? { dataset: d } : null) } });
+    const cellsNow = () => store.grid.children.filter((c) => c.className === 'cell');
+    const ls = (k) => store.revealBar.onclick({ target: { closest: (sel) => (sel === '[data-ls]' ? { dataset: { ls: k }, disabled: false } : null) } });
+    store.flyBar.onclick({ target: { closest: () => ({ dataset: { fly: 'clear' } }) } });
+    cellsNow()[2].onclick({ target: null });
+    store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-cmenu]' ? { dataset: { cmenu: '1' } } : null) } });
+    check(store.sheetContent.innerHTML.includes('講解步驟') && store.sheetContent.innerHTML.includes('0 步'), '命盤選單有講解步驟（0 步）');
+    actL({ act: 'cmLesson' });
+    check(store.sheetContent.innerHTML.includes('還沒有步驟') && store.sheetContent.innerHTML.includes('記下目前畫面'), '講解步驟面板');
+    document.getElementById('lsNote').value = '先看寅宮';
+    actL({ act: 'lsAdd' });
+    const s0 = (rec().lessonSteps || [])[0] || {};
+    check(rec().lessonSteps.length === 1 && s0.note === '先看寅宮' && s0.palace === 2 && Number.isInteger(s0.year), '記下目前畫面：講稿、選宮、流年存進命盤紀錄（' + JSON.stringify(s0) + '）');
+    // 第二步直接寫入（只看主星、2025 流年、選午宮）
+    const list = JSON.parse(globalThis.localStorage.getItem('ziwei.history'));
+    list.find((i) => hk(i) === hk(cur)).lessonSteps.push({ note: '只看主星', palace: 6, year: 2025, reveal: 1 });
+    globalThis.localStorage.setItem('ziwei.history', JSON.stringify(list));
+    actL({ act: 'lsPlay', v: '0' });
+    check(store.revealBar.innerHTML.includes('講解 1/2') && store.revealBar.innerHTML.includes('先看寅宮') && cellsNow()[2]._class.has('hl-self'), '開始講解：第 1 步標出寅宮');
+    ls('next');
+    const gh = () => cellsNow().map((c) => c.innerHTML).join('');
+    check(store.revealBar.innerHTML.includes('講解 2/2') && store.year.value === '2025' && cellsNow()[6]._class.has('hl-self') &&
+      gh().includes('紫微') && !gh().includes('祿存'), '下一步：切到 2025、選午宮、揭露到主星');
+    ls('prev');
+    check(store.revealBar.innerHTML.includes('講解 1/2') && gh().includes('祿存'), '上一步：回到完整盤');
+    ls('end');
+    check(store.revealBar.innerHTML === '' && gh().includes('祿存'), '結束講解');
+    store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-cmenu]' ? { dataset: { cmenu: '1' } } : null) } });
+    check(store.sheetContent.innerHTML.includes('2 步'), '命盤選單顯示 2 步');
+    actL({ act: 'cmLesson' });
+    actL({ act: 'lsCopy' });
+    check(store.hint.textContent === '已複製講稿（2 步）', '複製講稿');
+    actL({ act: 'lsDel', v: '1' });
+    check(rec().lessonSteps.length === 1, '刪除一步');
+    check(window.ZiweiBackup.toAppRecord(rec(), {}).lessonSteps.length === 1, '講解步驟隨備份轉成 App 命盤');
   }
 
   // ---------------------------------------------------------- 離線城市表

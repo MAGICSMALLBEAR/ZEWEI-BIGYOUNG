@@ -16,6 +16,9 @@ const cases = <List<Object?>>[
   [1966, 2, 20, 12, 0, '女', {'yearSwitch': '立春', 'tianma': '月馬'}, 1, 2026, 1, 1, 0],
   [2023, 3, 5, 10, 0, '男', <String, String>{}, 1, 2023, null, null, null], // 童限（水二局虛歲 1）
 ];
+// AI 回答宮名連結（palaceMentions）的對跑句子
+const mentionSample = '命宮與遷移宮對看；大限夫妻宮化忌沖官祿宮，流年財帛宮、小限田宅宮；僕役宮即交友宮，事業宮。本命宮、生命宮。父母兄弟';
+
 const namings = [
   {'palaceFriend': '交友', 'palaceCareer': '官祿'},
   {'palaceFriend': '僕役', 'palaceCareer': '事業'},
@@ -32,8 +35,9 @@ void main() {
       final year = k[8] as int?;
       final periods = <zw.Period>[];
       int? age;
+      zw.Overlay? ov;
       if (year != null) {
-        final ov = zw.overlay(c, year);
+        ov = zw.overlay(c, year);
         age = ov.age;
         periods.addAll([ov.decade, ov.annual, ov.small]);
         if (k[9] != null) {
@@ -49,11 +53,12 @@ void main() {
         'input': k,
         'naming': n,
         'text': chartText(c, periods: periods, year: year, age: age),
+        'mentions': [for (final (a, b, i) in palaceMentions(mentionSample, c, ov)) [a, b, i]],
       });
     }
   }
   zw.PalaceNaming.apply(const {});
   final f = File('../app/fixtures/chart_text.json');
-  f.writeAsStringSync(const JsonEncoder.withIndent(' ').convert({'cases': out}));
+  f.writeAsStringSync(const JsonEncoder.withIndent(' ').convert({'mentionSample': mentionSample, 'cases': out}));
   stdout.writeln('${f.path}: ${out.length} cases');
 }

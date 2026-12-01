@@ -35,6 +35,7 @@ const List<String> schoolKeys = [
   'chartMode',
   'childhood',
   'multipleBirthPalace',
+  'customSihua',
 ];
 
 /// 自訂出生地（不在內建清單）：名稱、經度，以及 IANA 時區或固定 UTC 時差（分鐘）

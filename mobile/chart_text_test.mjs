@@ -18,8 +18,9 @@ for (const c of DATA.cases) {
   const chart = Z.chartFromSolar({ y, m, d, h, mi }, g, { ...school, twinOrder });
   const periods = [];
   let age = null;
+  let ov = null;
   if (year != null) {
-    const ov = Z.overlay(chart, year);
+    ov = Z.overlay(chart, year);
     age = ov.age;
     periods.push(ov.decade, ov.annual, ov.small);
     if (fm != null) {
@@ -31,6 +32,8 @@ for (const c of DATA.cases) {
       }
     }
   }
+  const mentions = CT.palaceMentions(DATA.mentionSample, chart, ov);
+  if (JSON.stringify(mentions) !== JSON.stringify(c.mentions)) fails.push(c.input.join(' ') + ' 宮名連結：' + JSON.stringify(mentions) + ' ≠ ' + JSON.stringify(c.mentions));
   const got = CT.chartText(chart, { periods, year, age });
   if (got !== c.text) {
     const a = got.split('\n'), b = c.text.split('\n');

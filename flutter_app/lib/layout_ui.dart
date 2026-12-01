@@ -505,6 +505,8 @@ extension _LayoutUi on _ChartPageState {
       if (chart.school.chartMode != '天盤') '中州${chart.school.chartMode}',
       if (chart.school.yearSwitch != '正月初一') '${chart.school.yearSwitch}換年',
       if (chart.school.brightnessSchool != '全書') '${chart.school.brightnessSchool}亮度',
+      if (chart.school.customSihua.isNotEmpty)
+        '自訂四化（${[for (final g in zw.parseCustomSihua(chart.school.customSihua).keys) zw.ganChars[g]].join()}干）',
       if (chart.school.flowStarLevel != '精簡祿羊陀') chart.school.flowStarLevel,
       if (chart.school.gui != zw.defaultGui) '癸${chart.school.gui}',
       if (chart.school.geng != zw.defaultGeng) '庚${chart.school.geng}',

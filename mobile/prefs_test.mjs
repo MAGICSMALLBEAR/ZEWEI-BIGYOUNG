@@ -26,12 +26,12 @@ for (const c of DATA.center) {
   const [y, m, d, h, mi, g] = c.input;
   const chart = Z.chartFromSolar({ y, m, d, h, mi }, g);
   const lines = center.centerLines({
-    chart, ov: Z.overlay(chart, y + 40), privacy: c.privacy,
+    chart, ov: Z.overlay(chart, y + 40), privacy: c.privacy, ageOnly: !!c.ageOnly,
     record: { name: '王同學', relationship: '朋友', category: '測試', centerNote: '{姓名}{關係}・{虛歲}歲 {未知}' },
     sharedText: '{分類} {流年}{流年干支} {大限} {命宮}{身宮} {局數}{性別}{年干支} {今天}',
     today: new Date(2026, 10, 12),
   }, all);
-  eq(lines.map((l) => [l.kind, l.label, l.value]), c.lines, 'center ' + c.input.join(' ') + (c.privacy ? ' 隱私' : '') + ' ' + c.naming.palaceFriend);
+  eq(lines.map((l) => [l.kind, l.label, l.value]), c.lines, 'center ' + c.input.join(' ') + (c.privacy ? ' 隱私' : '') + (c.ageOnly ? ' 只顯示歲數' : '') + ' ' + c.naming.palaceFriend);
 }
 P.applyNaming({});
 

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'lesson.dart';
 import 'organizer.dart';
 import 'practice.dart';
 import 'quiz.dart';
@@ -129,6 +130,15 @@ class LibraryData {
       final a = r['annotations'];
       if (a is! Map || a['strokes'] is! List || (a['strokes'] as List).length > 400) {
         throw const FormatException('筆跡格式不正確（最多 400 筆）');
+      }
+    }
+    if (r['lessonSteps'] != null) {
+      // 講解步驟（lesson.dart）：略過壞資料、最多 60 步；沒有剩下就不留欄位
+      final steps = lessonStepsOf(r['lessonSteps']);
+      if (steps.isEmpty) {
+        r.remove('lessonSteps');
+      } else {
+        r['lessonSteps'] = [for (final s in steps) s.toJson()];
       }
     }
     if (r['twinOrder'] != null &&

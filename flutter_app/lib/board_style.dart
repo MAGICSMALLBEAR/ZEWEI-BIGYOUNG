@@ -13,6 +13,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import 'board_themes_data.dart';
+import 'ziwei.dart' show influence;
 
 export 'self_hua_geometry.dart' show hiddenHuaOf, selfHuaLongOf;
 
@@ -359,6 +360,32 @@ const Map<String, Set<String>> starGroupNames = {
   'zuoyou': {'左輔', '右弼'},
   'changqu': {'文昌', '文曲'},
 };
+
+// ---------------------------------------------------------------- 逐步揭露盤面（同 PWA prefs.js REVEAL_STEPS）
+/// 依序打開：宮名 → 主星 → 四化 → 輔星煞星 → 運限（最後一步＝完整盤）
+const List<String> revealSteps = ['宮名', '主星', '四化', '輔煞', '運限'];
+const List<String> revealStepDesc = [
+  '只留宮名與宮干支，讓學員先猜',
+  '加上十四主星（空宮標借對宮）',
+  '加上生年、運限四化與自化、飛星',
+  '加上六吉六煞、雜曜、神煞與十二神',
+  '加上大限歲數、運限宮名與流曜（完整盤）',
+];
+
+// ---------------------------------------------------------------- 投影／上課模式（同 PWA prefs.js projectorFont／projectorAgeOnlyOf）
+/// 投影時盤面字級：主星、宮名放大 1.2 倍，其餘 1.1 倍（放不下的照常收進 +N）
+Map<String, double> projectorFont(Map<String, double> f) => {
+      for (final e in f.entries) e.key: e.value * (e.key == 'main' || e.key == 'name' ? 1.2 : 1.1),
+    };
+
+/// 投影時中宮只顯示虛歲（settings['projectorAgeOnly']，隨備份）
+bool projectorAgeOnlyOf(Map<String, dynamic> settings) => settings['projectorAgeOnly'] == true;
+
+// ---------------------------------------------------------------- 聚焦遮罩（settings['focusMask']；同 PWA prefs.js focusMaskOf／focusSet）
+bool focusMaskOf(Map<String, dynamic> settings) => settings['focusMask'] == true;
+
+/// 聚焦時保持明亮的宮：本宮、對宮、三方、夾宮、暗合（其餘調暗）
+Set<int> focusSet(int selected) => {for (final (j, _, _) in influence(selected)) j};
 
 Set<String> hiddenStarGroupsOf(Map<String, dynamic> settings) {
   final raw = settings['hiddenStarGroups'];

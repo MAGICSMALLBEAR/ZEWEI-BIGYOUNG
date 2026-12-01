@@ -1000,6 +1000,21 @@ class AnnotationController extends ChangeNotifier {
     if (!identical(d, doc)) _commit(d.strokes, d.layers);
   }
 
+  /// 一次設定哪些圖層隱藏（講解步驟切換時用）；超出現有層數的索引略過，沒變就不存檔
+  void setHiddenLayers(Set<int> hidden) {
+    final next = [for (var k = 0; k < layers.length; k++) AnnoLayer(layers[k].name, hidden.contains(k))];
+    var same = true;
+    for (var k = 0; k < layers.length; k++) {
+      if (next[k] != layers[k]) same = false;
+    }
+    if (same) return;
+    if (layers[active].hidden != next[active].hidden && next[active].hidden) {
+      final shown = [for (var k = 0; k < next.length; k++) if (!next[k].hidden) k];
+      if (shown.isNotEmpty) active = shown.first;
+    }
+    _commit(strokes, next);
+  }
+
   void toggleLayer(int i) {
     if (i < 0 || i >= layers.length) return;
     final d = setAnnoLayerHidden(doc, i, !layers[i].hidden);

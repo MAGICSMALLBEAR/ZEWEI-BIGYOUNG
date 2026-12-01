@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
+import 'chart_text.dart' show palaceMentions;
 import 'tts_service.dart';
 import 'ziwei.dart' as zw;
 import 'kb.dart';
@@ -53,6 +55,9 @@ class AiAssistantPage extends StatefulWidget {
   /// 初始預填問題（例如由伴侶錦囊直通請教）
   final String? initialPrompt;
 
+  /// 點回答裡的宮名：回到盤面標出該宮（地支索引）；null 時宮名不可點
+  final void Function(int palace)? onShowPalace;
+
   const AiAssistantPage({
     super.key,
     required this.chart,
@@ -77,6 +82,7 @@ class AiAssistantPage extends StatefulWidget {
     this.customQuickPrompts,
     this.withRefsDefault = true,
     this.initialPrompt,
+    this.onShowPalace,
   });
 
   @override
@@ -174,8 +180,40 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     }
   }
 
+  /// 回答裡宮名連結的點擊辨識器：依「第幾則回答－第幾個宮名」重用，頁面關閉時釋放
+  final Map<String, TapGestureRecognizer> _palaceTaps = {};
+
+  /// AI 回答：提到的宮名（命宮、大限夫妻宮…）可點，點了回盤面標出那一宮。同 PWA ai_ui.js answerHtml
+  Widget _answerText(int idx, String text, TextStyle style) {
+    final onShow = widget.onShowPalace;
+    final ms = onShow == null ? const <(int, int, int)>[] : palaceMentions(text, widget.chart, widget.overlay);
+    if (ms.isEmpty) return SelectableText(text, key: ValueKey('ai-answer-$idx'), style: style);
+    final link = TextStyle(
+      color: Theme.of(context).colorScheme.primary,
+      decoration: TextDecoration.underline,
+      fontWeight: FontWeight.w600,
+    );
+    final spans = <TextSpan>[];
+    var pos = 0;
+    for (final (k, (a, b, palace)) in ms.indexed) {
+      if (a > pos) spans.add(TextSpan(text: text.substring(pos, a)));
+      final r = _palaceTaps.putIfAbsent('$idx-$k', TapGestureRecognizer.new)
+        ..onTap = () {
+          Navigator.of(context).maybePop();
+          onShow!(palace);
+        };
+      spans.add(TextSpan(text: text.substring(a, b), style: link, recognizer: r));
+      pos = b;
+    }
+    if (pos < text.length) spans.add(TextSpan(text: text.substring(pos)));
+    return SelectableText.rich(TextSpan(style: style, children: spans), key: ValueKey('ai-answer-$idx'));
+  }
+
   @override
   void dispose() {
+    for (final r in _palaceTaps.values) {
+      r.dispose();
+    }
     _loadingTimer?.cancel();
     _request?.cancel();
     _tabController.dispose();
@@ -1223,13 +1261,17 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                     ],
                   ),
                   const SizedBox(height: 6),
-                  SelectableText(
+                  _answerText(
+                    idx,
                     _turns[idx].answer,
-                    style: TextStyle(
+                    TextStyle(
                         fontSize: 13.5,
                         height: 1.55,
                         color: isDark ? Colors.white70 : Colors.black87),
                   ),
+                  if (widget.onShowPalace != null && palaceMentions(_turns[idx].answer, widget.chart, widget.overlay).isNotEmpty)
+                    Text('點畫底線的宮名，回盤面標出那一宮',
+                        style: TextStyle(fontSize: 11.5, color: isDark ? Colors.white54 : Colors.black45)),
                   ..._citations(_turns[idx]),
                   if (!_turns[idx].isError && widget.onSaveSnapshot != null)
                     TextButton.icon(

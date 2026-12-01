@@ -79,10 +79,10 @@
 
 | 平台 | 使用方式 | 目前交付與限制 |
 |---|---|---|
-| Android | 安裝工作區 APK 或從 GitHub Release 下載，開啟「紫微斗數」 | 本機 `ziwei-0.62.0.apk`（51.9 MiB）採用相同的正式簽章，可覆蓋安裝 0.61.0。本機打包用 `python tools/build_apk.py` |
-| Web PWA | 本機伺服器，或自己的 HTTPS 靜態站點 | 第一次完整載入後可離線（`sw.js` `v75`）；本機 HTTP 的 `localhost` 可測試，手機透過一般區網 HTTP 時不保證離線安裝功能 |
+| Android | 安裝工作區 APK 或從 GitHub Release 下載，開啟「紫微斗數」 | 本機 `flutter_app/release/ziwei-0.71.0.apk`（65.1 MiB）採用與 0.56.0 起各版相同的正式簽章，可直接覆蓋安裝。本機打包用 `python tools/build_apk.py` |
+| Web PWA | 本機伺服器，或自己的 HTTPS 靜態站點 | 第一次完整載入後可離線（`sw.js` `v81`）；本機 HTTP 的 `localhost` 可測試，手機透過一般區網 HTTP 時不保證離線安裝功能 |
 | iOS | 使用工作區 `flutter_app/release/` 或 GitHub Release 的未簽章 `.ipa`，用 Sideloadly／AltStore 以自己的 Apple ID 簽章安裝 | 最新為 `ziwei-0.71.0-ios-unsigned.ipa`（44.7 MiB，最低 iOS 15，由 CI Run `#46449700895` macOS 節點建置）；免費 Apple ID 每 7 天要重簽；尚待實機驗收 |
-| Windows | 解壓 `flutter_app/release/ziwei-0.62.0-windows-x64.zip`（36.3 MiB）執行 `ziwei.exe`，或執行 `python tools/build_windows.py --install --shortcut` 一鍵建置並部署桌面捷徑 | 已部署本機 `%LOCALAPPDATA%\ZiweiDesktop\ziwei.exe`；支援寬螢幕可調寬度與收合三欄、桌面快捷鍵（`Ctrl+K`/`S`/`F`/`O`/`B`/`I`、`F11`）、滑鼠拖曳捲動、系統存檔開檔與標題列深淺色同步、視窗尺寸記憶與單一實例 |
+| Windows | 解壓 `flutter_app/release/ziwei-0.71.0-windows-x64.zip`（49.2 MiB）執行 `ziwei.exe`，或執行 `python tools/build_windows.py --install --shortcut` 一鍵建置並部署桌面捷徑 | 已部署本機 `%LOCALAPPDATA%\ZiweiDesktop\ziwei.exe`；支援寬螢幕可調寬度與收合三欄、桌面快捷鍵（`Ctrl+K`/`S`/`F`/`O`/`B`/`I`、`F11`）、滑鼠拖曳捲動、系統存檔開檔與標題列深淺色同步、視窗尺寸記憶與單一實例 |
 
 本機及已發布的安裝檔均附 `.sha256`。私人倉庫的 Release 需登入下載。 [GitHub Releases](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases)
 

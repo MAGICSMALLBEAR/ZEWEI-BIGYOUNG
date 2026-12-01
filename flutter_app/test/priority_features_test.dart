@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -132,6 +133,32 @@ void main() {
     expect(doc, contains('【紫微斗數命盤】'));
     expect(doc, contains('大限同步對照'));
     expect(doc, contains('宮干交叉飛星重點'));
+  });
+
+  testWidgets('AI 回答裡的宮名可點，點了回盤面標出那一宮', (tester) async {
+    AiAssistantEngine.debugTransport = (url, key, body) async => (200, jsonEncode({
+          'candidates': [
+            {'content': {'parts': [{'text': '命宮見化祿，夫妻宮要留意溝通。'}]}}
+          ]
+        }));
+    _mem = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2, 'gemini_api_key': 'KEY'});
+    await _start(tester);
+    await openTool(tester, 'AI 助教');
+    await _tap(tester, find.text('AI 智能問答').last);
+    await tester.enterText(find.byType(TextField).last, '感情如何？');
+    await _tap(tester, find.byIcon(Icons.send));
+    expect(find.text('點畫底線的宮名，回盤面標出那一宮'), findsOneWidget);
+    // SelectableText 內的連結：取出「夫妻宮」那段的點擊辨識器觸發
+    final answer = tester.widget<SelectableText>(find.byKey(const ValueKey('ai-answer-0')));
+    final spans = answer.textSpan!.children!.cast<TextSpan>();
+    expect(spans.where((t) => t.recognizer != null).map((t) => t.text), ['命宮', '夫妻宮']);
+    (spans.firstWhere((t) => t.text == '夫妻宮').recognizer! as TapGestureRecognizer).onTap!();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('AI 智能問答'), findsNothing, reason: '點宮名後回到盤面');
+    expect(find.textContaining('已在盤面標出夫妻宮'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('AI 多輪對話、筆記事件注入與新對話切換', (tester) async {

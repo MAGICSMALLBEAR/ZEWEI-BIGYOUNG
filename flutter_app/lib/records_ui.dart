@@ -857,6 +857,33 @@ extension _RecordFeatures on _ChartPageState {
     });
   }
 
+  /// 開 App 時自動檢查 WebDAV 雲端（設定開啟才做，每次啟動一次）：雲端有還沒合併的變動就提示，連不上時不打擾
+  Future<void> _maybeAutoCheckWebDav() async {
+    if (_webdavAutoChecked || !webDavAutoCheckOn(_library.settings)) return;
+    _webdavAutoChecked = true;
+    WebDavAutoCheckResult? r;
+    try {
+      r = await webDavAutoCheck(_library);
+    } catch (_) {
+      return;
+    }
+    if (r == null || !mounted) return;
+    if (r.note != null) {
+      _message(r.note!);
+      return;
+    }
+    if (r.changes == 0) return;
+    final when = r.modified == null ? '' : '（雲端時間 ${r.modified}）';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      key: const ValueKey('webdav-auto-check'),
+      duration: const Duration(seconds: 12),
+      content: Text(r.firstSync
+          ? '雲端備份與本機有 ${r.changes} 項不同，這台裝置還沒同步過$when'
+          : '雲端備份有 ${r.changes} 項本機還沒合併的變動$when'),
+      action: SnackBarAction(label: '開啟同步', onPressed: () => _openWebDavSyncDialog(context)),
+    ));
+  }
+
   Future<void> _openWebDavSyncDialog(BuildContext parentCtx) async {
     await showDialog<void>(
         context: parentCtx,

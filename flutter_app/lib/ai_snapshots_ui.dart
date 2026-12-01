@@ -78,8 +78,11 @@ class _AiSnapshotsPageState extends State<AiSnapshotsPage> {
                                   children: [
                                     for (final e
                                         in (snapshot['school'] as Map).entries)
-                                      Text(
-                                          '${schoolComparisonOptions[e.key]?.$1 ?? e.key}：${e.value}'),
+                                      // 沒自訂四化時不列空的一行
+                                      if (!(e.key == 'customSihua' && '${e.value}'.isEmpty))
+                                        Text(e.key == 'customSihua'
+                                            ? '自訂四化：${e.value}'
+                                            : '${schoolComparisonOptions[e.key]?.$1 ?? e.key}：${e.value}'),
                                     SelectableText(
                                         '運限：${snapshot['overlayYear'] ?? '本命'}\n${snapshot['chartDoc'] ?? ''}'),
                                     for (final r in snapshot['refs'] as List)

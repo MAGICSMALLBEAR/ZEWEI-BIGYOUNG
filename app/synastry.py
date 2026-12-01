@@ -43,7 +43,7 @@ def synastry(me: Chart, me_birth: datetime, other: Chart, other_birth: datetime)
     k = next((i for i in range(4) if mine[i] != theirs[i]), 3)
     gan, zhi = theirs[k]
     palace = me.palaces[zhi]
-    quad = sihua_quad(gan, me.geng, me.wu, me.ren)
+    quad = sihua_quad(gan, me.geng, me.wu, me.ren, custom=me.custom_sihua)
     flies = []
     for hua, star in zip(HUA, quad):
         p = next((q for q in me.palaces if star in q.stars), None)
@@ -133,7 +133,7 @@ def synastry_deep(me: Chart, me_birth: datetime, other: Chart, other_birth: date
         for pname in _CROSS_FLY_PALACES:
             p = next(x for x in src.palaces if x.name == pname)
             g_idx = GAN.index(p.gan)
-            quad = sihua_quad(g_idx, src.geng, src.wu, src.ren, src.gui)
+            quad = sihua_quad(g_idx, src.geng, src.wu, src.ren, src.gui, src.custom_sihua)
             items = []
             for hua, star in zip(HUA, quad):
                 ti = next((q.index for q in dst.palaces if star in q.stars), -1)

@@ -110,3 +110,31 @@ List<String> longImageLines(String text, {bool privacy = false}) {
   final ls = text.split('\n');
   return privacy ? [for (final l in ls) if (!RegExp(r'^(公曆|農曆|八字)：').hasMatch(l)) l] : ls;
 }
+
+// ── AI 回答裡的宮名（點了回盤面標出該宮；同 PWA chart_text.js palaceMentions）──────────
+
+final RegExp _mentionRe =
+    RegExp(r'(大限|流年|小限)?(命|兄弟|夫妻|子女|財帛|疾厄|遷移|交友|僕役|奴僕|官祿|事業|田宅|福德|父母)宮');
+
+/// 文字裡提到的宮名：(起點, 終點, 地支索引)。「大限／流年／小限」開頭的取該運限的宮
+/// （沒疊運限時不連結），其餘取本命。僕役、奴僕、事業等別名照常辨識。
+List<(int, int, int)> palaceMentions(String text, zw.Chart chart, [zw.Overlay? ov]) {
+  final out = <(int, int, int)>[];
+  for (final m in _mentionRe.allMatches(text)) {
+    final name = zw.palaceName('${m.group(2)}宮');
+    final layer = m.group(1);
+    int? idx;
+    if (layer == null) {
+      for (final p in chart.palaces) {
+        if (p.name == name) idx = p.index;
+      }
+    } else if (ov != null) {
+      final per = layer == '大限' ? ov.decade : layer == '流年' ? ov.annual : ov.small;
+      for (final e in per.names.entries) {
+        if (zw.palaceName(e.value) == name) idx = e.key;
+      }
+    }
+    if (idx != null) out.add((m.start, m.end, idx));
+  }
+  return out;
+}

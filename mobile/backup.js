@@ -14,7 +14,7 @@
   const PREF_KEYS = ['textScale', 'fontKey', 'theme', 'palaceFriend', 'palaceCareer', 'arrowStyle', 'centerLayout', 'centerText',
     'boardDensity', 'boardTheme', 'quickBar', 'quickButtons', 'displayNames',
     'showPalaceAges', 'showDirections', 'boardFont', 'hiddenStarGroups', 'boardMode', 'boardLayout', 'selfHuaDisplay', 'selfHuaBadgeStyle',
-    'calendarSolarBanner', 'hiddenHua', 'selfHuaLong'];
+    'calendarSolarBanner', 'hiddenHua', 'selfHuaLong', 'focusMask', 'projectorAgeOnly'];
   /** 只存在本機、不進備份的設定（App 與 PWA） */
   const SECRET_KEYS = ['gemini_api_key', 'gemini_model', 'gemini', 'ai', 'ai_api_keys', 'backupState', 'syncBaselines'];
   const PALACE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -30,7 +30,7 @@
     xiaoxian: '男順女逆',
     shenshaRule: '通行順數',
     gui: '破巨陰貪', yearSwitch: '正月初一', flowStarLevel: '精簡祿羊陀', brightnessSchool: '全書', chartMode: '天盤',
-    childhood: '全書童限', multipleBirthPalace: '命宮',
+    childhood: '全書童限', multipleBirthPalace: '命宮', customSihua: '',
   };
   const SCHOOL_KEYS = Object.keys(SCHOOL_DEFAULT);
 
@@ -85,7 +85,7 @@
     r.placeName = i.placeName || (i.place || '未校正');
     r.twinOrder = i.twin || i.twinOrder || 1;
     r.school = {};
-    SCHOOL_KEYS.forEach((k) => { r.school[k] = i[k] || school[k] || SCHOOL_DEFAULT[k]; });
+    SCHOOL_KEYS.forEach((k) => { r.school[k] = i[k] || (school || {})[k] || SCHOOL_DEFAULT[k]; });
     r.tags = Array.isArray(i.tags) ? i.tags : [];
     ['name', 'category', 'notes', 'centerNote'].forEach((k) => { if (r[k] == null) delete r[k]; });
     return r;

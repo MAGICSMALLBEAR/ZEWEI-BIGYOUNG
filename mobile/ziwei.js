@@ -65,8 +65,41 @@
   };
   const DEFAULT_GUI = '破巨陰貪';
 
+  // 自訂十干四化（門派設定 customSihua；同 ziwei.dart normalizeCustomSihua）
+  const SIHUA_STAR_CHOICES = ['紫微', '天機', '太陽', '武曲', '天同', '廉貞', '天府', '太陰', '貪狼', '巨門', '天相', '天梁', '七殺', '破軍',
+    '左輔', '右弼', '文昌', '文曲'];
+  /** 「干:祿,權,科,忌」以分號分隔、依甲到癸排序；不合規的干略過，同干以後者為準；空字串＝不自訂 */
+  function normalizeCustomSihua(raw) {
+    const out = {};
+    String(raw == null ? '' : raw).split(';').forEach((part) => {
+      const kv = part.split(':');
+      if (kv.length !== 2) return;
+      const g = kv[0].trim();
+      const gan = g.length === 1 ? GAN.indexOf(g) : -1;
+      const stars = kv[1].split(',').map((s) => s.trim());
+      if (gan < 0 || stars.length !== 4 || new Set(stars).size !== 4 || !stars.every((s) => SIHUA_STAR_CHOICES.includes(s))) return;
+      out[gan] = stars;
+    });
+    return Object.keys(out).map(Number).sort((a, b) => a - b).map((g) => GAN[g] + ':' + out[g].join(',')).join(';');
+  }
+  const customSihuaCache = {};
+  /** 自訂四化：{ 天干索引: [祿, 權, 科, 忌] }（只含有自訂的干） */
+  function parseCustomSihua(raw) {
+    const key = String(raw == null ? '' : raw);
+    if (customSihuaCache[key]) return customSihuaCache[key];
+    const out = {};
+    const norm = normalizeCustomSihua(key);
+    if (norm) norm.split(';').forEach((part) => { const kv = part.split(':'); out[GAN.indexOf(kv[0])] = kv[1].split(','); });
+    customSihuaCache[key] = out;
+    return out;
+  }
+
   function sihuaQuad(gan, gengOrSchool, school) {
     const sch = school || (gengOrSchool && typeof gengOrSchool === 'object' ? gengOrSchool : null);
+    if (sch && sch.customSihua) {
+      const c = parseCustomSihua(sch.customSihua)[gan];
+      if (c) return c;
+    }
     const geng = sch ? sch.geng : gengOrSchool;
     if (gan === 6) return GENG_VARIANTS[geng || DEFAULT_GENG];
     if (gan === 4 && sch && WU_VARIANTS[sch.wu]) return WU_VARIANTS[sch.wu];
@@ -139,6 +172,7 @@
     chartMode: '天盤',
     childhood: '全書童限',
     multipleBirthPalace: '命宮',
+    customSihua: '',
   };
 
   /** 讀設定；不認得的值退回預設 */
@@ -162,6 +196,7 @@
       chartMode: pick('chartMode', CHART_MODE_OPTIONS, '天盤'),
       childhood: pick('childhood', CHILDHOOD_OPTIONS, '全書童限'),
       multipleBirthPalace: pick('multipleBirthPalace', MULTIPLE_BIRTH_PALACE_OPTIONS, '命宮'),
+      customSihua: normalizeCustomSihua(typeof o.customSihua === 'string' ? o.customSihua : ''),
     };
   }
 
@@ -1741,7 +1776,7 @@
     sihuaQuad, flowStars, FLOW_STARS,
     LATE_ZI_OPTIONS, LEAP_OPTIONS, HUOLING_OPTIONS, TIANMA_OPTIONS, XIAOXIAN_OPTIONS, SHENSHA_RULE_OPTIONS,
     YEAR_SWITCH_OPTIONS, FLOW_STAR_LEVEL_OPTIONS, BRIGHTNESS_SCHOOL_OPTIONS, CHART_MODE_OPTIONS,
-    DEFAULT_SCHOOL, schoolFrom, effectiveMonth, lichunJd, effectiveStemBranchYear,
+    DEFAULT_SCHOOL, schoolFrom, SIHUA_STAR_CHOICES, normalizeCustomSihua, parseCustomSihua, effectiveMonth, lichunJd, effectiveStemBranchYear,
     luYangTuo, lunarMonthOf, leapMonthOf, daysInLunarMonth, solarFromLunar, dayGanzhiIndex,
     monthPeriod, dayPeriod, hourPeriod,
     MINOR_STARS, BRIGHTNESS, ZHONGZHOU_BRIGHTNESS, brightnessTableFor, STAR_WUXING, ZHI_WUXING, INFLUENCE_WEIGHTS,

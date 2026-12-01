@@ -40,7 +40,8 @@
      "brightnessSchool": "全書",
      "chartMode": "天盤",
      "childhood": "全書童限",
-     "multipleBirthPalace": "命宮"
+     "multipleBirthPalace": "命宮",
+     "customSihua": ""
     }
    },
    {
@@ -88,7 +89,8 @@
      "brightnessSchool": "全書",
      "chartMode": "天盤",
      "childhood": "全書童限",
-     "multipleBirthPalace": "命宮"
+     "multipleBirthPalace": "命宮",
+     "customSihua": ""
     }
    },
    {
@@ -119,7 +121,8 @@
      "brightnessSchool": "全書",
      "chartMode": "天盤",
      "childhood": "全書童限",
-     "multipleBirthPalace": "命宮"
+     "multipleBirthPalace": "命宮",
+     "customSihua": ""
     }
    }
   ],
@@ -181,6 +184,7 @@
    "chartMode": "天盤",
    "childhood": "全書童限",
    "multipleBirthPalace": "命宮",
+   "customSihua": "",
    "divCategories": [
     "自建占卦分類"
    ],

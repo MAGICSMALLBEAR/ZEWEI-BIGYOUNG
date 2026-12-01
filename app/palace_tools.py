@@ -23,7 +23,7 @@ HUAS = ("祿", "權", "科", "忌")
 
 def flying_from(chart: Chart, source: int) -> list[tuple[int, int, str, str]]:
     """以 source 宮干起四化：[(source, target, 化, 星), ...]"""
-    stars = sihua_quad(GAN.index(chart.palaces[source].gan), chart.geng, chart.wu, chart.ren)
+    stars = sihua_quad(GAN.index(chart.palaces[source].gan), chart.geng, chart.wu, chart.ren, custom=chart.custom_sihua)
     return [(source, next(p.index for p in chart.palaces if s in p.stars), HUAS[k], s)
             for k, s in enumerate(stars)]
 

@@ -96,7 +96,27 @@
     return privacy ? ls.filter((l) => !/^(公曆|農曆|八字)：/.test(l)) : ls;
   }
 
-  const api = { chartText, periodLines, longImageLines };
+  // AI 回答裡的宮名（點了回盤面標出該宮；同 chart_text.dart palaceMentions）
+  const MENTION_RE = /(大限|流年|小限)?(命|兄弟|夫妻|子女|財帛|疾厄|遷移|交友|僕役|奴僕|官祿|事業|田宅|福德|父母)宮/g;
+  /** 文字裡提到的宮名：[起點, 終點, 地支索引]。「大限／流年／小限」開頭的取該運限的宮（沒疊運限時不連結），其餘取本命 */
+  function palaceMentions(text, c, ov) {
+    const out = [], s = String(text || '');
+    MENTION_RE.lastIndex = 0;
+    let m;
+    while ((m = MENTION_RE.exec(s))) {
+      const name = Z.palaceName(m[2] + '宮');
+      let idx = -1;
+      if (!m[1]) idx = c.palaces.findIndex((p) => p.name === name);
+      else if (ov) {
+        const per = m[1] === '大限' ? ov.decade : m[1] === '流年' ? ov.annual : ov.small;
+        Object.keys(per.names).forEach((k) => { if (Z.palaceName(per.names[k]) === name) idx = Number(k); });
+      }
+      if (idx >= 0) out.push([m.index, m.index + m[0].length, idx]);
+    }
+    return out;
+  }
+
+  const api = { chartText, periodLines, longImageLines, palaceMentions };
   if (isNode) module.exports = api;
   else root.ZiweiChartText = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

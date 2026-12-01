@@ -142,14 +142,50 @@ def effective_month(month: int, is_leap: bool, day: int, rule: str = "月中") -
     return month
 
 
+# 自訂十干四化（門派設定 custom_sihua；同 ziwei.dart normalizeCustomSihua、ziwei.js）
+SIHUA_STAR_CHOICES = (
+    "紫微", "天機", "太陽", "武曲", "天同", "廉貞", "天府", "太陰", "貪狼", "巨門", "天相", "天梁", "七殺", "破軍",
+    "左輔", "右弼", "文昌", "文曲",
+)
+
+
+def normalize_custom_sihua(raw: str | None) -> str:
+    """「干:祿,權,科,忌」以分號分隔、依甲到癸排序；不合規的干略過，同干以後者為準；空字串＝不自訂。"""
+    out: dict[int, list[str]] = {}
+    for part in (raw or "").split(";"):
+        kv = part.split(":")
+        if len(kv) != 2:
+            continue
+        g = kv[0].strip()
+        gan = GAN.index(g) if len(g) == 1 and g in GAN else -1
+        stars = [s.strip() for s in kv[1].split(",")]
+        if gan < 0 or len(stars) != 4 or len(set(stars)) != 4 or not all(s in SIHUA_STAR_CHOICES for s in stars):
+            continue
+        out[gan] = stars
+    return ";".join(f"{GAN[g]}:{','.join(out[g])}" for g in sorted(out))
+
+
+def parse_custom_sihua(raw: str | None) -> dict[int, tuple[str, str, str, str]]:
+    """自訂四化：天干索引 -> (祿, 權, 科, 忌)（只含有自訂的干）。"""
+    norm = normalize_custom_sihua(raw)
+    if not norm:
+        return {}
+    return {GAN.index(kv[0]): tuple(kv[1].split(",")) for kv in (p.split(":") for p in norm.split(";"))}
+
+
 def sihua_quad(
     gan: int,
     geng: str = DEFAULT_GENG,
     wu: str = DEFAULT_WU,
     ren: str = DEFAULT_REN,
     gui: str = DEFAULT_GUI,
+    custom: str = "",
 ) -> tuple[str, str, str, str]:
-    """天干 -> (祿, 權, 科, 忌)，依門派設定。"""
+    """天干 -> (祿, 權, 科, 忌)，依門派設定；custom（自訂四化）有這一干時優先。"""
+    if custom:
+        c = parse_custom_sihua(custom).get(gan)
+        if c:
+            return c
     if gan == 6:
         return GENG_VARIANTS[geng]
     if gan == 4:
@@ -394,6 +430,7 @@ class Chart:
     chart_mode: str = "天盤"
     childhood: str = "全書童限"
     multiple_birth_palace: str = "命宮"
+    custom_sihua: str = ""      # 自訂十干四化，見 normalize_custom_sihua
     orig_ming_index: int | None = None
 
     def __post_init__(self) -> None:
@@ -510,6 +547,7 @@ def chart_from_solar(
     chart_mode: str = "天盤",
     childhood: str = "全書童限",
     multiple_birth_palace: str = "命宮",
+    custom_sihua: str = "",
 ) -> Chart:
     """西曆時間 -> 命盤。gender 為 '男' 或 '女'。
 
@@ -623,7 +661,8 @@ def chart_from_solar(
     positions["天姚"] = (CHOU + (month - 1)) % 12
     positions["咸池"] = XIANCHI[year_zhi]
 
-    sihua = sihua_quad(year_gan, geng, wu, ren, gui)
+    custom_sihua = normalize_custom_sihua(custom_sihua)
+    sihua = sihua_quad(year_gan, geng, wu, ren, gui, custom_sihua)
     sihua_map = {"祿": sihua[0], "權": sihua[1], "科": sihua[2], "忌": sihua[3]}
 
     b_table = brightness_table_for(brightness_school)
@@ -679,6 +718,7 @@ def chart_from_solar(
         chart_mode=chart_mode,
         childhood=childhood,
         multiple_birth_palace=multiple_birth_palace,
+        custom_sihua=custom_sihua,
         orig_ming_index=base_ming,
     )
 

@@ -87,6 +87,8 @@ import 'similar_charts_ui.dart';
 import 'group_synastry.dart';
 import 'group_synastry_ui.dart';
 import 'webdav_sync_ui.dart';
+import 'webdav_auto_check.dart';
+import 'lesson.dart';
 import 'voice_birth_ui.dart';
 import 'chart_ocr_ui.dart';
 import 'ai_providers.dart';
@@ -162,6 +164,7 @@ part 'personal_features_part.dart';
 part 'organizer_part.dart';
 part 'research_part.dart';
 part 'chart_menu_part.dart';
+part 'lesson_part.dart';
 
 const Map<int, List<int>> _grid = {
   5: [0, 0],
@@ -374,6 +377,15 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   double _boardW = 0;
   double _boardH = 0;
   bool _boardFullscreen = false; // 全螢幕看盤
+  /// 投影／上課模式：全螢幕＋字放大＋自動隱私遮罩（不存檔，離開全螢幕即結束）。同 PWA state.projector
+  bool _projector = false;
+  /// 這次啟動是否已自動檢查過 WebDAV 雲端（N2）
+  bool _webdavAutoChecked = false;
+  /// 逐步揭露盤面目前第幾步（0 起，見 board_style.dart revealSteps）；null＝不揭露、全部顯示。同 PWA state.reveal
+  int? _reveal;
+  bool _revealAt(int step) => _reveal == null || _reveal! >= step;
+  /// 講解步驟播放中第幾步（0 起）；null＝沒在講解。同 PWA state.lessonAt
+  int? _lessonAt;
   /// 撥盤面板開啟中；_dialBackup 為開啟前的生辰（還原原盤用）
   bool _dialOpen = false;
   Map<String, dynamic>? _dialBackup;
@@ -604,7 +616,23 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   bool get _showDirections => _library.settings['showDirections'] == true;
 
   /// 盤面字級分項倍率（主星、輔星、宮名、運限、十二神）
-  Map<String, double> get _boardFont => boardFontOf(_library.settings);
+  Map<String, double> get _boardFont {
+    final f = boardFontOf(_library.settings);
+    return _projector ? projectorFont(f) : f;
+  }
+
+  /// 投影模式中宮只顯示虛歲（不列生日與時間）
+  bool get _projectorAgeOnly => projectorAgeOnlyOf(_library.settings);
+
+  /// 進入投影／上課模式
+  void _startProjector() {
+    _projector = true;
+    if (_boardFullscreen) {
+      setState(() {});
+    } else {
+      _setBoardFullscreen(true);
+    }
+  }
 
   /// 已隱藏的星曜組
   Set<String> get _hiddenStars => hiddenStarGroupsOf(_library.settings);
@@ -614,6 +642,9 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
 
   /// 盤面隱藏的四化（祿權科忌篩選）
   Set<String> get _hiddenHua => hiddenHuaOf(_library.settings);
+
+  /// 聚焦遮罩：選了宮位時，與本宮無關（非三方四正、夾宮、暗合）的宮調暗。同 PWA prefs focusMask
+  bool get _focusMask => focusMaskOf(_library.settings);
 
   /// 向心自化畫成穿過中宮的長線
   bool get _selfHuaLong => selfHuaLongOf(_library.settings);
@@ -645,7 +676,10 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
       _zoomCtrl.value = Matrix4.identity();
       _zoomed = false;
     }
-    setState(() => _boardFullscreen = on);
+    setState(() {
+      _boardFullscreen = on;
+      if (!on) _projector = false;
+    });
     if (!kIsWeb) {
       SystemChrome.setEnabledSystemUIMode(
           on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
@@ -833,6 +867,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
     if (mounted) {
       _afterLibraryLoaded();
       _maybeShowOnboarding();
+      _maybeAutoCheckWebDav();
     }
   }
 
@@ -1109,6 +1144,32 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
           autofocus: true,
           onKeyEvent: (node, e) {
             if (e is! KeyDownEvent) return KeyEventResult.ignored;
+            // 講解步驟優先：→／空白鍵／PageDown 下一步、←／PageUp 上一步
+            if (_lessonAt != null) {
+              if (e.logicalKey == LogicalKeyboardKey.arrowRight ||
+                  e.logicalKey == LogicalKeyboardKey.space ||
+                  e.logicalKey == LogicalKeyboardKey.pageDown) {
+                _stepLesson(1);
+                return KeyEventResult.handled;
+              }
+              if (e.logicalKey == LogicalKeyboardKey.arrowLeft || e.logicalKey == LogicalKeyboardKey.pageUp) {
+                _stepLesson(-1);
+                return KeyEventResult.handled;
+              }
+            }
+            // 逐步揭露：→／空白鍵下一步、←上一步（投影時用簡報筆翻頁）
+            if (_reveal != null) {
+              if (e.logicalKey == LogicalKeyboardKey.arrowRight ||
+                  e.logicalKey == LogicalKeyboardKey.space ||
+                  e.logicalKey == LogicalKeyboardKey.pageDown) {
+                _stepReveal(1);
+                return KeyEventResult.handled;
+              }
+              if (e.logicalKey == LogicalKeyboardKey.arrowLeft || e.logicalKey == LogicalKeyboardKey.pageUp) {
+                _stepReveal(-1);
+                return KeyEventResult.handled;
+              }
+            }
             if (e.logicalKey == LogicalKeyboardKey.escape ||
                 e.logicalKey == LogicalKeyboardKey.f11) {
               _setBoardFullscreen(false);
@@ -1125,6 +1186,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
                 builder: (context, snapshot) => !snapshot.hasData
                     ? const SizedBox.shrink()
                     : Column(children: [
+                        if (_projector) _projectorBar(),
                         _annotationBar(),
                         Expanded(child: Center(child: _buildChart(snapshot.data!))),
                       ]),

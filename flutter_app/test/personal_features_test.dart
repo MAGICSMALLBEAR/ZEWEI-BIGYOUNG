@@ -158,7 +158,8 @@ void main() {
     expect(chart.birthY, 1990);
     expect(chart.hour, 3);
     expect(chart.minute, 1);
-    expect(chart.school.toJson(), snapshot['school']);
+    // 舊快照沒有 customSihua（0.72.0 新增），讀出時補預設空字串
+    expect(chart.school.toJson(), {...(snapshot['school'] as Map), 'customSihua': ''});
     final invalid = sample();
     invalid.snapshots.single['effectiveBirth'] = 'not-a-date';
     expect(

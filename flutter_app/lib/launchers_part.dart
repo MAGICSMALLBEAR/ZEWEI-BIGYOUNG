@@ -144,6 +144,18 @@ extension _LaunchersUi on _ChartPageState {
     );
   }
 
+  /// 從 AI 回答點宮名回到盤面：標出本宮、三方四正並畫該宮飛星
+  void _showPalaceOnBoard(int palace) {
+    if (_chart == null) return;
+    _refresh(() {
+      _selected = palace;
+      _flyingSource = palace;
+      _showSelfHua = true;
+      _flyingHidden = false;
+    });
+    _message('已在盤面標出${_palaceWithGong(palace)}');
+  }
+
   void _openAiAssistant(
     Kb kb, {
     int initialTab = 0,
@@ -190,6 +202,8 @@ extension _LaunchersUi on _ChartPageState {
           customQuickPrompts: customQuickPrompts,
           withRefsDefault: withRefsDefault,
           initialPrompt: initialPrompt,
+          // 合盤、占卦、時辰不詳的問答講的不是目前本命盤，不做宮名連結（同 PWA ai_ui.js）
+          onShowPalace: customTitle == null ? _showPalaceOnBoard : null,
           onSaveLibrary: (lib) async {
             if (!await _persistLibrary(lib)) throw StateError('設定未保存，請重試');
           },

@@ -45,7 +45,7 @@ void main() {
   final all = [for (final id in centerItemLabels.keys) CenterItem(id, true)];
   final centerCases = <Map<String, dynamic>>[];
   for (final b in births) {
-    for (final privacy in [false, true]) {
+    for (final (privacy, ageOnly) in const [(false, false), (true, false), (true, true)]) {
       for (final n in [namings[0], namings[1]]) {
         zw.PalaceNaming.apply(n);
         final c = zw.chartFromSolar(b[0] as int, b[1] as int, b[2] as int, b[3] as int, b[4] as int, b[5] as String);
@@ -54,6 +54,7 @@ void main() {
             chart: c,
             overlay: zw.overlay(c, (b[0] as int) + 40),
             privacy: privacy,
+            ageOnly: ageOnly,
             record: const {'name': '王同學', 'relationship': '朋友', 'category': '測試', 'centerNote': '{姓名}{關係}・{虛歲}歲 {未知}'},
             sharedText: '{分類} {流年}{流年干支} {大限} {命宮}{身宮} {局數}{性別}{年干支} {今天}',
             today: DateTime(2026, 11, 12),
@@ -63,6 +64,7 @@ void main() {
         centerCases.add({
           'input': b,
           'privacy': privacy,
+          'ageOnly': ageOnly,
           'naming': n,
           'lines': [for (final l in lines) [l.kind.name, l.label, l.value]],
         });

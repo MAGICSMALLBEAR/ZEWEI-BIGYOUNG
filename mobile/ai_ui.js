@@ -135,6 +135,20 @@
     }
   }
 
+  /** AI 回答：提到的宮名（命宮、大限夫妻宮…）可點，點了回盤面標出那一宮（同 App ai_assistant_ui.dart _answerText）。
+   *  合盤、占卦、時辰不詳的問答講的不是目前本命盤，不做連結 */
+  function answerHtml(text) {
+    const CT = window.ZiweiChartText;
+    const ms = (!state.aiCustom && deps.showPalace && CT && CT.palaceMentions && state.chart) ? CT.palaceMentions(text, state.chart, state.ov) : [];
+    if (!ms.length) return escHtml(text);
+    let h = '', pos = 0;
+    ms.forEach(([a, b, i]) => {
+      h += escHtml(text.slice(pos, a)) + '<b class="pal-link" role="button" tabindex="0" data-act="aiPal" data-v="' + i + '" title="回盤面標出這一宮">' + escHtml(text.slice(a, b)) + '</b>';
+      pos = b;
+    });
+    return h + escHtml(text.slice(pos));
+  }
+
   function renderAiChatHtml() {
     const A = window.ZiweiAiContext;
     const list = Array.isArray(state.aiChat) ? state.aiChat : [];
@@ -148,7 +162,9 @@
       if (t.role === 'user') {
         return '<div class="tch"><span class="k">我（提問）</span><span class="v" style="white-space:pre-wrap">' + escHtml(t.display) + '</span></div>';
       }
-      let h = '<div class="tch"><span class="k" style="display:flex;align-items:center;gap:6px;">' + miniAvatar + '<span>' + escHtml(compName) + '（AI 智能助教解惑）</span></span><span class="v" style="white-space:pre-wrap">' + escHtml(t.display) + '</span></div>';
+      const body = answerHtml(t.display);
+      let h = '<div class="tch"><span class="k" style="display:flex;align-items:center;gap:6px;">' + miniAvatar + '<span>' + escHtml(compName) + '（AI 智能助教解惑）</span></span><span class="v" style="white-space:pre-wrap">' + body + '</span></div>' +
+        (body.includes('class="pal-link"') ? '<p class="meta">點畫底線的宮名，回盤面標出那一宮</p>' : '');
       if (t.ctx && A && i === list.length - 1) {
         const refHtml = (r) => '<div class="tch"><span class="k">[' + r.id + '] ' + escHtml(r.teacher + '・' + r.title) + '</span><span class="v">' +
           escHtml(r.text) + '</span>' + srcHtml(r.source, r.teacher) + '</div>';
@@ -302,6 +318,8 @@
       } else if (d.act === 'aiPickModel') {
         $('aiModel').value = d.v;
         $('aiModelList').innerHTML = '';
+      } else if (d.act === 'aiPal') {
+        deps.showPalace(+d.v);
       } else if (d.act === 'aiSaveSnapshot') {
         const turn = state.aiChat[+d.v];
         if (!turn || turn.role !== 'model' || !turn.snapshot) return;

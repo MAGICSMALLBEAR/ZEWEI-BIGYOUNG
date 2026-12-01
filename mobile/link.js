@@ -7,7 +7,7 @@
 
   const APP_BASE = 'ziwei://chart';
   const SCHOOL_KEYS = ['geng', 'wu', 'ren', 'gui', 'lateZi', 'leap', 'huoLing', 'tianma', 'xiaoxian', 'shenshaRule',
-    'yearSwitch', 'flowStarLevel', 'brightnessSchool', 'chartMode', 'childhood', 'multipleBirthPalace'];
+    'yearSwitch', 'flowStarLevel', 'brightnessSchool', 'chartMode', 'childhood', 'multipleBirthPalace', 'customSihua'];
 
   function b64urlEncode(str) {
     const bytes = new TextEncoder().encode(str);

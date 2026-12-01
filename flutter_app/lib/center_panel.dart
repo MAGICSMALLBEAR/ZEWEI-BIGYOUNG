@@ -96,18 +96,23 @@ class CenterContext {
   const CenterContext({
     required this.chart,
     this.overlay,
-    this.privacy = false,
+    bool privacy = false,
+    this.ageOnly = false,
     this.record = const {},
     this.sharedText = '',
     this.monthLabel,
     this.dayLabel,
     this.hourLabel,
     DateTime? today,
-  }) : _today = today;
+  })  : privacy = privacy || ageOnly,
+        _today = today;
 
   final zw.Chart chart;
   final zw.Overlay? overlay;
   final bool privacy;
+
+  /// 投影／上課模式「只顯示歲數」：生日與時間都不列，西曆一行改成虛歲（隱含隱私遮罩）。同 PWA prefs.js x.ageOnly
+  final bool ageOnly;
 
   /// 目前載入的命盤紀錄（每張盤的文字在 record['centerNote']）
   final Map<String, dynamic> record;
@@ -150,9 +155,14 @@ List<CenterLine> centerLines(CenterContext x, List<CenterItem> layout) {
         out.add(CenterLine(CenterLineKind.summary,
             '${c.yearGz}年　${c.gender}命　${c.bureau}${c.isTwinSecond ? '（次胎・遷移立極）' : c.twinOrder >= 3 ? '（第 ${c.twinOrder} 胎・原盤${c.school.multipleBirthPalace}立極）' : ''}'));
       case 'solar':
+        if (x.ageOnly) {
+          if (sv != null) out.add(CenterLine(CenterLineKind.row, '虛歲 ${sv.age}', '年齡'));
+          continue;
+        }
         out.add(CenterLine(CenterLineKind.row,
             x.privacy ? '****-**-**  ${c.birthTime}' : '${c.birthY}-${two(c.birthM)}-${two(c.birthD)}  ${c.birthTime}', '西曆'));
       case 'lunar':
+        if (x.ageOnly) continue;
         out.add(CenterLine(
             CenterLineKind.row,
             x.privacy

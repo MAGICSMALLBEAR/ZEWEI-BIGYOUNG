@@ -9,6 +9,7 @@ import 'ui_helpers.dart';
 import 'package:ziwei/main.dart';
 import 'package:ziwei/chart_type.dart';
 import 'package:ziwei/dial_chart_ui.dart';
+import 'package:ziwei/board_style.dart' show focusSet;
 import 'package:ziwei/flying_painter.dart';
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/annotation.dart';
@@ -1035,6 +1036,163 @@ void main() {
 
     await tap(tester, find.byKey(const ValueKey('layer-selfHua'))); // 改回徽章
     expect(find.byKey(const ValueKey('layer-selfHuaLong')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('投影上課模式：全螢幕、自動遮生辰、可只顯示歲數，離開後恢復', (tester) async {
+    await start(tester);
+    Finder has(String t) => find.textContaining(t, findRichText: true);
+    expect(has('1990-07-12  04:56'), findsWidgets);
+    await tap(tester, find.byKey(const ValueKey('chart-menu-btn')));
+    await tester.ensureVisible(find.byKey(const ValueKey('cm-projector')));
+    await tap(tester, find.byKey(const ValueKey('cm-projector')));
+    expect(find.byKey(const ValueKey('board-fullscreen')), findsOneWidget);
+    expect(find.byKey(const ValueKey('projector-bar')), findsOneWidget);
+    expect(has('1990-07-12'), findsNothing);
+    expect(has('****-**-**'), findsWidgets);
+    expect(has('虛歲'), findsWidgets); // 流年一行本來就有虛歲
+    final ageRowsBefore = has('年齡').evaluate().length;
+    await tap(tester, find.byKey(const ValueKey('projector-age-only')));
+    expect(memoryData.settings['projectorAgeOnly'], isTrue);
+    expect(has('****-**-**'), findsNothing);
+    expect(has('年齡').evaluate().length, greaterThan(ageRowsBefore));
+    await tap(tester, find.byKey(const ValueKey('projector-exit')));
+    expect(find.byKey(const ValueKey('board-fullscreen')), findsNothing);
+    expect(find.byKey(const ValueKey('projector-bar')), findsNothing);
+    expect(has('1990-07-12  04:56'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('逐步揭露盤面：宮名→主星→四化→輔煞→運限，可上一步、全部打開與結束', (tester) async {
+    await start(tester);
+    final cells = find.byWidgetPredicate((w) => w is Positioned && '${w.key}'.startsWith("[<'cell-"));
+    int onBoard(String t) => find.descendant(of: cells, matching: find.textContaining(t, findRichText: true)).evaluate().length;
+    expect(cells, findsNWidgets(12));
+    expect(onBoard('紫微'), greaterThan(0));
+    await tap(tester, find.byKey(const ValueKey('chart-menu-btn')));
+    await tester.ensureVisible(find.byKey(const ValueKey('cm-reveal')));
+    await tap(tester, find.byKey(const ValueKey('cm-reveal')));
+    expect(find.byKey(const ValueKey('reveal-bar')), findsOneWidget);
+    expect(find.text('逐步揭露 1/5・宮名'), findsOneWidget);
+    expect(onBoard('命宮'), greaterThan(0));
+    expect(onBoard('紫微'), 0);
+    expect(onBoard('空宮'), 0);
+    expect(onBoard('祿存'), 0);
+    await tap(tester, find.byKey(const ValueKey('reveal-next')));
+    expect(onBoard('紫微'), greaterThan(0));
+    expect(onBoard('忌'), 0);
+    await tap(tester, find.byKey(const ValueKey('reveal-next')));
+    expect(find.text('逐步揭露 3/5・四化'), findsOneWidget);
+    expect(onBoard('忌'), greaterThan(0));
+    expect(onBoard('祿存'), 0);
+    await tap(tester, find.byKey(const ValueKey('reveal-next')));
+    expect(onBoard('祿存'), greaterThan(0));
+    await tap(tester, find.byKey(const ValueKey('reveal-prev')));
+    expect(onBoard('祿存'), 0);
+    await tap(tester, find.byKey(const ValueKey('reveal-all')));
+    expect(find.text('逐步揭露 5/5・運限'), findsOneWidget);
+    expect(onBoard('祿存'), greaterThan(0));
+    await tap(tester, find.byKey(const ValueKey('reveal-end')));
+    expect(find.byKey(const ValueKey('reveal-bar')), findsNothing);
+    expect(onBoard('紫微'), greaterThan(0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('自訂十干四化：門派設定逐干改祿權科忌，盤面重排，可恢復預設', (tester) async {
+    await start(tester);
+    await tap(tester, find.byTooltip('門派設定'));
+    final row = find.byKey(const ValueKey('custom-sihua-庚'));
+    await tester.ensureVisible(row);
+    expect(find.descendant(of: row, matching: find.text('太陽祿、武曲權、天同科、天相忌')), findsOneWidget);
+    await tap(tester, row);
+    await tap(tester, find.byKey(const ValueKey('custom-sihua-pick-2')));
+    await tap(tester, find.text('太陰').last);
+    await tap(tester, find.byKey(const ValueKey('custom-sihua-pick-3')));
+    await tap(tester, find.text('天同').last);
+    await tap(tester, find.byKey(const ValueKey('custom-sihua-save')));
+    expect(memoryData.settings['customSihua'], '庚:太陽,武曲,太陰,天同');
+    expect(find.descendant(of: row, matching: find.text('太陽祿、武曲權、太陰科、天同忌')), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text('已自訂')), findsOneWidget);
+    // 四顆星重複時不能套用
+    await tap(tester, row);
+    await tap(tester, find.byKey(const ValueKey('custom-sihua-pick-0')));
+    await tap(tester, find.text('武曲').last);
+    expect(find.text('四顆星不能重複'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byKey(const ValueKey('custom-sihua-save'))).onPressed, isNull);
+    await tap(tester, find.byKey(const ValueKey('custom-sihua-reset')));
+    expect(memoryData.settings['customSihua'], '');
+    expect(find.descendant(of: row, matching: find.text('太陽祿、武曲權、天同科、天相忌')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('講解步驟：記下目前畫面、開始講解逐步切換、結束，步驟存在命盤紀錄', (tester) async {
+    memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2}, records: [
+      {
+        'id': 'r1', 'name': '甲同學', 'date': '1990-07-12', 'time': '04:56', 'gender': '男', 'year': 2026, 'place': '',
+        'lessonSteps': [
+          {'note': '先看命宮', 'palace': 6, 'year': 2026},
+          {'note': '只看主星', 'palace': 2, 'year': 2025, 'reveal': 1},
+        ],
+      }
+    ]);
+    await start(tester);
+    final cells = find.byWidgetPredicate((w) => w is Positioned && '${w.key}'.startsWith("[<'cell-"));
+    int onBoard(String t) => find.descendant(of: cells, matching: find.textContaining(t, findRichText: true)).evaluate().length;
+    List steps() => memoryData.records.single['lessonSteps'] as List;
+
+    await tap(tester, find.byKey(const ValueKey('chart-menu-btn')));
+    await tester.ensureVisible(find.byKey(const ValueKey('cm-lesson')));
+    expect(find.descendant(of: find.byKey(const ValueKey('cm-lesson')), matching: find.text('2 步')), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('cm-lesson')));
+    expect(find.byKey(const ValueKey('lesson-step-1')), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('lesson-add')));
+    await tester.enterText(find.byKey(const ValueKey('lesson-note-field')), '第三步講稿');
+    await tap(tester, find.byKey(const ValueKey('lesson-note-ok')));
+    expect(steps().length, 3);
+    expect((steps().last as Map)['note'], '第三步講稿');
+    expect(find.byKey(const ValueKey('lesson-step-2')), findsOneWidget);
+
+    await tap(tester, find.byKey(const ValueKey('lesson-play')));
+    expect(find.byKey(const ValueKey('lesson-bar')), findsOneWidget);
+    expect(find.text('講解 1/3'), findsOneWidget);
+    expect(find.text('先看命宮'), findsOneWidget);
+    expect(onBoard('祿存'), greaterThan(0));
+    await tap(tester, find.byKey(const ValueKey('lesson-next')));
+    expect(find.text('講解 2/3'), findsOneWidget);
+    expect(find.text('只看主星'), findsOneWidget);
+    expect(onBoard('紫微'), greaterThan(0));
+    expect(onBoard('祿存'), 0, reason: '這一步揭露到主星');
+    expect(find.byKey(const ValueKey('reveal-bar')), findsNothing, reason: '講解中不另顯示揭露列');
+    await tap(tester, find.byKey(const ValueKey('lesson-prev')));
+    expect(find.text('講解 1/3'), findsOneWidget);
+    expect(onBoard('祿存'), greaterThan(0));
+    await tap(tester, find.byKey(const ValueKey('lesson-end')));
+    expect(find.byKey(const ValueKey('lesson-bar')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('聚焦遮罩：開啟後點宮位，本宮、三方四正、夾宮、暗合以外的宮調暗', (tester) async {
+    await start(tester);
+    // 宮格內最外層的 Opacity（調暗用）
+    int dimmed() => [
+          for (var i = 0; i < 12; i++)
+            if (tester
+                    .widget<Opacity>(find.descendant(of: find.byKey(ValueKey('cell-$i')), matching: find.byType(Opacity)).first)
+                    .opacity <
+                1)
+              i
+        ].length;
+
+    expect(find.byKey(const ValueKey('layer-focus')), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('cell-2')));
+    expect(dimmed(), 0, reason: '聚焦遮罩預設關閉');
+    await tap(tester, find.byKey(const ValueKey('layer-focus')));
+    expect(memoryData.settings['focusMask'], isTrue);
+    expect(dimmed(), 12 - focusSet(2).length);
+    expect(focusSet(2), {2, 8, 6, 10, 1, 3, 11}); // 寅：本宮、對宮申、三方午戌、夾宮丑卯、暗合亥
+    await tap(tester, find.byKey(const ValueKey('layer-focus')));
+    expect(memoryData.settings['focusMask'], isFalse);
+    expect(dimmed(), 0);
     expect(tester.takeException(), isNull);
   });
 }

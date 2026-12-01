@@ -214,6 +214,8 @@
   .cell.hl-szz { background:var(--b-szzBg, #fdf4df); }
   .cell.hl-flank { background:var(--b-flankBg, #e9f1f8); }
   .cell.hl-anhe { box-shadow:inset 0 0 0 2px var(--b-anheRing, #9a7cc0); }
+  .cell.focus-dim { opacity:0.3; transition:opacity .15s; }
+  .pal-link { color:var(--accent, #b0412e); text-decoration:underline; cursor:pointer; font-weight:600; }
   .cell.hl-rel { outline:3px solid #ff9800; outline-offset:-3px; background:rgba(255,152,0,0.12) !important; }
   .cell .empty { font-size:calc(11px * var(--fs, 1) * var(--bf-main, 1)); color:var(--b-muted, #a39c92); line-height:1.3; }
   .cell { min-width:0; overflow-wrap:anywhere; }
@@ -259,7 +261,15 @@
   #grid.layout-traditional .t-sq.n { background:var(--hua-n, #2e7d32); } #grid.layout-traditional .t-sq.a { background:var(--hua-a, #7b1fa2); }
   #grid.layout-traditional .t-sq.d { background:var(--hua-d, #1976d2); } #grid.layout-traditional .t-sq.f { background:var(--hua-fm, #c62828); }
   /* 全螢幕看盤：只留命盤 */
-  body.board-full > *:not(#gridWrap):not(#boardFullExit):not(#drawBar):not(#sheet):not(#modal) { display:none !important; }
+  body.board-full > *:not(#gridWrap):not(#boardFullExit):not(#drawBar):not(#sheet):not(#modal):not(#projBar):not(#revealBar) { display:none !important; }
+  #revealBar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:center; margin:4px 0; font-size:13px; }
+  #revealBar:empty { display:none; }
+  #revealBar .ls-text { display:flex; flex-direction:column; max-width:min(70vw, 520px); }
+  #revealBar .ls-note { font-size:13px; white-space:pre-wrap; }
+  #lsNote { width:100%; box-sizing:border-box; }
+  body.board-full #revealBar { position:fixed; bottom:52px; left:50%; transform:translateX(-50%); z-index:43; padding:4px 10px; border-radius:16px; background:var(--card, #fff); box-shadow:0 1px 4px rgba(0,0,0,.2); margin:0; }
+  #projBar { display:none; }
+  body.board-full #projBar { position:fixed; bottom:8px; left:50%; transform:translateX(-50%); z-index:43; display:flex; gap:6px; align-items:center; padding:4px 10px; border-radius:16px; background:var(--card, #fff); box-shadow:0 1px 4px rgba(0,0,0,.2); font-size:13px; }
   body.board-full #drawBar { position:fixed; top:8px; left:8px; right:100px; z-index:42; margin:0; max-width:calc(100vw - 120px); }
   body.board-full #gridWrap { position:fixed; inset:0; z-index:40; overflow:auto; background:var(--bg, #faf8f4); display:flex; align-items:center; justify-content:center; }
   body.board-full #grid { width:min(calc(100vw - 40px), calc((100vh - 40px) * 0.82)); }
@@ -1233,6 +1243,7 @@
 <div id="flyBar"></div>
 <div id="modeBar"></div>
 <div id="drawBar"></div>
+<div id="revealBar"></div>
 <div id="gridWrap">
 <div id="grid">
   <!-- 12 宮 + 中央由 JS 產生 -->
@@ -1320,6 +1331,7 @@
 <script src="chart_type.js"></script>
 <script src="flying.js"></script>
 <script src="annotate.js"></script>
+<script src="lesson.js"></script>
 <script src="study_marks.js"></script>
 <script src="ai_providers.js"></script>
 <script src="learn.js"></script>

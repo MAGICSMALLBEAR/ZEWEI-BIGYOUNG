@@ -179,7 +179,49 @@ const Map<String, List<String>> guiVariants = {
 };
 const String defaultGui = '破巨陰貪';
 
+// ── 自訂十干四化（門派設定 customSihua；同 mobile/ziwei.js、app/ziwei.py）────────
+/// 可以化祿權科忌的星：十四主星＋左輔右弼、文昌文曲
+const List<String> sihuaStarChoices = [
+  '紫微', '天機', '太陽', '武曲', '天同', '廉貞', '天府', '太陰', '貪狼', '巨門', '天相', '天梁', '七殺', '破軍',
+  '左輔', '右弼', '文昌', '文曲',
+];
+
+/// 正規化自訂四化字串：「干:祿,權,科,忌」以分號分隔，依甲到癸排序；
+/// 星名不在 [sihuaStarChoices]、不足 4 顆或重複的那一干略過；同一干寫兩次以後者為準。空字串＝不自訂
+String normalizeCustomSihua(String? raw) {
+  final out = <int, List<String>>{};
+  for (final part in (raw ?? '').split(';')) {
+    final kv = part.split(':');
+    if (kv.length != 2) continue;
+    final g = kv[0].trim();
+    final gan = g.length == 1 ? ganChars.indexOf(g) : -1;
+    final stars = kv[1].split(',').map((s) => s.trim()).toList();
+    if (gan < 0 || stars.length != 4 || stars.toSet().length != 4 || !stars.every(sihuaStarChoices.contains)) continue;
+    out[gan] = stars;
+  }
+  final keys = out.keys.toList()..sort();
+  return [for (final g in keys) '${ganChars[g]}:${out[g]!.join(',')}'].join(';');
+}
+
+final Map<String, Map<int, List<String>>> _customSihuaCache = {};
+
+/// 自訂四化：天干索引 → [祿, 權, 科, 忌]（只含有自訂的干）
+Map<int, List<String>> parseCustomSihua(String raw) => _customSihuaCache.putIfAbsent(raw, () {
+      final out = <int, List<String>>{};
+      final norm = normalizeCustomSihua(raw);
+      if (norm.isEmpty) return out;
+      for (final part in norm.split(';')) {
+        final kv = part.split(':');
+        out[ganChars.indexOf(kv[0])] = List.unmodifiable(kv[1].split(','));
+      }
+      return out;
+    });
+
 List<String> sihuaQuad(int gan, [String geng = defaultGeng, School? school]) {
+  if (school != null && school.customSihua.isNotEmpty) {
+    final c = parseCustomSihua(school.customSihua)[gan];
+    if (c != null) return c;
+  }
   if (gan == 6) return gengVariants[school?.geng ?? geng]!;
   if (gan == 4 && school != null) return wuVariants[school.wu]!;
   if (gan == 8 && school != null) return renVariants[school.ren]!;
@@ -934,8 +976,11 @@ class School {
     this.chartMode = '天盤',
     this.childhood = '全書童限',
     this.multipleBirthPalace = '命宮',
+    this.customSihua = '',
   });
   final String geng; // 庚干四化，見 gengVariants
+  /// 自訂十干四化（見 [normalizeCustomSihua]）；有自訂的干優先於庚／戊／壬／癸派別選項
+  final String customSihua;
   final String wu; // 戊干四化，見 wuVariants
   final String ren; // 壬干四化，見 renVariants
   final String gui; // 癸干四化，見 guiVariants
@@ -1018,6 +1063,7 @@ class School {
     String? chartMode,
     String? childhood,
     String? multipleBirthPalace,
+    String? customSihua,
   }) =>
       School(
         geng: geng ?? this.geng,
@@ -1036,6 +1082,7 @@ class School {
         chartMode: chartMode ?? this.chartMode,
         childhood: childhood ?? this.childhood,
         multipleBirthPalace: multipleBirthPalace ?? this.multipleBirthPalace,
+        customSihua: customSihua ?? this.customSihua,
       );
 
   Map<String, String> toJson() => {
@@ -1055,6 +1102,7 @@ class School {
         'chartMode': chartMode,
         'childhood': childhood,
         'multipleBirthPalace': multipleBirthPalace,
+        'customSihua': customSihua,
       };
 
   /// 讀設定檔；不認得的值退回預設
@@ -1081,6 +1129,7 @@ class School {
       chartMode: pick('chartMode', chartModeOptions.keys, '天盤'),
       childhood: pick('childhood', childhoodOptions.keys, '全書童限'),
       multipleBirthPalace: pick('multipleBirthPalace', palaceNames, '命宮'),
+      customSihua: normalizeCustomSihua(j['customSihua'] is String ? j['customSihua'] as String : ''),
     );
   }
 
@@ -1098,7 +1147,7 @@ class School {
       yearSwitch == '正月初一' &&
       flowStarLevel == '精簡祿羊陀' &&
       brightnessSchool == '全書' &&
-      chartMode == '天盤' && childhood == '全書童限' && multipleBirthPalace == '命宮';
+      chartMode == '天盤' && childhood == '全書童限' && multipleBirthPalace == '命宮' && customSihua.isEmpty;
 
   @override
   bool operator ==(Object other) =>
@@ -1117,7 +1166,8 @@ class School {
           yearSwitch == other.yearSwitch &&
           flowStarLevel == other.flowStarLevel &&
           brightnessSchool == other.brightnessSchool &&
-          chartMode == other.chartMode && childhood == other.childhood && multipleBirthPalace == other.multipleBirthPalace;
+          chartMode == other.chartMode && childhood == other.childhood && multipleBirthPalace == other.multipleBirthPalace &&
+          customSihua == other.customSihua;
 
   @override
   int get hashCode => Object.hash(
@@ -1137,6 +1187,7 @@ class School {
         chartMode,
         childhood,
         multipleBirthPalace,
+        customSihua,
       );
 }
 

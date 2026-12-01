@@ -431,9 +431,16 @@
 
   /** 點宮位時高亮：本宮、三方四正、夾宮、暗合宮 */
   function highlight(idx) {
-    cellsByIdx.forEach((c) => { if (c) Object.values(HL_CLASS).forEach((k) => c.classList.remove(k)); });
-    if (idx === null) return;
-    Z.influence(idx).forEach(([j, role]) => { if (cellsByIdx[j]) cellsByIdx[j].classList.add(HL_CLASS[role]); });
+    state.hlIdx = idx == null ? null : idx;
+    cellsByIdx.forEach((c) => { if (c) Object.values(HL_CLASS).concat('focus-dim').forEach((k) => c.classList.remove(k)); });
+    if (idx == null) return;
+    const roles = Z.influence(idx);
+    roles.forEach(([j, role]) => { if (cellsByIdx[j]) cellsByIdx[j].classList.add(HL_CLASS[role]); });
+    // 聚焦遮罩：與本宮無關的宮調暗（同 App board_part.dart _palaceTile 的 dim）
+    if (PR.focusMaskOf(prefs())) {
+      const keep = new Set(roles.map(([j]) => j));
+      cellsByIdx.forEach((c, j) => { if (c && !keep.has(j)) c.classList.add('focus-dim'); });
+    }
   }
 
   const $ = (id) => document.getElementById(id);
@@ -482,21 +489,23 @@
     const center = document.createElement('div');
     center.id = 'center';
     grid.appendChild(center);
+    // 逐步揭露（N6）：0 宮名 → 1 主星 → 2 四化 → 3 輔煞 → 4 運限；未開啟時全部顯示（同 App _revealAt）
+    const at = revealAt;
 
     // 計算 33 顆神煞雜曜
     const extStars = !!prefs().showExtendedStars;
-    const shenshaByP = (window.Shensha && state.showShensha !== false)
+    const shenshaByP = (window.Shensha && state.showShensha !== false && at(3))
       ? window.Shensha.shenshaByPalace(chart, extStars) : null;
     // 十二神（長生、博士、歲前、將前），預設不顯示
-    const godsByP = (window.Shensha && state.showGods) ? window.Shensha.twelveGodsOf(chart) : null;
+    const godsByP = (window.Shensha && state.showGods && at(3)) ? window.Shensha.twelveGodsOf(chart) : null;
     // 自化標記：↻＝離心（本宮干化本宮星）、向＝向心（對宮干化入）
     const hiddenHua = PR.hiddenHuaOf(prefs());
-    const selfHua = (window.ZiweiTools && state.showSelfHua) ? window.ZiweiTools.selfHuaOf(chart).filter((h) => !hiddenHua.includes(h.hua)) : [];
+    const selfHua = (window.ZiweiTools && state.showSelfHua && at(2)) ? window.ZiweiTools.selfHuaOf(chart).filter((h) => !hiddenHua.includes(h.hua)) : [];
     const laiyin = window.ZiweiTools ? window.ZiweiTools.laiyinIndex(chart) : -1;
     const notesNow = palaceNotes();
     const compact = densityOf(prefs()) === 'compact';
     // 每宮流年／小限虛歲、外圍方位（預設關閉；完整盤開啟）
-    const ages = prefs().showPalaceAges ? [Z.annualAgesByPalace(chart), Z.xiaoxianAgesByPalace(chart)] : null;
+    const ages = prefs().showPalaceAges && at(4) ? [Z.annualAgesByPalace(chart), Z.xiaoxianAgesByPalace(chart)] : null;
     // 雜曜分組、自化顯示方式、盤面版型（同 board_style.dart）
     const hidden = PR.hiddenStarGroupsOf(prefs());
     const shArrows = PR.selfHuaDisplayOf(prefs()) === 'arrow';
@@ -518,9 +527,9 @@
       if (state.relativeTarget === i) cell.classList.add('hl-rel');
       cell.style.gridColumn = c + 1;
       cell.style.gridRow = r + 1;
-      const mains = p.stars.filter((s) => MAIN.has(s));
-      const aux = p.stars.filter((s) => !MAIN.has(s) && (!compact || COMPACT_AUX.has(s)) && !PR.starHidden(s, hidden, true));
-      const flowPers = hidden.has('periodHua') ? [] : activeFlowPeriods(chart, ov);
+      const mains = at(1) ? p.stars.filter((s) => MAIN.has(s)) : [];
+      const aux = at(3) ? p.stars.filter((s) => !MAIN.has(s) && (!compact || COMPACT_AUX.has(s)) && !PR.starHidden(s, hidden, true)) : [];
+      const flowPers = hidden.has('periodHua') || !at(4) ? [] : activeFlowPeriods(chart, ov);
       const activeFlow = flowPers.length ? flowPers[flowPers.length - 1] : null;
       const flowBadges = (s) => {
         if (!flowPers.length) return '';
@@ -532,6 +541,7 @@
       // 四化以小標籤顯示，顏色依層：本命紅、大限綠、流年藍（吳明光盤面的配色）
       // 強化三代飛星重疊碰撞標記（雙忌、三忌、疊祿等）
       const badges = (s) => {
+        if (!at(2)) return '';
         const huaList = Z.huaOf(chart, ov, s).filter(([layer, mk]) => (!hidden.has('periodHua') || layer === '本命') && (layer !== '本命' || !hidden.has('birthHua')) && !hiddenHua.includes(mk));
         const jiCount = huaList.filter(([, mk]) => mk === '忌').length;
         const luCount = huaList.filter(([, mk]) => mk === '祿').length;
@@ -552,7 +562,7 @@
         return '<span class="star major-star">' + s + (b ? '<small class="br">' + escHtml(PR.displayName('brightness', b)) + '</small>' : '') +
           badges(s) + '</span>';
       }).join('') + (aux.length ? '<span class="aux">' + aux.map((s) => '<span class="aux-star ' + auxClass(s) + '">' + s + badges(s) + '</span>').join('　') + '</span>' : '');
-      const borrowed = mains.length ? [] :
+      const borrowed = mains.length || !at(1) ? [] :
         chart.palaces[(i + 6) % 12].stars.filter((s) => MAIN.has(s));
       const flowHere = [];
       if (flowPers.length) {
@@ -586,7 +596,7 @@
         const cls = per.kind === '流月' ? 'flow-month' : (per.kind === '流日' ? 'flow-day' : 'flow-hour');
         activeLabels.push('<span class="' + cls + '">' + per.kind + ' ' + pn(per.names[i]) + '</span>');
       });
-      const maxL = state.fullLayers ? 99 : (labelLayers() === 0 ? 0 : Math.max(labelLayers(), flowPers.length ? 3 : 2));
+      const maxL = !at(4) ? 0 : state.fullLayers ? 99 : (labelLayers() === 0 ? 0 : Math.max(labelLayers(), flowPers.length ? 3 : 2));
       const shownLabelsHtml = (maxL === 0) ? '' : activeLabels.slice(0, maxL).join('');
 
       if (trad) {
@@ -598,22 +608,22 @@
         };
         const tMainHtml = mains.length
           ? mains.map((s) => vCol(s, 'major', true)).join('')
-          : '<div class="t-col empty"><span class="t-name">空<br>宮</span>' +
+          : !at(1) ? '' : '<div class="t-col empty"><span class="t-name">空<br>宮</span>' +
             (borrowed.length ? '<span class="t-br">借' + escHtml(borrowed.join('')) + '</span>' : '') + '</div>';
         const tAuxHtml = aux.map((s) => vCol(s, auxClass(s), true)).join('');
         const tSsHtml = ssHere.slice(0, 5).map((s) => vCol(s, 'shensha', false)).join('');
         const tFlowHtml = flowHere.map((s) => vCol(s, 'flowstars', false)).join('');
         const activeDec = !!(ov && p.decade && ov.age >= p.decade[0] && ov.age <= p.decade[1]);
-        const ageShow = !!(ages || !(hidden.has('misc') && prefs().showPalaceAges === false));
+        const ageShow = at(4) && !!(ages || !(hidden.has('misc') && prefs().showPalaceAges === false));
         const tLayers = [];
-        if (ov && labelLayers() >= 1) tLayers.push('<span class="annual">年' + escHtml(pn(ov.annual.names[i])) + '</span>');
-        if (ov && labelLayers() >= 2) tLayers.push('<span class="dlimit">限' + escHtml(pn(ov.decade.names[i])) + '</span>');
-        if (ov && state.showXiaoxian && ov.small) tLayers.push('<span class="xiaoxian">小' + escHtml(pn(ov.small.names[i])) + '</span>');
+        if (ov && at(4) && labelLayers() >= 1) tLayers.push('<span class="annual">年' + escHtml(pn(ov.annual.names[i])) + '</span>');
+        if (ov && at(4) && labelLayers() >= 2) tLayers.push('<span class="dlimit">限' + escHtml(pn(ov.decade.names[i])) + '</span>');
+        if (ov && at(4) && state.showXiaoxian && ov.small) tLayers.push('<span class="xiaoxian">小' + escHtml(pn(ov.small.names[i])) + '</span>');
         const tShen = i === chart.shenIndex ? '<i class="t-shen">身宮</i>' : '';
         cell.innerHTML =
           '<div class="t-stars">' + tMainHtml + tAuxHtml + tSsHtml + tFlowHtml + '</div>' +
           '<div class="t-mid">' +
-            (p.decade ? '<div class="t-dec' + (activeDec ? ' on' : '') + '">' + p.decade[0] + '~' + p.decade[1] + '</div>' : '') +
+            (p.decade && at(4) ? '<div class="t-dec' + (activeDec ? ' on' : '') + '">' + p.decade[0] + '~' + p.decade[1] + '</div>' : '') +
             (ageShow && allAnnualAges ? '<div class="t-age">流年:' + allAnnualAges[i].slice(0, 6).join(',') + '</div>' : '') +
             (ageShow && allSmallAges ? '<div class="t-age">小限:' + allSmallAges[i].slice(0, 6).join(',') + '</div>' : '') +
             (godsByP ? '<div class="t-gods">' + window.Shensha.TWELVE_GOD_GROUPS.filter((g) => !PR.starHidden(godsByP[g.key][i], hidden))
@@ -625,10 +635,10 @@
           (dirs ? '<span class="dir dir-' + directionSide(i) + '">' + PALACE_DIRECTIONS[i] + '</span>' : '');
       } else {
         cell.innerHTML =
-          '<span class="decade">' + (p.decade ? p.decade[0] + '-' + p.decade[1] : '') + '</span>' +
+          '<span class="decade">' + (p.decade && at(4) ? p.decade[0] + '-' + p.decade[1] : '') + '</span>' +
           '<span class="name">' + pn(p.name) + modeTag + (i === laiyin ? '<i class="laiyin">因</i>' : '') + (notesNow[p.name] ? '<i class="pnmark" title="有筆記">✎</i>' : '') + '</span>' +
           shownLabelsHtml +
-          '<span class="stars">' + (mains.length ? '' : '<span class="empty">空宮' +
+          '<span class="stars">' + (mains.length || !at(1) ? '' : '<span class="empty">空宮' +
             (borrowed.length ? '（借 ' + borrowed.join('、') + '）' : '') + '</span>') + starHtml +
             (flowHere.length ? '<span class="flowstars">' + flowHere.join(' ') + '</span>' : '') +
             (!shArrows && selfHua.some((h) => h.palace === i) ? '<span class="selfhua">' + selfHua.filter((h) => h.palace === i)
@@ -671,11 +681,13 @@
     shLayer.className = 'flylayer shlayer';
     grid.appendChild(shLayer);
     state.shLayer = shLayer;
+    if (state.hlIdx != null) highlight(state.hlIdx);
     drawFlying();
     drawSelfHuaArrows();
     syncAnno();
     drawAnno();
     renderDrawBar();
+    renderRevealBar();
     renderModeBar();
     renderDialPanel();
 
@@ -867,6 +879,7 @@
     if (state.flySource === i && !state.flyHidden) { openSheet(i); return; }
     state.flySource = i;
     state.flyHidden = false;
+    highlight(i); // 同 App：點宮位即標出本宮、三方四正、夾宮、暗合
     drawFlying();
     if (window.ZiweiCompanion && state.chart) {
       window.ZiweiCompanion.onPalaceTap(i, state.chart, state.overlay);
@@ -882,6 +895,7 @@
   function clearFlying() {
     state.flySource = null;
     state.flyHidden = false;
+    highlight(null);
     drawFlying();
   }
 
@@ -902,7 +916,7 @@
     const layer = state.shLayer;
     const { chart } = state;
     if (!layer) return;
-    if (!chart || PR.selfHuaDisplayOf(prefs()) !== 'arrow' || !window.ZiweiFlying || !window.ZiweiTools) { layer.innerHTML = ''; return; }
+    if (!chart || PR.selfHuaDisplayOf(prefs()) !== 'arrow' || !revealAt(2) || !window.ZiweiFlying || !window.ZiweiTools) { layer.innerHTML = ''; return; }
     const rects = {};
     let size;
     if (cellsByIdx[0] && cellsByIdx[0].offsetWidth) {
@@ -975,23 +989,26 @@
     const next = hh.includes(h) ? hh.filter((x) => x !== h) : hh.concat(h);
     applyBoardPatch({ hiddenHua: PR.HUA_ORDER.filter((x) => next.includes(x)) });
   }
-  const BOARD_LAYER_CHIPS = [['birthHua', '生年'], ['selfHua', '自化'], ['shensha', '神煞'], ['zuoyou', '左右'], ['changqu', '昌曲']];
+  const BOARD_LAYER_CHIPS = [['birthHua', '生年'], ['selfHua', '自化'], ['shensha', '神煞'], ['zuoyou', '左右'], ['changqu', '昌曲'], ['focus', '聚焦']];
   const BOARD_LAYER_TIPS = {
     birthHua: '標示本命（生年）祿權科忌',
     selfHua: '宮格邊緣畫自化箭頭（往外離心、往內向心）；關閉改為宮名旁徽章',
     shensha: '列出神煞雜曜',
     zuoyou: '顯示左輔、右弼（依生月）',
     changqu: '顯示文昌、文曲（依生時）',
+    focus: '聚焦遮罩：點宮位時，本宮、三方四正、夾宮、暗合以外的宮調暗',
   };
   function layerOn(k) {
     if (k === 'selfHua') return PR.selfHuaDisplayOf(prefs()) === 'arrow';
     if (k === 'shensha') return !!state.showShensha;
+    if (k === 'focus') return PR.focusMaskOf(prefs());
     return !PR.hiddenStarGroupsOf(prefs()).has(k);
   }
   function toggleLayer(k) {
     const on = !layerOn(k);
     if (k === 'selfHua') applyBoardPatch({ selfHuaDisplay: on ? 'arrow' : 'badge' });
     else if (k === 'shensha') applyBoardPatch({ showShensha: on });
+    else if (k === 'focus') { applyBoardPatch({ focusMask: on }); highlight(state.hlIdx); }
     else {
       const h = PR.hiddenStarGroupsOf(prefs());
       if (on) h.delete(k); else h.add(k);
@@ -1037,6 +1054,9 @@
         '<button type="button" class="pchip' + (state.twin === 2 ? ' on' : '') + '" data-act="cmTwin"' + ((state.twin || 1) >= 3 ? ' disabled' : '') + ' title="同性別雙胞胎的弟妹：以遷移宮立極（第 3 胎以上在門派設定）">雙胞胎次胎</button></div>' +
         '<div class="cmenu-list">' +
         item('cmShare', '📷', '命盤截圖') + item('cmAi', '🤖', '複製命盤問 AI') + item('cmIntro', '📖', '紫微斗數－初識命盤') +
+        item('cmProjector', '🎦', '投影上課模式', '全螢幕・自動遮生辰') +
+        item('cmLesson', '🎓', '講解步驟', savedEntry() ? lessonSteps().length + ' 步' : '先儲存命盤') +
+        item('cmReveal', '▶', state.reveal == null ? '逐步揭露盤面' : '結束逐步揭露', '宮名→主星→四化→輔煞→運限') +
         '</div><h3>命例</h3><div class="cmenu-list">' +
         item('cmUpdate', '⬇', saved ? '更新這筆命例' : '儲存這筆命例', saved ? (saved.name || '未命名') : '') +
         item('cmSaveAs', '➕', '另存為新命例') + item('cmBirth', '📅', '編輯生辰') +
@@ -1056,6 +1076,9 @@
         case 'cmShare': close(); openShareModal(); return;
         case 'cmAi': close(); copyChartText(); return;
         case 'cmIntro': close(); openEncyclopediaModal(); return;
+        case 'cmProjector': close(); startProjector(); return;
+        case 'cmReveal': close(); if (state.reveal == null) startReveal(); else endReveal(); return;
+        case 'cmLesson': close(); openLesson(); return;
         case 'cmUpdate': case 'cmInfo': close(); openSave(); return;
         case 'cmSaveAs': close(); saveAsNewRecord(); return;
         case 'cmBirth': close(); state.formOpen = true; renderSummary(); return;
@@ -1274,7 +1297,7 @@
     const layer = state.flyLayer;
     const { chart } = state;
     if (!layer) return;
-    if (!chart || state.flySource == null || state.flyHidden || !window.ZiweiFlying || !window.ZiweiTools) { layer.innerHTML = ''; return; }
+    if (!chart || state.flySource == null || state.flyHidden || !revealAt(2) || !window.ZiweiFlying || !window.ZiweiTools) { layer.innerHTML = ''; return; }
     const rects = {};
     let size;
     if (cellsByIdx[0] && cellsByIdx[0].offsetWidth) {
@@ -2051,11 +2074,23 @@
         byId, teachEntries, effectivePatterns, currentChartText, readAppExtra,
         snapshotInput: () => window.ZiweiBackup.toAppRecord({ ...(savedEntry() || {}), ...currentInput() }, readSchoolStore()),
         saveSnapshot: (row) => personal().saveSnapshot(row),
-        currentEventOwner, palaceNotes, view: () => state, setAction: (fn) => { state.sheetAct = fn; } });
+        currentEventOwner, palaceNotes, view: () => state, setAction: (fn) => { state.sheetAct = fn; },
+        showPalace: showPalaceOnBoard });
     }
     return aiUi;
   }
   function openAi(tab, custom) { return aiFeature().open(tab, custom); }
+  /** 從 AI 回答點宮名回到盤面：標出本宮、三方四正並畫該宮飛星（同 App _showPalaceOnBoard） */
+  function showPalaceOnBoard(i) {
+    if (!state.chart) return;
+    closeSheet();
+    state.flySource = i;
+    state.flyHidden = false;
+    highlight(i);
+    drawFlying();
+    const n = pn(state.chart.palaces[i].name);
+    if ($('hint')) $('hint').textContent = '已在盤面標出' + (n.endsWith('宮') ? n : n + '宮');
+  }
 
   /** 點中宮：完整命盤資料（命主身主、來因、斗君、門派） */
   function openChartInfo() {
@@ -2142,7 +2177,7 @@
     const centerLay = trad
       ? ['summary', 'solar', 'lunar', 'mingzhu', 'laiyin', 'qiyun', 'strength', 'baziTable', 'annual', 'decade', 'custom'].map((id) => ({ id, on: true }))
       : PR.centerLayoutOf(p.centerLayout);
-    const lines = PR.center.centerLines({ chart, ov, record: savedEntry() || {}, sharedText: p.centerText || '', privacy: !!state.privacy }, centerLay);
+    const lines = PR.center.centerLines({ chart, ov, record: savedEntry() || {}, sharedText: p.centerText || '', privacy: !!(state.privacy || state.projector), ageOnly: !!state.projector && PR.projectorAgeOnlyOf(p) }, centerLay);
     const st = boardArrowStyle();
     const legend = PR.selfHuaDisplayOf(p) === 'arrow' ? '<div class="shlegend" data-nodk>' + PR.HUA_ORDER.filter((h) => !PR.hiddenHuaOf(p).includes(h)).map((h) =>
       '<span style="color:' + PR.cssColor(st.colors[h]) + '">● ' + h + '</span>').join('') +
@@ -2207,7 +2242,7 @@
       root.style.setProperty('--star-inauspicious', scColors.inauspicious);
       root.style.setProperty('--star-aux', scColors.auxiliary);
       // 盤面字級分項（主星、輔星、宮名、運限、十二神）
-      const bf = PR.boardFontOf(p);
+      const bf = state.projector ? PR.projectorFont(PR.boardFontOf(p)) : PR.boardFontOf(p);
       Object.keys(bf).forEach((k) => root.style.setProperty('--bf-' + k, String(bf[k])));
     }
     const dark = prefersDark(p);
@@ -2827,9 +2862,53 @@
     if (s.brightnessSchool && s.brightnessSchool !== '全書') parts.push(s.brightnessSchool + '亮度');
     if (s.chartMode && s.chartMode !== '天盤') parts.push('中州' + s.chartMode);
     if (s.childhood === '小限') parts.push('起運前小限');
+    if (s.customSihua) parts.push('自訂四化（' + Object.keys(Z.parseCustomSihua(s.customSihua)).map((g) => Z.GAN[g]).join('') + '干）');
     if (chart.twinOrder >= 3) parts.push('第 ' + chart.twinOrder + ' 胎・原盤' + s.multipleBirthPalace + '立極（手動指定）');
     if (chart.twinOrder === 2) parts.push('雙胞胎次胎');
     return parts.length ? '<div class="crow"><b>門派</b>' + parts.join('、') + '</div>' : '';
+  }
+
+  // ---------------------------------------------------------- 自訂十干四化（門派 customSihua；同 App settings_part.dart _customSihuaItems）
+  function customSihuaHtml() {
+    const s = readSchoolStore();
+    const custom = Z.parseCustomSihua(s.customSihua);
+    return '<h3>自訂十干四化' + (Object.keys(custom).length ? ' <button type="button" class="mini" data-csclear="1">全部恢復</button>' : '') + '</h3>' +
+      '<p class="meta">依自己採用的派別逐干改祿權科忌；自訂的干優先於上面的庚戊壬癸選項，會影響生年、宮干、運限四化與飛星。</p>' +
+      [...Array(10).keys()].map((g) => {
+        const q = Z.sihuaQuad(g, s);
+        return '<div class="dsrow cs-row"><b>' + Z.GAN[g] + '</b>' + q.map((st, i) => '<select id="cs_' + g + '_' + i + '" data-csg="' + g + '" aria-label="' + Z.GAN[g] + '干化' + '祿權科忌'[i] + '">' +
+          Z.SIHUA_STAR_CHOICES.map((c) => '<option value="' + c + '"' + (c === st ? ' selected' : '') + '>' + c + '祿權科忌'[i] + '</option>').join('') + '</select>').join('') +
+          (custom[g] ? '<small>已自訂</small><button type="button" class="mini" data-csreset="' + g + '">恢復</button>' : '') + '</div>';
+      }).join('') + '<p class="meta" id="csWarn"></p>';
+  }
+  /** 存一個干的自訂四化；quad 為 null 或與預設相同時移除自訂 */
+  function setCustomSihua(g, quad) {
+    const s = readSchoolStore();
+    const map = { ...Z.parseCustomSihua(s.customSihua) };
+    const dflt = Z.sihuaQuad(g, { ...s, customSihua: '' });
+    if (!quad || quad.join(',') === dflt.join(',')) delete map[g]; else map[g] = quad;
+    const raw = Object.keys(map).map((k) => Z.GAN[k] + ':' + map[k].join(',')).join(';');
+    writeSchoolStore({ ...s, customSihua: Z.normalizeCustomSihua(raw) });
+    submit();
+    if ($('schCustomSihua')) { $('schCustomSihua').innerHTML = customSihuaHtml(); bindCustomSihua(); }
+  }
+  function bindCustomSihua() {
+    const box = $('schCustomSihua');
+    if (!box) return;
+    box.onchange = (e) => {
+      const t = e && e.target;
+      if (!t || !t.dataset || t.dataset.csg == null) return;
+      const g = +t.dataset.csg;
+      const quad = [0, 1, 2, 3].map((i) => $('cs_' + g + '_' + i).value);
+      if (new Set(quad).size !== 4) { $('csWarn').textContent = Z.GAN[g] + '干：四顆星不能重複，尚未套用'; return; }
+      setCustomSihua(g, quad);
+    };
+    box.onclick = (e) => {
+      const b = e && e.target && e.target.closest ? e.target.closest('[data-csreset],[data-csclear]') : null;
+      if (!b || !b.dataset) return;
+      if (b.dataset.csclear) { writeSchoolStore({ ...readSchoolStore(), customSihua: '' }); submit(); box.innerHTML = customSihuaHtml(); bindCustomSihua(); return; }
+      setCustomSihua(+b.dataset.csreset, null);
+    };
   }
 
   // ---------------------------------------------------------- 門派設定
@@ -2848,6 +2927,7 @@
       '<label>戊干四化' + sel('schWu', sihuaMap(Z.WU_VARIANTS), s.wu) + '</label>' +
       '<label>壬干四化' + sel('schRen', sihuaMap(Z.REN_VARIANTS), s.ren) + '</label>' +
       '<label>癸干四化' + sel('schGui', sihuaMap(Z.GUI_VARIANTS), s.gui) + '</label>' +
+      '<div id="schCustomSihua">' + customSihuaHtml() + '</div>' +
       '<label>換年分界（正月初一／立春）' + sel('schYearSwitch', Z.YEAR_SWITCH_OPTIONS, s.yearSwitch) + '</label>' +
       '<label>晚子時（23:00–24:00）' + sel('schLateZi', Z.LATE_ZI_OPTIONS, s.lateZi) + '</label>' +
       '<label>閏月' + sel('schLeap', Z.LEAP_OPTIONS, s.leap) + '</label>' +
@@ -2876,6 +2956,7 @@
       '<div style="margin-top:10px"><button type="button" class="btn secondary" id="schReset">恢復大耕預設</button></div>' +
       '</div>';
     showSheet(html);
+    bindCustomSihua();
     const apply = () => {
       $('geng').value = $('schGeng').value;
       writeSchoolStore({
@@ -2887,6 +2968,7 @@
         brightnessSchool: $('schBrightnessSchool').value,
         chartMode: $('schChartMode').value,
         childhood: $('schChildhood').value, multipleBirthPalace: $('schMultiPalace').value,
+        customSihua: readSchoolStore().customSihua, // 自訂四化另由下方逐干編輯，這裡原樣保留
       });
       state.twin = Number($('schTwin').value);
       const lv = $('schLabels').value;
@@ -4431,6 +4513,8 @@
   /** 全螢幕看盤：只留命盤（其餘以 CSS 隱藏），瀏覽器支援時一併進入系統全螢幕 */
   function setBoardFullscreen(on) {
     state.boardFull = !!on;
+    if (!on && state.projector) { state.projector = false; applyPrefs(); if (state.chart) draw(); }
+    renderProjectorBar();
     if (document.body && document.body.classList) document.body.classList.toggle('board-full', state.boardFull);
     let x = $('boardFullExit');
     if (on && !x && document.createElement && document.body) {
@@ -4449,6 +4533,228 @@
     } catch (e) { /* 不支援系統全螢幕時只用版面全螢幕 */ }
     setBoardZoom(1);
     drawFlying();
+  }
+
+  // ---------------------------------------------------------- 講解步驟（N1；同 App lesson_part.dart）
+  const LSN = () => window.ZiweiLesson;
+  /** 目前命盤（已儲存）的講解步驟 */
+  function lessonSteps() {
+    const s = savedEntry();
+    return LSN() && s ? LSN().stepsOf(s.lessonSteps) : [];
+  }
+  function lessonPalaceLabel(i) {
+    const n = state.chart ? pn(state.chart.palaces[i].name) : '';
+    return (n ? (n.endsWith('宮') ? n : n + '宮') : '') + '（' + Z.ZHI[i] + '）';
+  }
+  function writeLessonSteps(steps) {
+    const k = histKey(currentInput());
+    saveList('ziwei.history', history().map((i) => {
+      if (histKey(i) !== k) return i;
+      const r = { ...i };
+      if (steps.length) r.lessonSteps = steps.map(LSN().stepJson); else delete r.lessonSteps;
+      return r;
+    }));
+  }
+  /** 把目前畫面記成一步 */
+  function captureLessonStep(note) {
+    const ov = state.ov;
+    const a = state.anno;
+    return LSN().stepOf({
+      note,
+      palace: state.hlIdx != null ? state.hlIdx : state.flySource,
+      year: ov ? ov.year : null,
+      month: ov && state.flow ? state.flow.month : null,
+      monthLeap: !!(ov && state.flow && state.flow.leap),
+      reveal: state.reveal,
+      hidden: (a && a.layers ? a.layers : []).map((l, k) => (l && l.h ? k : -1)).filter((k) => k >= 0),
+    });
+  }
+  /** 套用一步：流年流月、逐步揭露、選宮與飛星、筆跡圖層 */
+  function applyLessonStep(s) {
+    $('year').value = s.year == null ? '' : String(s.year);
+    state.flow = s.year != null && s.month != null ? { month: s.month, leap: !!s.monthLeap, day: null, hour: null } : null;
+    state.ptab = s.month != null ? '流月' : '流年';
+    state.reveal = s.reveal;
+    submit();
+    const a = state.anno;
+    if (a && AN && a.layers && a.layers.some((l, k) => !!l.h !== s.hidden.includes(k))) {
+      let d = annoDoc();
+      a.layers.forEach((l, k) => { d = AN.setLayerHidden(d, k, s.hidden.includes(k)); });
+      annoCommit(a.strokes, d.layers);
+    }
+    state.flySource = s.palace;
+    state.flyHidden = false;
+    highlight(s.palace);
+    drawFlying();
+    renderRevealBar();
+  }
+  function startLesson(i) {
+    const steps = lessonSteps();
+    if (!steps.length) return;
+    state.lessonAt = Math.max(0, Math.min(steps.length - 1, i || 0));
+    applyLessonStep(steps[state.lessonAt]);
+    renderProjectorBar();
+  }
+  function stepLesson(d) {
+    const steps = lessonSteps();
+    if (state.lessonAt == null || !steps.length) return;
+    const next = Math.max(0, Math.min(steps.length - 1, state.lessonAt + d));
+    if (next === state.lessonAt) return;
+    state.lessonAt = next;
+    applyLessonStep(steps[next]);
+  }
+  function endLesson() {
+    state.lessonAt = null;
+    state.reveal = null;
+    if (state.chart) draw();
+    renderRevealBar();
+    renderProjectorBar();
+  }
+  /** 講解中：盤面上方顯示第幾步與講稿（放在逐步揭露列的位置） */
+  function lessonBarHtml() {
+    const steps = lessonSteps();
+    const i = Math.max(0, Math.min(steps.length - 1, state.lessonAt || 0));
+    const note = steps[i] ? steps[i].note : '';
+    return '<button type="button" class="mini" data-ls="prev"' + (i > 0 ? '' : ' disabled') + ' title="上一步（←）">‹</button>' +
+      '<span class="ls-text"><b>講解 ' + (i + 1) + '/' + steps.length + '</b>' + (note ? '<span class="ls-note">' + escHtml(note) + '</span>' : '') + '</span>' +
+      '<button type="button" class="mini" data-ls="next"' + (i < steps.length - 1 ? '' : ' disabled') + ' title="下一步（→）">›</button>' +
+      '<button type="button" class="mini" data-ls="end" title="結束講解">✕</button>';
+  }
+  /** 講解步驟面板（同 App _openLessonSheet） */
+  function openLesson() {
+    if (!state.chart || !LSN()) return;
+    if (!savedEntry()) { $('hint').textContent = '講解步驟存在命盤紀錄裡，請先儲存這張命盤'; return; }
+    const render = () => {
+      const steps = lessonSteps();
+      const editing = state.lessonEditing;
+      showSheet('<h2>講解步驟</h2><p class="meta">先把盤面調到要講的樣子（選宮、流年流月、逐步揭露、筆跡圖層），再寫講稿按「記下目前畫面」。講解時按下一步自動切換。</p>' +
+        '<textarea id="lsNote" rows="3" maxlength="' + LSN().MAX_NOTE + '" placeholder="這一步的講稿，例如：先看命宮主星，再看三方四正">' +
+        (editing != null && steps[editing] ? escHtml(steps[editing].note) : '') + '</textarea>' +
+        '<div class="cmenu-row">' +
+        (editing != null
+          ? '<button type="button" class="pchip on" data-act="lsSaveNote" data-v="' + editing + '">更新第 ' + (editing + 1) + ' 步講稿</button><button type="button" class="mini" data-act="lsCancel">取消</button>'
+          : '<button type="button" class="pchip on" data-act="lsAdd"' + (steps.length >= LSN().MAX_STEPS ? ' disabled' : '') + '>📷 記下目前畫面</button>') +
+        '<button type="button" class="pchip" data-act="lsPlay" data-v="0"' + (steps.length ? '' : ' disabled') + '>▶ 開始講解</button>' +
+        '<button type="button" class="pchip" data-act="lsCopy"' + (steps.length ? '' : ' disabled') + '>複製講稿</button></div>' +
+        (steps.length ? steps.map((s, i) => '<div class="tch ls-step"><span class="k">' + (i + 1) + '. ' + escHtml(s.note || '（沒有講稿）') + '</span>' +
+          '<span class="v"><small>' + escHtml(LSN().summary(s, lessonPalaceLabel)) + '</small><br>' +
+          '<button type="button" class="mini" data-act="lsPlay" data-v="' + i + '">從這步講</button>' +
+          '<button type="button" class="mini" data-act="lsEdit" data-v="' + i + '">改講稿</button>' +
+          '<button type="button" class="mini" data-act="lsRecap" data-v="' + i + '">改成目前畫面</button>' +
+          (i > 0 ? '<button type="button" class="mini" data-act="lsUp" data-v="' + i + '">上移</button>' : '') +
+          (i < steps.length - 1 ? '<button type="button" class="mini" data-act="lsDown" data-v="' + i + '">下移</button>' : '') +
+          '<button type="button" class="mini" data-act="lsDel" data-v="' + i + '">刪除</button></span></div>').join('')
+          : '<p class="meta">還沒有步驟</p>'));
+    };
+    state.lessonEditing = null;
+    render();
+    state.sheetAct = (d) => {
+      const steps = lessonSteps();
+      const i = Number(d.v);
+      const note = () => ($('lsNote') ? String($('lsNote').value || '') : '');
+      switch (d.act) {
+        case 'lsAdd': writeLessonSteps(steps.concat([captureLessonStep(note())])); break;
+        case 'lsEdit': state.lessonEditing = i; break;
+        case 'lsCancel': state.lessonEditing = null; break;
+        case 'lsSaveNote': if (steps[i]) { steps[i] = LSN().stepOf({ ...LSN().stepJson(steps[i]), note: note() }); writeLessonSteps(steps); } state.lessonEditing = null; break;
+        case 'lsRecap': if (steps[i]) { steps[i] = captureLessonStep(steps[i].note); writeLessonSteps(steps); } break;
+        case 'lsUp': if (i > 0) { steps.splice(i - 1, 0, steps.splice(i, 1)[0]); writeLessonSteps(steps); } break;
+        case 'lsDown': if (i < steps.length - 1) { steps.splice(i + 1, 0, steps.splice(i, 1)[0]); writeLessonSteps(steps); } break;
+        case 'lsDel': steps.splice(i, 1); writeLessonSteps(steps); break;
+        case 'lsCopy': {
+          const s = savedEntry();
+          const title = state.privacy || !s || !s.name ? '這張命盤' : s.name;
+          const text = LSN().script(title, steps, lessonPalaceLabel);
+          try { navigator.clipboard.writeText(text); } catch (e) { /* 不支援剪貼簿時略過 */ }
+          state.lessonScript = text;
+          $('hint').textContent = '已複製講稿（' + steps.length + ' 步）';
+          return;
+        }
+        case 'lsPlay': state.sheetAct = null; closeSheet(); startLesson(i); return;
+        default: return;
+      }
+      render();
+    };
+  }
+
+  /** 逐步揭露：這一層是否已打開（未開啟揭露時全部顯示；同 App _revealAt） */
+  function revealAt(step) { return state.reveal == null || state.reveal >= step; }
+  function startReveal() { state.reveal = 0; if (state.chart) draw(); renderRevealBar(); renderProjectorBar(); }
+  function endReveal() { state.reveal = null; if (state.chart) draw(); renderRevealBar(); renderProjectorBar(); }
+  function stepReveal(d) {
+    if (state.reveal == null) return;
+    const next = Math.max(0, Math.min(PR.REVEAL_STEPS.length - 1, state.reveal + d));
+    if (next !== state.reveal) { state.reveal = next; if (state.chart) draw(); }
+  }
+  /** 盤面上方的逐步揭露列（同 App _revealBar） */
+  function renderRevealBar() {
+    const bar = $('revealBar');
+    if (!bar) return;
+    // 講解中由步驟控制揭露，這一列改顯示講解列（同 App _lessonBar）
+    if (state.lessonAt != null) {
+      bar.innerHTML = lessonBarHtml();
+      bar.onclick = (e) => {
+        const b = e && e.target && e.target.closest ? e.target.closest('[data-ls]') : null;
+        if (!b || !b.dataset || b.disabled) return;
+        if (b.dataset.ls === 'end') { endLesson(); return; }
+        stepLesson(b.dataset.ls === 'prev' ? -1 : 1);
+      };
+      return;
+    }
+    if (state.reveal == null) { bar.innerHTML = ''; return; }
+    const r = state.reveal, last = PR.REVEAL_STEPS.length - 1;
+    bar.innerHTML = '<b title="' + escHtml(PR.REVEAL_STEP_DESC[r]) + '">逐步揭露 ' + (r + 1) + '/' + PR.REVEAL_STEPS.length + '・' + PR.REVEAL_STEPS[r] + '</b>' +
+      '<button type="button" class="mini" data-rv="prev"' + (r > 0 ? '' : ' disabled') + ' title="上一步（←）">‹</button>' +
+      '<button type="button" class="pchip on" data-rv="next"' + (r < last ? '' : ' disabled') + '>' + (r < last ? '下一步：' + PR.REVEAL_STEPS[r + 1] : '已全部打開') + '</button>' +
+      '<button type="button" class="mini" data-rv="all"' + (r < last ? '' : ' disabled') + '>全部打開</button>' +
+      '<button type="button" class="mini" data-rv="end" title="結束逐步揭露">✕</button>';
+    bar.onclick = (e) => {
+      const b = e && e.target && e.target.closest ? e.target.closest('[data-rv]') : null;
+      if (!b || !b.dataset || b.disabled) return;
+      const v = b.dataset.rv;
+      if (v === 'end') { endReveal(); return; }
+      if (v === 'all') { state.reveal = last; if (state.chart) draw(); return; }
+      stepReveal(v === 'prev' ? -1 : 1);
+    };
+  }
+
+  /** 投影／上課模式：全螢幕＋字放大＋自動隱私遮罩（不存檔，離開全螢幕即結束；同 App _startProjector） */
+  function startProjector() {
+    state.projector = true;
+    applyPrefs();
+    if (!state.boardFull) setBoardFullscreen(true);
+    if (state.chart) draw();
+    renderProjectorBar();
+  }
+  /** 投影頂列：只顯示歲數、聚焦遮罩、離開（同 App _projectorBar） */
+  function renderProjectorBar() {
+    let bar = $('projBar');
+    if (!bar && state.projector && document.createElement && document.body) {
+      bar = document.createElement('div');
+      bar.id = 'projBar';
+      document.body.appendChild(bar);
+    }
+    if (!bar) return;
+    if (bar.style) bar.style.display = state.projector ? '' : 'none';
+    if (!state.projector) { bar.innerHTML = ''; return; }
+    const p = prefs();
+    bar.innerHTML = '<b>投影上課</b>' +
+      '<button type="button" class="pchip' + (PR.projectorAgeOnlyOf(p) ? ' on' : '') + '" data-proj="age" title="中宮不列生日與時間，改顯示虛歲">只顯示歲數</button>' +
+      '<button type="button" class="pchip' + (PR.focusMaskOf(p) ? ' on' : '') + '" data-proj="focus" title="' + escHtml(BOARD_LAYER_TIPS.focus) + '">聚焦</button>' +
+      '<button type="button" class="pchip' + (state.reveal != null ? ' on' : '') + '" data-proj="reveal" title="從只有宮名開始，依序打開主星、四化、輔煞、運限">逐步揭露</button>' +
+      (lessonSteps().length ? '<button type="button" class="pchip' + (state.lessonAt != null ? ' on' : '') + '" data-proj="lesson" title="依記下的步驟逐步講解（→ 下一步）">講解步驟</button>' : '') +
+      '<button type="button" class="mini" data-proj="exit">✕ 離開投影（Esc）</button>';
+    bar.onclick = (e) => {
+      const b = e && e.target && e.target.closest ? e.target.closest('[data-proj]') : null;
+      if (!b || !b.dataset) return;
+      if (b.dataset.proj === 'exit') { setBoardFullscreen(false); return; }
+      if (b.dataset.proj === 'reveal') { if (state.reveal == null) startReveal(); else endReveal(); return; }
+      if (b.dataset.proj === 'lesson') { if (state.lessonAt == null) startLesson(0); else endLesson(); return; }
+      if (b.dataset.proj === 'age') applyBoardPatch({ projectorAgeOnly: !PR.projectorAgeOnlyOf(prefs()) });
+      if (b.dataset.proj === 'focus') { applyBoardPatch({ focusMask: !PR.focusMaskOf(prefs()) }); highlight(state.hlIdx); renderModeBar(); }
+      if (state.chart) draw();
+      renderProjectorBar();
+    };
   }
 
   // ---------------------------------------------------------- 宮位筆記（存在已儲存命盤的 palaceNotes，隨備份與 App 互通）
@@ -6744,7 +7050,7 @@
     huoLing: 'ziwei.huoLing', tianma: 'ziwei.tianma',
     xiaoxian: 'ziwei.xiaoxian', shenshaRule: 'ziwei.shenshaRule',
     flowStarLevel: 'ziwei.flowStarLevel', brightnessSchool: 'ziwei.brightnessSchool', chartMode: 'ziwei.chartMode',
-    childhood: 'ziwei.childhood', multipleBirthPalace: 'ziwei.multipleBirthPalace',
+    childhood: 'ziwei.childhood', multipleBirthPalace: 'ziwei.multipleBirthPalace', customSihua: 'ziwei.customSihua',
   };
   function readSchoolStore() {
     const raw = { geng: $('geng').value };
@@ -8173,6 +8479,14 @@
       document.addEventListener('keydown', (e) => {
         if (e && e.key === 'Escape' && state.dual) { closeDual(); return; }
         if (e && e.key === 'Escape' && state.boardFull) setBoardFullscreen(false);
+        // 講解步驟優先，其次逐步揭露：全螢幕時 →／空白鍵／PageDown 下一步、←／PageUp 上一步（同 App 全螢幕鍵盤）
+        if (e && state.boardFull && state.lessonAt != null) {
+          if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { if (e.preventDefault) e.preventDefault(); stepLesson(1); }
+          if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (e.preventDefault) e.preventDefault(); stepLesson(-1); }
+        } else if (e && state.boardFull && state.reveal != null) {
+          if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { if (e.preventDefault) e.preventDefault(); stepReveal(1); }
+          if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (e.preventDefault) e.preventDefault(); stepReveal(-1); }
+        }
       });
     }
     $('periodBar').onclick = onPeriodClick;

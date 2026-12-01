@@ -26,6 +26,7 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
       _localHttp = false,
       _restoreSettings = false,
       _encrypt = false,
+      _autoCheck = false,
       _obscureEnc = true;
   String _status = '';
   @override
@@ -39,6 +40,38 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
         TextEditingController(text: config['encryptPass'] as String? ?? '');
     _localHttp = config['allowLocalHttp'] == true;
     _encrypt = config['encrypt'] == true;
+    _autoCheck = config['autoCheck'] == true;
+  }
+
+  /// 目前填的連線設定（存進 settings['webdav']；密碼由儲存層另存，不進備份）
+  Map<String, dynamic> _config() => {
+        'url': _url.text.trim(),
+        'user': _user.text.trim(),
+        'pass': _pass.text,
+        'allowLocalHttp': _localHttp,
+        'encrypt': _encrypt,
+        'encryptPass': _encPass.text,
+        'autoCheck': _autoCheck,
+      };
+
+  /// 切換「開 App 時自動檢查」：連同目前填的連線設定立即存檔
+  Future<void> _setAutoCheck(bool v) async {
+    if (v && _url.text.trim().isEmpty) {
+      setState(() => _status = '請先填寫 WebDAV 網址再開啟自動檢查');
+      return;
+    }
+    setState(() => _autoCheck = v);
+    final local = LibraryData.fromJson(jsonDecode(jsonEncode(widget.library().toJson())) as Map);
+    final original = canonical(local.toJson());
+    local.settings['webdav'] = _config();
+    final ok = await widget.save(local, original);
+    if (mounted) {
+      setState(() => _status = !ok
+          ? '設定未保存，請重試'
+          : v
+              ? '已開啟：之後開 App 會自動檢查雲端是否有本機還沒合併的變動（只提示，不會自動上傳或下載）'
+              : '已關閉開 App 自動檢查');
+    }
   }
 
   @override
@@ -444,14 +477,7 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
           throw const FormatException('已勾選雲端端對端加密，請先輸入至少 4 個字元的加密密碼');
         }
       }
-      local.settings['webdav'] = {
-        'url': _url.text.trim(),
-        'user': _user.text.trim(),
-        'pass': _pass.text,
-        'allowLocalHttp': _localHttp,
-        'encrypt': _encrypt,
-        'encryptPass': _encPass.text,
-      };
+      local.settings['webdav'] = _config();
       if (action == 'test') {
         final message = await client.testConnection();
         if (mounted) setState(() => _status = message);
@@ -593,6 +619,14 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
                   onChanged: _busy
                       ? null
                       : (v) => setState(() => _localHttp = v == true)),
+              SwitchListTile(
+                  key: const ValueKey('webdav-auto-check-switch'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('開 App 時自動檢查雲端'),
+                  subtitle: const Text('雲端有本機還沒合併的變動時提示；只比對，不會自動上傳或下載',
+                      style: TextStyle(fontSize: 11)),
+                  value: _autoCheck,
+                  onChanged: _busy ? null : _setAutoCheck),
               CheckboxListTile(
                   title: const Text('一併採用雲端門派與顯示設定'),
                   value: _restoreSettings,

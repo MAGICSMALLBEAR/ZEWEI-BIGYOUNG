@@ -29,8 +29,8 @@ extension _BoardUi on _ChartPageState {
         // 寬螢幕中欄高度有限時，改以高度為準讓整盤放得進視窗
         // 外圍標方位時留寬一點的邊，方位字放在邊上
         final pad = _showDirections ? 18.0 : 12.0;
-        // 畫筆／縮放列放在盤面下方（不壓在宮格上），高度先扣掉
-        const barH = 44.0;
+        // 畫筆／縮放列放在盤面下方（不壓在宮格上），高度先扣掉；逐步揭露列在盤面上方
+        final barH = 44.0 + (_lessonAt != null ? 72.0 : _reveal != null ? 40.0 : 0);
         var cw = (constraints.maxWidth - pad * 2) / 4;
         if (constraints.hasBoundedHeight) {
           cw = math.min(cw, (constraints.maxHeight - pad * 2 - barH) / 5);
@@ -44,6 +44,11 @@ extension _BoardUi on _ChartPageState {
 
         final scale = _zoomCtrl.value.getMaxScaleOnAxis();
         return Column(mainAxisSize: MainAxisSize.min, children: [
+          // 講解中由步驟控制揭露，不另顯示揭露列
+          if (_lessonAt != null)
+            _lessonBar(boardW)
+          else if (_reveal != null)
+            _revealBar(boardW),
           SizedBox(
             width: boardW,
             height: boardH,
@@ -88,7 +93,7 @@ extension _BoardUi on _ChartPageState {
                           key: const ValueKey('annotation-layer'),
                           child: AnnotationLayer(controller: _annot, askText: _askAnnotationText),
                         ),
-                        if (_selfHuaArrows && !_shownTrace)
+                        if (_selfHuaArrows && !_shownTrace && _revealAt(2))
                           Positioned.fill(
                             key: const ValueKey('self-hua-arrows'),
                             child: IgnorePointer(
@@ -121,7 +126,7 @@ extension _BoardUi on _ChartPageState {
                               ),
                             ),
                           )
-                        else if (_shownFlying != null)
+                        else if (_shownFlying != null && _revealAt(2))
                           Positioned.fill(
                             child: IgnorePointer(
                               child: CustomPaint(
@@ -155,7 +160,7 @@ extension _BoardUi on _ChartPageState {
           SizedBox(
             key: const ValueKey('board-tool-row'),
             width: boardW,
-            height: barH,
+            height: 44,
             child: Align(
               alignment: Alignment.centerRight,
               child: FittedBox(
@@ -234,38 +239,43 @@ extension _BoardUi on _ChartPageState {
 
   Widget _palaceTile(Kb kb, zw.Palace p, double cw, double ch) {
     final sv = _overlay;
-    final stars = p.stars.where(kb.isMain).toList();
+    // 逐步揭露（N6）：0 宮名 → 1 主星 → 2 四化 → 3 輔煞 → 4 運限；未開啟時全部顯示
+    final stars = _revealAt(1) ? p.stars.where(kb.isMain).toList() : <String>[];
     final hidden = _hiddenStars;
-    final aux =
-        visibleAux(p.stars.where((s) => !kb.isMain(s)).toList(), _density)
+    final aux = !_revealAt(3)
+        ? <String>[]
+        : visibleAux(p.stars.where((s) => !kb.isMain(s)).toList(), _density)
             .where((s) => !starHidden(s, hidden, auxStar: true))
             .toList();
-    final shensha = _showShensha
+    final shensha = _showShensha && _revealAt(3)
         ? ss
             .shenshaByPalace(_chart!,
                 includeExtended: _showExtendedStars)[p.index]
             .where((s) => !starHidden(s, hidden))
             .toList()
         : const <String>[];
-    final gods = _showTwelveGods ? ss.twelveGodsOf(_chart!) : null;
+    final gods = _showTwelveGods && _revealAt(3) ? ss.twelveGodsOf(_chart!) : null;
     final arrows = _selfHuaArrows;
-    final borrowed = stars.isNotEmpty
+    final borrowed = stars.isNotEmpty || !_revealAt(1)
         ? const <String>[]
         : _chart!.palaces[zw.opposite(p.index)].stars.where(kb.isMain).toList();
-    final dim = _shownTrace && !_traceFocus.contains(p.index);
+    final dim = (_shownTrace && !_traceFocus.contains(p.index)) ||
+        (!_shownTrace && _focusMask && _selected != null && !focusSet(_selected!).contains(p.index));
 
     // 自化計算（自化忌、自化祿、自化權、自化科）
     final pGanIdx = zw.ganChars.indexOf(p.gan);
     final pSihua = zw.sihuaQuad(pGanIdx, _chart!.geng, _chart!.school);
     final hh = _hiddenHua;
-    final selfJi = !arrows && !hh.contains('忌') && p.stars.contains(pSihua[3]);
-    final selfLu = !hh.contains('祿') && p.stars.contains(pSihua[0]);
-    final selfQuan = !hh.contains('權') && p.stars.contains(pSihua[1]);
-    final selfKe = !hh.contains('科') && p.stars.contains(pSihua[2]);
+    final huaOn = _revealAt(2);
+    final selfJi = huaOn && !arrows && !hh.contains('忌') && p.stars.contains(pSihua[3]);
+    final selfLu = huaOn && !hh.contains('祿') && p.stars.contains(pSihua[0]);
+    final selfQuan = huaOn && !hh.contains('權') && p.stars.contains(pSihua[1]);
+    final selfKe = huaOn && !hh.contains('科') && p.stars.contains(pSihua[2]);
 
     // 流運星（流月／流日／流時）
     final activeFlow = (_monthP != null &&
             _activeTrace == null &&
+            _revealAt(4) &&
             !hidden.contains('periodHua'))
         ? (_hourP ?? _dayP ?? _monthP!)
         : null;
@@ -282,14 +292,14 @@ extension _BoardUi on _ChartPageState {
               if (!starHidden(gods[g.key]![p.index], hidden))
                 DisplayNames.name(g.key, gods[g.key]![p.index])
           ];
-    final ageRows = _showPalaceAges
+    final ageRows = _showPalaceAges && _revealAt(4)
         ? [
             ('流年', zw.annualAgesByPalace(_chart!)[p.index]),
             ('小限', zw.xiaoxianAgesByPalace(_chart!)[p.index]),
           ]
         : const <(String, List<int>)>[];
     final labelCount =
-        (sv != null && _activeTrace == null) ? _labelLayers.length : 0;
+        (sv != null && _activeTrace == null && _revealAt(4)) ? _labelLayers.length : 0;
 
     final plan = _palacePlan(context, p, stars, borrowed, aux, shensha, flowHere, godNames, ageRows, labelCount, cw, ch);
     if (_boardLayout == 'traditional') {
@@ -487,7 +497,7 @@ extension _BoardUi on _ChartPageState {
                           if (stars.isNotEmpty)
                             for (final s in stars)
                               vStar(s, color: _starPalette.major, size: 11 * f['main']!, weight: FontWeight.w700)
-                          else
+                          else if (_revealAt(1))
                             Padding(
                               padding: const EdgeInsets.only(right: 2),
                               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -525,7 +535,7 @@ extension _BoardUi on _ChartPageState {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (p.decade != null)
+                      if (p.decade != null && _revealAt(4))
                         Text(
                           '${p.decade![0]}~${p.decade![1]}',
                           style: TextStyle(
@@ -535,7 +545,7 @@ extension _BoardUi on _ChartPageState {
                             color: activeDecade ? pal.palaceName : pal.muted,
                           ),
                         ),
-                      if (_showPalaceAges || !(_hiddenStars.contains('misc') && _library.settings['showPalaceAges'] == false)) ...[
+                      if (_revealAt(4) && (_showPalaceAges || !(_hiddenStars.contains('misc') && _library.settings['showPalaceAges'] == false))) ...[
                         Text(
                           '流年:${annualAges.take(6).join(',')}',
                           style: TextStyle(fontSize: 6.5 * f['period']!, height: 1.1, color: pal.muted),
@@ -566,7 +576,7 @@ extension _BoardUi on _ChartPageState {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            if (sv != null && _activeTrace == null)
+                            if (sv != null && _activeTrace == null && _revealAt(4))
                               for (final (layer, per) in _labelLayers)
                                 Padding(
                                   padding: const EdgeInsets.only(right: 2.5),
@@ -651,6 +661,7 @@ extension _BoardUi on _ChartPageState {
     final hiddenGroups = packed.hiddenGroups;
 
     return Positioned(
+      key: ValueKey('cell-${p.index}'),
       left: pos[0] * cw,
       top: pos[1] * ch,
       width: cw,
@@ -676,7 +687,7 @@ extension _BoardUi on _ChartPageState {
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
-                              p.decade == null
+                              p.decade == null || !_revealAt(4)
                                   ? ''
                                   : '${p.decade![0]}-${p.decade![1]}',
                               style: TextStyle(
@@ -865,7 +876,7 @@ extension _BoardUi on _ChartPageState {
                                 ],
                               ),
                             ),
-                          if (stars.isEmpty)
+                          if (stars.isEmpty && _revealAt(1))
                             Text(
                                 '空宮${borrowed.isEmpty ? '' : '\n（借 ${borrowed.join('、')}）'}',
                                 textAlign: TextAlign.center,
@@ -1068,6 +1079,7 @@ extension _BoardUi on _ChartPageState {
 
   /// 這顆星在各層的四化（盤面小標籤用）
   List<(String, String)> _huaList(String star) => [
+        if (_revealAt(2))
         for (final h in zw.huaInLayers(
             _chart!,
             _hiddenStars.contains('periodHua') ? const [('本命', null)] : _layers,
@@ -1367,7 +1379,8 @@ extension _BoardUi on _ChartPageState {
       CenterContext(
         chart: chart,
         overlay: _overlay,
-        privacy: _privacyMode,
+        privacy: _privacyMode || _projector,
+        ageOnly: _projector && _projectorAgeOnly,
         record: _activeRecord,
         sharedText: _library.settings['centerText'] as String? ?? '',
         monthLabel: _monthP?.label,

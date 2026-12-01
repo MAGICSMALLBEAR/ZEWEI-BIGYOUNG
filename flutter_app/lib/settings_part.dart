@@ -3,6 +3,99 @@ part of 'main.dart';
 // 門派設定（自 main.dart 拆出；與 _ChartPageState 共用狀態）
 
 extension _SettingsUi on _ChartPageState {
+  // ------------------------------------------------------------ 自訂十干四化（門派 customSihua；同 PWA app.js customSihuaHtml）
+  List<Widget> _customSihuaItems(void Function(zw.School) apply) {
+    final custom = zw.parseCustomSihua(_school.customSihua);
+    final muted = TextStyle(fontSize: 11, color: dk(const Color(0xFF8A8378)));
+    return [
+      const SizedBox(height: 12),
+      Row(children: [
+        const Expanded(child: Text('自訂十干四化', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+        if (custom.isNotEmpty)
+          TextButton(
+            key: const ValueKey('custom-sihua-clear'),
+            onPressed: () => apply(_school.copyWith(customSihua: '')),
+            child: const Text('全部恢復'),
+          ),
+      ]),
+      Text('依自己採用的派別逐干改祿權科忌；自訂的干優先於上面的庚戊壬癸選項，會影響生年、宮干、運限四化與飛星', style: muted),
+      for (var g = 0; g < 10; g++)
+        () {
+          final q = zw.sihuaQuad(g, _school.geng, _school);
+          final mine = custom.containsKey(g);
+          return ListTile(
+            key: ValueKey('custom-sihua-${zw.ganChars[g]}'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
+            leading: Text(zw.ganChars[g], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            title: Text('${q[0]}祿、${q[1]}權、${q[2]}科、${q[3]}忌',
+                style: TextStyle(fontSize: 13, fontWeight: mine ? FontWeight.w700 : null)),
+            subtitle: mine ? Text('已自訂', style: muted) : null,
+            trailing: const Icon(Icons.edit_outlined, size: 18),
+            onTap: () => _editCustomSihua(g, apply),
+          );
+        }(),
+    ];
+  }
+
+  /// 改一個天干的祿權科忌（四顆星不可重複）
+  Future<void> _editCustomSihua(int gan, void Function(zw.School) apply) async {
+    final current = [...zw.sihuaQuad(gan, _school.geng, _school)];
+    final defaultQuad = zw.sihuaQuad(gan, _school.geng, _school.copyWith(customSihua: ''));
+    final picked = await showDialog<List<String>?>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) {
+          final dup = current.toSet().length != 4;
+          return AlertDialog(
+            title: Text('${zw.ganChars[gan]}干四化'),
+            content: Column(mainAxisSize: MainAxisSize.min, children: [
+              for (var i = 0; i < 4; i++)
+                Row(children: [
+                  SizedBox(width: 40, child: Text('化${'祿權科忌'[i]}', style: const TextStyle(fontWeight: FontWeight.w600))),
+                  Expanded(
+                    child: DropdownButton<String>(
+                      key: ValueKey('custom-sihua-pick-$i'),
+                      isExpanded: true,
+                      value: current[i],
+                      items: [for (final s in zw.sihuaStarChoices) DropdownMenuItem(value: s, child: Text(s))],
+                      onChanged: (v) => update(() => current[i] = v!),
+                    ),
+                  ),
+                ]),
+              if (dup) const Text('四顆星不能重複', style: TextStyle(color: Colors.red, fontSize: 12)),
+              Text('預設：${defaultQuad[0]}祿、${defaultQuad[1]}權、${defaultQuad[2]}科、${defaultQuad[3]}忌',
+                  style: const TextStyle(fontSize: 11)),
+            ]),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+              TextButton(
+                key: const ValueKey('custom-sihua-reset'),
+                onPressed: () => Navigator.pop(ctx, const <String>[]),
+                child: const Text('恢復預設'),
+              ),
+              FilledButton(
+                key: const ValueKey('custom-sihua-save'),
+                onPressed: dup ? null : () => Navigator.pop(ctx, current),
+                child: const Text('套用'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (picked == null) return;
+    final map = {...zw.parseCustomSihua(_school.customSihua)};
+    if (picked.isEmpty || picked.join(',') == defaultQuad.join(',')) {
+      map.remove(gan);
+    } else {
+      map[gan] = picked;
+    }
+    final raw = [for (final e in map.entries) '${zw.ganChars[e.key]}:${e.value.join(',')}'].join(';');
+    apply(_school.copyWith(customSihua: zw.normalizeCustomSihua(raw)));
+  }
+
   // ------------------------------------------------------------ 門派設定
   void _openSettings() {
     Widget group(String title, String note, Map<String, String> options,
@@ -60,6 +153,7 @@ extension _SettingsUi on _ChartPageState {
             (v) => apply(_school.copyWith(ren: v))),
         group('癸干四化', '部分派別癸干化科用太陽替代太陰', gui, _school.gui,
             (v) => apply(_school.copyWith(gui: v))),
+        ..._customSihuaItems(apply),
         group(
             '換年分界（正月初一／立春）',
             '影響立春前後出生的年干支、五虎遁、五行局與生年四化',

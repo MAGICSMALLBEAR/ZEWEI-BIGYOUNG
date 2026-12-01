@@ -10,6 +10,7 @@ const List<(String, String)> boardLayerChips = [
   ('shensha', '神煞'),
   ('zuoyou', '左右'),
   ('changqu', '昌曲'),
+  ('focus', '聚焦'),
 ];
 
 const Map<String, String> boardLayerTips = {
@@ -18,12 +19,14 @@ const Map<String, String> boardLayerTips = {
   'shensha': '列出神煞雜曜',
   'zuoyou': '顯示左輔、右弼（依生月）',
   'changqu': '顯示文昌、文曲（依生時）',
+  'focus': '聚焦遮罩：點宮位時，本宮、三方四正、夾宮、暗合以外的宮調暗',
 };
 
 extension _ChartMenuUi on _ChartPageState {
   bool _layerOn(String key) => switch (key) {
         'selfHua' => _selfHuaArrows,
         'shensha' => _showShensha,
+        'focus' => _focusMask,
         _ => !_hiddenStars.contains(key),
       };
 
@@ -34,6 +37,8 @@ extension _ChartMenuUi on _ChartPageState {
         return _applyBoardSettings({'selfHuaDisplay': on ? 'arrow' : 'badge'});
       case 'shensha':
         return _setShowShensha(on);
+      case 'focus':
+        return _applyBoardSettings({'focusMask': on});
     }
     final next = {..._hiddenStars};
     on ? next.remove(key) : next.add(key);
@@ -80,8 +85,116 @@ extension _ChartMenuUi on _ChartPageState {
     ]);
   }
 
+  /// 逐步揭露：從只有宮名開始
+  void _startReveal() => _refresh(() => _reveal = 0);
+  void _endReveal() => _refresh(() => _reveal = null);
+
+  /// 上一步／下一步（停在第一步與最後一步）
+  void _stepReveal(int delta) {
+    if (_reveal == null) return;
+    final next = (_reveal! + delta).clamp(0, revealSteps.length - 1);
+    if (next != _reveal) _refresh(() => _reveal = next);
+  }
+
+  /// 盤面上方的逐步揭露列：第幾步、上一步、下一步、全部打開、結束
+  Widget _revealBar(double width) {
+    final r = _reveal!;
+    final last = revealSteps.length - 1;
+    return SizedBox(
+      key: const ValueKey('reveal-bar'),
+      width: width,
+      height: 40,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Tooltip(
+            message: revealStepDesc[r],
+            child: Text('逐步揭露 ${r + 1}/${revealSteps.length}・${revealSteps[r]}',
+                key: const ValueKey('reveal-label'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ),
+          const SizedBox(width: 6),
+          IconButton(
+            key: const ValueKey('reveal-prev'),
+            tooltip: '上一步（←）',
+            icon: const Icon(Icons.chevron_left),
+            onPressed: r > 0 ? () => _stepReveal(-1) : null,
+          ),
+          FilledButton.tonal(
+            key: const ValueKey('reveal-next'),
+            onPressed: r < last ? () => _stepReveal(1) : null,
+            child: Text(r < last ? '下一步：${revealSteps[r + 1]}' : '已全部打開'),
+          ),
+          TextButton(
+            key: const ValueKey('reveal-all'),
+            onPressed: r < last ? () => _refresh(() => _reveal = last) : null,
+            child: const Text('全部打開'),
+          ),
+          IconButton(
+            key: const ValueKey('reveal-end'),
+            tooltip: '結束逐步揭露',
+            icon: const Icon(Icons.close),
+            onPressed: _endReveal,
+          ),
+        ]),
+      ),
+    );
+  }
+
+  /// 投影／上課模式頂列：只顯示歲數、聚焦遮罩、離開
+  Widget _projectorBar() => Padding(
+        key: const ValueKey('projector-bar'),
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+        child: Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text('投影上課', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: dk(const Color(0xFF8A8378)))),
+          FilterChip(
+            key: const ValueKey('projector-age-only'),
+            label: const Text('只顯示歲數', style: TextStyle(fontSize: 12)),
+            tooltip: '中宮不列生日與時間，改顯示虛歲',
+            selected: _projectorAgeOnly,
+            showCheckmark: false,
+            visualDensity: VisualDensity.compact,
+            onSelected: (v) => _applyBoardSettings({'projectorAgeOnly': v}),
+          ),
+          FilterChip(
+            key: const ValueKey('projector-focus'),
+            label: const Text('聚焦', style: TextStyle(fontSize: 12)),
+            tooltip: boardLayerTips['focus'],
+            selected: _focusMask,
+            showCheckmark: false,
+            visualDensity: VisualDensity.compact,
+            onSelected: (v) => _applyBoardSettings({'focusMask': v}),
+          ),
+          FilterChip(
+            key: const ValueKey('projector-reveal'),
+            label: const Text('逐步揭露', style: TextStyle(fontSize: 12)),
+            tooltip: '從只有宮名開始，依序打開主星、四化、輔煞、運限',
+            selected: _reveal != null,
+            showCheckmark: false,
+            visualDensity: VisualDensity.compact,
+            onSelected: (v) => v ? _startReveal() : _endReveal(),
+          ),
+          if (_lessonSteps.isNotEmpty)
+            FilterChip(
+              key: const ValueKey('projector-lesson'),
+              label: const Text('講解步驟', style: TextStyle(fontSize: 12)),
+              tooltip: '依記下的步驟逐步講解（→ 下一步）',
+              selected: _lessonAt != null,
+              showCheckmark: false,
+              visualDensity: VisualDensity.compact,
+              onSelected: (v) => v ? _startLesson() : _endLesson(),
+            ),
+          TextButton.icon(
+            key: const ValueKey('projector-exit'),
+            icon: const Icon(Icons.close, size: 16),
+            label: const Text('離開投影（Esc）'),
+            onPressed: () => _setBoardFullscreen(false),
+          ),
+        ]),
+      );
+
   /// 盤面上方的圖層列（生年／自化／神煞／左右／昌曲）
-  Widget _layerChips() => Row(mainAxisSize: MainAxisSize.min, children: [
+  // 用 Wrap：特大字級的窄螢幕放不下一整列時換行（0.72.0 多了「聚焦」）
+  Widget _layerChips() => Wrap(crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 4, children: [
         const Text('圖層', style: TextStyle(fontSize: 12, color: Color(0xFF8A8378))),
         const SizedBox(width: 4),
         for (final (key, label) in boardLayerChips)
@@ -494,6 +607,11 @@ extension _ChartMenuUi on _ChartPageState {
         item('share', Icons.photo_camera_outlined, '命盤截圖', _share),
         item('ai', Icons.content_copy, '複製命盤問 AI', _copyChartText),
         item('intro', Icons.menu_book_outlined, '紫微斗數－初識命盤', () => _openEncyclopedia()),
+        item('projector', Icons.co_present_outlined, '投影上課模式', _startProjector, trailing: '全螢幕・自動遮生辰'),
+        item('lesson', Icons.co_present, '講解步驟', _openLessonSheet,
+            trailing: _savedCurrent == null ? '先儲存命盤' : '${_lessonSteps.length} 步'),
+        item('reveal', Icons.slideshow_outlined, _reveal == null ? '逐步揭露盤面' : '結束逐步揭露', _reveal == null ? _startReveal : _endReveal,
+            trailing: '宮名→主星→四化→輔煞→運限'),
         head('命例'),
         item('update', Icons.save_alt, saved == null ? '儲存這筆命例' : '更新這筆命例', _saveCurrentChart,
             trailing: saved == null ? null : recordLabel(saved)),

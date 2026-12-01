@@ -65,7 +65,7 @@
       const t = x.today || new Date();
       const name = String(r.name || '').trim();
       return {
-        '姓名': x.privacy && name ? '某君' : name,
+        '姓名': (x.privacy || x.ageOnly) && name ? '某君' : name,
         '關係': r.relationship || '', '分類': r.category || '', '性別': c.gender,
         '年干支': Z.GAN[c.yearGan] + Z.ZHI[c.yearZhi], '局數': c.bureau,
         '命宮': Z.ZHI[c.mingIndex] + '宮', '身宮': pn(c.palaces[c.shenIndex].name),
@@ -76,7 +76,9 @@
     }
 
     /** 中宮各行：[kind, value, label]；kind = title | summary | row | text | layers | hint */
-    function centerLines(x, layout) {
+    function centerLines(x0, layout) {
+      // ageOnly：投影／上課模式「只顯示歲數」，西曆一行改成虛歲、不列農曆（隱含隱私遮罩；同 App CenterContext.ageOnly）
+      const x = x0.ageOnly ? { ...x0, privacy: true } : x0;
       const c = x.chart, ov = x.ov, out = [];
       const row = (label, value) => out.push({ kind: 'row', label, value });
       layout.filter((i) => i.on).forEach(({ id }) => {
@@ -87,12 +89,14 @@
               (c.twinOrder === 2 ? '（次胎・遷移立極）' : c.twinOrder >= 3 ? '（第 ' + c.twinOrder + ' 胎・原盤' + c.school.multipleBirthPalace + '立極）' : '') });
             break;
           case 'solar': {
+            if (x.ageOnly) { if (ov) row('年齡', '虛歲 ' + ov.age); break; }
             // chart.birthTime 沒補零（4:56），自己用時、分組
             const hm = two(c.birthSolar.h) + ':' + two(c.birthSolar.mi || 0);
             row('西曆', x.privacy ? '****-**-**  ' + hm : c.birthSolar.y + '-' + two(c.birthSolar.m) + '-' + two(c.birthSolar.d) + '  ' + hm);
             break;
           }
           case 'lunar':
+            if (x.ageOnly) break;
             row('農曆', x.privacy ? Z.GAN[c.yearGan] + Z.ZHI[c.yearZhi] + '年〔生辰隱匿〕'
               : c.lunar.year + '年' + (c.lunar.isLeap ? '閏' : '') + c.lunar.month + '月' + c.lunar.day + '日');
             break;
@@ -375,6 +379,16 @@
   const hiddenHuaOf = (s) => (s && Array.isArray(s.hiddenHua) ? ['祿', '權', '科', '忌'].filter((h) => s.hiddenHua.includes(h)) : []);
   /** 向心自化畫成由對宮穿過中宮的長線 */
   const selfHuaLongOf = (s) => !!(s && s.selfHuaLong === true);
+  /** 逐步揭露盤面：宮名 → 主星 → 四化 → 輔星煞星 → 運限（同 App board_style.dart revealSteps） */
+  const REVEAL_STEPS = ['宮名', '主星', '四化', '輔煞', '運限'];
+  const REVEAL_STEP_DESC = ['只留宮名與宮干支，讓學員先猜', '加上十四主星（空宮標借對宮）', '加上生年、運限四化與自化、飛星',
+    '加上六吉六煞、雜曜、神煞與十二神', '加上大限歲數、運限宮名與流曜（完整盤）'];
+  /** 投影時盤面字級：主星、宮名放大 1.2 倍，其餘 1.1 倍（同 App board_style.dart projectorFont） */
+  const projectorFont = (f) => { const out = {}; Object.keys(f).forEach((k) => { out[k] = f[k] * (k === 'main' || k === 'name' ? 1.2 : 1.1); }); return out; };
+  /** 投影時中宮只顯示虛歲（設定 projectorAgeOnly，隨備份） */
+  const projectorAgeOnlyOf = (s) => !!(s && s.projectorAgeOnly === true);
+  /** 聚焦遮罩：選了宮位時，本宮、三方四正、夾宮、暗合以外的宮調暗（同 App board_style.dart focusMaskOf） */
+  const focusMaskOf = (s) => !!(s && s.focusMask === true);
   const BOARD_LAYOUTS = { classic: '現代卡片', traditional: '傳統直書' };
   const BOARD_LAYOUT_DESC = {
     classic: '現代卡片：橫排星曜、圓角標籤與自動收合（+N），手機單手好讀',
@@ -385,7 +399,7 @@
   const api = {
     BOARD_FONT_PARTS, BOARD_FONT_STEPS, boardFontOf, STAR_GROUP_LABELS, STAR_GROUP_NOTES, STAR_GROUP_NAMES, COMPACT_AUX_STARS,
     hiddenStarGroupsOf, starHidden, BOARD_MODES, BOARD_MODE_DESC, boardModeOf, densityPreset, boardModePreset,
-    SELF_HUA_DISPLAYS, selfHuaDisplayOf, hiddenHuaOf, selfHuaLongOf, BOARD_LAYOUTS, BOARD_LAYOUT_DESC, boardLayoutOf,
+    SELF_HUA_DISPLAYS, selfHuaDisplayOf, hiddenHuaOf, selfHuaLongOf, focusMaskOf, projectorFont, projectorAgeOnlyOf, REVEAL_STEPS, REVEAL_STEP_DESC, BOARD_LAYOUTS, BOARD_LAYOUT_DESC, boardLayoutOf,
     SELF_HUA_BADGE_STYLES, selfHuaBadgeStyleOf, selfHuaSymbol,
     BOARD_BORDER_STYLES, borderStyleOf, STAR_CATEGORIES, STAR_COLOR_PRESETS, DEFAULT_STAR_COLORS, starColorsOf,
     DISPLAY_NAME_GROUPS, DISPLAY_NAME_LABELS, normalizeDisplayNames, applyDisplayNames, displayName, annotatedName,
