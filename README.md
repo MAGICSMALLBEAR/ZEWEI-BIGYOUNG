@@ -15,7 +15,7 @@
   <a href="https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases">下載安裝檔</a>
 </p>
 
-> **目前版本 0.73.0+78**（原始碼；PWA 快取 `v83`）。已發布的最新安裝檔仍是 [GitHub Release v0.71.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.71.0)：Android `ziwei-0.71.0.apk`、iOS 未簽章 `ziwei-0.71.0-ios-unsigned.ipa` 與 Windows `ziwei-0.71.0-windows-x64.zip`；0.72.0 的 APK 與 Windows ZIP 已在本機 `flutter_app/release/` 打包，尚未發布。支援 Android 7.0／iOS 15／Windows 10 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
+> **目前版本 0.73.0+78**。最新 Android 安裝檔 `ziwei-0.73.0.apk`、iOS 未簽章 `ziwei-0.73.0-ios-unsigned.ipa` 與 Windows 免安裝版 `ziwei-0.73.0-windows-x64.zip` 已發布於 [GitHub Release v0.73.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.73.0)（本機副本在 `flutter_app/release/`，附 `.sha256`）。支援 Android 7.0／iOS 15／Windows 10 以上。這是依大耕老師、簡少年與吳明光老師教材整理的私人學習專案。教材原文與影音仍屬原權利人。
 
 0.73.0 新增「全部格局一覽」（每條格局的白話成立條件、出處與本盤是否成立）、真太陽時「怎麼算？」逐步說明，以及 Windows 系統匣今日流日與提醒。0.72.0 新增講盤教學工具：講解步驟（記下盤面與講稿、逐步播放）、投影上課模式、聚焦遮罩、逐步揭露盤面；AI 回答的宮名可點回盤面；自訂十干四化（三引擎）；App 開啟時自動檢查 WebDAV 雲端。 [改版紀錄](CHANGELOG.md)
 
@@ -81,10 +81,10 @@
 
 | 平台 | 使用方式 | 目前交付與限制 |
 |---|---|---|
-| Android | 安裝工作區 APK 或從 GitHub Release 下載，開啟「紫微斗數」 | 本機 `flutter_app/release/ziwei-0.71.0.apk`（65.1 MiB）採用與 0.56.0 起各版相同的正式簽章，可直接覆蓋安裝。本機打包用 `python tools/build_apk.py` |
+| Android | 安裝工作區 APK 或從 GitHub Release 下載，開啟「紫微斗數」 | 本機 `flutter_app/release/ziwei-0.73.0.apk`（65.2 MiB）採用與 0.56.0 起各版相同的正式簽章，可直接覆蓋安裝。本機打包用 `python tools/build_apk.py` |
 | Web PWA | 本機伺服器，或自己的 HTTPS 靜態站點 | 第一次完整載入後可離線（`sw.js` `v81`）；本機 HTTP 的 `localhost` 可測試，手機透過一般區網 HTTP 時不保證離線安裝功能 |
-| iOS | 使用工作區 `flutter_app/release/` 或 GitHub Release 的未簽章 `.ipa`，用 Sideloadly／AltStore 以自己的 Apple ID 簽章安裝 | 最新為 `ziwei-0.71.0-ios-unsigned.ipa`（44.7 MiB，最低 iOS 15，由 CI Run `#46449700895` macOS 節點建置）；免費 Apple ID 每 7 天要重簽；尚待實機驗收 |
-| Windows | 解壓 `flutter_app/release/ziwei-0.71.0-windows-x64.zip`（49.2 MiB）執行 `ziwei.exe`，或執行 `python tools/build_windows.py --install --shortcut` 一鍵建置並部署桌面捷徑 | 已部署本機 `%LOCALAPPDATA%\ZiweiDesktop\ziwei.exe`；支援寬螢幕可調寬度與收合三欄、桌面快捷鍵（`Ctrl+K`/`S`/`F`/`O`/`B`/`I`、`F11`）、滑鼠拖曳捲動、系統存檔開檔與標題列深淺色同步、視窗尺寸記憶與單一實例 |
+| iOS | 使用工作區 `flutter_app/release/` 或 GitHub Release 的未簽章 `.ipa`，用 Sideloadly／AltStore 以自己的 Apple ID 簽章安裝 | 最新為 `ziwei-0.73.0-ios-unsigned.ipa`（44.8 MiB，最低 iOS 15，由 CI Run `#46692209157` macOS 節點建置）；免費 Apple ID 每 7 天要重簽；尚待實機驗收 |
+| Windows | 解壓 `flutter_app/release/ziwei-0.73.0-windows-x64.zip`（49.3 MiB）執行 `ziwei.exe`，或執行 `python tools/build_windows.py --install --shortcut` 一鍵建置並部署桌面捷徑 | 已部署本機 `%LOCALAPPDATA%\ZiweiDesktop\ziwei.exe`；支援寬螢幕可調寬度與收合三欄、桌面快捷鍵（`Ctrl+K`/`S`/`F`/`O`/`B`/`I`、`F11`）、滑鼠拖曳捲動、系統存檔開檔與標題列深淺色同步、視窗尺寸記憶與單一實例 |
 
 本機及已發布的安裝檔均附 `.sha256`。私人倉庫的 Release 需登入下載。 [GitHub Releases](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases)
 

@@ -4,7 +4,7 @@
 
 ## 0.73.0+78（2026-12-01）
 
-依研究與開發規劃 N8、N9。0.72.0 安裝檔打包之後完成；0.73.0 的 Android／Windows 安裝檔尚未打包，iOS 由 GitHub Actions 建置。
+依研究與開發規劃 N8、N9。12-02 發布 [GitHub Release v0.73.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.73.0)：Android APK 68,359,167 bytes（正式簽章，與 0.56.0 起各版相同）、Windows ZIP 51,660,566 bytes、iOS 未簽章 IPA 46,933,261 bytes（GitHub Actions Run `#46692209157` 建置）。0.72.0 只在本機打包，沒有另外發布，內容已含在 0.73.0。
 
 - **全部格局一覽與成立條件（App／PWA）**：本盤格局總覽每條格局附「成立條件」白話條列（本宮、三方四正、夾宮、暗合；有、同時有、沒有、至少幾顆；群組標「任一」，例如「三方四正有沖破（化忌、地空、地劫任一）」）。新增「全部格局一覽」：列出全部規則（含自訂）的成立條件、講義出處，以及本盤是否成立、成立在哪一宮（含空宮借星），可篩本盤成立／未成立／吉凶並搜尋。條件文字由判斷式自動產生（`patterns.dart`／`ziwei.js patternConditionLines`，`app/fixtures/pattern_text.json` 69 條對跑）。
 - **真太陽時校正步驟（App／PWA）**：選了出生地時，提示旁「怎麼算？」逐步列出當地時區（含當年日光節約或歷史時區）、對當地時區標準經線的經度校正（每度 4 分）、均時差，以及最後落在哪個時辰、有沒有因此換時辰（`extra.dart`／`extra.js trueSolarSteps`，`app/fixtures/solar_steps.json` 7 組對跑）。
