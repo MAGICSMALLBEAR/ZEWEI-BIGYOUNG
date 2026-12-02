@@ -124,8 +124,8 @@ void main() {
     // 4b. 魁鉞起法切換：1981 辛酉年 & 2021 辛丑流年
     final cKy = zw.chartFromSolar(1981, 6, 15, 10, 0, '男',
         school: const zw.School(kuiyue: '文墨寅午'));
-    expect(cKy.palaceOf('天魁')?.index, zw.yin);
-    expect(cKy.palaceOf('天鉞')?.index, zw.wu);
+    expect(cKy.palaces.indexWhere((p) => p.stars.contains('天魁')), zw.yin);
+    expect(cKy.palaces.indexWhere((p) => p.stars.contains('天鉞')), zw.wu);
     final ypKy = zw.yearPeriod(2021, school: cKy.school);
     expect(ypKy.stars['年魁'], zw.yin);
     expect(ypKy.stars['年鉞'], zw.wu);
