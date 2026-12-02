@@ -301,7 +301,7 @@
               '</select></label>').join('') + '</div>' : '') + '</div>';
       }
       sheet('<h2>命盤資料管理</h2><h3>CSV／Excel（.xlsx）批次匯入</h3><p>支援 UTF-8 CSV 與標準 .xlsx（可選工作表、自動換算 Excel 日期序號與調整欄位對應）。未填出生時間的列會標記時辰不詳。</p>' +
-        btn('csvTemplate','匯出 CSV 範本') + '<input id="csvFile" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">' +
+        btn('csvTemplate','匯出 CSV 範本') + btn('listOcr','從截圖／文字辨識') + '<input id="csvFile" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">' +
         (xlsxWb ? xlsxHtml : '<div><textarea id="csvInput" rows="6" placeholder="貼上 CSV（含欄名）" style="width:100%">' + esc(csv) + '</textarea></div>' + btn('csvPreview','逐列預覽')) +
         (entries ? '<p>可匯入 ' + valid + ' 筆，略過 ' + (entries.length - valid) + ' 筆。</p>' +
           entries.map(e => '<p>' + esc('第 ' + e.line + ' 行・' + (e.error ||
@@ -312,6 +312,22 @@
         (groups.map((g,i) => '<p>' + btn('compareGroup',label(g[0]) + '（' + g.length + ' 筆）',i) + '</p>').join('') || '<p>目前沒有疑似重複資料。</p>'), async a => {
         if (a.act === 'csvTemplate') d.download('ziwei-import-template.csv','\uFEFF' + I.template,'text/csv');
         if (a.act === 'xlsxClear') { xlsxWb = null; entries = null; dataMessage = ''; dataTools(); }
+        if (a.act === 'listOcr') {
+          // 命例清單截圖整批辨識：逐筆確認後帶回 CSV，交給下方預覽
+          const L = root.ChartListImport || (typeof require === 'function' ? require('./chart_list.js') : null);
+          if (!L) throw new Error('整批辨識模組沒有載入');
+          L.openModal({
+            ai: d.ai ? d.ai() : null,
+            categories: d.categories ? d.categories() : [],
+            onApply: async text => {
+              await d.placesReady();
+              csv = text; xlsxWb = null;
+              entries = I.preview(csv, data().records, d.resolvePlace);
+              dataMessage = '已帶入辨識結果，請檢查下方預覽後按「確認匯入」。';
+              dataTools();
+            },
+          });
+        }
         if (a.act === 'csvPreview') {
           const input = $('csvInput'), nextCsv = input.value;
           entries = null;

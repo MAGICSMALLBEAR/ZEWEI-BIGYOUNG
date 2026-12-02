@@ -84,6 +84,8 @@
       school: readSchoolStore,
       placesReady: () => CT()?.fetchTable().catch(() => {}),
       resolvePlace: csvPlace,
+      ai: () => aiFeature().currentSettings(),
+      categories: () => uniq([...CHART_CATS, ...jsonList('ziwei.categories')]),
     });
     return researchUi;
   }
@@ -2638,7 +2640,7 @@
       ['histBtn', '命盤庫', '存過的命盤，點一筆重新排盤', '📁 命盤與資料管理'],
       ['chartOcrBtn', '他家命盤匯入', '貼上其他排盤軟體的生辰文字，核對國農曆與盤面後帶入排盤', '📁 命盤與資料管理'],
       ['voiceBirthBtn', '語音生辰輸入', '以國語、台語或英文口語說出生辰，快速排盤', '📁 命盤與資料管理'],
-      ['chartDataToolsBtn', '命盤資料管理', 'CSV／Excel (.xlsx) 批次匯入與疑似重複命盤整理', '📁 命盤與資料管理'],
+      ['chartDataToolsBtn', '命盤資料管理', 'CSV／Excel (.xlsx)、命例清單截圖批次匯入與疑似重複命盤整理', '📁 命盤與資料管理'],
       ['batchLibraryBtn', '命盤庫批次管理', '批次分類、標籤與指定命盤匯出', '📁 命盤與資料管理'],
       ['recoveryBtn', '回收桶與操作復原', '找回誤刪資料、復原分類與標籤', '📁 命盤與資料管理'],
       ['unifiedSearchBtn', '跨資料搜尋', '命盤、筆記、事件、教材與 AI 回答', '📁 命盤與資料管理'],
@@ -2714,7 +2716,7 @@
     '命盤庫': '命盤紀錄 已存 分類 同步',
     '語音生辰輸入': '語音 說話 台語 英文',
     '他家命盤匯入': '他家 其他軟體 截圖 辨識 OCR 貼上生辰',
-    '命盤資料管理': 'CSV Excel 匯入 重複',
+    '命盤資料管理': 'CSV Excel 匯入 重複 截圖 命例清單',
     '命盤庫批次管理': '批次 標籤 分類 匯出',
     '回收桶與操作復原': '誤刪 復原 還原',
     '跨資料搜尋': '搜尋 筆記 事件',

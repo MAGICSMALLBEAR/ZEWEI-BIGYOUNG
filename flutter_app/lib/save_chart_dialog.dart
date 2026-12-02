@@ -5,6 +5,9 @@ import 'record_stats.dart';
 import 'ziwei.dart' as zw;
 
 class SaveChartDialog extends StatefulWidget {
+  /// 內建分類（命例清單整批辨識等處共用）
+  static const List<String> presetCategories = _SaveChartDialogState.presetCategories;
+
   final Map<String, dynamic> initialData;
   final List<String> existingCategories;
   final List<String> existingTags;

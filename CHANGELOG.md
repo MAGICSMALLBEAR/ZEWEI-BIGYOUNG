@@ -2,6 +2,12 @@
 
 每版細節見 `docs/工作日誌_*.md` 與 [功能實作追蹤](docs/功能實作追蹤.md)。日期為完成日。
 
+## 未發布
+
+- **命例清單截圖整批匯入（App／PWA）**：「命盤資料管理」新增「從截圖／文字辨識」。選一張或多張其他排盤軟體的命例列表截圖（例如文墨天機「命例」清單），交給 AI 助教設定的 AI 服務逐列照抄（`chartListAiPrompt`／`LIST_AI_PROMPT` 兩端逐字相同），或貼上一行一人的文字；多張截圖重疊的列自動略過。確認表逐筆列出姓名、性別、國曆日期、時間與分類，可直接修正、取消勾選、逐筆或整批設定分類（未選歸「其他」，加「截圖匯入」標籤）；有問題的列修正前不能帶入。帶入後產生 CSV 交給原有的批次匯入預覽、防重複與寫入。生辰當國曆、鐘錶時間，不校正真太陽時；明寫農曆才換算。新檔 `chart_list_parser.dart`、`chart_list_ui.dart`、`mobile/chart_list.js`。規劃見 [新功能規劃_截圖整批匯入命例](docs/新功能規劃_截圖整批匯入命例_2026-12-02.md)。
+- **測試**：新增 `chart_list_parser_test.dart`（12 項解析＋2 項畫面）、`mobile/chart_list_test.mjs`；PWA 真瀏覽器檢查新增「貼文字修正後帶入預覽」與「兩張截圖送 AI」兩項。
+- PWA 新增 `chart_list.js`，已列入 `sw.js` 快取清單；離線快取版號待發版時一併升級。
+
 ## 0.73.0+78（2026-12-01）
 
 依研究與開發規劃 N8、N9。12-02 發布 [GitHub Release v0.73.0](https://github.com/MAGICSMALLBEAR/ZEWEI-BIGYOUNG/releases/tag/v0.73.0)：Android APK 68,359,167 bytes（正式簽章，與 0.56.0 起各版相同）、Windows ZIP 51,660,566 bytes、iOS 未簽章 IPA 46,933,261 bytes（GitHub Actions Run `#46692209157` 建置）。0.72.0 只在本機打包，沒有另外發布，內容已含在 0.73.0。

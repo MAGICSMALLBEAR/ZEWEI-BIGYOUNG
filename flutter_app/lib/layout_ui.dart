@@ -303,7 +303,7 @@ extension _LayoutUi on _ChartPageState {
             () => _openChartOcrImport(), needChart: false, section: data),
         _ToolItem(Icons.mic_none, '語音生辰輸入', '以國語、台語或英文口語說出生辰，快速排盤', () => _openVoiceBirth(),
             needChart: false, section: data),
-        _ToolItem(Icons.table_view_outlined, '命盤資料管理', 'CSV／Excel (.xlsx) 批次匯入及比較合併疑似重複命盤', _openChartDataTools, needChart: false, section: data),
+        _ToolItem(Icons.table_view_outlined, '命盤資料管理', 'CSV／Excel (.xlsx)、命例清單截圖批次匯入及比較合併疑似重複命盤', _openChartDataTools, needChart: false, section: data),
         _ToolItem(Icons.restore_from_trash_outlined, '回收桶與操作復原', '找回誤刪資料、復原分類與標籤', _openRecovery, needChart: false, section: data),
         _ToolItem(Icons.manage_search, '跨資料搜尋', '命盤、筆記、事件、教材與 AI 回答', _openUnifiedSearch, needChart: false, section: data),
         _ToolItem(Icons.cloud_done_outlined, '備份狀態', '上次備份時間與待備份變更（列在命盤庫上方）', _openRecords,

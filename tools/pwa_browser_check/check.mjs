@@ -470,6 +470,56 @@ try {
     ocrAi?.okLoad && ocrAi?.thumb && ocrAi?.dims?.[0] === 1600 && ocrAi?.dims?.[1] === 800 && ocrAi?.url === 'https://api.anthropic.com/v1/messages' &&
     ocrAi?.imgType === 'image:image/jpeg' && ocrAi?.browserHeader === 'true' && ocrAi?.verified && ocrAi?.applied?.date === '1990-07-12' && ocrAi?.applied?.verified,
     JSON.stringify(ocrAi));
+  const listText = await ev(`(async () => {
+    __researchTool(4,'chartDataToolsBtn');
+    __researchClick('listOcr');
+    const modal=document.getElementById('chartListModal');
+    if(!modal||modal.style.display!=='flex') return {opened:false};
+    modal.querySelector('#clText').value='清單甲 男 1987年6月15日 12:37 無\\n清單乙 女 2001年2月30日 1:30 無';
+    modal.querySelector('#clParse').click();
+    const apply=modal.querySelector('#clApply');
+    const blocked=apply.disabled && modal.textContent.includes('缺國曆日期');
+    const date=modal.querySelector('[data-row="1"] [data-f="date"]');
+    date.value='2001-02-28'; date.dispatchEvent(new Event('input'));
+    const cat=modal.querySelector('[data-row="0"] [data-f="category"]'); cat.value='朋友'; cat.dispatchEvent(new Event('change'));
+    const enabled=!apply.disabled && apply.textContent.includes('2 筆');
+    apply.click();
+    for(let i=0;i<40&&!document.querySelector('[data-act="csvCommit"]');i++) await new Promise(r=>setTimeout(r,75));
+    const csv=document.getElementById('csvInput')?.value||'';
+    return {opened:true,blocked,enabled,closed:modal.style.display==='none',
+      preview:document.getElementById('sheetContent').textContent.includes('可匯入 2 筆，略過 0 筆'),
+      csv:csv.includes('清單甲,1987-06-15,12:37,男,,,,,朋友,截圖匯入,')&&csv.includes('清單乙,2001-02-28,01:30,女,,,,,其他,截圖匯入,')};
+  })()`);
+  check('命例清單整批辨識：貼文字、修正錯誤列、逐筆分類後帶入批次匯入預覽',
+    listText?.opened && listText?.blocked && listText?.enabled && listText?.closed && listText?.preview && listText?.csv, JSON.stringify(listText));
+  const listAi = await ev(`(async () => {
+    let csv = null, calls = 0;
+    const replies = [
+      { rows: [{ name: '截圖甲', gender: '男', birth: '1987年6月15日 12:37', note: '無', unsure: [] },
+        { name: '截圖乙', gender: '女', birth: '1970年9月23日 2:30', note: '無', unsure: ['name'] }], unreadable: '' },
+      { rows: [{ name: '截圖乙', gender: '女', birth: '1970年9月23日 2:30', note: '無', unsure: [] },
+        { name: '截圖丙', gender: '男', birth: '2001年7月14日 15:55', note: '無', unsure: [] }], unreadable: '' },
+    ];
+    const fakeFetch = async () => new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(replies[calls++]) }], stop_reason: 'end_turn' }), { status: 200 });
+    const api = ChartListImport.openModal({ ai: { provider: 'anthropic', apiKey: 'browser-test-only' }, categories: ['家人', '朋友'], fetch: fakeFetch, onApply: (t) => { csv = t; } });
+    const canvas = document.createElement('canvas'); canvas.width = 600; canvas.height = 900;
+    canvas.getContext('2d').fillRect(0, 0, 600, 900);
+    const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+    for (let i = 0; i < 2; i++) await api.loadImage(new File([blob], 'list' + i + '.png', { type: 'image/png' }));
+    const modal = document.getElementById('chartListModal');
+    const button = modal.querySelector('#clAi').textContent;
+    await api.recognize();
+    const text = modal.textContent;
+    modal.querySelector('#clBulkCat').value = '家人'; modal.querySelector('#clBulkCat').dispatchEvent(new Event('change'));
+    modal.querySelector('#clBulkApply').click();
+    modal.querySelector('#clApply').click();
+    return { calls, button, merged: text.includes('新增 3 筆（1 筆與前面重複'), unsure: text.includes('AI 看不清楚：姓名'),
+      rows: csv && csv.trim().split('\\r\\n').slice(1) };
+  })()`);
+  check('命例清單截圖：兩張截圖送 AI、重疊列略過、整批分類後帶出 CSV',
+    listAi?.calls === 2 && listAi?.button?.includes('2 張') && listAi?.merged && listAi?.unsure &&
+    JSON.stringify(listAi?.rows) === JSON.stringify(['截圖甲,1987-06-15,12:37,男,,,,,家人,截圖匯入,', '截圖乙,1970-09-23,02:30,女,,,,,家人,截圖匯入,', '截圖丙,2001-07-14,15:55,男,,,,,家人,截圖匯入,']),
+    JSON.stringify(listAi));
   const v38 = await ev(`(async () => {
     // 1. 精確節氣交界比較（2026-02-04 04:00 立春前2分）
     document.getElementById('close').click();

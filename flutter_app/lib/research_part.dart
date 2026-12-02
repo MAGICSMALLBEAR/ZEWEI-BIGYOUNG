@@ -164,6 +164,11 @@ extension _ResearchFeatures on _ChartPageState {
     await Navigator.of(context).push<void>(MaterialPageRoute(
         builder: (_) => ChartDataToolsPage(
               library: () => _library,
+              ai: AiSettingsStore.read(_library.settings),
+              categories: {
+                ...SaveChartDialog.presetCategories,
+                ..._customCategories,
+              }.toList(),
               resolvePlace: _csvPlace,
               readCsv: Platform.isAndroid || Platform.isIOS || Platform.isWindows
                   ? () => DeviceServices.readBackup(csv: true)

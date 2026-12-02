@@ -2,7 +2,9 @@ import 'dark_adapt.dart';
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
+import 'ai_providers.dart';
 import 'chart_import.dart';
+import 'chart_list_ui.dart';
 import 'library_data.dart';
 import 'organizer.dart';
 import 'research_tools.dart';
@@ -414,7 +416,9 @@ class ChartDataToolsPage extends StatefulWidget {
       required this.merge,
       required this.exportTemplate,
       this.readCsv,
-      this.readXlsx});
+      this.readXlsx,
+      this.ai,
+      this.categories = const ['其他']});
   final LibraryData Function() library;
   final CsvPlace? Function(String) resolvePlace;
   final Future<void> Function(List<CsvEntry>) saveCsv;
@@ -422,6 +426,12 @@ class ChartDataToolsPage extends StatefulWidget {
   final Future<void> Function() exportTemplate;
   final Future<String?> Function()? readCsv;
   final Future<Uint8List?> Function()? readXlsx;
+
+  /// 「從截圖辨識」用的 AI 服務（AI 助教設定）；null 時只能貼文字
+  final AiSettings? ai;
+
+  /// 「從截圖辨識」確認表可選的分類（內建＋自建）
+  final List<String> categories;
   @override
   State<ChartDataToolsPage> createState() => _ChartDataToolsPageState();
 }
@@ -486,6 +496,17 @@ class _ChartDataToolsPageState extends State<ChartDataToolsPage> {
         message = '無法預覽：$e';
       }
     });
+  }
+
+  /// 命例清單截圖整批辨識：逐筆確認後帶回 CSV，交給下方預覽
+  Future<void> _openListImport() async {
+    final csv = await Navigator.of(context).push<String>(MaterialPageRoute(
+        builder: (_) => ChartListImportPage(ai: widget.ai, categories: widget.categories)));
+    if (csv == null || !mounted) return;
+    workbook = null;
+    text.text = csv;
+    preview();
+    setState(() => message = '已帶入辨識結果，請檢查下方預覽後按「確認匯入」。');
   }
 
   Future<void> perform(Future<void> Function() action) async {
@@ -559,6 +580,11 @@ class _ChartDataToolsPageState extends State<ChartDataToolsPage> {
                             }
                           }),
                   child: const Text('選擇 Excel (.xlsx)')),
+            TextButton.icon(
+                key: const ValueKey('data-tools-list-ocr'),
+                onPressed: busy ? null : _openListImport,
+                icon: const Icon(Icons.document_scanner_outlined, size: 18),
+                label: const Text('從截圖／文字辨識')),
           ]),
           if (workbook != null) ...[
             Card(
