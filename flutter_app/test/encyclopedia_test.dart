@@ -25,13 +25,13 @@ void main() {
   });
 
   group('Encyclopedia data & engine', () {
-    test('loads all 92 classical patterns with exact 10 chapter counts', () {
-      expect(enc.patterns.length, 92);
+    test('loads all 97 classical patterns with exact 10 chapter counts', () {
+      expect(enc.patterns.length, 97);
       expect(enc.chapters.length, 10);
-      expect([for (final c in enc.chapters) c.count], [11, 2, 37, 2, 2, 4, 8, 3, 22, 1]);
+      expect([for (final c in enc.chapters) c.count], [11, 2, 37, 2, 2, 4, 9, 7, 22, 1]);
       final indices = enc.patterns.map((p) => p.index).toSet();
-      expect(indices.length, 92);
-      expect(indices.containsAll(List.generate(92, (i) => i + 1)), isTrue);
+      expect(indices.length, 97);
+      expect(indices.containsAll(List.generate(97, (i) => i + 1)), isTrue);
 
       for (final ch in enc.chapters) {
         final actual = enc.patterns.where((p) => p.chapter == ch.id).length;
@@ -59,7 +59,7 @@ void main() {
         expect(hits, isA<List<ClassicalMatchHit>>());
       }
       final stats = patternFrequencyStats(samples, enc, basePatterns);
-      expect(stats.length, 92);
+      expect(stats.length, 97);
       expect(stats.first.count >= stats.last.count, isTrue);
     });
 
@@ -69,7 +69,7 @@ void main() {
 
       final byStar = enc.groupByStar();
       final totalGrouped = byStar.fold<int>(0, (s, g) => s + g.patterns.length);
-      expect(totalGrouped >= 92, isTrue);
+      expect(totalGrouped >= 97, isTrue);
 
       final p = enc.byId('shi_zhong_yin_yu')!;
       final learning = <String, dynamic>{};
@@ -173,7 +173,7 @@ void main() {
       // Switch to 統計 and 學理驗證 tabs
       await tester.tap(find.text('統計'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('92 古書格局'), findsAtLeastNWidgets(1));
+      expect(find.textContaining('97 古書格局'), findsAtLeastNWidgets(1));
 
       await tester.tap(find.text('學理驗證'));
       await tester.pumpAndSettle();

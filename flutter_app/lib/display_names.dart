@@ -44,7 +44,7 @@ const displayNameGroups = <String, List<String>>{
     '月煞',
     '亡神'
   ],
-  'brightness': ['廟', '旺', '得', '利', '平', '不', '陷'],
+  'brightness': ['廟', '旺', '得', '利', '平', '不', '閒', '陷'],
 };
 const displayNameLabels = {
   'boshi': '博士十二神',

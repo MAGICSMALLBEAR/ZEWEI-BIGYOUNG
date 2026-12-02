@@ -26,7 +26,7 @@ extension _PersonalFeatures on _ChartPageState {
                     date.year, date.month, date.day, time[0], time[1]);
                 await _preparePlace(clock, input['place'] as String? ?? '');
                 fallback =
-                    _effectiveBirth(clock, input['place'] as String? ?? '').$1;
+                    _effectiveBirth(clock, input['place'] as String? ?? '', dst: input['dstOverride'] as bool?).$1;
               }
               if (!mounted) return;
               final archivedChart =

@@ -21,6 +21,7 @@
     "lateZi": "隔日",
     "leap": "月中",
     "huoLing": "全書順行",
+    "kuiyue": "通行午寅",
     "tianma": "年馬",
     "xiaoxian": "男順女逆",
     "shenshaRule": "通行順數",
@@ -29,7 +30,8 @@
     "brightnessSchool": "全書",
     "chartMode": "天盤",
     "childhood": "全書童限",
-    "multipleBirthPalace": "命宮"
+    "multipleBirthPalace": "命宮",
+    "customSihua": ""
   },
   "cases": [
     {
@@ -42,6 +44,7 @@
         "lateZi": "隔日",
         "leap": "月中",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "通行順數",
@@ -50,7 +53,8 @@
         "brightnessSchool": "全書",
         "chartMode": "天盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": [
         {
@@ -99,6 +103,7 @@
         "lateZi": "隔日",
         "leap": "月中",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "通行順數",
@@ -107,7 +112,8 @@
         "brightnessSchool": "全書",
         "chartMode": "天盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": [
         {
@@ -136,6 +142,7 @@
         "lateZi": "隔日",
         "leap": "月中",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "通行順數",
@@ -144,7 +151,8 @@
         "brightnessSchool": "全書",
         "chartMode": "天盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": [
         {
@@ -166,6 +174,7 @@
         "lateZi": "隔日",
         "leap": "月中",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "通行順數",
@@ -174,7 +183,8 @@
         "brightnessSchool": "全書",
         "chartMode": "天盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": [
         {
@@ -196,6 +206,7 @@
         "lateZi": "隔日",
         "leap": "月中",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "通行順數",
@@ -204,7 +215,8 @@
         "brightnessSchool": "全書",
         "chartMode": "天盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": []
     },
@@ -218,6 +230,7 @@
         "lateZi": "當日",
         "leap": "月中",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "通行順數",
@@ -226,7 +239,8 @@
         "brightnessSchool": "全書",
         "chartMode": "天盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": []
     },
@@ -240,6 +254,7 @@
         "lateZi": "隔日",
         "leap": "本月",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "通行順數",
@@ -248,7 +263,8 @@
         "brightnessSchool": "全書",
         "chartMode": "天盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": [
         {
@@ -1057,6 +1073,7 @@
         "lateZi": "隔日",
         "leap": "月中",
         "huoLing": "火順鈴逆",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "通行順數",
@@ -1065,7 +1082,8 @@
         "brightnessSchool": "全書",
         "chartMode": "天盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": [
         {
@@ -1099,6 +1117,30 @@
       ]
     },
     {
+      "field": "kuiyue",
+      "school": {
+        "geng": "陽武同相",
+        "wu": "貪陰右機",
+        "ren": "梁紫左武",
+        "gui": "破巨陰貪",
+        "lateZi": "隔日",
+        "leap": "月中",
+        "huoLing": "全書順行",
+        "kuiyue": "文墨寅午",
+        "tianma": "年馬",
+        "xiaoxian": "男順女逆",
+        "shenshaRule": "通行順數",
+        "yearSwitch": "正月初一",
+        "flowStarLevel": "精簡祿羊陀",
+        "brightnessSchool": "全書",
+        "chartMode": "天盤",
+        "childhood": "全書童限",
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
+      },
+      "differences": []
+    },
+    {
       "field": "tianma",
       "school": {
         "geng": "陽武同相",
@@ -1108,6 +1150,7 @@
         "lateZi": "隔日",
         "leap": "月中",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "月馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "通行順數",
@@ -1116,7 +1159,8 @@
         "brightnessSchool": "全書",
         "chartMode": "天盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": [
         {
@@ -1145,6 +1189,7 @@
         "lateZi": "隔日",
         "leap": "月中",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "通行順數",
@@ -1153,7 +1198,8 @@
         "brightnessSchool": "全書",
         "chartMode": "天盤",
         "childhood": "小限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": []
     },
@@ -1167,6 +1213,7 @@
         "lateZi": "隔日",
         "leap": "月中",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "通行順數",
@@ -1175,7 +1222,8 @@
         "brightnessSchool": "全書",
         "chartMode": "天盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "兄弟"
+        "multipleBirthPalace": "兄弟",
+        "customSihua": ""
       },
       "differences": []
     },
@@ -1189,6 +1237,7 @@
         "lateZi": "隔日",
         "leap": "月中",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "皆順",
         "shenshaRule": "通行順數",
@@ -1197,7 +1246,8 @@
         "brightnessSchool": "全書",
         "chartMode": "天盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": []
     },
@@ -1211,6 +1261,7 @@
         "lateZi": "隔日",
         "leap": "月中",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "陰陽順逆",
@@ -1219,7 +1270,8 @@
         "brightnessSchool": "全書",
         "chartMode": "天盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": []
     },
@@ -1233,6 +1285,7 @@
         "lateZi": "隔日",
         "leap": "月中",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "通行順數",
@@ -1241,7 +1294,8 @@
         "brightnessSchool": "全書",
         "chartMode": "天盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": [
         {
@@ -1361,6 +1415,7 @@
         "lateZi": "隔日",
         "leap": "月中",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "通行順數",
@@ -1369,15 +1424,30 @@
         "brightnessSchool": "中州",
         "chartMode": "天盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": [
         {
           "palace": "丑宮",
           "field": "亮度",
           "before": "天同:不、巨門:不",
-          "after": "天同:不、巨門:陷",
+          "after": "地劫:陷、天同:陷、天魁:旺、巨門:旺",
           "index": 1
+        },
+        {
+          "palace": "寅宮",
+          "field": "亮度",
+          "before": "天相:廟、武曲:得",
+          "after": "天相:廟、武曲:閒",
+          "index": 2
+        },
+        {
+          "palace": "卯宮",
+          "field": "亮度",
+          "before": "天梁:廟、太陽:廟、火星:利",
+          "after": "天梁:廟、太陽:廟、火星:平",
+          "index": 3
         },
         {
           "palace": "辰宮",
@@ -1385,6 +1455,41 @@
           "before": "七殺:廟",
           "after": "七殺:旺",
           "index": 4
+        },
+        {
+          "palace": "巳宮",
+          "field": "亮度",
+          "before": "天機:平、鈴星:得",
+          "after": "右弼:平、天機:平、鈴星:旺",
+          "index": 5
+        },
+        {
+          "palace": "未宮",
+          "field": "亮度",
+          "before": "陀羅:廟",
+          "after": "天鉞:旺、陀羅:廟",
+          "index": 7
+        },
+        {
+          "palace": "申宮",
+          "field": "亮度",
+          "before": "文昌:得、破軍:得",
+          "after": "天馬:旺、文昌:旺、破軍:陷、祿存:廟",
+          "index": 8
+        },
+        {
+          "palace": "酉宮",
+          "field": "亮度",
+          "before": "擎羊:陷",
+          "after": "地空:廟、左輔:陷、擎羊:陷",
+          "index": 9
+        },
+        {
+          "palace": "戌宮",
+          "field": "亮度",
+          "before": "天府:廟、廉貞:利",
+          "after": "天府:廟、廉貞:旺",
+          "index": 10
         }
       ]
     },
@@ -1398,6 +1503,7 @@
         "lateZi": "隔日",
         "leap": "月中",
         "huoLing": "全書順行",
+        "kuiyue": "通行午寅",
         "tianma": "年馬",
         "xiaoxian": "男順女逆",
         "shenshaRule": "通行順數",
@@ -1406,7 +1512,8 @@
         "brightnessSchool": "全書",
         "chartMode": "地盤",
         "childhood": "全書童限",
-        "multipleBirthPalace": "命宮"
+        "multipleBirthPalace": "命宮",
+        "customSihua": ""
       },
       "differences": [
         {
@@ -2145,6 +2252,7 @@
           "lateZi": "隔日",
           "leap": "月中",
           "huoLing": "全書順行",
+          "kuiyue": "通行午寅",
           "tianma": "年馬",
           "xiaoxian": "男順女逆",
           "shenshaRule": "通行順數",
@@ -2153,7 +2261,8 @@
           "brightnessSchool": "全書",
           "chartMode": "天盤",
           "childhood": "全書童限",
-          "multipleBirthPalace": "命宮"
+          "multipleBirthPalace": "命宮",
+          "customSihua": ""
         },
         "name": "甲",
         "notes": "甲的筆記",
@@ -2175,6 +2284,7 @@
           "lateZi": "隔日",
           "leap": "月中",
           "huoLing": "全書順行",
+          "kuiyue": "通行午寅",
           "tianma": "年馬",
           "xiaoxian": "男順女逆",
           "shenshaRule": "通行順數",
@@ -2183,7 +2293,8 @@
           "brightnessSchool": "全書",
           "chartMode": "天盤",
           "childhood": "全書童限",
-          "multipleBirthPalace": "命宮"
+          "multipleBirthPalace": "命宮",
+          "customSihua": ""
         },
         "name": "乙",
         "notes": "乙的筆記"
@@ -2236,6 +2347,7 @@
             "lateZi": "隔日",
             "leap": "月中",
             "huoLing": "全書順行",
+            "kuiyue": "通行午寅",
             "tianma": "年馬",
             "xiaoxian": "男順女逆",
             "shenshaRule": "通行順數",
@@ -2244,7 +2356,8 @@
             "brightnessSchool": "全書",
             "chartMode": "天盤",
             "childhood": "全書童限",
-            "multipleBirthPalace": "命宮"
+            "multipleBirthPalace": "命宮",
+            "customSihua": ""
           }
         },
         "school": {
@@ -2255,6 +2368,7 @@
           "lateZi": "隔日",
           "leap": "月中",
           "huoLing": "全書順行",
+          "kuiyue": "通行午寅",
           "tianma": "年馬",
           "xiaoxian": "男順女逆",
           "shenshaRule": "通行順數",
@@ -2263,7 +2377,8 @@
           "brightnessSchool": "全書",
           "chartMode": "天盤",
           "childhood": "全書童限",
-          "multipleBirthPalace": "命宮"
+          "multipleBirthPalace": "命宮",
+          "customSihua": ""
         },
         "model": "test-model",
         "mode": "本命問答",
@@ -2288,11 +2403,11 @@
     ]
   },
   "manifest": {
-    "records/a": "{\"date\":\"1990-07-12\",\"gender\":\"男\",\"id\":\"a\",\"name\":\"甲\",\"notes\":\"甲的筆記\",\"place\":\"\",\"school\":{\"brightnessSchool\":\"全書\",\"chartMode\":\"天盤\",\"childhood\":\"全書童限\",\"flowStarLevel\":\"精簡祿羊陀\",\"geng\":\"陽武同相\",\"gui\":\"破巨陰貪\",\"huoLing\":\"全書順行\",\"lateZi\":\"隔日\",\"leap\":\"月中\",\"multipleBirthPalace\":\"命宮\",\"ren\":\"梁紫左武\",\"shenshaRule\":\"通行順數\",\"tianma\":\"年馬\",\"wu\":\"貪陰右機\",\"xiaoxian\":\"男順女逆\",\"yearSwitch\":\"正月初一\"},\"tags\":[\"家人\"],\"time\":\"04:56\"}",
-    "records/b": "{\"date\":\"1990-07-12\",\"gender\":\"男\",\"id\":\"b\",\"name\":\"乙\",\"notes\":\"乙的筆記\",\"place\":\"\",\"school\":{\"brightnessSchool\":\"全書\",\"chartMode\":\"天盤\",\"childhood\":\"全書童限\",\"flowStarLevel\":\"精簡祿羊陀\",\"geng\":\"陽武同相\",\"gui\":\"破巨陰貪\",\"huoLing\":\"全書順行\",\"lateZi\":\"隔日\",\"leap\":\"月中\",\"multipleBirthPalace\":\"命宮\",\"ren\":\"梁紫左武\",\"shenshaRule\":\"通行順數\",\"tianma\":\"年馬\",\"wu\":\"貪陰右機\",\"xiaoxian\":\"男順女逆\",\"yearSwitch\":\"正月初一\"},\"time\":\"04:56\"}",
+    "records/a": "{\"date\":\"1990-07-12\",\"gender\":\"男\",\"id\":\"a\",\"name\":\"甲\",\"notes\":\"甲的筆記\",\"place\":\"\",\"school\":{\"brightnessSchool\":\"全書\",\"chartMode\":\"天盤\",\"childhood\":\"全書童限\",\"customSihua\":\"\",\"flowStarLevel\":\"精簡祿羊陀\",\"geng\":\"陽武同相\",\"gui\":\"破巨陰貪\",\"huoLing\":\"全書順行\",\"kuiyue\":\"通行午寅\",\"lateZi\":\"隔日\",\"leap\":\"月中\",\"multipleBirthPalace\":\"命宮\",\"ren\":\"梁紫左武\",\"shenshaRule\":\"通行順數\",\"tianma\":\"年馬\",\"wu\":\"貪陰右機\",\"xiaoxian\":\"男順女逆\",\"yearSwitch\":\"正月初一\"},\"tags\":[\"家人\"],\"time\":\"04:56\"}",
+    "records/b": "{\"date\":\"1990-07-12\",\"gender\":\"男\",\"id\":\"b\",\"name\":\"乙\",\"notes\":\"乙的筆記\",\"place\":\"\",\"school\":{\"brightnessSchool\":\"全書\",\"chartMode\":\"天盤\",\"childhood\":\"全書童限\",\"customSihua\":\"\",\"flowStarLevel\":\"精簡祿羊陀\",\"geng\":\"陽武同相\",\"gui\":\"破巨陰貪\",\"huoLing\":\"全書順行\",\"kuiyue\":\"通行午寅\",\"lateZi\":\"隔日\",\"leap\":\"月中\",\"multipleBirthPalace\":\"命宮\",\"ren\":\"梁紫左武\",\"shenshaRule\":\"通行順數\",\"tianma\":\"年馬\",\"wu\":\"貪陰右機\",\"xiaoxian\":\"男順女逆\",\"yearSwitch\":\"正月初一\"},\"time\":\"04:56\"}",
     "events/event-a": "{\"direction\":\"吉\",\"id\":\"event-a\",\"palace\":\"官祿\",\"profile\":\"a\",\"title\":\"新工作\",\"year\":2026}",
     "events/event-b": "{\"direction\":\"凶\",\"id\":\"event-b\",\"palace\":\"財帛\",\"profile\":\"b\",\"title\":\"他人事件\",\"year\":2026}",
-    "snapshots/snap-a": "{\"answer\":\"先累積經驗 [T1]\",\"chartDoc\":\"虛構命盤文字\",\"createdAt\":\"2026-11-18T04:00:00.000Z\",\"id\":\"snap-a\",\"input\":{\"date\":\"1990-07-12\",\"gender\":\"男\",\"id\":\"a\",\"place\":\"\",\"school\":{\"brightnessSchool\":\"全書\",\"chartMode\":\"天盤\",\"childhood\":\"全書童限\",\"flowStarLevel\":\"精簡祿羊陀\",\"geng\":\"陽武同相\",\"gui\":\"破巨陰貪\",\"huoLing\":\"全書順行\",\"lateZi\":\"隔日\",\"leap\":\"月中\",\"multipleBirthPalace\":\"命宮\",\"ren\":\"梁紫左武\",\"shenshaRule\":\"通行順數\",\"tianma\":\"年馬\",\"wu\":\"貪陰右機\",\"xiaoxian\":\"男順女逆\",\"yearSwitch\":\"正月初一\"},\"time\":\"04:56\"},\"mode\":\"本命問答\",\"model\":\"test-model\",\"profile\":\"a\",\"question\":\"工作如何調整？\",\"refs\":[{\"id\":\"T1\",\"source\":{\"page\":1},\"teacher\":\"大耕\",\"text\":\"虛構引用\",\"title\":\"工作\"}],\"review\":{\"eventIds\":[],\"note\":\"\",\"status\":\"待驗證\"},\"school\":{\"brightnessSchool\":\"全書\",\"chartMode\":\"天盤\",\"childhood\":\"全書童限\",\"flowStarLevel\":\"精簡祿羊陀\",\"geng\":\"陽武同相\",\"gui\":\"破巨陰貪\",\"huoLing\":\"全書順行\",\"lateZi\":\"隔日\",\"leap\":\"月中\",\"multipleBirthPalace\":\"命宮\",\"ren\":\"梁紫左武\",\"shenshaRule\":\"通行順數\",\"tianma\":\"年馬\",\"wu\":\"貪陰右機\",\"xiaoxian\":\"男順女逆\",\"yearSwitch\":\"正月初一\"}}",
+    "snapshots/snap-a": "{\"answer\":\"先累積經驗 [T1]\",\"chartDoc\":\"虛構命盤文字\",\"createdAt\":\"2026-11-18T04:00:00.000Z\",\"id\":\"snap-a\",\"input\":{\"date\":\"1990-07-12\",\"gender\":\"男\",\"id\":\"a\",\"place\":\"\",\"school\":{\"brightnessSchool\":\"全書\",\"chartMode\":\"天盤\",\"childhood\":\"全書童限\",\"customSihua\":\"\",\"flowStarLevel\":\"精簡祿羊陀\",\"geng\":\"陽武同相\",\"gui\":\"破巨陰貪\",\"huoLing\":\"全書順行\",\"kuiyue\":\"通行午寅\",\"lateZi\":\"隔日\",\"leap\":\"月中\",\"multipleBirthPalace\":\"命宮\",\"ren\":\"梁紫左武\",\"shenshaRule\":\"通行順數\",\"tianma\":\"年馬\",\"wu\":\"貪陰右機\",\"xiaoxian\":\"男順女逆\",\"yearSwitch\":\"正月初一\"},\"time\":\"04:56\"},\"mode\":\"本命問答\",\"model\":\"test-model\",\"profile\":\"a\",\"question\":\"工作如何調整？\",\"refs\":[{\"id\":\"T1\",\"source\":{\"page\":1},\"teacher\":\"大耕\",\"text\":\"虛構引用\",\"title\":\"工作\"}],\"review\":{\"eventIds\":[],\"note\":\"\",\"status\":\"待驗證\"},\"school\":{\"brightnessSchool\":\"全書\",\"chartMode\":\"天盤\",\"childhood\":\"全書童限\",\"customSihua\":\"\",\"flowStarLevel\":\"精簡祿羊陀\",\"geng\":\"陽武同相\",\"gui\":\"破巨陰貪\",\"huoLing\":\"全書順行\",\"kuiyue\":\"通行午寅\",\"lateZi\":\"隔日\",\"leap\":\"月中\",\"multipleBirthPalace\":\"命宮\",\"ren\":\"梁紫左武\",\"shenshaRule\":\"通行順數\",\"tianma\":\"年馬\",\"wu\":\"貪陰右機\",\"xiaoxian\":\"男順女逆\",\"yearSwitch\":\"正月初一\"}}",
     "settings/geng": "\"陽武同相\""
   },
   "subset": {
@@ -2311,6 +2426,7 @@
           "lateZi": "隔日",
           "leap": "月中",
           "huoLing": "全書順行",
+          "kuiyue": "通行午寅",
           "tianma": "年馬",
           "xiaoxian": "男順女逆",
           "shenshaRule": "通行順數",
@@ -2319,7 +2435,8 @@
           "brightnessSchool": "全書",
           "chartMode": "天盤",
           "childhood": "全書童限",
-          "multipleBirthPalace": "命宮"
+          "multipleBirthPalace": "命宮",
+          "customSihua": ""
         },
         "name": "甲",
         "tags": [

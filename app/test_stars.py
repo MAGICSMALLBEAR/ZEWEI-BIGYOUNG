@@ -104,6 +104,13 @@ for e in JIAN:
     sihua = {s: p.sihua[s] for p in ch.palaces for s in p.sihua}
     check(sihua == e["sihua"], f"{tag} 生年四化應為{e['sihua']}，實得{sihua}")
 check(jian_diffs == {"辛年魁鉞": 3, "天梁巳": 6}, f"講義派別差異張數 {jian_diffs}")
+for e in JIAN:
+    ch_kw = chart_from_solar(datetime(*e["dt"]), e["g"], twin_order=e.get("twin", 1),
+                             geng="陽武陰同", kuiyue="文墨寅午")
+    if ch_kw.year_gan == 7:
+        want = {s: z for z, ss in e["stars"].items() for s in ss}
+        got = {s: p.zhi for p in ch_kw.palaces for s in p.stars if s in JIAN_STARS}
+        check(got == want, f"{e['v']} p{e['p']} 切換文墨寅午應與講義全星相符：{got} != {want}")
 
 # ------------------------------------------------- 3. iztro 300 張盤
 iz = json.loads((FIX / "iztro_300.json").read_text(encoding="utf-8"))

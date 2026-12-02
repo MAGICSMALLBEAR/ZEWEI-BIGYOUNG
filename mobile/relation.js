@@ -337,9 +337,9 @@
     }
 
     // ---- 互動判斷
-    function broughtOf(cross, dst) {
+    function broughtOf(cross, dst, kuiyueRule) {
       const gan = Z.GAN.indexOf(cross.source.gan), zhi = Z.ZHI.indexOf(cross.source.zhi);
-      const flow = Z.flowStars(gan, zhi, '');
+      const flow = Z.flowStars(gan, zhi, '', kuiyueRule);
       const items = cross.hits.filter((h) => h.to >= 0).map((h) => ({ what: '化' + h.hua, star: h.star, at: h.to, polar: POLAR[h.hua] }));
       FLOW_ITEMS
         .forEach(([what, k, polar]) => items.push({ what, star: '', at: flow[k], polar }));
@@ -383,7 +383,7 @@
       const o = opts || {};
       const cross = crossAny(src, dst, o);
       if (!cross) return null;
-      const { items, flow } = broughtOf(cross, dst);
+      const { items, flow } = broughtOf(cross, dst, src.school && src.school.kuiyue);
       const names = o.targets || typeOf(o.type).palaces;
       const targets = names.map((n) => idxOf(dst, n)).filter((t) => t >= 0).map((t) => evalTarget(dst, t, items, flow));
       return { source: cross.source, label: sourceLabel(cross.source), cross, brought: items.map(({ what, star, at, palace, polar }) => ({ what, star, at, palace, polar })), targets };
@@ -827,7 +827,7 @@
       if (p.stars.includes(aJi)) {
         score -= 14;
         const b = (p.brightness && p.brightness[aJi]) || '';
-        if (b === '陷' || b === '不') score -= 2;
+        if (b === '陷' || b === '不' || b === '閒') score -= 2;
       }
       const sm = Object.values(p.sihua || {});
       if (sm.includes('祿')) score += 8;

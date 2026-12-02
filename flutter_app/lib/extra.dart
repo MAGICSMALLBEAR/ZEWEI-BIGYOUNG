@@ -168,6 +168,46 @@ double clockOffsetHours(DateTime c, String region) {
   return 8;
 }
 
+String dstStatus(DateTime c, String region) {
+  final d = (c.year, c.month, c.day);
+  if (region == '台灣' && _cmp(d, (1945, 9, 21)) < 0) return 'utc9';
+  for (final (a, b) in dstTable[region] ?? const <(Ymd, Ymd)>[]) {
+    if (_cmp(a, d) <= 0 && _cmp(d, b) < 0) return 'dst';
+  }
+  if (region == '中國' && _cmp((1988, 4, 10), d) <= 0 && _cmp(d, (1988, 4, 17)) < 0) {
+    return 'cn_1988_edge';
+  }
+  return '';
+}
+
+String dstRegionForZone(String? zone) => switch (zone) {
+      'Asia/Taipei' => '台灣',
+      'Asia/Shanghai' || 'Asia/Urumqi' || 'Asia/Chongqing' || 'Asia/Harbin' || 'Asia/Kashgar' => '中國',
+      _ => '',
+    };
+
+({String extraHint, String buttonLabel, bool? nextDst})? dstPrompt(
+    DateTime clock, String region, bool? dstOverride) {
+  final status = dstStatus(clock, region);
+  if (status == 'dst') {
+    if (dstOverride == false) {
+      return (extraHint: '已略過夏令時（未扣 1 小時）', buttonLabel: '恢復自動夏令時', nextDst: null);
+    }
+    return (extraHint: '長輩／醫院口述若未撥鐘可改不扣除', buttonLabel: '當作未實施夏令時', nextDst: false);
+  }
+  if (status == 'cn_1988_edge') {
+    if (dstOverride == true) {
+      return (extraHint: '已按 1988/4/10 起算夏令時（−1 小時）', buttonLabel: '恢復 4/17 起算（自動）', nextDst: null);
+    }
+    return (
+      extraHint: '⚠ 1988/4/10–16 中國部分軟體自 4/10 起算夏令時（本程式依 IANA 4/17 起算）',
+      buttonLabel: '改按 4/10 夏令時（−1h）',
+      nextDst: true,
+    );
+  }
+  return null;
+}
+
 class SolarResult {
   SolarResult(this.time, this.dstMin, this.lonMin, this.eotMin);
   final DateTime time; // 真太陽時（鐘錶欄位，UTC 物件只當容器）

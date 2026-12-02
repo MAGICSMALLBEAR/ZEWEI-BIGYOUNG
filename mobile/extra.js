@@ -97,6 +97,38 @@
     if (region === '台灣' && cmp(d, [1945, 9, 21]) < 0) return 9;
     return (DST[region] || []).some(([a, b]) => cmp(a, d) <= 0 && cmp(d, b) < 0) ? 9 : 8;
   }
+  function dstStatus(c, region) {
+    const d = [c.y, c.m, c.d];
+    if (region === '台灣' && cmp(d, [1945, 9, 21]) < 0) return 'utc9';
+    if ((DST[region] || []).some(([a, b]) => cmp(a, d) <= 0 && cmp(d, b) < 0)) return 'dst';
+    if (region === '中國' && cmp([1988, 4, 10], d) <= 0 && cmp(d, [1988, 4, 17]) < 0) return 'cn_1988_edge';
+    return '';
+  }
+  function dstRegionForZone(zone) {
+    if (zone === 'Asia/Taipei') return '台灣';
+    if (['Asia/Shanghai', 'Asia/Urumqi', 'Asia/Chongqing', 'Asia/Harbin', 'Asia/Kashgar'].includes(zone)) return '中國';
+    return '';
+  }
+  function dstPrompt(clock, region, dstOverride) {
+    const status = dstStatus(clock, region);
+    if (status === 'dst') {
+      if (dstOverride === false) {
+        return { extraHint: '已略過夏令時（未扣 1 小時）', buttonLabel: '恢復自動夏令時', nextDst: null };
+      }
+      return { extraHint: '長輩／醫院口述若未撥鐘可改不扣除', buttonLabel: '當作未實施夏令時', nextDst: false };
+    }
+    if (status === 'cn_1988_edge') {
+      if (dstOverride === true) {
+        return { extraHint: '已按 1988/4/10 起算夏令時（−1 小時）', buttonLabel: '恢復 4/17 起算（自動）', nextDst: null };
+      }
+      return {
+        extraHint: '⚠ 1988/4/10–16 中國部分軟體自 4/10 起算夏令時（本程式依 IANA 4/17 起算）',
+        buttonLabel: '改按 4/10 夏令時（−1h）',
+        nextDst: true,
+      };
+    }
+    return null;
+  }
 
   /** 鐘錶時間 {y,m,d,h,mi} -> {true:{y,m,d,h,mi}, dstMin, lonMin, eotMin, totalMin}；dst: null 自動 */
   /** offsetHours：已知出生地 UTC 時差（小時）時直接用（離線城市表依 IANA 時區算出），與 App 的 offsetHours 相同 */
@@ -450,7 +482,7 @@
       const traits = [];
       if (borrowed) traits.push('命宮空宮借遷移主星論外貌');
       if (b === '廟' || b === '旺') traits.push(lead + b + '氣勢足，身材與五官輪廓多偏向舒展鮮明');
-      else if (b === '陷' || b === '不') traits.push(lead + b + '氣韻較內斂，體型多偏精瘦或易顯勞累神情');
+      else if (b === '陷' || b === '不' || b === '閒') traits.push(lead + b + '氣韻較內斂，體型多偏精瘦或易顯勞累神情');
       const mSet = new Set(mingP.stars);
       if (['擎羊', '火星', '七殺'].some((s) => mSet.has(s))) traits.push('見剛星煞氣，眉眼銳利、筋骨感明顯');
       if (['紅鸞', '天喜', '天姚', '咸池'].some((s) => mSet.has(s))) traits.push('見桃花輔助，五官較柔和討喜');
@@ -538,11 +570,11 @@
         let ok = false, detail = '';
         if (id === 'body_lean') {
           ok = mingMains.some((s) => ['天機', '廉貞', '巨門', '天相', '天梁', '七殺', '破軍'].includes(s)) ||
-            (lead === '太陽' && (leadB === '陷' || leadB === '不'));
+            (lead === '太陽' && (leadB === '陷' || leadB === '不' || leadB === '閒'));
           detail = '命宮主星 ' + (mingMains.join('、') || '空宮') + (leadB ? '（' + leadB + '）' : '');
         } else if (id === 'body_solid') {
           ok = mingMains.some((s) => ['紫微', '天府', '武曲', '天同', '貪狼'].includes(s)) ||
-            (lead === '太陽' && leadB !== '陷' && leadB !== '不');
+            (lead === '太陽' && leadB !== '陷' && leadB !== '不' && leadB !== '閒');
           detail = '命宮主星 ' + (mingMains.join('、') || '空宮') + (leadB ? '（' + leadB + '）' : '');
         } else if (id === 'trait_sharp') {
           const hits = mingP.stars.filter((s) => ['擎羊', '火星', '七殺', '破軍', '武曲'].includes(s)); // 依命宮星曜順序，同 App
@@ -581,7 +613,7 @@
       }).filter(Boolean);
     }
 
-    return { DST, PLACES, PLACE_ALIASES, placeMatches, equationOfTime, trueSolar, trueSolarSteps, nearHourBoundary, pillars, synastry, synastryDeep, mingSystem, systemMatch, rectify, inspectCandidateProfile, RECTIFY_TRAIT_OPTIONS, evaluateTraits, scoreDirectionalSynastry, buildGroupMatrix };
+    return { DST, PLACES, PLACE_ALIASES, placeMatches, equationOfTime, trueSolar, trueSolarSteps, nearHourBoundary, dstStatus, dstRegionForZone, dstPrompt, pillars, synastry, synastryDeep, mingSystem, systemMatch, rectify, inspectCandidateProfile, RECTIFY_TRAIT_OPTIONS, evaluateTraits, scoreDirectionalSynastry, buildGroupMatrix };
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = make;

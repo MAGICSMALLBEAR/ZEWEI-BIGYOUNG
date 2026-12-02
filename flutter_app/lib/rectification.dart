@@ -143,12 +143,12 @@ List<yd.Rule> evaluateTraits(zw.Chart chart, List<String> selectedTraitIds) {
       case 'body_lean':
         ok = mingMains.any((s) =>
                 const {'天機', '廉貞', '巨門', '天相', '天梁', '七殺', '破軍'}.contains(s)) ||
-            (lead == '太陽' && (leadB == '陷' || leadB == '不'));
+            (lead == '太陽' && (leadB == '陷' || leadB == '不' || leadB == '閒'));
         detail = '命宮主星 ${mingMains.isEmpty ? '空宮' : mingMains.join('、')}${leadB.isEmpty ? '' : '（$leadB）'}';
       case 'body_solid':
         ok = mingMains.any((s) =>
                 const {'紫微', '天府', '武曲', '天同', '貪狼'}.contains(s)) ||
-            (lead == '太陽' && leadB != '陷' && leadB != '不');
+            (lead == '太陽' && leadB != '陷' && leadB != '不' && leadB != '閒');
         detail = '命宮主星 ${mingMains.isEmpty ? '空宮' : mingMains.join('、')}${leadB.isEmpty ? '' : '（$leadB）'}';
       case 'trait_sharp':
         final hits = mingSet.where((s) => const {'擎羊', '火星', '七殺', '破軍', '武曲'}.contains(s)).toList();
@@ -327,7 +327,7 @@ AppearanceProfile describeAppearance(zw.Chart chart) {
   if (borrowed) traits.add('命宮空宮借遷移主星論外貌');
   if (b == '廟' || b == '旺') {
     traits.add('$lead$b氣勢足，身材與五官輪廓多偏向舒展鮮明');
-  } else if (b == '陷' || b == '不') {
+  } else if (b == '陷' || b == '不' || b == '閒') {
     traits.add('$lead$b氣韻較內斂，體型多偏精瘦或易顯勞累神情');
   }
   final starsSet = mingP.stars.toSet();

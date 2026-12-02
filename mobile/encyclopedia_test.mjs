@@ -18,11 +18,11 @@ const raw = globalThis.CLASSICAL_ENCYCLOPEDIA;
 const basePatterns = globalThis.PATTERNS;
 const jian = JSON.parse(fs.readFileSync(new URL('./jian_examples.json', import.meta.url), 'utf8')).examples;
 
-assert.equal(raw.patterns.length, 92, '92 classical patterns');
+assert.equal(raw.patterns.length, 97, '97 classical patterns');
 assert.deepEqual(
   raw.chapters.map((c) => raw.patterns.filter((p) => p.chapter === c.id).length),
-  [11, 2, 37, 2, 2, 4, 8, 3, 22, 1],
-  'Exact chapter counts [11, 2, 37, 2, 2, 4, 8, 3, 22, 1]'
+  [11, 2, 37, 2, 2, 4, 9, 7, 22, 1],
+  'Exact chapter counts [11, 2, 37, 2, 2, 4, 9, 7, 22, 1]'
 );
 
 const samples = E.chartsFromExamples(Z, jian, Z.School ? Z.School.standard : undefined);
@@ -34,14 +34,14 @@ for (const s of samples) {
 }
 
 const stats = E.patternFrequencyStats(Z, samples, raw, basePatterns);
-assert.equal(stats.length, 92);
-assert.ok(stats[0].count >= stats[91].count);
+assert.equal(stats.length, 97);
+assert.ok(stats[0].count >= stats[96].count);
 
 const target = raw.patterns.find((p) => p.id === 'shi_zhong_yin_yu');
 assert.ok(target);
 assert.equal(E.searchPatterns(raw, '石中隱玉')[0].id, 'shi_zhong_yin_yu');
 assert.equal(E.groupByChapter(raw).length, 10);
-assert.ok(E.groupByStar(raw).reduce((sum, g) => sum + g.patterns.length, 0) >= 92);
+assert.ok(E.groupByStar(raw).reduce((sum, g) => sum + g.patterns.length, 0) >= 97);
 
 const vr = E.verifyClassicalPattern(Z, target, samples, raw, basePatterns, []);
 assert.equal(vr.totalSamples, 60);

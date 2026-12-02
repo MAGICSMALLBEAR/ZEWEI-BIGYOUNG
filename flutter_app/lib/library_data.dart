@@ -149,6 +149,9 @@ class LibraryData {
       throw const FormatException('時辰不詳必須是 true／false');
     }
     if (r['hourUnknown'] == false) r.remove('hourUnknown');
+    if (r['dstOverride'] != null && r['dstOverride'] is! bool) {
+      throw const FormatException('夏令時覆寫必須是 true／false');
+    }
     if (r['school'] != null && r['school'] is! Map) {
       throw const FormatException('門派設定格式不正確');
     }

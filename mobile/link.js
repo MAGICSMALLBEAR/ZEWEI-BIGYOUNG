@@ -6,7 +6,7 @@
   const Z = isNode ? require('./ziwei.js') : root.Ziwei;
 
   const APP_BASE = 'ziwei://chart';
-  const SCHOOL_KEYS = ['geng', 'wu', 'ren', 'gui', 'lateZi', 'leap', 'huoLing', 'tianma', 'xiaoxian', 'shenshaRule',
+  const SCHOOL_KEYS = ['geng', 'wu', 'ren', 'gui', 'lateZi', 'leap', 'huoLing', 'kuiyue', 'tianma', 'xiaoxian', 'shenshaRule',
     'yearSwitch', 'flowStarLevel', 'brightnessSchool', 'chartMode', 'childhood', 'multipleBirthPalace', 'customSihua'];
 
   function b64urlEncode(str) {
@@ -44,6 +44,7 @@
       if (cp.offsetMinutes != null) o.pl.o = cp.offsetMinutes;
     }
     if (l.twinOrder > 1) o.tw = l.twinOrder;
+    if (l.dstOverride != null) o.dst = l.dstOverride;
     const s = l.school || {};
     if (Object.keys(s).length) { o.s = {}; SCHOOL_KEYS.forEach((k) => { if (s[k] != null) o.s[k] = s[k]; }); }
     if (l.name) o.n = l.name;
@@ -84,6 +85,7 @@
       date: d, time: tm, gender: g,
       place: typeof raw.p === 'string' ? raw.p : '',
       customPlace,
+      dstOverride: typeof raw.dst === 'boolean' ? raw.dst : null,
       twinOrder: Number.isInteger(raw.tw) && raw.tw >= 1 && raw.tw <= 12 ? raw.tw : 1,
       school: raw.s && typeof raw.s === 'object' ? schoolDiff(raw.s) : {},
       name: typeof raw.n === 'string' ? raw.n.trim() : '',

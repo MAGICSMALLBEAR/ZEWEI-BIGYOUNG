@@ -170,6 +170,8 @@ extension _SettingsUi on _ChartPageState {
             (v) => apply(_school.copyWith(leap: v))),
         group('火星／鈴星起法', '影響本命火星、鈴星落宮', zw.School.huoLingOptions,
             _school.huoLing, (v) => apply(_school.copyWith(huoLing: v))),
+        group('天魁／天鉞起法', '影響辛年生年與流曜之天魁、天鉞落宮', zw.School.kuiyueOptions,
+            _school.kuiyue, (v) => apply(_school.copyWith(kuiyue: v))),
         group('天馬起法', '年馬依生年支、月馬依排盤用生月支', zw.School.tianmaOptions,
             _school.tianma, (v) => apply(_school.copyWith(tianma: v))),
         group('起運前童限算法', '只影響起大限前；小限模式不另起大限四化', zw.School.childhoodOptions, _school.childhood, (v) => apply(_school.copyWith(childhood: v))),

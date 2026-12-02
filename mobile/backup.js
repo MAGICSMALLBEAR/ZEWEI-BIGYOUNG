@@ -26,6 +26,7 @@
     lateZi: '隔日',
     leap: '月中',
     huoLing: '全書順行',
+    kuiyue: '通行午寅',
     tianma: '年馬',
     xiaoxian: '男順女逆',
     shenshaRule: '通行順數',
@@ -58,6 +59,7 @@
     }
     if (r.twinOrder != null && (!Number.isInteger(r.twinOrder) || r.twinOrder < 1 || r.twinOrder > 12)) throw new Error('胎次需為 1–12');
     if (r.hourUnknown != null && typeof r.hourUnknown !== 'boolean') throw new Error('時辰不詳必須是 true／false');
+    if (r.dstOverride != null && typeof r.dstOverride !== 'boolean') throw new Error('夏令時覆寫必須是 true／false');
     if (r.palaceNotes != null) {
       const n = r.palaceNotes;
       if (typeof n !== 'object' || Array.isArray(n) || Object.keys(n).length > 12 ||

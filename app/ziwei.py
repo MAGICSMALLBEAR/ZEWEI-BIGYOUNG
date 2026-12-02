@@ -99,6 +99,10 @@ HUOLING_OPTIONS = {
     "火順鈴逆": "火星順數至生時，鈴星逆數至生時",
     "陰男陽女逆": "陽男陰女火鈴順數，陰男陽女火鈴皆逆數（部分古法）",
 }
+KUIYUE_OPTIONS = {
+    "通行午寅": "辛年天魁在午、天鉞在寅（大耕／iztro／全書通行；預設）",
+    "文墨寅午": "辛年天魁在寅、天鉞在午（文墨天機／簡少年講義）",
+}
 TIANMA_OPTIONS = {
     "年馬": "依生年地支三合起天馬（通行）",
     "月馬": "依生月地支三合起天馬（寅月申、卯月巳…）",
@@ -121,7 +125,7 @@ FLOW_STAR_LEVEL_OPTIONS = {
 }
 BRIGHTNESS_SCHOOL_OPTIONS = {
     "全書": "依《紫微斗數全書》傳統廟旺利陷表（預設）",
-    "中州": "依中州派調整後廟旺利陷（強化太陽太陰日夜及四墓差異）",
+    "中州": "依中州派五檔制（廟旺平閒陷）調整後亮度表（含 14 主星＋六吉六煞＋祿馬）",
 }
 CHART_MODE_OPTIONS = {
     "天盤": "以本命命宮立極排十二宮（標準本命盤）",
@@ -205,6 +209,13 @@ KUIYUE = {
     8: (MAO, SI), 9: (MAO, SI),
 }
 
+
+def kuiyue_of(gan: int, kuiyue: str = "通行午寅") -> tuple[int, int]:
+    """天干對應的（天魁, 天鉞）；僅辛年有門派分歧。"""
+    if gan == 7 and kuiyue == "文墨寅午":
+        return (YIN, WU)
+    return KUIYUE[gan]
+
 # 祿存：年干 -> 宮位
 LUCUN = {0: YIN, 1: MAO, 2: SI, 4: SI, 3: WU, 5: WU, 6: SHEN, 7: YOU, 8: HAI, 9: ZI}
 
@@ -256,23 +267,42 @@ BRIGHTNESS = {
     "文昌": "得廟陷利得廟陷利得廟陷利",
     "文曲": "得廟平旺得廟陷旺得廟陷旺",
     "火星": "陷得廟利陷得廟利陷得廟利",
+    # 鈴星亮度已逐宮核對簡少年講義 12 張文墨天機截圖（ch11-26 p33/35/38/39/41/44/46/47/55/61/108、ch7-8 p12）：子陷丑得寅廟卯利辰陷巳得午廟未利申陷酉得戌廟亥利，與《全書》主流口徑一致
     "鈴星": "陷得廟利陷得廟利陷得廟利",
     "擎羊": "陷廟-陷廟-陷廟-陷廟-",
     "陀羅": "-廟陷-廟陷-廟陷-廟陷",
 }
 
 ZHONGZHOU_BRIGHTNESS = {
-    **BRIGHTNESS,
-    "紫微": "平廟廟旺得旺廟廟廟平得旺",
-    "天機": "廟陷旺旺利平廟陷旺旺利平",
-    "太陽": "陷陷旺廟旺旺廟得得平陷陷",
-    "武曲": "旺廟得利廟平旺廟得利廟平",
-    "天同": "旺不平旺平廟陷不旺平平廟",
-    "天府": "廟廟廟得廟得廟廟得旺廟得",
-    "太陰": "廟得旺陷陷陷陷陷利旺旺廟",
-    "巨門": "旺陷廟廟陷旺旺陷廟廟陷旺",
-    "天梁": "廟旺廟廟廟陷廟旺得得廟陷",
-    "七殺": "旺廟廟得旺平旺廟廟得旺平",
+    # 中州派五檔制（廟旺平閒陷）：14 主星＋六吉六煞＋祿存天馬共 28 顆核心星
+    "紫微": "平廟廟旺陷旺廟廟旺平閒旺",
+    "天機": "廟陷旺旺廟平廟陷平旺廟平",
+    "太陽": "陷陷旺廟旺旺廟平閒閒陷陷",
+    "武曲": "旺廟閒陷廟平旺廟平旺廟平",
+    "天同": "旺陷閒廟平廟陷陷旺平平廟",
+    "廉貞": "平旺廟閒旺陷平廟廟平旺陷",
+    "天府": "廟廟廟平廟平旺廟平陷廟旺",
+    "太陰": "廟廟閒陷閒陷陷平平旺旺廟",
+    "貪狼": "旺廟平閒廟陷旺廟平平廟陷",
+    "巨門": "旺旺廟廟平平旺陷廟廟旺旺",
+    "天相": "廟廟廟陷旺平旺閒廟陷閒平",
+    "天梁": "廟旺廟廟旺陷廟旺陷閒旺陷",
+    "七殺": "旺廟廟陷旺平旺旺廟閒廟平",
+    "破軍": "廟旺陷旺旺閒廟廟陷陷旺平",
+    "左輔": "旺廟廟陷廟平旺廟平陷廟閒",
+    "右弼": "廟廟旺陷廟平旺廟閒陷廟平",
+    "文昌": "旺廟陷平旺廟陷平旺廟陷旺",
+    "文曲": "廟廟平旺廟廟陷旺平廟陷旺",
+    "天魁": "旺旺-廟--廟----旺",
+    "天鉞": "--旺--旺-旺廟廟--",
+    "祿存": "旺-廟旺-廟旺-廟旺-廟",
+    "天馬": "--旺--平--旺--平",
+    "火星": "平旺廟平閒旺廟閒陷陷廟平",
+    "鈴星": "陷陷廟廟旺旺廟旺旺陷廟廟",
+    "擎羊": "陷廟-陷廟-平廟-陷廟-",
+    "陀羅": "-廟陷-廟陷-廟陷-廟陷",
+    "地空": "平陷陷平陷廟廟平廟廟陷陷",
+    "地劫": "陷陷平平陷閒廟平廟平平旺",
 }
 
 
@@ -304,6 +334,7 @@ BRIGHTNESS_WEIGHTS = {
     "利": 0.5,
     "平": 0.0,
     "不": -1.0,
+    "閒": -1.0,
     "陷": -2.0,
 }
 _WUXING_CYCLE = "木火土金水"
@@ -368,13 +399,14 @@ LIU_QU = {0: YOU, 1: SHEN, 2: WU, 3: SI, 4: WU, 5: SI, 6: MAO, 7: YIN, 8: ZI, 9:
 FLOW_STARS = ["祿", "羊", "陀", "魁", "鉞", "昌", "曲", "馬", "鸞", "喜"]
 
 
-def flow_stars(gan: int, zhi: int, prefix: str) -> dict[str, int]:
+def flow_stars(gan: int, zhi: int, prefix: str, kuiyue: str = "通行午寅") -> dict[str, int]:
     """大限／流年的流曜（文墨天機標示為「大祿」「年羊」…）。
     祿羊陀、魁鉞、昌曲依天干；天馬、紅鸞天喜依地支。"""
     lu = LUCUN[gan]
     luan = (MAO - zhi) % 12
+    ky = kuiyue_of(gan, kuiyue)
     pos = {"祿": lu, "羊": (lu + 1) % 12, "陀": (lu - 1) % 12,
-           "魁": KUIYUE[gan][0], "鉞": KUIYUE[gan][1],
+           "魁": ky[0], "鉞": ky[1],
            "昌": LIU_CHANG[gan], "曲": LIU_QU[gan],
            "馬": TIANMA[zhi], "鸞": luan, "喜": (luan + 6) % 12}
     return {prefix + k: pos[k] for k in FLOW_STARS}
@@ -421,6 +453,7 @@ class Chart:
     ren: str = DEFAULT_REN
     gui: str = DEFAULT_GUI
     huo_ling: str = "全書順行"
+    kuiyue: str = "通行午寅"
     tianma: str = "年馬"
     xiaoxian: str = "男順女逆"
     shensha_rule: str = "通行順數"
@@ -538,6 +571,7 @@ def chart_from_solar(
     ren: str = DEFAULT_REN,
     gui: str = DEFAULT_GUI,
     huo_ling: str = "全書順行",
+    kuiyue: str = "通行午寅",
     tianma: str = "年馬",
     xiaoxian: str = "男順女逆",
     shensha_rule: str = "通行順數",
@@ -572,6 +606,8 @@ def chart_from_solar(
         raise ValueError(f"不認識的癸干四化：{gui}")
     if huo_ling not in HUOLING_OPTIONS:
         raise ValueError(f"不認識的火鈴起法：{huo_ling}")
+    if kuiyue not in KUIYUE_OPTIONS:
+        raise ValueError(f"不認識的魁鉞起法：{kuiyue}")
     if tianma not in TIANMA_OPTIONS:
         raise ValueError(f"不認識的天馬起法：{tianma}")
     if xiaoxian not in XIAOXIAN_OPTIONS:
@@ -635,8 +671,7 @@ def chart_from_solar(
     positions["右弼"] = (XU - (month - 1)) % 12
     positions["文昌"] = (XU - hz) % 12
     positions["文曲"] = (CHEN + hz) % 12
-    positions["天魁"] = KUIYUE[year_gan][0]
-    positions["天鉞"] = KUIYUE[year_gan][1]
+    positions["天魁"], positions["天鉞"] = kuiyue_of(year_gan, kuiyue)
     # 祿存與羊陀
     positions["祿存"] = LUCUN[year_gan]
     positions["擎羊"] = (LUCUN[year_gan] + 1) % 12
@@ -709,6 +744,7 @@ def chart_from_solar(
         ren=ren,
         gui=gui,
         huo_ling=huo_ling,
+        kuiyue=kuiyue,
         tianma=tianma,
         xiaoxian=xiaoxian,
         shensha_rule=shensha_rule,

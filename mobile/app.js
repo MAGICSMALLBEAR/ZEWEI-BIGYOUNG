@@ -2627,7 +2627,7 @@
     ['學習', '📚', [
       ['companionBtn', '導覽伴侶工坊', '選擇小耕、文曲喵、阿龜等 7 款導覽人物或守護寵物', '🧭 導覽與伴侶'],
       ['companionTourBtn', '小耕童子新手村導覽', '逐步帶領認識命盤、生辰輸入、運限疊盤與伴侶錦囊功能', '🧭 導覽與伴侶'],
-      ['encyclopediaBtn', '紫微百科與驗證', '92 古書格局（原文／白話／劃線）、初識命盤、南北派對照與樣本統計驗證', '📚 教材與學習'],
+      ['encyclopediaBtn', '紫微百科與驗證', '97 古書格局（原文／白話／劃線）、初識命盤、南北派對照與樣本統計驗證', '📚 教材與學習'],
       ['lecBtn', '課程', '吳明光課程大綱、收藏、已讀、筆記與影片跳播', '📚 教材與學習'],
       ['kbSearchBtn', '教材全文搜尋', '搜尋星曜、宮位、課程或逐字稿', '📚 教材與學習'],
       ['studyCardsBtn', '教材複習卡與錯題本', '從教材確認問答卡，安排到期複習', '📚 教材與學習'],
@@ -2703,7 +2703,7 @@
     '紫微牌卡': '抽牌 牌卡 占卜',
     '導覽伴侶工坊': '伴侶 寵物 角色 小耕',
     '小耕童子新手村導覽': '新手 教學 導覽',
-    '紫微百科與驗證': '小百科 古書 92 格局 南派 北派 統計 學理驗證 劃線',
+    '紫微百科與驗證': '小百科 古書 97 格局 南派 北派 統計 學理驗證 劃線',
     '課程': '影片 講義 老師',
     '教材全文搜尋': '搜尋 講義 逐字稿',
     '教材複習卡與錯題本': '複習 問答 錯題',
@@ -2911,6 +2911,7 @@
     if (s.lateZi !== '隔日') parts.push('晚子當日');
     if (s.leap !== '月中') parts.push('閏月' + s.leap);
     if (s.huoLing && s.huoLing !== '全書順行') parts.push('火鈴' + s.huoLing);
+    if (s.kuiyue && s.kuiyue !== '通行午寅') parts.push('魁鉞' + s.kuiyue);
     if (s.tianma && s.tianma !== '年馬') parts.push(s.tianma);
     if (s.xiaoxian && s.xiaoxian !== '男順女逆') parts.push('小限' + s.xiaoxian);
     if (s.shenshaRule && s.shenshaRule !== '通行順數') parts.push('雜曜' + s.shenshaRule);
@@ -2988,6 +2989,7 @@
       '<label>晚子時（23:00–24:00）' + sel('schLateZi', Z.LATE_ZI_OPTIONS, s.lateZi) + '</label>' +
       '<label>閏月' + sel('schLeap', Z.LEAP_OPTIONS, s.leap) + '</label>' +
       '<label>火星／鈴星起法' + sel('schHuoLing', Z.HUOLING_OPTIONS, s.huoLing) + '</label>' +
+      '<label>天魁／天鉞起法' + sel('schKuiyue', Z.KUIYUE_OPTIONS, s.kuiyue) + '</label>' +
       '<label>天馬起法' + sel('schTianma', Z.TIANMA_OPTIONS, s.tianma) + '</label>' +
       '<label>起運前童限算法' + sel('schChildhood', Z.CHILDHOOD_OPTIONS, s.childhood) + '</label>' +
       '<label>第三胎起原盤立極宮位（手動指定）' + sel('schMultiPalace', Z.MULTIPLE_BIRTH_PALACE_OPTIONS, s.multipleBirthPalace) + '</label>' +
@@ -3018,7 +3020,7 @@
       writeSchoolStore({
         geng: $('schGeng').value, wu: $('schWu').value, ren: $('schRen').value, gui: $('schGui').value,
         yearSwitch: $('schYearSwitch').value, lateZi: $('schLateZi').value, leap: $('schLeap').value,
-        huoLing: $('schHuoLing').value, tianma: $('schTianma').value,
+        huoLing: $('schHuoLing').value, kuiyue: $('schKuiyue').value, tianma: $('schTianma').value,
         xiaoxian: $('schXiaoxian').value, shenshaRule: $('schShenshaRule').value,
         flowStarLevel: $('schFlowStarLevel').value,
         brightnessSchool: $('schBrightnessSchool').value,
@@ -5595,7 +5597,8 @@
     let activeKey = (raw.chapters && raw.chapters[0] && raw.chapters[0].id) || 'taiwei';
     let curPattern = raw.patterns[0];
     let sampleSource = history().length ? 'records' : 'examples';
-    let statDim = '92 古書格局出現排行';
+    const statEncyLabel = raw.patterns.length + ' 古書格局出現排行';
+    let statDim = statEncyLabel;
     let expandedStat = null;
     let verifyPid = raw.patterns[0].id;
 
@@ -5650,14 +5653,14 @@
           '</div>';
       } else if (view === 'hub' && tab === 1) {
         const samples = getSamples(sampleSource);
-        const dims = ['92 古書格局出現排行', ...Object.keys(T.STAT_DIMENSIONS)];
+        const dims = [statEncyLabel, ...Object.keys(T.STAT_DIMENSIONS)];
         html += '<div class="synform">' +
           '<button type="button" class="chip' + (sampleSource === 'records' ? ' on' : '') + '" id="encySrcRec">我的命盤庫（' + history().length + '）</button>' +
           '<button type="button" class="chip' + (sampleSource === 'examples' ? ' on' : '') + '" id="encySrcEx">講義 60 範例盤（' + examples.length + '）</button>' +
           '</div>' +
           '<div class="synform"><select id="encyStatDim">' + dims.map((d) => opt(d, d, d === statDim)).join('') + '</select></div>' +
           '<p class="meta">樣本共 ' + samples.length + ' 張命盤</p>';
-        if (samples.length && statDim === '92 古書格局出現排行') {
+        if (samples.length && statDim === statEncyLabel) {
           const rows = E.patternFrequencyStats(Z, samples, raw, basePat);
           rows.forEach((r) => {
             html += '<div class="statrow" style="cursor:pointer" data-epstat="' + escHtml(r.pattern.id) + '">' +
@@ -7059,10 +7062,12 @@
     return matches.length === 1 ? { id: matches[0].key, name: matches[0].label } : null;
   }
   /** 離線城市（city:… 鍵）：依 IANA 時區算出生當日 UTC 時差，再校正真太陽時 */
-  function cityBirthTime(clock, place) {
+  function cityBirthTime(clock, place, dstOverride) {
     const c = CT() && CT().byKey(place);
     if (!c) return null;
-    const offMin = CT().zoneOffset(c.zone, clock);
+    const region = X.dstRegionForZone ? X.dstRegionForZone(c.zone) : '';
+    const useDst = dstOverride != null && region && X.dstStatus && X.dstStatus(clock, region) !== 'utc9';
+    const offMin = useDst ? (dstOverride ? 540 : 480) : CT().zoneOffset(c.zone, clock);
     const r = X.trueSolar(clock, c.longitude, '', null, offMin / 60);
     const f = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
     const parts = ['經度 ' + f(r.lonMin), '均時差 ' + f(r.eotMin)];
@@ -7070,41 +7075,51 @@
     const dayShift = r.true.d !== clock.d ? '（' + r.true.m + '/' + r.true.d + '）' : '';
     let note = '真太陽時 ' + hm(r.true) + dayShift + '　' + parts.join('、') + ' 分（' + c.label + '，UTC' + (offMin >= 0 ? '+' : '−') +
       Math.floor(Math.abs(offMin) / 60) + (Math.abs(offMin) % 60 ? ':' + pad(Math.abs(offMin) % 60) : '') + '）';
+    const dstInfo = region && X.dstPrompt ? X.dstPrompt(clock, region, dstOverride) : null;
+    if (dstInfo) note += '　' + dstInfo.extraHint;
     if (X.nearHourBoundary(r.true.h, r.true.mi)) note += '　⚠ 時辰交界附近，可用「定盤」比對';
-    return { birth: r.true, note, steps: X.trueSolarSteps(clock, c.longitude, r, c.label) };
+    return { birth: r.true, note, steps: X.trueSolarSteps(clock, c.longitude, r, c.label), dstInfo };
   }
 
-  function birthTime(clock, place) {
+  function birthTime(clock, place, dstOverride) {
+    const dstOpt = typeof dstOverride === 'boolean' ? dstOverride : null;
     const custom = place && customBirthPlace(place);
     if (custom) {
-      const offset = Number.isInteger(custom.offsetMinutes) ? custom.offsetMinutes : CT()?.zoneOffset(custom.zone, clock);
+      const region = !Number.isInteger(custom.offsetMinutes) && X.dstRegionForZone ? X.dstRegionForZone(custom.zone) : '';
+      const useDst = dstOpt != null && region && X.dstStatus && X.dstStatus(clock, region) !== 'utc9';
+      const offset = useDst ? (dstOpt ? 540 : 480)
+        : (Number.isInteger(custom.offsetMinutes) ? custom.offsetMinutes : CT()?.zoneOffset(custom.zone, clock));
       if (!Number.isFinite(offset)) throw new Error('找不到出生地的時區');
-      const r = X.trueSolar(clock,custom.longitude,'',null,offset / 60);
-      return { birth: r.true, note: '真太陽時 ' + hm(r.true) + '・' + custom.name, steps: X.trueSolarSteps(clock, custom.longitude, r, custom.name) };
+      const r = X.trueSolar(clock, custom.longitude, '', null, offset / 60);
+      const dstInfo = region && X.dstPrompt ? X.dstPrompt(clock, region, dstOpt) : null;
+      return { birth: r.true, note: '真太陽時 ' + hm(r.true) + '・' + custom.name + (dstInfo ? '　' + dstInfo.extraHint : ''), steps: X.trueSolarSteps(clock, custom.longitude, r, custom.name), dstInfo };
     }
     if (place && String(place).startsWith('city:')) {
-      const r = cityBirthTime(clock, place);
+      const r = cityBirthTime(clock, place, dstOpt);
       if (r) return r;
     }
     if (!place || !X || !X.PLACES[place]) {
-      return { birth: clock, note: X && X.nearHourBoundary(clock.h, clock.mi) ? '時辰交界附近，建議選出生地校正真太陽時，或用「定盤」比對' : '' };
+      return { birth: clock, note: X && X.nearHourBoundary(clock.h, clock.mi) ? '時辰交界附近，建議選出生地校正真太陽時，或用「定盤」比對' : '', dstInfo: null };
     }
     const [lon, region] = X.PLACES[place];
-    const r = X.trueSolar(clock, lon, region);
+    const useDst = dstOpt != null && region && X.dstStatus && X.dstStatus(clock, region) !== 'utc9';
+    const r = X.trueSolar(clock, lon, region, useDst ? dstOpt : null);
     const steps = X.trueSolarSteps(clock, lon, r, place);
     const f = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
     const parts = ['經度 ' + f(r.lonMin), '均時差 ' + f(r.eotMin)];
     if (r.dstMin) parts.unshift((region === '台灣' && clock.y < 1946 ? 'UTC+9 ' : '日光節約 ') + f(r.dstMin));
     const dayShift = r.true.d !== clock.d ? '（' + r.true.m + '/' + r.true.d + '）' : '';
     let note = '真太陽時 ' + hm(r.true) + dayShift + '　' + parts.join('、') + ' 分';
+    const dstInfo = region && X.dstPrompt ? X.dstPrompt(clock, region, dstOpt) : null;
+    if (dstInfo) note += '　' + dstInfo.extraHint;
     if (X.nearHourBoundary(r.true.h, r.true.mi)) note += '　⚠ 時辰交界附近，可用「定盤」比對';
-    return { birth: r.true, note, steps };
+    return { birth: r.true, note, steps, dstInfo };
   }
 
   const SCHOOL_STORE_KEYS = {
     geng: 'ziwei.geng', wu: 'ziwei.wu', ren: 'ziwei.ren', gui: 'ziwei.gui',
     yearSwitch: 'ziwei.yearSwitch', lateZi: 'ziwei.lateZi', leap: 'ziwei.leap',
-    huoLing: 'ziwei.huoLing', tianma: 'ziwei.tianma',
+    huoLing: 'ziwei.huoLing', kuiyue: 'ziwei.kuiyue', tianma: 'ziwei.tianma',
     xiaoxian: 'ziwei.xiaoxian', shenshaRule: 'ziwei.shenshaRule',
     flowStarLevel: 'ziwei.flowStarLevel', brightnessSchool: 'ziwei.brightnessSchool', chartMode: 'ziwei.chartMode',
     childhood: 'ziwei.childhood', multipleBirthPalace: 'ziwei.multipleBirthPalace', customSihua: 'ziwei.customSihua',
@@ -7138,6 +7153,7 @@
         $('time').value = r.time;
         $('gender').value = r.gender;
         $('place').value = NO_FIX;
+        state.dstOverride = null; store('ziwei.dstOverride', '');
         state.twin = 1;
         submit({ preventDefault() {} });
         $('hint').textContent = '已帶入' + (r.name ? '「' + r.name + '」' : '他家命盤') + '的生辰' + (r.verified ? '，盤面驗證一致' : '') +
@@ -7155,7 +7171,7 @@
     const [y, m, d] = dateStr.split('-').map(Number);
     const [h, mi] = timeStr.split(':').map(Number);
     try {
-      const bt = birthTime({ y, m, d, h, mi }, $('place').value);
+      const bt = birthTime({ y, m, d, h, mi }, $('place').value, state.dstOverride);
       const chart = Z.chartFromSolar(bt.birth, gender, schoolOpts());
       if (yearVal) {
         const age = Number(yearVal) - chart.lunar.year + 1;
@@ -7172,14 +7188,24 @@
       draw();
       $('hint').textContent = bt.note + (y < 1900 || y > 2100 ? '　曆法：前推格里曆、UTC+8 現代農曆回推，可能與歷代官曆不同；遠期近午夜可能差一天。' : '');
       $('hint').className = bt.note.includes('⚠') || bt.note.startsWith('時辰交界') ? 'warn' : '';
-      // 真太陽時校正步驟（N8；同 App _showSolarSteps）
+      // 真太陽時校正步驟（N8；同 App _showSolarSteps）與夏令時切換
       state.solarSteps = bt.steps || null;
       if ($('solarSteps')) {
-        $('solarSteps').innerHTML = state.solarSteps ? '<button type="button" class="mini" data-solar="1">真太陽時怎麼算？</button>' : '';
-        $('solarSteps').onclick = () => {
+        const dAct = bt.dstInfo;
+        $('solarSteps').innerHTML = (state.solarSteps ? '<button type="button" class="mini" data-solar="1">真太陽時怎麼算？</button>' : '') +
+          (dAct ? ' <button type="button" class="mini" id="dstToggleBtn" data-dst="' + (dAct.nextDst == null ? 'auto' : String(dAct.nextDst)) + '">' + escHtml(dAct.buttonLabel) + '</button>' : '');
+        $('solarSteps').onclick = (e) => {
+          const db = e && e.target && e.target.closest ? e.target.closest('[data-dst]') : null;
+          if (db) {
+            const v = db.dataset.dst;
+            state.dstOverride = v === 'true' ? true : v === 'false' ? false : null;
+            store('ziwei.dstOverride', state.dstOverride == null ? '' : String(state.dstOverride));
+            submit();
+            return;
+          }
           if (!state.solarSteps) return;
           showSheet('<h2>真太陽時怎麼算</h2>' + state.solarSteps.map((t, i) => '<p class="solar-step">' + (i + 1) + '. ' + escHtml(t) + '</p>').join('') +
-            '<p class="meta">紫微斗數以出生地的太陽位置定時辰，所以用真太陽時排盤；結果在時辰交界附近時，建議再用「定盤」比對。</p>');
+            '<p class="meta">紫微斗數以出生地的太陽位置定時辰，所以用真太陽時排盤；台灣 1946–1979 與中國 1986–1991 曾實行夏令時（部分資料 1988 年自 4/10 起算），若長輩口述未撥鐘可直接切換，或用「定盤」比對。</p>');
         };
       }
       const boundaryQuick = $('boundaryQuick');
@@ -7211,6 +7237,8 @@
     if (i.gender) $('gender').value = i.gender;
     $('year').value = i.year || '';
     $('place').value = i.place && (X.PLACES[i.place] || ensureCityOption(i.place)) ? i.place : NO_FIX;
+    state.dstOverride = typeof i.dstOverride === 'boolean' ? i.dstOverride : null;
+    store('ziwei.dstOverride', state.dstOverride == null ? '' : String(state.dstOverride));
     if (i.geng && Z.GENG_VARIANTS[i.geng]) $('geng').value = i.geng;
     writeSchoolStore({ ...readSchoolStore(), ...i, geng: $('geng').value });
     state.twin = (i.twin || 1);
@@ -7517,7 +7545,7 @@
   function chartOfInput(i) {
     const [y, m, d] = i.date.split('-').map(Number);
     const [h, mi] = (i.time || '12:00').split(':').map(Number);
-    const bt = birthTime({ y, m, d, h, mi }, i.place || NO_FIX);
+    const bt = birthTime({ y, m, d, h, mi }, i.place || NO_FIX, i.dstOverride);
     return Z.chartFromSolar(bt.birth, i.gender, { ...Z.schoolFrom(i), twinOrder: (i.twin || 1) });
   }
 
@@ -8473,11 +8501,12 @@
         if ($('placeQ').value) fillPlaces($('placeQ').value.trim());
       }).catch(() => {});
     }
-    $('place').addEventListener('change', () => { store('ziwei.place', $('place').value); submit(); });
+    $('place').addEventListener('change', () => { state.dstOverride = null; store('ziwei.dstOverride', ''); store('ziwei.place', $('place').value); submit(); });
     $('placeQ').addEventListener('input', () => {
       const hit = fillPlaces($('placeQ').value.trim());
       if (hit.length === 1 && $('place').value !== hit[0]) {
         $('place').value = hit[0];
+        state.dstOverride = null; store('ziwei.dstOverride', '');
         store('ziwei.place', hit[0]);
         submit();
       }
@@ -8505,6 +8534,7 @@
     state.showSelfHua = store('ziwei.showSelfHua') === 'true';
     state.showXiaoxian = store('ziwei.showXiaoxian') === 'true';
     state.fullLayers = store('ziwei.fullLayers') === 'true';
+    { const dv = store('ziwei.dstOverride'); state.dstOverride = dv === 'true' ? true : dv === 'false' ? false : null; }
     { const lv = store('ziwei.labelLayers'); state.labelLayers = (lv === '0' || lv === '2' || lv === '3') ? +lv : 1; }
     // 0.23.0：閏月預設由「本月」改「月中」，舊版留下的「本月」轉換一次
     try {
@@ -8659,6 +8689,7 @@
   function currentInput() {
     const input = { date: $('date').value, time: $('time').value,
              gender: $('gender').value, year: $('year').value, place: $('place').value,
+             ...(state.dstOverride != null && $('place').value ? { dstOverride: state.dstOverride } : {}),
              ...readSchoolStore(), twin: state.twin || 1 };
     if (state.loadedRecord?.id && histKey(input) === histKey(state.loadedRecord)) input.id = state.loadedRecord.id;
     return input;
@@ -8901,6 +8932,7 @@
       sc.gui && sc.gui !== ds.gui ? '癸干【' + sc.gui + '】' : '',
       sc.yearSwitch && sc.yearSwitch !== ds.yearSwitch ? '換年【' + sc.yearSwitch + '】' : '',
       sc.huoLing && sc.huoLing !== ds.huoLing ? '火鈴【' + sc.huoLing + '】' : '',
+      sc.kuiyue && sc.kuiyue !== ds.kuiyue ? '魁鉞【' + sc.kuiyue + '】' : '',
       sc.tianma && sc.tianma !== ds.tianma ? '天馬【' + sc.tianma + '】' : '',
       sc.xiaoxian && sc.xiaoxian !== ds.xiaoxian ? '小限【' + sc.xiaoxian + '】' : '',
       sc.shenshaRule && sc.shenshaRule !== ds.shenshaRule ? '雜曜【' + sc.shenshaRule + '】' : '',
@@ -9830,6 +9862,7 @@
     return {
       date: i.date, time: i.time, gender: i.gender,
       place: cp ? '' : (i.place || ''), customPlace: cp,
+      ...(i.dstOverride != null && i.place ? { dstOverride: i.dstOverride } : {}),
       twinOrder: (i.twin || 1),
       school: LNK.schoolDiff(readSchoolStore()),
       name: withName && rec && rec.name ? rec.name : '',
@@ -9894,7 +9927,9 @@
     const go = (save) => {
       const full = LNK.fullSchool(l);
       const i = { date: l.date, time: l.time, gender: l.gender, year: l.year || $('year').value,
-        place: placeOk ? l.place : (zonePlace || ''), ...full, twin: l.twinOrder };
+        place: placeOk ? l.place : (zonePlace || ''),
+        ...(l.dstOverride != null ? { dstOverride: l.dstOverride } : {}),
+        ...full, twin: l.twinOrder };
       closeSheet();
       $('geng').value = full.geng;
       applyInput(i);

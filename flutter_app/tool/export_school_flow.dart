@@ -52,6 +52,7 @@ void main() {
     School(gui: '破巨陽貪'),
     School(yearSwitch: '立春'),
     School(brightnessSchool: '中州'),
+    School(kuiyue: '文墨寅午'),
     School(chartMode: '地盤'),
     School(chartMode: '人盤'),
   ];
@@ -102,6 +103,7 @@ void main() {
       const School(leap: '下月'),
       const School(leap: '本月', geng: '陽武陰同'),
       const School(flowStarLevel: '完整十流曜', gui: '破巨陽貪'),
+      const School(flowStarLevel: '完整十流曜', kuiyue: '文墨寅午'),
     ]) {
       final c = chartFromSolar(b[0] as int, b[1] as int, b[2] as int,
           b[3] as int, b[4] as int, b[5] as String,

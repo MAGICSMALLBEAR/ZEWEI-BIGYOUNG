@@ -57,7 +57,7 @@
   }
   function options(Z) {
     return { geng: ['庚干四化', Object.keys(Z.GENG_VARIANTS)], wu: ['戊干四化', Object.keys(Z.WU_VARIANTS)], ren: ['壬干四化', Object.keys(Z.REN_VARIANTS)], gui: ['癸干四化', Object.keys(Z.GUI_VARIANTS)],
-      ...Object.fromEntries([['yearSwitch', '換年分界', 'YEAR_SWITCH'], ['lateZi', '晚子時', 'LATE_ZI'], ['leap', '閏月', 'LEAP'], ['huoLing', '火鈴', 'HUOLING'], ['tianma', '天馬', 'TIANMA'], ['childhood', '童限', 'CHILDHOOD'], ['multipleBirthPalace', '多胞胎立極', 'MULTIPLE_BIRTH_PALACE'], ['xiaoxian', '小限順逆', 'XIAOXIAN'], ['shenshaRule', '雜曜安星', 'SHENSHA_RULE'], ['flowStarLevel', '運限流曜', 'FLOW_STAR_LEVEL'], ['brightnessSchool', '亮度', 'BRIGHTNESS_SCHOOL'], ['chartMode', '天地人盤', 'CHART_MODE']].map(([key, label, prop]) => [key, [label, Array.isArray(Z[prop + '_OPTIONS']) ? Z[prop + '_OPTIONS'] : Object.keys(Z[prop + '_OPTIONS'])]])) };
+      ...Object.fromEntries([['yearSwitch', '換年分界', 'YEAR_SWITCH'], ['lateZi', '晚子時', 'LATE_ZI'], ['leap', '閏月', 'LEAP'], ['huoLing', '火鈴', 'HUOLING'], ['kuiyue', '魁鉞', 'KUIYUE'], ['tianma', '天馬', 'TIANMA'], ['childhood', '童限', 'CHILDHOOD'], ['multipleBirthPalace', '多胞胎立極', 'MULTIPLE_BIRTH_PALACE'], ['xiaoxian', '小限順逆', 'XIAOXIAN'], ['shenshaRule', '雜曜安星', 'SHENSHA_RULE'], ['flowStarLevel', '運限流曜', 'FLOW_STAR_LEVEL'], ['brightnessSchool', '亮度', 'BRIGHTNESS_SCHOOL'], ['chartMode', '天地人盤', 'CHART_MODE']].map(([key, label, prop]) => [key, [label, Array.isArray(Z[prop + '_OPTIONS']) ? Z[prop + '_OPTIONS'] : Object.keys(Z[prop + '_OPTIONS'])]])) };
   }
   function snapshotChart(Z, snapshot, fallback) {
     const input = snapshot.input;

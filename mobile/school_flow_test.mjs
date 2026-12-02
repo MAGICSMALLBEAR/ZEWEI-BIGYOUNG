@@ -128,6 +128,13 @@ check(Object.keys(dpFull.stars).length === 10 && Object.keys(hpFull.stars).lengt
 const cDi = Z.chartFromSolar(d1, '女', { chartMode: '地盤' });
 const cRenP = Z.chartFromSolar(d1, '女', { chartMode: '人盤' });
 check(cRenP.mingIndex === (cDi.origMingIndex + 2) % 12, '天地人三盤立極不符');
+const cZz = Z.chartFromSolar(d1, '女', { brightnessSchool: '中州' });
+check(cZz.palaces.find((p) => p.stars.includes('火星')).brightness['火星'] === '閒' &&
+  cZz.palaces.find((p) => p.stars.includes('左輔')).brightness['左輔'] != null, '中州五檔亮度設定不符');
+const cKy = Z.chartFromSolar({ y: 1981, m: 6, d: 15, h: 10, mi: 0 }, '男', { kuiyue: '文墨寅午' });
+check(cKy.palaces.find((p) => p.stars.includes('天魁')).index === 2 &&
+  cKy.palaces.find((p) => p.stars.includes('天鉞')).index === 6 &&
+  Z.yearPeriod(cKy, 2021).stars['年魁'] === 2 && Z.yearPeriod(cKy, 2021).stars['年鉞'] === 6, '辛年魁鉞 文墨寅午 不符');
 
 // 延伸古法小星驗證（月馬、副截空、副旬空、月破、天赦、劫煞）
 const ssExtPos = S.shenshaPositions({

@@ -349,6 +349,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   zw.Period? get _hourP => _chartController.value?.hour;
   String get _daySolar => _chartController.value?.solar ?? '';
   String _place = ''; // 出生地（真太陽時）；空字串＝不校正
+  bool? _dstOverride; // null＝依表自動、false＝當作未實施夏令時、true＝強制夏令時（例：中國 1988/4/10 起算）
   String _hint = ''; // 真太陽時／時辰交界提示
   List<Map<String, dynamic>> get _history => _library.records;
   List<Map<String, dynamic>> _lectures =
@@ -883,6 +884,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
         'place': _place,
         'placeName':
             _customPlace(_place)?['name'] ?? (_place.isEmpty ? '未校正' : _place),
+        if (_dstOverride != null && _place.isNotEmpty) 'dstOverride': _dstOverride,
         'school': _school.toJson(),
         'flow': {'month': _fm, 'leap': _fmLeap, 'day': _fd, 'hour': _fh},
       };
@@ -933,6 +935,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
             _customPlace(i['place'] as String? ?? '') != null
         ? i['place'] as String
         : '';
+    _dstOverride = i['dstOverride'] is bool ? i['dstOverride'] as bool : null;
     _rebuild();
   }
 
@@ -992,21 +995,47 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
 
   static String _two(int n) => n.toString().padLeft(2, '0');
 
+  String _placeDstRegion(String place) {
+    final pl = ex.places[place];
+    if (pl != null) return pl.$2;
+    final custom = _customPlace(place);
+    if (custom != null && custom['offsetMinutes'] == null) {
+      return ex.dstRegionForZone(custom['zone'] as String?);
+    }
+    return '';
+  }
+
+  ({String extraHint, String buttonLabel, bool? nextDst})? _dstPromptFor(
+      DateTime clock, String place,
+      {bool? dst}) {
+    final region = _placeDstRegion(place);
+    return region.isEmpty ? null : ex.dstPrompt(clock, region, dst);
+  }
+
+  void _toggleDst(bool? next) {
+    _dstOverride = next;
+    _rebuild();
+  }
+
   /// 出生地的真太陽時換算；不校正時回傳 null（_effectiveBirth 與校正步驟共用）
-  ({ex.SolarResult r, double longitude, String label})? _solarFor(DateTime clock, String place) {
+  ({ex.SolarResult r, double longitude, String label})? _solarFor(DateTime clock, String place,
+      {bool? dst}) {
     final pl = ex.places[place];
     final custom = _customPlace(place);
     if (pl == null && custom == null) return null;
+    final region = _placeDstRegion(place);
+    final useDst = dst != null && region.isNotEmpty && ex.dstStatus(clock, region) != 'utc9';
     final offset = custom == null
         ? null
         : ((custom['offsetMinutes'] as num?)?.toInt() ??
             _offsetCache[_offsetKey(clock, place)]);
-    if (custom != null && offset == null) throw StateError('尚未取得出生地時區');
+    if (!useDst && custom != null && offset == null) throw StateError('尚未取得出生地時區');
     final longitude = custom == null ? pl!.$1 : (custom['longitude'] as num).toDouble();
     final r = ex.trueSolar(clock,
         longitude: longitude,
-        region: custom == null ? pl!.$2 : '',
-        offsetHours: offset == null ? null : offset / 60);
+        region: region,
+        dst: useDst ? dst : null,
+        offsetHours: useDst || offset == null ? null : offset / 60);
     return (r: r, longitude: longitude, label: custom == null ? place : custom['name'] as String? ?? '');
   }
 
@@ -1015,7 +1044,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
     final clock = DateTime.utc(_birthDate.year, _birthDate.month, _birthDate.day, _birthTime.hour, _birthTime.minute);
     ({ex.SolarResult r, double longitude, String label})? s;
     try {
-      s = _solarFor(clock, _place);
+      s = _solarFor(clock, _place, dst: _dstOverride);
     } catch (_) {}
     if (s == null) {
       _message('沒有選出生地，排盤直接用鐘錶時間');
@@ -1033,7 +1062,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text('${i + 1}. ${steps[i]}', key: ValueKey('solar-step-$i'), style: const TextStyle(fontSize: 13.5, height: 1.5)),
               ),
-            Text('紫微斗數以出生地的太陽位置定時辰，所以用真太陽時排盤；結果在時辰交界附近時，建議再用「定盤」比對。',
+            Text('紫微斗數以出生地的太陽位置定時辰，所以用真太陽時排盤；台灣 1946–1979 與中國 1986–1991 曾實行夏令時（部分資料 1988 年自 4/10 起算），若長輩口述未撥鐘可直接切換，或用「定盤」比對。',
                 style: TextStyle(fontSize: 11.5, color: dk(const Color(0xFF8A8378)))),
           ]),
         ),
@@ -1043,8 +1072,8 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   }
 
   /// 鐘錶時間 -> 排盤用時間（真太陽時）與提示
-  (DateTime, String) _effectiveBirth(DateTime clock, String place) {
-    final solar = _solarFor(clock, place);
+  (DateTime, String) _effectiveBirth(DateTime clock, String place, {bool? dst}) {
+    final solar = _solarFor(clock, place, dst: dst);
     if (solar == null) {
       return (
         clock,
@@ -1067,6 +1096,8 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
     final shift = t.day != clock.day ? '（${t.month}/${t.day}）' : '';
     var note =
         '真太陽時 ${_two(t.hour)}:${_two(t.minute)}$shift　${parts.join('、')} 分';
+    final dstInfo = _dstPromptFor(clock, place, dst: dst);
+    if (dstInfo != null) note += '　${dstInfo.extraHint}';
     if (ex.nearHourBoundary(t.hour, t.minute)) note += '　⚠ 時辰交界附近，可用「定盤」比對';
     return (t, note);
   }
@@ -1076,7 +1107,9 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
     final clock = DateTime.utc(_birthDate.year, _birthDate.month,
         _birthDate.day, _birthTime.hour, _birthTime.minute);
     final custom = _customPlace(_place);
-    if (custom != null &&
+    final region = _placeDstRegion(_place);
+    final useDst = _dstOverride != null && region.isNotEmpty && ex.dstStatus(clock, region) != 'utc9';
+    if (!useDst && custom != null &&
         custom['offsetMinutes'] == null &&
         !_offsetCache.containsKey(_offsetKey(clock, _place))) {
       _resolveBirthPlace(clock);
@@ -1086,7 +1119,8 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
       final (b, hint) = _effectiveBirth(
           DateTime.utc(_birthDate.year, _birthDate.month, _birthDate.day,
               _birthTime.hour, _birthTime.minute),
-          _place);
+          _place,
+          dst: _dstOverride);
       final result = _chartController.calculate(b, _gender, _school, _twinOrder,
           year: _year, month: _fm, leap: _fmLeap, day: _fd, hour: _fh);
       _year = result.year;
@@ -1131,6 +1165,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
       _birthTime = out.time;
       _gender = out.gender;
       _place = '';
+      _dstOverride = null;
       _twinOrder = 1;
     });
     _rebuild();

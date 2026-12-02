@@ -417,7 +417,9 @@ class Quiz {
     if (items.isEmpty) return null;
     final it = items[_pick(r, items.length)];
     final p = c.palaces[it.$1];
-    const pool = ['廟', '旺', '得', '利', '平', '不', '陷'];
+    final pool = c.school.brightnessSchool == '中州'
+        ? const ['廟', '旺', '平', '閒', '陷']
+        : const ['廟', '旺', '得', '利', '平', '不', '陷'];
     final (opts, idx) = _options(r, it.$3, pool);
     return (
       prompt: '落在${p.name}（${p.zhi}宮）的「${it.$2}」亮度為何？',

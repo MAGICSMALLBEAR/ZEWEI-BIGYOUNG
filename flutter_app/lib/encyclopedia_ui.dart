@@ -201,7 +201,7 @@ class _EncyclopediaHubPageState extends State<EncyclopediaHubPage>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '92 格・古書原文與白話，名家怎麼看'
+                    '${widget.encyclopedia.patterns.length} 格・古書原文與白話，名家怎麼看'
                     '${hitCount > 0 ? '｜本盤命中 $hitCount 格' : ''}'
                     '${marksCount > 0 ? '｜已劃線 $marksCount 筆' : ''}',
                     style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
@@ -343,7 +343,7 @@ class _EncyclopediaHubPageState extends State<EncyclopediaHubPage>
       children: [
         _sampleSourceRow(),
         const SizedBox(height: 8),
-        Text('92 古書格局出現排行（樣本共 ${samples.length} 張）',
+        Text('${widget.encyclopedia.patterns.length} 古書格局出現排行（樣本共 ${samples.length} 張）',
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
         const SizedBox(height: 8),
         if (samples.isEmpty)

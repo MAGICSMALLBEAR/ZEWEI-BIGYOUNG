@@ -100,7 +100,7 @@ int _starIndex(zw.Chart c, String star) =>
         } else if (hua != '忌' && b == '陷') {
           score -= 1;
           reasons.add('$where：$star陷減力 -1');
-        } else if (hua == '忌' && (b == '陷' || b == '不')) {
+        } else if (hua == '忌' && (b == '陷' || b == '不' || b == '閒')) {
           score -= 1;
           reasons.add('$where：$star$b化忌加重 -1');
         }

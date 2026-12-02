@@ -372,6 +372,21 @@ check(store.solarSteps.innerHTML.includes('真太陽時怎麼算？'), '選出�
 store.solarSteps.onclick();
 check(store.sheetContent.innerHTML.includes('1. 出生地鐘錶時間：1990-07-12 04:56（台北），當地時區 UTC+8') &&
   store.sheetContent.innerHTML.includes('UTC+8 的標準經線是東經 120.00°') && store.sheetContent.innerHTML.includes('屬寅時'), '校正步驟逐步列出時區、經度、均時差與時辰');
+// 夏令時一鍵切換與 1988/4/10-16 分歧週提醒
+{
+  const prevDate = store.date.value, prevTime = store.time.value, prevPlace = store.place.value;
+  store.date.value = '1988-06-01'; store.time.value = '12:00'; store.place.value = '北京';
+  store.place.handlers.change();
+  check(store.hint.textContent.includes('日光節約 −60.0') && store.solarSteps.innerHTML.includes('當作未實施夏令時'), '北京 1988 夏令時應提示並提供切換鈕');
+  store.solarSteps.onclick({ target: { closest: () => ({ dataset: { dst: 'false' } }) } });
+  check(store.hint.textContent.includes('已略過夏令時') && !store.hint.textContent.includes('日光節約'), '一鍵關閉夏令時應不扣 60 分並顯示還原鈕');
+  store.date.value = '1988-04-12'; store.place.handlers.change();
+  check(store.hint.textContent.includes('1988/4/10–16') && store.solarSteps.innerHTML.includes('改按 4/10 夏令時'), '1988/4/10–16 應提醒中國夏令時分歧並供切換');
+  store.solarSteps.onclick({ target: { closest: () => ({ dataset: { dst: 'true' } }) } });
+  check(store.hint.textContent.includes('日光節約 −60.0'), '切換 4/10 夏令時應套用 −60.0 分');
+  store.date.value = prevDate; store.time.value = prevTime; store.place.value = prevPlace;
+  store.place.handlers.change();
+}
 check(store.place.innerHTML.includes('<option value="高雄">高雄　Kaohsiung</option>'), '出生地選單應列出城市與英文名');
 // 出生地可用英文搜尋：Kaohsiung → 只剩高雄並自動選取；Taiwan 列出台灣城市、不含北京
 store.placeQ.value = 'kaohsiung'; store.placeQ.handlers.input();
@@ -2676,9 +2691,9 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     closeSheetIfOpen();
   }
 
-  // 紫微百科與驗證（92 格資料與分頁）
+  // 紫微百科與驗證（97 格資料與分頁）
   {
-    check(global.CLASSICAL_ENCYCLOPEDIA && global.CLASSICAL_ENCYCLOPEDIA.patterns.length === 92, '92 古書格局應已載入');
+    check(global.CLASSICAL_ENCYCLOPEDIA && global.CLASSICAL_ENCYCLOPEDIA.patterns.length === 97, '97 古書格局應已載入');
     store.sheet.handlers.click({ target: { id: '', closest: (sel) => sel === '[data-tool]' ? { dataset: { tool: 'encyclopediaBtn' } } : null } });
     await new Promise((r) => setTimeout(r, 40));
     check(store.sheetContent.innerHTML.includes('紫微斗數—古書格局') && store.sheetContent.innerHTML.includes('學理驗證'), '紫微百科入口應顯示三大區塊與驗證分頁');

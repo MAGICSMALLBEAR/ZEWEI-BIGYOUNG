@@ -70,7 +70,7 @@ class FactionMapItem {
 }
 
 const List<FactionMapItem> southNorthSchoolMap = [
-  FactionMapItem('南派', '三合古派（全書傳統）', '星情廟旺・九十二格', '依《紫微斗數全書》《全集》判斷三方四正與古書成敗格局。'),
+  FactionMapItem('南派', '三合古派（全書傳統）', '星情廟旺・九十七格', '依《紫微斗數全書》《全集》判斷三方四正與古書成敗格局。'),
   FactionMapItem('南派', '中州派', '六十星系・借星互涉', '重視空宮借星、對宮互涉與星曜性質在不同宮垣的微妙轉化。'),
   FactionMapItem('北派', '飛星紫微', '宮干飛化・祿追忌轉', '以十二宮飛化、三代疊盤與沖照追蹤吉凶應期。'),
   FactionMapItem('北派', '欽天四化', '來因宮・自化平衡', '強調來因宮體用、向心與離心自化及星曜男女陰陽。'),
@@ -86,7 +86,7 @@ const List<CommonClassicBook> commonClassicBooks = [
   CommonClassicBook('taiwei', '《紫微斗數全書》卷一〈太微賦〉', '明清傳本', '總論星曜吉凶與夾破要訣，共 11 格。'),
   CommonClassicBook('zhuxing_wenda', '《紫微斗數全書》卷一〈諸星問答論〉', '明清傳本', '闡述祿馬、天相印星與四化宜忌，共 2 格。'),
   CommonClassicBook('gusui', '《紫微斗數全書》卷二〈骨髓賦〉', '明清傳本', '紫微經典格局總匯，收錄 37 格成敗要訣。'),
-  CommonClassicBook('ding_gui', '《紫微斗數全書》卷二〈定富／貴／貧賤局〉', '明清傳本', '依富貴貧賤分類詳論吉凶夾格，合計 15 格。'),
+  CommonClassicBook('ding_gui', '《紫微斗數全書》卷二〈定富／貴／貧賤局〉', '明清傳本', '依富貴貧賤分類詳論吉凶夾格，合計 20 格。'),
   CommonClassicBook('quanshu_5', '《紫微斗數全書》卷五', '明清傳本', '詳述十四主星廟陷與諸多夾命格，共 22 格。'),
   CommonClassicBook('quanji', '《紫微斗數全集》古歌', '傳世歌訣', '收錄〈文星拱命〉等口訣歌賦。'),
 ];

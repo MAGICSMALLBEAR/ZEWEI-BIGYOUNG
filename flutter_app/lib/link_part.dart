@@ -39,6 +39,7 @@ extension _LinkUi on _ChartPageState {
           : LinkPlace(custom['name'] as String, (custom['longitude'] as num).toDouble(),
               zone: (custom['zone'] as String?)?.isNotEmpty == true ? custom['zone'] as String : null,
               offsetMinutes: (custom['offsetMinutes'] as num?)?.toInt()),
+      dstOverride: _place.isEmpty ? null : _dstOverride,
       twinOrder: _twinOrder,
       school: ChartLink.schoolDiff(_school.toJson()),
       name: withName ? name : '',
@@ -228,6 +229,7 @@ extension _LinkUi on _ChartPageState {
       'twinOrder': link.twinOrder,
       'year': link.year ?? _year,
       'place': placeId,
+      if (link.dstOverride != null && placeId.isNotEmpty) 'dstOverride': link.dstOverride,
       'school': link.fullSchool.toJson(),
       if (link.name.isNotEmpty) 'name': link.name,
     };

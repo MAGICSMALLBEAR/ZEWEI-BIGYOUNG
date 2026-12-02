@@ -16,6 +16,7 @@ void main() {
       lateZi: '當日',
       leap: '下月',
       huoLing: '火順鈴逆',
+      kuiyue: '文墨寅午',
       tianma: '月馬',
       xiaoxian: '皆順',
       shenshaRule: '陰陽順逆',
@@ -109,12 +110,25 @@ void main() {
     expect(dpFull.stars.length, 10);
     expect(hpFull.stars.length, 10);
     expect(
-        dpFull.stars.keys.toSet().containsAll(['日祿', '日魁', '日昌', '日馬', '日喜']), isTrue);
-    expect(hpFull.stars.keys.toSet().containsAll(['時祿', '時鉞', '時曲', '時鸞']), isTrue);
+        dpFull.stars.keys.toSet().containsAll(['日祿', '日魁', '日昌', '日馬', '日喜']),
+        isTrue);
+    expect(hpFull.stars.keys.toSet().containsAll(['時祿', '時鉞', '時曲', '時鸞']),
+        isTrue);
 
-    // 4. 亮度流派切換：太陽在戌宮 全書=不 / 中州=陷
+    // 4. 亮度流派切換：太陽在戌宮 全書=不 / 中州=陷；中州五檔制含六吉六煞「閒」級
     expect(zw.brightnessTable['太陽']![zw.xu], '不');
     expect(zw.zhongzhouBrightnessTable['太陽']![zw.xu], '陷');
+    expect(zw.zhongzhouBrightnessTable['火星']![zw.wei], '閒');
+    expect(zw.zhongzhouBrightnessTable['左輔']![zw.hai], '閒');
+
+    // 4b. 魁鉞起法切換：1981 辛酉年 & 2021 辛丑流年
+    final cKy = zw.chartFromSolar(1981, 6, 15, 10, 0, '男',
+        school: const zw.School(kuiyue: '文墨寅午'));
+    expect(cKy.palaceOf('天魁')?.index, zw.yin);
+    expect(cKy.palaceOf('天鉞')?.index, zw.wu);
+    final ypKy = zw.yearPeriod(2021, school: cKy.school);
+    expect(ypKy.stars['年魁'], zw.yin);
+    expect(ypKy.stars['年鉞'], zw.wu);
 
     // 5. 中州天地人三盤立極：地盤=身宮立極，人盤=福德宮(origMing+2)立極，星曜落宮不變
     final cTian = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');

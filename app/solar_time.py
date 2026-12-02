@@ -66,6 +66,19 @@ def clock_offset_hours(clock: datetime, region: str) -> float:
     return 8.0
 
 
+def dst_status(clock: datetime, region: str) -> str:
+    """回傳該地區該日夏令時狀態：'dst'／'cn_1988_edge'／'utc9'／''。"""
+    if region == "台灣" and clock < datetime(1945, 9, 21):
+        return "utc9"
+    d = (clock.year, clock.month, clock.day)
+    for a, b in DST.get(region, []):
+        if a <= d < b:
+            return "dst"
+    if region == "中國" and (1988, 4, 10) <= d < (1988, 4, 17):
+        return "cn_1988_edge"
+    return ""
+
+
 def true_solar(clock: datetime, longitude: float = 120.0, region: str = "", *,
                dst: bool | None = None) -> tuple[datetime, dict]:
     """鐘錶時間 -> (真太陽時, 明細)。dst=None 依地區自動判斷；True/False 強制（UTC+8 地區）。"""
@@ -91,4 +104,4 @@ def place(name: str) -> tuple[float, str]:
     return PLACES[name]
 
 
-__all__ = ["equation_of_time", "true_solar", "near_hour_boundary", "PLACES", "DST", "place"]
+__all__ = ["equation_of_time", "true_solar", "near_hour_boundary", "dst_status", "PLACES", "DST", "place"]

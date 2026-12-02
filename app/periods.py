@@ -78,7 +78,7 @@ def tongxian_of(chart: Chart, age: int) -> Period | None:
         ming_index=p.index,
         names=_rotate(p.index),
         sihua=_sihua_of(gan, chart),
-        stars=flow_stars(gan, p.index, "大"),
+        stars=flow_stars(gan, p.index, "大", chart.kuiyue),
     )
 
 
@@ -98,7 +98,7 @@ def decade_of(chart: Chart, age: int) -> Period:
                 ming_index=p.index,
                 names=_rotate(p.index),
                 sihua=_sihua_of(gan, chart),
-                stars=flow_stars(gan, p.index, "大"),
+                stars=flow_stars(gan, p.index, "大", chart.kuiyue),
             )
     raise ValueError(f"虛歲 {age} 不在此盤的大限範圍內")
 
@@ -115,7 +115,7 @@ def year_period(chart: Chart, year: int) -> Period:
         ming_index=zhi,
         names=_rotate(zhi),
         sihua=_sihua_of(gan, chart),
-        stars=flow_stars(gan, zhi, "年"),
+        stars=flow_stars(gan, zhi, "年", chart.kuiyue),
     )
 
 
@@ -167,7 +167,7 @@ def lu_yang_tuo(gan: int, prefix: str) -> dict[str, int]:
 
 
 def _flow_stars_for(chart: Chart, gan: int, zhi: int, prefix: str) -> dict[str, int]:
-    return flow_stars(gan, zhi, prefix) if chart.flow_star_level == "完整十流曜" else lu_yang_tuo(gan, prefix)
+    return flow_stars(gan, zhi, prefix, chart.kuiyue) if chart.flow_star_level == "完整十流曜" else lu_yang_tuo(gan, prefix)
 
 
 def lunar_month_of(lunar_year: int, month: int, leap: bool = False):

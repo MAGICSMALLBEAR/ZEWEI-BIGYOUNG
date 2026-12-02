@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from periods import (day_period, hour_period, leap_month_of, month_period,
-                     days_in_lunar_month, solar_from_lunar, xiaoxian)
+                     days_in_lunar_month, solar_from_lunar, xiaoxian, year_period)
 from shensha import SHENSHA_LIST, shensha_by_palace, shensha_of
 from ziwei import GAN, ZHI, chart_from_solar
 
@@ -37,6 +37,7 @@ def make_chart(inp, school, twin=1):
         ren=school.get("ren", "梁紫左武"),
         gui=school.get("gui", "破巨陰貪"),
         huo_ling=school.get("huoLing", "全書順行"),
+        kuiyue=school.get("kuiyue", "通行午寅"),
         tianma=school.get("tianma", "年馬"),
         xiaoxian=school.get("xiaoxian", "男順女逆"),
         shensha_rule=school.get("shenshaRule", "通行順數"),
@@ -134,7 +135,7 @@ def test_defaults_unchanged() -> int:
           "預設值改變了排盤")
     leap_birth = datetime(1990, 6, 23, 10, 15)  # 閏五月初一
     check(chart_from_solar(leap_birth, "男", leap_month_as_this=False).month == 6, "舊參數 leap_month_as_this=False 應等同下月")
-    for bad in ({"leap": "隔月"}, {"geng": "不存在"}, {"wu": "錯"}, {"huo_ling": "錯"}):
+    for bad in ({"leap": "隔月"}, {"geng": "不存在"}, {"wu": "錯"}, {"huo_ling": "錯"}, {"kuiyue": "錯"}):
         try:
             chart_from_solar(dt, "男", **bad)
             fails.append(f"應拒絕 {bad}")
@@ -178,7 +179,11 @@ def test_extended_schools() -> int:
     hp_full = hour_period(c_full_flow, dp_full, 2)
     check(len(dp_full.stars) == 10 and len(hp_full.stars) == 10, "完整十流曜數量不符")
     c_zz = chart_from_solar(d1, "女", brightness_school="中州")
-    check(c_zz.palace_of("太陰").brightness.get("太陰") != "不" or c_zz.brightness_school == "中州", "中州亮度設定不符")
+    check(c_zz.palace_of("火星").brightness.get("火星") == "閒" and c_zz.palace_of("太陰").brightness.get("太陰") == "閒", "中州五檔亮度設定不符")
+    check(c_zz.palace_of("左輔").brightness.get("左輔") is not None and c_zz.palace_of("地劫").brightness.get("地劫") is not None, "中州輔煞亮度遺漏")
+    c_ky = chart_from_solar(datetime(1981, 6, 15, 10, 0), "男", kuiyue="文墨寅午", flow_star_level="完整十流曜")
+    check(c_ky.palace_of("天魁").index == 2 and c_ky.palace_of("天鉞").index == 6, "辛年魁鉞 文墨寅午 不符")
+    check(year_period(c_ky, 2021).stars["年魁"] == 2 and year_period(c_ky, 2021).stars["年鉞"] == 6, "辛年流年魁鉞 文墨寅午 不符")
     c_di = chart_from_solar(d1, "女", chart_mode="地盤")
     c_ren = chart_from_solar(d1, "女", chart_mode="人盤")
     check(c_di.ming_index == c_di.shen_index and c_ren.ming_index == (c_di.orig_ming_index + 2) % 12, "天地人三盤立極不符")

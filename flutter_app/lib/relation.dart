@@ -652,7 +652,7 @@ RelInteraction? interaction(zw.Chart src, zw.Chart dst,
     {String palace = '命宮', String layer = '本命', int? year, String? type, List<String>? targets}) {
   final cross = crossAny(src, dst, palace: palace, layer: layer, year: year, type: type);
   if (cross == null) return null;
-  final flow = zw.flowStars(zw.ganChars.indexOf(cross.source.gan), zw.zhiChars.indexOf(cross.source.zhi), '');
+  final flow = zw.flowStars(zw.ganChars.indexOf(cross.source.gan), zw.zhiChars.indexOf(cross.source.zhi), '', src.school.kuiyue);
   final items = <Map<String, dynamic>>[
     for (final h in cross.hits)
       if (h.to >= 0) {'what': '化${h.hua}', 'star': h.star, 'at': h.to, 'polar': _polar[h.hua]!},
@@ -1349,7 +1349,7 @@ double _annualScore(zw.Chart c, int yr) {
   if (p.stars.contains(aJi)) {
     score -= 14;
     final b = p.brightness[aJi] ?? '';
-    if (b == '陷' || b == '不') score -= 2;
+    if (b == '陷' || b == '不' || b == '閒') score -= 2;
   }
   if (p.sihuaMarks.values.contains('祿')) score += 8;
   if (p.sihuaMarks.values.contains('忌')) score -= 10;

@@ -138,6 +138,7 @@ final schoolComparisonOptions = <String, (String, List<String>)>{
   'lateZi': ('晚子時', zw.School.lateZiOptions.keys.toList()),
   'leap': ('閏月', zw.School.leapOptions.keys.toList()),
   'huoLing': ('火鈴', zw.School.huoLingOptions.keys.toList()),
+  'kuiyue': ('魁鉞', zw.School.kuiyueOptions.keys.toList()),
   'tianma': ('天馬', zw.School.tianmaOptions.keys.toList()),
   'childhood': ('童限', zw.School.childhoodOptions.keys.toList()),
   'multipleBirthPalace': (

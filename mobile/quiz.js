@@ -347,9 +347,9 @@
       if (!items.length) return null;
       const it = items[pick(r, items.length)];
       const p = c.palaces[it[0]];
-      const pool = ['廟', '旺', '得', '利', '平', '不', '陷'];
-      const [choices, answer] = options(r, it[2], pool);
       const bs = (c.school && c.school.brightnessSchool) || '全書';
+      const pool = bs === '中州' ? ['廟', '旺', '平', '閒', '陷'] : ['廟', '旺', '得', '利', '平', '不', '陷'];
+      const [choices, answer] = options(r, it[2], pool);
       return {
         prompt: '落在' + p.name + '（' + p.zhi + '宮）的「' + it[1] + '」亮度為何？',
         options: choices, answer,

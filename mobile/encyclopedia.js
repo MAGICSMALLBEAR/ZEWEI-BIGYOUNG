@@ -80,7 +80,7 @@
   ];
 
   const SOUTH_NORTH_SCHOOL_MAP = [
-    { group: '南派', name: '三合古派（全書傳統）', focus: '星情廟旺・三方四正・九十二格', notes: '依《太微賦》《骨髓賦》定性與看吉凶成破。' },
+    { group: '南派', name: '三合古派（全書傳統）', focus: '星情廟旺・三方四正・九十七格', notes: '依《太微賦》《骨髓賦》定性與看吉凶成破。' },
     { group: '南派', name: '中州派（王亭之等）', focus: '六十星系・借星安宮・雙星結構', notes: '深究正曜互動與星系性質轉化。' },
     { group: '北派', name: '飛星紫微', focus: '宮干飛化・祿忌追蹤・三代疊盤', notes: '重事件因果鏈與時間應期推演。' },
     { group: '北派', name: '欽天四化', focus: '來因宮・自化平衡・男女星陰陽', notes: '重向心離心與法象生年對應。' },
@@ -91,7 +91,7 @@
     { chapterId: 'taiwei', title: '全書卷一〈太微賦〉', era: '明・羅洪先輯／陳希夷系統', summary: '總論星曜吉凶與夾破要訣（11 格）' },
     { chapterId: 'zhuxing_wenda', title: '全書卷一〈諸星問答論〉', era: '明《紫微斗數全書》', summary: '星曜性情問答與祿馬印星要旨（2 格）' },
     { chapterId: 'gusui', title: '全書卷二〈骨髓賦〉', era: '明《紫微斗數全書》', summary: '古書格局最大宗精華總匯（37 格）' },
-    { chapterId: 'ding_gui', title: '全書卷二〈定富局／定貴局／定貧賤局〉', era: '明《紫微斗數全書》', summary: '依富貴貧賤分等舉例（15 格）' },
+    { chapterId: 'ding_gui', title: '全書卷二〈定富局／定貴局／定貧賤局〉', era: '明《紫微斗數全書》', summary: '依富貴貧賤分等舉例（20 格）' },
     { chapterId: 'quanshu_5', title: '全書卷五', era: '明《紫微斗數全書》', summary: '夾宮與廟旺細則補遺（22 格）' },
     { chapterId: 'quanji', title: '《紫微斗數全集》古歌', era: '清《紫微斗數全集》', summary: '文星拱命傳世歌訣（1 格）' },
   ];

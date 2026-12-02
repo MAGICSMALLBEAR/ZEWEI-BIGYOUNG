@@ -143,7 +143,7 @@
           smEntries.forEach(([st, mk]) => {
             if (mk === '忌') {
               const b = (curP.brightness && curP.brightness[st]) || '';
-              if (b === '陷' || b === '不') rawScore -= 1.5;
+              if (b === '陷' || b === '不' || b === '閒') rawScore -= 1.5;
             }
           });
         }
@@ -166,7 +166,7 @@
           rawScore -= isMing ? 10 : (isQian ? 9 : 5);
           highlights.push(`大限化忌(${dJi})`);
           const b = (curP.brightness && curP.brightness[dJi]) || '';
-          if (b === '陷' || b === '不') rawScore -= 1.5;
+          if (b === '陷' || b === '不' || b === '閒') rawScore -= 1.5;
         }
 
         // 吉星／煞星加減（含廟旺調幅）
@@ -254,7 +254,7 @@
         aScore -= 14;
         aHighlights.push('流年化忌');
         const b = (taiSuiPalace.brightness && taiSuiPalace.brightness[aJi]) || '';
-        if (b === '陷' || b === '不') {
+        if (b === '陷' || b === '不' || b === '閒') {
           aScore -= 2;
           aHighlights.push('落陷化忌');
         }

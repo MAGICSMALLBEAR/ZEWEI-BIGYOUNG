@@ -43,34 +43,53 @@ extension _LayoutUi on _ChartPageState {
     return _customPlace(_place)?['name'] as String? ?? '不校正';
   }
 
-  Widget _hintText() => _hint.isEmpty
-      ? const SizedBox.shrink()
-      : Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            Expanded(
-              child: Text(_hint,
-                  style: TextStyle(
-                      fontSize: 11,
-                      color: _hint.contains('⚠') || _hint.startsWith('時辰交界')
-                          ? dk(const Color(0xFFB3121B))
-                          : dk(const Color(0xFF8A8378)))),
-            ),
-            // 有校正真太陽時才有步驟可看（N8）
-            if (_hint.startsWith('真太陽時'))
-              TextButton(
-                key: const ValueKey('solar-steps-btn'),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  minimumSize: const Size(0, 28),
-                  textStyle: const TextStyle(fontSize: 11.5),
-                ),
-                onPressed: _showSolarSteps,
-                child: const Text('怎麼算？'),
+  Widget _hintText() {
+    if (_hint.isEmpty) return const SizedBox.shrink();
+    final clock = DateTime.utc(_birthDate.year, _birthDate.month, _birthDate.day,
+        _birthTime.hour, _birthTime.minute);
+    final dstAct = _dstPromptFor(clock, _place, dst: _dstOverride);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(
+            child: Text(_hint,
+                style: TextStyle(
+                    fontSize: 11,
+                    color: _hint.contains('⚠') || _hint.startsWith('時辰交界')
+                        ? dk(const Color(0xFFB3121B))
+                        : dk(const Color(0xFF8A8378)))),
+          ),
+          // 有校正真太陽時才有步驟可看（N8）
+          if (_hint.startsWith('真太陽時'))
+            TextButton(
+              key: const ValueKey('solar-steps-btn'),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                minimumSize: const Size(0, 28),
+                textStyle: const TextStyle(fontSize: 11.5),
               ),
-          ]),
-        );
+              onPressed: _showSolarSteps,
+              child: const Text('怎麼算？'),
+            ),
+        ]),
+        if (dstAct != null)
+          TextButton(
+            key: const ValueKey('dst-toggle-btn'),
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              minimumSize: const Size(0, 26),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: const TextStyle(fontSize: 11.5),
+            ),
+            onPressed: () => _toggleDst(dstAct.nextDst),
+            child: Text(dstAct.buttonLabel),
+          ),
+      ]),
+    );
+  }
 
   /// 手機版頂端：收合時一行摘要，展開時是完整輸入表單
   /// 儲存按鈕：未存過顯示「儲存」，已存過顯示「已存」（點了可改姓名、分類、標籤）
@@ -283,7 +302,7 @@ extension _LayoutUi on _ChartPageState {
             () => showCompanionPickerSheet(context, _chart), needChart: false, section: guide),
         _ToolItem(Icons.school_outlined, '小耕童子新手村導覽', '重新體驗排盤與看盤 4 步沉浸式引導',
             () => showCompanionOnboardingTour(context, force: true), needChart: false, section: guide),
-        _ToolItem(Icons.menu_book_outlined, '紫微百科與驗證', '92 古書格局（原文／白話／劃線）、初識命盤、南北派對照與樣本統計驗證',
+        _ToolItem(Icons.menu_book_outlined, '紫微百科與驗證', '97 古書格局（原文／白話／劃線）、初識命盤、南北派對照與樣本統計驗證',
             _openEncyclopedia, needChart: false, section: study),
         _ToolItem(Icons.video_library, '課程', '大耕老師課程與筆記', _openLectures, needChart: false, section: study),
         _ToolItem(Icons.search, '教材全文搜尋', '在所有教材裡找關鍵字', _openSearch, needChart: false, section: study),
@@ -529,6 +548,7 @@ extension _LayoutUi on _ChartPageState {
       if (chart.school.lateZi != '隔日') '晚子${chart.school.lateZi}',
       if (chart.school.leap != '月中') '閏月${chart.school.leap}',
       if (chart.school.huoLing != '全書順行') '火鈴${chart.school.huoLing}',
+      if (chart.school.kuiyue != '通行午寅') '魁鉞${chart.school.kuiyue}',
       if (chart.school.tianma != '年馬') chart.school.tianma,
       if (chart.school.xiaoxian != '男順女逆') '小限${chart.school.xiaoxian}',
       if (chart.school.shenshaRule != '通行順數') '雜曜${chart.school.shenshaRule}',

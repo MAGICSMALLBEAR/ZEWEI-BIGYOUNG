@@ -26,6 +26,7 @@ const List<String> schoolKeys = [
   'lateZi',
   'leap',
   'huoLing',
+  'kuiyue',
   'tianma',
   'xiaoxian',
   'shenshaRule',
@@ -54,6 +55,7 @@ class ChartLink {
     required this.gender,
     this.place = '',
     this.customPlace,
+    this.dstOverride,
     this.twinOrder = 1,
     this.school = const {},
     this.name = '',
@@ -65,6 +67,7 @@ class ChartLink {
   /// 內建出生地鍵（ex.places）；空字串＝不校正或自訂地點
   final String place;
   final LinkPlace? customPlace;
+  final bool? dstOverride;
   final int twinOrder;
 
   /// 與預設不同的門派設定
@@ -92,6 +95,7 @@ class ChartLink {
             if (customPlace!.offsetMinutes != null) 'o': customPlace!.offsetMinutes,
           },
         if (twinOrder > 1) 'tw': twinOrder,
+        if (dstOverride != null) 'dst': dstOverride,
         if (school.isNotEmpty) 's': {for (final k in schoolKeys) if (school[k] != null) k: school[k]},
         if (name.isNotEmpty) 'n': name,
         if (year != null) 'y': year,
@@ -164,6 +168,7 @@ ChartLink parseChartLink(String text) {
     gender: g as String,
     place: raw['p'] is String ? raw['p'] as String : '',
     customPlace: custom,
+    dstOverride: raw['dst'] is bool ? raw['dst'] as bool : null,
     twinOrder: raw['tw'] is int && raw['tw'] >= 1 && raw['tw'] <= 12 ? raw['tw'] as int : 1,
     school: s is Map ? ChartLink.schoolDiff(Map<String, dynamic>.from(s)) : const {},
     name: raw['n'] is String ? (raw['n'] as String).trim() : '',

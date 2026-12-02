@@ -77,7 +77,7 @@ def score(chart: Chart, p: Period, ev: dict) -> tuple[int, list[str]]:
                 elif hua != "忌" and b == "陷":
                     total -= 1
                     reasons.append(f"{where}：{star}陷減力 -1")
-                elif hua == "忌" and b in ("陷", "不"):
+                elif hua == "忌" and b in ("陷", "不", "閒"):
                     total -= 1
                     reasons.append(f"{where}：{star}{b}化忌加重 -1")
                 wx_rel, _ = wuxing_relation(star, i)

@@ -325,6 +325,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('夏令時一鍵切換與中國 1988-04-10..16 分歧週提醒', (tester) async {
+    memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2}, records: [
+      {'id': 'dst1', 'name': '北京夏令', 'date': '1988-06-01', 'time': '12:00', 'gender': '男', 'place': '北京'},
+      {'id': 'dst2', 'name': '北京邊界', 'date': '1988-04-12', 'time': '12:00', 'gender': '男', 'place': '北京'},
+    ]);
+    await start(tester);
+    await openTool(tester, '命盤庫（');
+    await tap(tester, find.textContaining('北京夏令').first);
+    expect(find.textContaining('日光節約 −60.0'), findsWidgets);
+    expect(find.byKey(const ValueKey('dst-toggle-btn')), findsWidgets);
+    await tap(tester, find.byKey(const ValueKey('dst-toggle-btn')).first);
+    expect(find.textContaining('已略過夏令時'), findsWidgets);
+    expect(find.textContaining('日光節約'), findsNothing);
+    await tap(tester, find.byKey(const ValueKey('dst-toggle-btn')).first);
+    expect(find.textContaining('日光節約 −60.0'), findsWidgets);
+
+    await openTool(tester, '命盤庫（');
+    await tap(tester, find.textContaining('北京邊界').first);
+    expect(find.textContaining('1988/4/10–16'), findsWidgets);
+    await tap(tester, find.byKey(const ValueKey('dst-toggle-btn')).first);
+    expect(find.textContaining('日光節約 −60.0'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('功能選單：分析分段、跨組找功能、轉宮查詢與完整報告入口', (tester) async {
     await start(tester);
     await tap(tester, find.text('分析').last);

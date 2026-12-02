@@ -17,6 +17,7 @@
           "lateZi": "隔日",
           "leap": "月中",
           "huoLing": "全書順行",
+          "kuiyue": "通行午寅",
           "tianma": "年馬",
           "xiaoxian": "男順女逆",
           "shenshaRule": "通行順數",
@@ -25,7 +26,8 @@
           "brightnessSchool": "全書",
           "chartMode": "天盤",
           "childhood": "全書童限",
-          "multipleBirthPalace": "命宮"
+          "multipleBirthPalace": "命宮",
+          "customSihua": ""
         },
         "name": "乙",
         "notes": "乙的筆記"
@@ -78,6 +80,7 @@
             "lateZi": "隔日",
             "leap": "月中",
             "huoLing": "全書順行",
+            "kuiyue": "通行午寅",
             "tianma": "年馬",
             "xiaoxian": "男順女逆",
             "shenshaRule": "通行順數",
@@ -86,7 +89,8 @@
             "brightnessSchool": "全書",
             "chartMode": "天盤",
             "childhood": "全書童限",
-            "multipleBirthPalace": "命宮"
+            "multipleBirthPalace": "命宮",
+            "customSihua": ""
           }
         },
         "school": {
@@ -97,6 +101,7 @@
           "lateZi": "隔日",
           "leap": "月中",
           "huoLing": "全書順行",
+          "kuiyue": "通行午寅",
           "tianma": "年馬",
           "xiaoxian": "男順女逆",
           "shenshaRule": "通行順數",
@@ -105,7 +110,8 @@
           "brightnessSchool": "全書",
           "chartMode": "天盤",
           "childhood": "全書童限",
-          "multipleBirthPalace": "命宮"
+          "multipleBirthPalace": "命宮",
+          "customSihua": ""
         },
         "model": "test-model",
         "mode": "本命問答",
@@ -148,6 +154,7 @@
             "lateZi": "隔日",
             "leap": "月中",
             "huoLing": "全書順行",
+            "kuiyue": "通行午寅",
             "tianma": "年馬",
             "xiaoxian": "男順女逆",
             "shenshaRule": "通行順數",
@@ -156,7 +163,8 @@
             "brightnessSchool": "全書",
             "chartMode": "天盤",
             "childhood": "全書童限",
-            "multipleBirthPalace": "命宮"
+            "multipleBirthPalace": "命宮",
+            "customSihua": ""
           },
           "name": "甲",
           "notes": "甲的筆記",

@@ -49,7 +49,7 @@
           } else if (hua !== '忌' && b === '陷') {
             total -= 1;
             reasons.push(where + '：' + star + '陷減力 -1');
-          } else if (hua === '忌' && (b === '陷' || b === '不')) {
+          } else if (hua === '忌' && (b === '陷' || b === '不' || b === '閒')) {
             total -= 1;
             reasons.push(where + '：' + star + b + '化忌加重 -1');
           }

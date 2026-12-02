@@ -117,11 +117,15 @@ void main() {
           date: '1990-07-12',
           time: '04:56',
           gender: '男',
+          place: '北京',
+          dstOverride: false,
           twinOrder: 5,
           school: ChartLink.schoolDiff(s.toJson()));
       final back = parseChartLink(link.link());
       expect(back.twinOrder, 5);
+      expect(back.dstOverride, isFalse);
       expect(back.fullSchool, s);
+      expect(LibraryData.record({'date': '1988-06-01', 'time': '12:00', 'gender': '男', 'place': '北京', 'dstOverride': false})['dstOverride'], isFalse);
     });
 
     testWidgets('門派設定切到「小限」後，命盤文字標出起運前算法', (tester) async {

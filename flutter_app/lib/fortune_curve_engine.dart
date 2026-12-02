@@ -139,7 +139,7 @@ class FortuneCurveEngine {
           for (final e in curP.sihuaMarks.entries) {
             if (e.value == '忌') {
               final b = curP.brightness[e.key] ?? '';
-              if (b == '陷' || b == '不') rawScore -= 1.5;
+              if (b == '陷' || b == '不' || b == '閒') rawScore -= 1.5;
             }
           }
         }
@@ -165,7 +165,7 @@ class FortuneCurveEngine {
           rawScore -= (isMing ? 10 : (isQian ? 9 : 5));
           highlights.add('大限化忌($dJi)');
           final b = curP.brightness[dJi] ?? '';
-          if (b == '陷' || b == '不') rawScore -= 1.5;
+          if (b == '陷' || b == '不' || b == '閒') rawScore -= 1.5;
         }
 
         // 吉星／煞星加減（含廟旺調幅）
@@ -278,7 +278,7 @@ class FortuneCurveEngine {
         aScore -= 14;
         aHighlights.add('流年化忌');
         final b = taiSuiPalace.brightness[aJi] ?? '';
-        if (b == '陷' || b == '不') {
+        if (b == '陷' || b == '不' || b == '閒') {
           aScore -= 2;
           aHighlights.add('落陷化忌');
         }
