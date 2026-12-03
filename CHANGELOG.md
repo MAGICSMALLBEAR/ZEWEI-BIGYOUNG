@@ -2,6 +2,25 @@
 
 每版細節見 `docs/工作日誌_*.md` 與 [功能實作追蹤](docs/功能實作追蹤.md)。日期為完成日。
 
+## 0.75.0+80（2026-12-03）
+
+完成四項後續功能正式規劃，並實作筆跡回放與講解切步自動回放（N10 第一步）、每週自動加密快照／PWA 本機還原點（F5），以及加密標準測試向量與強度升級（S3）。
+
+本機已打包雙平台（尚未發布 GitHub Release；iOS 未簽章 IPA 待推送後由 GitHub Actions 建置）：Android APK `ziwei-0.75.0.apk`（`68,661,367` bytes，正式簽章與 0.56.0 起各版相同，可覆蓋安裝）、Windows 可攜式 ZIP `ziwei-0.75.0-windows-x64.zip`（`51,769,413` bytes，已部署本機桌面版與捷徑）。
+
+- **加密測試向量驗證與強度升級（S3，App／PWA）**：
+  - `backup_crypto.dart`／`mobile/backup_crypto.js` 新加密預設 PBKDF2-HMAC-SHA256 迭代次數自 `100,000` 升級至 **`300,000`**，最低密碼長度由 4 提升至 **`8` 字元**；解密邏輯維持向下相容，可照常解開 4–7 字元及 `10,000..1,000,000` 次迭代之舊備份。
+  - 雙端單元測試補齊 **RFC 6070** PBKDF2-HMAC-SHA256（含 80-byte 長密碼）與 **NIST SP 800-38D** AES-256-GCM Test Case 13–16 標準測試向量驗證，並同步更新備份／WebDAV 密碼驗證提示。
+- **每週自動加密快照／PWA 本機還原點（F5）**：
+  - **Flutter App**（`auto_backup.dart`、`backup_status_ui.dart`）：自動備份密碼獨立存放系統憑證區（`auto_backup_pass`，不寫入 JSON 備份或本機設定快照），啟動時依 7 天週期與 SHA-256 `contentHash` 檢查有異動時原子寫入加密快照（保留最新 5 份），支援設定視窗列出、預填密碼還原、刪除與路徑穿越防護。
+  - **Web PWA（方案 A）**（`mobile/auto_backup.js`、`mobile/personal_ui.js`）：不持久化明文密碼，改於 IndexedDB 自動建立並輪替保留最多 5 份本機還原點，並每 7 天提醒手動下載密碼加密備份。
+- **筆跡回放＋講解切步自動回放開關（N10 第一步，App／PWA）**：
+  - `annotation.dart`／`mobile/annotate.js`：`Stroke` 擴充選用時間欄位 `at`（相對起點毫秒）與 `du`（書寫時長毫秒），實作時間軸／弧長進度／文字漸顯渲染與 `[0.5, 1.0, 2.0, 4.0]` 倍速播放（`buildReplayTimeline`、`replayStrokeOps`、`replayOps`），並納入 `app/fixtures/annotate.json` 雙端對跑。
+  - 盤面與畫筆工具列新增「回放」入口與播放控制列（播放／暫停、重頭、進度拖曳、上／下一筆、倍速、結束）；「講解步驟」新增「自動回放新圖層筆跡」開關（預設關閉），切步時自動比對新顯示圖層並回放該圖層筆跡。
+- **正式規劃文件（`docs/`）**：
+  - 新增 [筆跡回放與講解錄音](docs/新功能規劃_筆跡回放與講解錄音_2026-12-03.md)（N10）、[自動加密快照與加密升級](docs/新功能規劃_自動加密快照與加密升級_2026-12-03.md)（F5＋S3）、[講解步驟匯出講義](docs/新功能規劃_講解步驟匯出講義_2026-12-03.md)（0.76.0 純 Dart 圖片嵌入 PDF／長圖）與 [iOS 桌面小工具](docs/新功能規劃_iOS桌面小工具_2026-12-03.md)（0.77.0 配合免費 Apple ID 側載與動態 App Group 解析）。
+- **測試與快取**：`flutter analyze` 無警告、`flutter test` **520 項全過**、`dart run tool/parity.dart` **105 盤 0 差異**、`python tools/run_tests.py`（22 組 Python＋56 組 Node，含 `auto_backup_test`、`backup_crypto_test`、`annotate_test`）與 `pwa_browser_check/check.mjs`（含 WebCrypto 300,000 迭代與真瀏覽器筆跡回放）全數通過；PWA 新增 `auto_backup.js` 納入 `sw.js`，**PWA 離線快取升至 `v85`**。
+
 ## 0.74.0+79（2026-12-03）
 
 12-02 完成、12-03 升版打包：命例清單截圖整批匯入、鈴星考據與古典百科 97 格、天魁天鉞門派開關、中州派五檔亮度、夏令時一鍵切換、吳明光課程盲讀校對工具。
