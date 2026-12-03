@@ -13,11 +13,13 @@ Map<String, dynamic> _readJson(String rel) =>
 
 void main() {
   late EncyclopediaData enc;
+  late ClassicalTextsLibrary textsLib;
   late Map<String, dynamic> basePatterns;
   late List<Map<String, dynamic>> examples;
 
   setUpAll(() {
     enc = EncyclopediaData.fromJsonString(File('assets/classical_encyclopedia.json').readAsStringSync());
+    textsLib = ClassicalTextsLibrary.fromJsonString(File('assets/classical_texts.json').readAsStringSync());
     basePatterns = _readJson('assets/patterns.json');
     examples = ((_readJson('assets/jian_examples.json')['examples']) as List)
         .map((e) => Map<String, dynamic>.from(e as Map))
@@ -25,13 +27,13 @@ void main() {
   });
 
   group('Encyclopedia data & engine', () {
-    test('loads all 97 classical patterns with exact 10 chapter counts', () {
-      expect(enc.patterns.length, 97);
-      expect(enc.chapters.length, 10);
-      expect([for (final c in enc.chapters) c.count], [11, 2, 37, 2, 2, 4, 9, 7, 22, 1]);
+    test('loads all 114 classical patterns with exact 11 chapter counts & 49 classic table entries', () {
+      expect(enc.patterns.length, 114);
+      expect(enc.chapters.length, 11);
+      expect([for (final c in enc.chapters) c.count], [11, 2, 37, 2, 2, 5, 17, 7, 8, 22, 1]);
       final indices = enc.patterns.map((p) => p.index).toSet();
-      expect(indices.length, 97);
-      expect(indices.containsAll(List.generate(97, (i) => i + 1)), isTrue);
+      expect(indices.length, 114);
+      expect(indices.containsAll(List.generate(114, (i) => i + 1)), isTrue);
 
       for (final ch in enc.chapters) {
         final actual = enc.patterns.where((p) => p.chapter == ch.id).length;
@@ -42,6 +44,9 @@ void main() {
         for (final p in (basePatterns['patterns'] as List)) (p as Map)['id'] as String,
       };
       for (final cp in enc.patterns) {
+        final isUnreachableNew =
+            cp.classicTable?.strictStatus == 'unreachable' && cp.id != 'cai_yin_jia_yin';
+        if (isUnreachableNew || cp.classicTable?.unit == '運限') continue;
         if (cp.patternId != null) {
           expect(knownPatternIds.contains(cp.patternId), isTrue,
               reason: '${cp.id} references unknown patternId ${cp.patternId}');
@@ -49,6 +54,14 @@ void main() {
           expect(cp.rule, isNotNull, reason: '${cp.id} needs either patternId or rule');
         }
       }
+
+      final tableGroups = enc.groupByClassicTable();
+      expect(tableGroups.length, 4);
+      expect([for (final g in tableGroups) g.patterns.length], [6, 27, 8, 8]);
+      expect(textsLib.books.length, 3);
+      expect(textsLib.totalParagraphs, 39);
+      expect(findClassicalParagraph(textsLib, 'qs-tw-1')?.book.slug, 'quanshu');
+      expect(searchClassicalTexts(textsLib, '石中隱玉'), isNotEmpty);
     });
 
     test('matches patterns on charts and 60 jian examples without throwing', () {
@@ -57,19 +70,20 @@ void main() {
       for (final s in samples) {
         final hits = matchClassicalPatterns(s.chart, enc, basePatterns, includeBorrowed: true);
         expect(hits, isA<List<ClassicalMatchHit>>());
+        expect(hits.any((h) => h.pattern.classicTable?.unit == '運限'), isFalse);
       }
       final stats = patternFrequencyStats(samples, enc, basePatterns);
-      expect(stats.length, 97);
+      expect(stats.length, 114);
       expect(stats.first.count >= stats.last.count, isTrue);
     });
 
     test('search, grouping by chapter/star, StudyMarks, South/North, and verification notes', () {
       expect(enc.search('石中隱玉').map((e) => e.id), contains('shi_zhong_yin_yu'));
-      expect(enc.groupByChapter().length, 10);
+      expect(enc.groupByChapter().length, 11);
 
       final byStar = enc.groupByStar();
       final totalGrouped = byStar.fold<int>(0, (s, g) => s + g.patterns.length);
-      expect(totalGrouped >= 97, isTrue);
+      expect(totalGrouped >= 114, isTrue);
 
       final p = enc.byId('shi_zhong_yin_yu')!;
       final learning = <String, dynamic>{};
@@ -107,6 +121,7 @@ void main() {
         MaterialApp(
           home: EncyclopediaHubPage(
             encyclopedia: enc,
+            classicalTexts: textsLib,
             basePatterns: basePatterns,
             teachers: const [],
             examples: examples,
@@ -128,16 +143,46 @@ void main() {
       expect(find.text('統計'), findsOneWidget);
       expect(find.text('學理驗證'), findsOneWidget);
       expect(find.text('紫微斗數—古書格局'), findsOneWidget);
+      expect(find.text('古籍原典閱讀'), findsOneWidget);
+      expect(find.text('本盤〈定雜局〉運限格（大限／流年）'), findsOneWidget);
+      final listScroll = find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        find.text('紫微斗數—初探南派・北派'),
+        200,
+        scrollable: listScroll,
+      );
       expect(find.text('紫微斗數—初識命盤'), findsOneWidget);
       expect(find.text('紫微斗數—初探南派・北派'), findsOneWidget);
 
-      // Open Classics 92 page
+      // Scroll back up cleanly so 古籍原典閱讀 & 古書格局 are visible
+      await tester.scrollUntilVisible(
+        find.text('紫微斗數—古書格局'),
+        -200,
+        scrollable: listScroll,
+      );
+
+      // Open 古籍原典閱讀 & test search / jump
+      await tester.tap(find.text('古籍原典閱讀'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('全書'), findsAtLeastNWidgets(1));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Open Classics 114 page & switch to 四張格表 mode
       await tester.tap(find.text('紫微斗數—古書格局'));
       await tester.pumpAndSettle();
       expect(find.text('古書'), findsOneWidget);
       expect(find.text('主星'), findsOneWidget);
+      expect(find.text('四張格表'), findsOneWidget);
 
-      // Switch to 主星 mode
+      await tester.tap(find.text('四張格表'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('定富局'), findsAtLeastNWidgets(1));
+
+      // Switch to 主星 mode then back to 古書
       await tester.tap(find.text('主星'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('古書'));
@@ -150,6 +195,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('古書原文'), findsOneWidget);
       expect(find.text('白話翻譯'), findsOneWidget);
+      expect(find.text('查看古籍原文出處'), findsOneWidget);
+
+      // Tap sourceRef jump button and verify highlighted source paragraph
+      await tester.ensureVisible(find.text('查看古籍原文出處'));
+      await tester.tap(find.text('查看古籍原文出處'));
+      await tester.pumpAndSettle();
+      expect(find.text('目前出處'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
       // Add a highlight
       await tester.ensureVisible(find.text('＋新增劃線'));
@@ -164,6 +218,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('紫微斗數—初探南派・北派'),
+        200,
+        scrollable: listScroll,
+      );
       await tester.tap(find.text('紫微斗數—初探南派・北派'));
       await tester.pumpAndSettle();
       expect(find.text('兩大系統'), findsAtLeastNWidgets(1));
@@ -173,7 +232,7 @@ void main() {
       // Switch to 統計 and 學理驗證 tabs
       await tester.tap(find.text('統計'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('97 古書格局'), findsAtLeastNWidgets(1));
+      expect(find.textContaining('114 古書格局'), findsAtLeastNWidgets(1));
 
       await tester.tap(find.text('學理驗證'));
       await tester.pumpAndSettle();

@@ -312,7 +312,9 @@
   }
 
   function buildResult(data) {
-    const isValid = data.year != null && data.month != null && data.day != null;
+    const hasDate = data.year != null && data.month != null && data.day != null;
+    const dateOk = hasDate && (!Ziwei || !Ziwei.isValidSolarDate || Ziwei.isValidSolarDate(data.year, data.month, data.day));
+    const isValid = dateOk && !data.error;
     const missing = [];
     if (data.year == null) missing.push('出生年');
     if (data.month == null) missing.push('出生月');
@@ -329,6 +331,10 @@
     if (isValid) {
       const typeStr = data.isLunar ? '農曆換算公曆' : '西曆公曆';
       diagnosticMessage = `✓ ${typeStr}：${dateStr}  ${timeStr}  ${data.gender}命`;
+    } else if (data.error) {
+      diagnosticMessage = data.error;
+    } else if (hasDate && !dateOk) {
+      diagnosticMessage = `日期不存在或超出 1600–2600 年（${data.year}年${data.month}月${data.day}日），請確認後重試。`;
     } else {
       const captured = [];
       if (data.year != null) captured.push(`${data.year}年`);
@@ -392,7 +398,14 @@
             rawText: clean
           });
         }
-      } catch (_) {}
+      } catch (_) {
+        return buildResult({
+          year, month, day, hour, minute, gender, isLunar: true,
+          error: '農曆日期無效或該年無此閏月，請確認後重試。',
+          languageDetected: isTw ? '台語（農曆換算）' : '國語（農曆換算）',
+          rawText: clean
+        });
+      }
     }
 
     return buildResult({

@@ -302,7 +302,7 @@ extension _LayoutUi on _ChartPageState {
             () => showCompanionPickerSheet(context, _chart), needChart: false, section: guide),
         _ToolItem(Icons.school_outlined, '小耕童子新手村導覽', '重新體驗排盤與看盤 4 步沉浸式引導',
             () => showCompanionOnboardingTour(context, force: true), needChart: false, section: guide),
-        _ToolItem(Icons.menu_book_outlined, '紫微百科與驗證', '97 古書格局（原文／白話／劃線）、初識命盤、南北派對照與樣本統計驗證',
+        _ToolItem(Icons.menu_book_outlined, '紫微百科與驗證', '114 古書格局・四張格表・古籍原文庫・南北派對照與樣本統計驗證',
             _openEncyclopedia, needChart: false, section: study),
         _ToolItem(Icons.video_library, '課程', '大耕老師課程與筆記', _openLectures, needChart: false, section: study),
         _ToolItem(Icons.search, '教材全文搜尋', '在所有教材裡找關鍵字', _openSearch, needChart: false, section: study),
@@ -456,6 +456,16 @@ extension _LayoutUi on _ChartPageState {
                     ],
                     tile(t),
                   ],
+                if (!searching && g.label == '我的')
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                    child: Center(
+                      child: Text(
+                        '紫微斗數 $appVersionLabel',
+                        style: TextStyle(fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

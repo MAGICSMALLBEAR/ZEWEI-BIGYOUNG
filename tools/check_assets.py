@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -16,6 +17,31 @@ def payload(path: Path):
     if path.suffix == ".js":
         text = text.split("=", 1)[1].strip().removesuffix(";")
     return json.loads(text)
+
+
+def check_versions(failures: list[str]) -> None:
+    pub_raw = (ROOT / "flutter_app" / "pubspec.yaml").read_text(encoding="utf-8")
+    ver_dart_raw = (ROOT / "flutter_app" / "lib" / "app_version.dart").read_text(encoding="utf-8")
+    app_js_raw = (ROOT / "mobile" / "app.js").read_text(encoding="utf-8")
+    sw_js_raw = (ROOT / "mobile" / "sw.js").read_text(encoding="utf-8")
+
+    m_pub = re.search(r"^version:\s*(\d+\.\d+\.\d+)\+(\d+)", pub_raw, re.M)
+    m_dart_v = re.search(r"const String appVersion\s*=\s*'([^']+)';", ver_dart_raw)
+    m_dart_b = re.search(r"const int appBuildNumber\s*=\s*(\d+);", ver_dart_raw)
+    m_js_v = re.search(r"const APP_VERSION\s*=\s*'([^']+)';", app_js_raw)
+    m_js_sw = re.search(r"const APP_SW_VERSION\s*=\s*'([^']+)';", app_js_raw)
+    m_sw = re.search(r"const VERSION\s*=\s*'([^']+)';", sw_js_raw)
+
+    if not m_pub:
+        failures.append("flutter_app/pubspec.yaml: 找不到 version")
+        return
+    pub_v, pub_b = m_pub.group(1), m_pub.group(2)
+    if not m_dart_v or m_dart_v.group(1) != pub_v or not m_dart_b or m_dart_b.group(1) != pub_b:
+        failures.append(f"flutter_app/lib/app_version.dart: 與 pubspec.yaml ({pub_v}+{pub_b}) 不一致")
+    if not m_js_v or m_js_v.group(1) != pub_v:
+        failures.append(f"mobile/app.js APP_VERSION: 與 pubspec.yaml ({pub_v}) 不一致")
+    if not m_sw or not m_js_sw or m_js_sw.group(1) != m_sw.group(1):
+        failures.append("mobile/app.js APP_SW_VERSION 與 mobile/sw.js VERSION 不一致")
 
 
 def main() -> int:
@@ -38,6 +64,7 @@ def main() -> int:
     for name in ("cities", "almanac", "lecture_pages"):
         if payload(ROOT / "mobile" / f"{name}.json") != payload(ROOT / "flutter_app/assets" / f"{name}.json"):
             failures.append(f"{name}.json: Flutter/PWA mismatch")
+    check_versions(failures)
     for name in failures:
         print(f"FAIL {name}")
     print(f"{'FAIL' if failures else 'PASS'} generated assets ({len(failures)} mismatches)")

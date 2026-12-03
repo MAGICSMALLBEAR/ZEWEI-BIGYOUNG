@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'palace_tools.dart';
 import 'patterns.dart' as pt;
 import 'research_tools.dart';
+import 'shensha.dart' as ss;
 import 'study_marks.dart';
 import 'ziwei.dart' as zw;
 
@@ -70,7 +71,7 @@ class FactionMapItem {
 }
 
 const List<FactionMapItem> southNorthSchoolMap = [
-  FactionMapItem('南派', '三合古派（全書傳統）', '星情廟旺・九十七格', '依《紫微斗數全書》《全集》判斷三方四正與古書成敗格局。'),
+  FactionMapItem('南派', '三合古派（全書傳統）', '星情廟旺・經典古格', '依《紫微斗數全書》《全集》判斷三方四正與古書成敗格局。'),
   FactionMapItem('南派', '中州派', '六十星系・借星互涉', '重視空宮借星、對宮互涉與星曜性質在不同宮垣的微妙轉化。'),
   FactionMapItem('北派', '飛星紫微', '宮干飛化・祿追忌轉', '以十二宮飛化、三代疊盤與沖照追蹤吉凶應期。'),
   FactionMapItem('北派', '欽天四化', '來因宮・自化平衡', '強調來因宮體用、向心與離心自化及星曜男女陰陽。'),
@@ -109,6 +110,30 @@ class ClassicalChapter {
       );
 }
 
+class ClassicTableMeta {
+  const ClassicTableMeta({
+    required this.table,
+    required this.no,
+    required this.strictStatus,
+    required this.unit,
+    required this.note,
+    this.geometryWhy,
+  });
+
+  final String table, strictStatus, unit, note;
+  final int no;
+  final String? geometryWhy;
+
+  factory ClassicTableMeta.fromJson(Map<String, dynamic> j) => ClassicTableMeta(
+        table: (j['table'] ?? '') as String,
+        no: (j['no'] as num).toInt(),
+        strictStatus: (j['strictStatus'] ?? 'derivable') as String,
+        unit: (j['unit'] ?? '本命') as String,
+        note: (j['note'] ?? '') as String,
+        geometryWhy: j['geometryWhy'] as String?,
+      );
+}
+
 class ClassicalPattern {
   const ClassicalPattern({
     required this.index,
@@ -123,6 +148,8 @@ class ClassicalPattern {
     required this.mastersView,
     this.patternId,
     this.rule,
+    this.classicTable,
+    this.sourceRef,
   });
 
   final int index;
@@ -130,6 +157,8 @@ class ClassicalPattern {
   final List<String> stars;
   final String? patternId;
   final Map<String, dynamic>? rule;
+  final ClassicTableMeta? classicTable;
+  final String? sourceRef;
 
   factory ClassicalPattern.fromJson(Map<String, dynamic> j) => ClassicalPattern(
         index: (j['index'] as num).toInt(),
@@ -144,6 +173,10 @@ class ClassicalPattern {
         mastersView: (j['mastersView'] ?? '') as String,
         patternId: j['patternId'] as String?,
         rule: j['rule'] is Map ? Map<String, dynamic>.from(j['rule'] as Map) : null,
+        classicTable: j['classicTable'] is Map
+            ? ClassicTableMeta.fromJson(Map<String, dynamic>.from(j['classicTable'] as Map))
+            : null,
+        sourceRef: j['sourceRef'] as String?,
       );
 }
 
@@ -244,6 +277,27 @@ class EncyclopediaData {
     }
     return out;
   }
+
+  static const classicTableNames = ['定富局', '定貴局', '定貧賤局', '定雜局'];
+
+  List<PatternGroup> groupByClassicTable([String query = '']) {
+    final items = search(query).where((p) => p.classicTable != null).toList();
+    return [
+      for (final tbl in classicTableNames)
+        if (items.where((p) => p.classicTable!.table == tbl).toList()
+            case final list when list.isNotEmpty) ...[
+          () {
+            list.sort((a, b) => a.classicTable!.no.compareTo(b.classicTable!.no));
+            return (
+              key: 'tbl_$tbl',
+              label: '卷一〈$tbl〉（${list.length} 格）',
+              shortLabel: tbl,
+              patterns: list,
+            );
+          }(),
+        ],
+    ];
+  }
 }
 
 /// 穩定全文，供 StudyMarks.highlight 與 segments 使用
@@ -274,18 +328,18 @@ class ClassicalMatchHit {
   final List<String> palaceNames;
 }
 
-List<ClassicalMatchHit> matchClassicalPatterns(
-  zw.Chart chart,
+/// 將古書格局集編譯為可供 PatternMatcher 使用的規則表（排除〈定雜局〉運限格）。
+Map<String, dynamic> buildClassicalRuleDataset(
   EncyclopediaData enc,
-  Map<String, dynamic>? basePatternsData, {
-  bool includeBorrowed = false,
-}) {
+  Map<String, dynamic>? basePatternsData,
+) {
   final baseMap = <String, Map<String, dynamic>>{
     for (final raw in (basePatternsData?['patterns'] as List? ?? const []))
       (raw as Map)['id'] as String: Map<String, dynamic>.from(raw),
   };
   final synth = <Map<String, dynamic>>[];
   for (final cp in enc.patterns) {
+    if (cp.classicTable?.unit == '運限') continue;
     Map<String, dynamic>? r;
     if (cp.patternId != null && baseMap.containsKey(cp.patternId)) {
       r = {
@@ -307,10 +361,19 @@ List<ClassicalMatchHit> matchClassicalPatterns(
     }
     if (r != null) synth.add(r);
   }
-  final data = <String, dynamic>{
+  return <String, dynamic>{
     'groups': basePatternsData?['groups'] ?? const <String, dynamic>{},
     'patterns': synth,
   };
+}
+
+List<ClassicalMatchHit> matchClassicalPatterns(
+  zw.Chart chart,
+  EncyclopediaData enc,
+  Map<String, dynamic>? basePatternsData, {
+  bool includeBorrowed = false,
+}) {
+  final data = buildClassicalRuleDataset(enc, basePatternsData);
   final rawHits = pt.findPatterns(chart, data, null, includeBorrowed);
   final byId = <String, List<int>>{};
   for (final h in rawHits) {
@@ -619,3 +682,350 @@ Map<String, dynamic> buildTheoryNoteValue(
       'note': note.trim(),
       'updatedAt': (now ?? DateTime.now()).toUtc().toIso8601String(),
     };
+
+// ------------------------------------------------------------------ 〈定雜局〉8 格獨立運限判定
+
+class DingZaHit {
+  const DingZaHit({
+    required this.no,
+    required this.name,
+    required this.note,
+    required this.status,
+    required this.unit,
+    this.startAge,
+    this.endAge,
+    this.palaceIndex,
+    this.palaceName,
+    this.detail = '',
+  });
+
+  final int no;
+  final String name, note, status, unit, detail;
+  final int? startAge, endAge, palaceIndex;
+  final String? palaceName;
+}
+
+/// 判一張命盤的《紫微斗數全書》卷一〈定雜局〉8 條運限格；不混入本命格列表。
+List<DingZaHit> detectDingZa(zw.Chart chart, {int? age}) {
+  const shaStars = {'擎羊', '陀羅', '火星', '鈴星', '地空', '地劫'};
+  const jiStars = {'左輔', '右弼', '文昌', '文曲', '天魁', '天鉞', '祿存', '天馬'};
+  const muZhi = {zw.chou, zw.chen, zw.wei, zw.xu};
+
+  final ssPos = ss.shenshaOf(chart, includeExtended: true);
+  final kongSet = <int>{};
+  for (final k in const ['旬空', '副旬空', '截空', '副截空']) {
+    final idx = ssPos[k];
+    if (idx != null) kongSet.add(idx);
+  }
+  for (final p in chart.palaces) {
+    if (p.stars.contains('地空') || p.stars.contains('地劫')) kongSet.add(p.index);
+  }
+
+  bool isWeakPalace(int b) {
+    final p = chart.palaces[b];
+    final mains = p.stars.where(zw.mainStars.contains).toList();
+    if (mains.isEmpty) return true;
+    return mains.every((s) => p.brightness[s] == '陷');
+  }
+
+  bool isStrongPalace(int b) {
+    final p = chart.palaces[b];
+    return p.stars
+        .where(zw.mainStars.contains)
+        .any((s) => p.brightness[s] == '廟' || p.brightness[s] == '旺');
+  }
+
+  int jiCountIn(List<int> bs) {
+    var n = 0;
+    for (final b in bs) {
+      final p = chart.palaces[b];
+      for (final s in p.stars) {
+        if (jiStars.contains(s)) n++;
+        final mk = p.sihuaMarks[s];
+        if (zw.mainStars.contains(s) && mk != null && mk != '忌') n++;
+      }
+    }
+    return n;
+  }
+
+  int shaCountIn(List<int> bs) {
+    var n = 0;
+    for (final b in bs) {
+      for (final s in chart.palaces[b].stars) {
+        if (shaStars.contains(s)) n++;
+      }
+    }
+    return n;
+  }
+
+  bool isXianHao(int b) =>
+      isStrongPalace(b) &&
+      jiCountIn(zw.sanfangSizheng(b)) >= 2 &&
+      shaCountIn(zw.sanfangSizheng(b)) <= 1;
+
+  bool hasLu(int b) {
+    final p = chart.palaces[b];
+    return p.stars.contains('祿存') || p.sihuaMarks.values.contains('祿');
+  }
+
+  final dxs = [
+    for (final p in chart.palaces)
+      if (p.decade != null) (start: p.decade![0], end: p.decade![1], idx: p.index),
+  ]..sort((a, b) => a.start.compareTo(b.start));
+
+  final out = <DingZaHit>[];
+  void addHit(int no, String name, String note, String status, String unit,
+      int start, int end, int b, [String detail = '']) {
+    if (age != null) {
+      final hit = unit == '大限' ? (age >= start && age <= end) : (age == start || age == end);
+      if (!hit) return;
+    }
+    out.add(DingZaHit(
+      no: no,
+      name: name,
+      note: note,
+      status: status,
+      unit: unit,
+      startAge: start,
+      endAge: end,
+      palaceIndex: b,
+      palaceName: '${zw.pn(chart.palaces[b].name)}(${chart.palaces[b].zhi})',
+      detail: detail,
+    ));
+  }
+
+  final mingWeak = isWeakPalace(chart.mingIndex);
+  final shenWeak = isWeakPalace(chart.shenIndex);
+  final mingHasMain = chart.palaces[chart.mingIndex].stars.any(zw.mainStars.contains);
+  final mingHasSha = chart.palaces[chart.mingIndex].stars.any(shaStars.contains);
+
+  // 1. 風雲際會：身命雖弱，二限逢祿馬是也
+  if (mingWeak && shenWeak) {
+    for (final dx in dxs) {
+      final szz = zw.sanfangSizheng(dx.idx);
+      if (szz.any(hasLu) && szz.any((b) => chart.palaces[b].stars.contains('天馬'))) {
+        addHit(1, '風雲際會', '身命雖弱，二限逢祿馬是也', 'derivable', '大限', dx.start, dx.end, dx.idx);
+      }
+    }
+  }
+  // 2. 錦上添花：謂限破惡星而行吉地是也
+  if (mingHasSha) {
+    for (final dx in dxs) {
+      if (isXianHao(dx.idx)) {
+        addHit(2, '錦上添花', '謂限破惡星而行吉地是也', 'derivable', '大限', dx.start, dx.end, dx.idx);
+      }
+    }
+  }
+  // 3. 祿衰馬困：限逢七殺，祿馬空亡是也
+  for (final dx in dxs) {
+    if (chart.palaces[dx.idx].stars.contains('七殺')) {
+      final szz = zw.sanfangSizheng(dx.idx);
+      final luEmpty = szz.any((b) => hasLu(b) && kongSet.contains(b));
+      final maEmpty = szz.any((b) => chart.palaces[b].stars.contains('天馬') && kongSet.contains(b));
+      if (luEmpty || maEmpty) {
+        addHit(3, '祿衰馬困', '限逢七殺，祿馬空亡是也', 'derivable', '大限', dx.start, dx.end, dx.idx);
+      }
+    }
+  }
+  // 4. 衣錦還鄉：少年不遂，四十後行墓運是也
+  final earlyWeak = dxs.where((d) => d.end < 40).isNotEmpty &&
+      dxs.where((d) => d.end < 40).every((d) => !isXianHao(d.idx));
+  if (earlyWeak) {
+    for (final dx in dxs.where((d) => d.start >= 40 && muZhi.contains(d.idx) && isStrongPalace(d.idx))) {
+      addHit(4, '衣錦還鄉', '少年不遂，四十後行墓運是也', 'disputed', '大限', dx.start, dx.end, dx.idx);
+    }
+  }
+  // 5. 步數無依：前限接後限，連綿不分是也
+  for (var i = 0; i + 1 < dxs.length; i++) {
+    final a = dxs[i], b = dxs[i + 1];
+    if (!isXianHao(a.idx) && !isStrongPalace(a.idx) && !isXianHao(b.idx) && !isStrongPalace(b.idx)) {
+      addHit(5, '步數無依', '前限接後限，連綿不分是也', 'disputed', '大限', a.start, b.end, b.idx,
+          '第 ${a.start}–${a.end} 歲與第 ${b.start}–${b.end} 歲連續兩大限均偏弱');
+    }
+  }
+  // 6. 水上駕星：一年好，一年不好是也
+  String annualGrade(int vAge) {
+    final b = (((chart.lunar.year + vAge - 1) - 4) % 12 + 12) % 12;
+    final p = chart.palaces[b];
+    final selfSha = p.stars.where(shaStars.contains).length;
+    final selfJi = p.sihuaMarks.values.contains('忌');
+    if (selfJi || selfSha >= 2) return 'xiong';
+    final szz = zw.sanfangSizheng(b);
+    if (szz.any(hasLu) || jiCountIn(szz) >= 2) return 'ji';
+    return 'ping';
+  }
+  final maxAge = dxs.isEmpty ? 90 : dxs.last.end;
+  for (var a = 1; a < maxAge; a++) {
+    final g1 = annualGrade(a), g2 = annualGrade(a + 1);
+    if ((g1 == 'ji' && g2 == 'xiong') || (g1 == 'xiong' && g2 == 'ji')) {
+      final b2 = (((chart.lunar.year + a) - 4) % 12 + 12) % 12;
+      addHit(6, '水上駕星', '一年好，一年不好是也', 'disputed', '流年', a, a + 1, b2,
+          '虛歲 $a–${a + 1} 歲吉凶交替');
+    }
+  }
+  // 7. 吉凶相伴：命有主星，限前則發，限衰不發是也
+  if (mingHasMain) {
+    for (final dx in dxs) {
+      if (isXianHao(dx.idx)) {
+        addHit(7, '吉凶相伴', '命有主星，限前則發，限衰不發是也', 'disputed', '大限', dx.start, dx.end, dx.idx);
+      }
+    }
+  }
+  // 8. 枯木逢春：謂命衰限好是也
+  if (mingWeak) {
+    for (final dx in dxs) {
+      if (isXianHao(dx.idx)) {
+        addHit(8, '枯木逢春', '謂命衰限好是也', 'derivable', '大限', dx.start, dx.end, dx.idx);
+      }
+    }
+  }
+  out.sort((a, b) => a.no != b.no ? a.no.compareTo(b.no) : (a.startAge ?? 0).compareTo(b.startAge ?? 0));
+  return out;
+}
+
+// ------------------------------------------------------------------ 公有領域古籍原文庫
+
+class ClassicalTextParagraph {
+  const ClassicalTextParagraph({
+    required this.id,
+    required this.idx,
+    required this.title,
+    required this.text,
+    required this.plain,
+    required this.patternIds,
+  });
+
+  final String id, title, text, plain;
+  final int idx;
+  final List<String> patternIds;
+
+  factory ClassicalTextParagraph.fromJson(Map<String, dynamic> j) => ClassicalTextParagraph(
+        id: j['id'] as String,
+        idx: (j['idx'] as num).toInt(),
+        title: (j['title'] ?? '') as String,
+        text: (j['text'] ?? '') as String,
+        plain: (j['plain'] ?? '') as String,
+        patternIds: [for (final p in (j['patternIds'] as List? ?? const [])) p.toString()],
+      );
+}
+
+class ClassicalTextChapter {
+  const ClassicalTextChapter({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.paragraphs,
+  });
+
+  final String id, title, subtitle;
+  final List<ClassicalTextParagraph> paragraphs;
+
+  factory ClassicalTextChapter.fromJson(Map<String, dynamic> j) => ClassicalTextChapter(
+        id: j['id'] as String,
+        title: j['title'] as String,
+        subtitle: (j['subtitle'] ?? '') as String,
+        paragraphs: [
+          for (final p in (j['paragraphs'] as List? ?? const []))
+            ClassicalTextParagraph.fromJson(Map<String, dynamic>.from(p as Map))
+        ],
+      );
+}
+
+class ClassicalTextBook {
+  const ClassicalTextBook({
+    required this.slug,
+    required this.title,
+    required this.dynasty,
+    required this.author,
+    required this.intro,
+    required this.chapters,
+  });
+
+  final String slug, title, dynasty, author, intro;
+  final List<ClassicalTextChapter> chapters;
+
+  factory ClassicalTextBook.fromJson(Map<String, dynamic> j) => ClassicalTextBook(
+        slug: j['slug'] as String,
+        title: j['title'] as String,
+        dynasty: (j['dynasty'] ?? '') as String,
+        author: (j['author'] ?? '') as String,
+        intro: (j['intro'] ?? '') as String,
+        chapters: [
+          for (final c in (j['chapters'] as List? ?? const []))
+            ClassicalTextChapter.fromJson(Map<String, dynamic>.from(c as Map))
+        ],
+      );
+}
+
+class ClassicalTextsLibrary {
+  ClassicalTextsLibrary(this.books);
+
+  final List<ClassicalTextBook> books;
+
+  static ClassicalTextsLibrary fromJsonString(String raw) =>
+      fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+  static ClassicalTextsLibrary fromJson(Map<String, dynamic> j) => ClassicalTextsLibrary([
+        for (final b in (j['books'] as List? ?? const []))
+          ClassicalTextBook.fromJson(Map<String, dynamic>.from(b as Map))
+      ]);
+
+  int get totalParagraphs => [
+        for (final b in books)
+          for (final c in b.chapters) c.paragraphs.length
+      ].fold(0, (a, b) => a + b);
+
+  ClassicalTextBook? bookBySlug(String slug) {
+    for (final b in books) {
+      if (b.slug == slug) return b;
+    }
+    return null;
+  }
+}
+
+class ClassicalTextSearchHit {
+  const ClassicalTextSearchHit({
+    required this.book,
+    required this.chapter,
+    required this.paragraph,
+  });
+
+  final ClassicalTextBook book;
+  final ClassicalTextChapter chapter;
+  final ClassicalTextParagraph paragraph;
+}
+
+ClassicalTextSearchHit? findClassicalParagraph(ClassicalTextsLibrary lib, String paragraphId) {
+  for (final b in lib.books) {
+    for (final c in b.chapters) {
+      for (final p in c.paragraphs) {
+        if (p.id == paragraphId) {
+          return ClassicalTextSearchHit(book: b, chapter: c, paragraph: p);
+        }
+      }
+    }
+  }
+  return null;
+}
+
+List<ClassicalTextSearchHit> searchClassicalTexts(ClassicalTextsLibrary lib, String query) {
+  final tokens = query
+      .trim()
+      .toLowerCase()
+      .split(RegExp(r'\s+'))
+      .where((t) => t.isNotEmpty)
+      .toList();
+  if (tokens.isEmpty) return const [];
+  final out = <ClassicalTextSearchHit>[];
+  for (final b in lib.books) {
+    for (final c in b.chapters) {
+      for (final p in c.paragraphs) {
+        final hay = '${b.title} ${c.title} ${p.title} ${p.text} ${p.plain}'.toLowerCase();
+        if (tokens.every(hay.contains)) {
+          out.add(ClassicalTextSearchHit(book: b, chapter: c, paragraph: p));
+        }
+      }
+    }
+  }
+  return out;
+}

@@ -13,7 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGETS = [("patterns", "PATTERNS"), ("topics", "TOPICS"), ("natal_topics", "NATAL_TOPICS"),
-           ("overlay_rules", "OVERLAY_RULES"), ("classical_encyclopedia", "CLASSICAL_ENCYCLOPEDIA")]
+           ("overlay_rules", "OVERLAY_RULES"), ("classical_encyclopedia", "CLASSICAL_ENCYCLOPEDIA"),
+           ("classical_texts", "CLASSICAL_TEXTS")]
 
 
 def main() -> None:
@@ -22,7 +23,7 @@ def main() -> None:
         payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
         (ROOT / "mobile" / f"{name}.js").write_text(f"window.{var}=" + payload + ";\n", encoding="utf-8")
         (ROOT / "flutter_app" / "assets" / f"{name}.json").write_text(payload, encoding="utf-8")
-        print(f"{name}: {len(data.get('patterns') or data.get('topics') or data.get('stack'))} 筆 -> mobile/{name}.js、assets/{name}.json")
+        print(f"{name}: {len(data.get('patterns') or data.get('topics') or data.get('stack') or data.get('books'))} 筆 -> mobile/{name}.js、assets/{name}.json")
 
     # 各老師條目：有檔案才併入（wu.json 由投影片 OCR 產生；jian_practice.json 為 ch11-26 人工謄寫）
     entries = []

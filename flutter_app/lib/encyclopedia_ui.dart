@@ -1,8 +1,9 @@
-/// 紫微百科與驗證 UI（小百科：92 古書格局／初識命盤預覽／初探南派北派；統計；學理驗證）
+/// 紫微百科與驗證 UI（小百科：古書格局與四張格表／古籍原典閱讀／初識命盤／初探南派北派；統計；學理驗證）
 library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'classical_texts_ui.dart';
 import 'encyclopedia.dart';
 import 'study_marks.dart';
 import 'ziwei.dart' as zw;
@@ -11,6 +12,7 @@ class EncyclopediaHubPage extends StatefulWidget {
   const EncyclopediaHubPage({
     super.key,
     required this.encyclopedia,
+    this.classicalTexts,
     required this.basePatterns,
     required this.teachers,
     required this.examples,
@@ -26,6 +28,7 @@ class EncyclopediaHubPage extends StatefulWidget {
   });
 
   final EncyclopediaData encyclopedia;
+  final ClassicalTextsLibrary? classicalTexts;
   final Map<String, dynamic> basePatterns;
   final List<Map<String, dynamic>> teachers;
   final List<Map<String, dynamic>> examples;
@@ -98,6 +101,7 @@ class _EncyclopediaHubPageState extends State<EncyclopediaHubPage>
       MaterialPageRoute(
         builder: (_) => ClassicalPatternsPage(
           encyclopedia: widget.encyclopedia,
+          classicalTexts: widget.classicalTexts,
           basePatterns: widget.basePatterns,
           teachers: widget.teachers,
           learning: widget.learning,
@@ -114,6 +118,80 @@ class _EncyclopediaHubPageState extends State<EncyclopediaHubPage>
     ).then((_) {
       if (mounted) setState(() {});
     });
+  }
+
+  void _openClassicalTexts({String? initialParagraphId}) {
+    final lib = widget.classicalTexts;
+    if (lib == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ClassicalTextsPage(
+          library: lib,
+          encyclopedia: widget.encyclopedia,
+          initialParagraphId: initialParagraphId,
+          onOpenPattern: (pid) => _openClassics(initialPatternId: pid),
+        ),
+      ),
+    );
+  }
+
+  void _openDingZaSheet(List<DingZaHit> hits) {
+    final cs = Theme.of(context).colorScheme;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.72,
+        builder: (ctx, ctrl) => ListView(
+          controller: ctrl,
+          padding: const EdgeInsets.all(16),
+          children: [
+            const Text('本盤〈定雜局〉運限格（大限／流年）',
+                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(
+              '《紫微斗數全書》卷一〈定雜局〉共 8 條皆論大限與流年行運吉凶，不混入本命格局評分；點擊大限項目可跳至該限對應宮位。',
+              style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
+            if (hits.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(18),
+                  child: Text('本盤各大限及流年暫無觸發〈定雜局〉條目。'),
+                ),
+              )
+            else
+              for (final h in hits)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    title: Text(
+                      '#${h.no} ${h.name}（${h.unit} ${h.startAge ?? ''}–${h.endAge ?? ''} 歲・${h.palaceName ?? ''}）',
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                    ),
+                    subtitle: Text(
+                      '原注：${h.note}'
+                      '${h.detail.isNotEmpty ? '\n${h.detail}' : ''}'
+                      '\n判定性質：${h.status == 'disputed' ? '古注分歧（採通用現代運算定義）' : '可演繹'}',
+                    ),
+                    trailing: h.palaceIndex == null
+                        ? null
+                        : TextButton(
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              widget.onFocusPalace(h.palaceIndex!);
+                              Navigator.of(context).popUntil((r) => r.isFirst);
+                            },
+                            child: const Text('跳至宮位'),
+                          ),
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _openIntroPreview() {
@@ -221,7 +299,7 @@ class _EncyclopediaHubPageState extends State<EncyclopediaHubPage>
                           onPressed: () => _openClassics(initialPatternId: sample.$1),
                         ),
                       ActionChip(
-                        label: const Text('+89 格'),
+                        label: Text('+${(widget.encyclopedia.patterns.length - 3).clamp(0, 999)} 格'),
                         onPressed: () => _openClassics(),
                       ),
                     ],
@@ -231,6 +309,79 @@ class _EncyclopediaHubPageState extends State<EncyclopediaHubPage>
             ),
           ),
         ),
+        if (widget.classicalTexts != null) ...[
+          const SizedBox(height: 12),
+          Card(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _openClassicalTexts(),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.library_books_outlined),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text('古籍原典閱讀',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        ),
+                        Icon(Icons.chevron_right),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '《紫微斗數全書》・《骨髓賦》・《紫微斗數全集》共 ${widget.classicalTexts!.totalParagraphs} 段・跨書檢索與格局雙向溯源',
+                      style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+        if (widget.chart != null) ...[
+          const SizedBox(height: 12),
+          Builder(builder: (_) {
+            final dzHits = detectDingZa(widget.chart!);
+            return Card(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => _openDingZaSheet(dzHits),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.timeline_outlined),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text('本盤〈定雜局〉運限格（大限／流年）',
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                          ),
+                          Chip(
+                            label: Text('命中 ${dzHits.length} 條'),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '《全書》卷一〈定雜局〉8 條行運格獨立判定，不混入本命格清單',
+                        style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
         const SizedBox(height: 12),
         Card(
           child: InkWell(
@@ -545,6 +696,7 @@ class ClassicalPatternsPage extends StatefulWidget {
   const ClassicalPatternsPage({
     super.key,
     required this.encyclopedia,
+    this.classicalTexts,
     required this.basePatterns,
     required this.teachers,
     required this.learning,
@@ -556,6 +708,7 @@ class ClassicalPatternsPage extends StatefulWidget {
   });
 
   final EncyclopediaData encyclopedia;
+  final ClassicalTextsLibrary? classicalTexts;
   final Map<String, dynamic> basePatterns;
   final List<Map<String, dynamic>> teachers;
   final Map<String, dynamic> Function() learning;
@@ -571,7 +724,7 @@ class ClassicalPatternsPage extends StatefulWidget {
 
 class _ClassicalPatternsPageState extends State<ClassicalPatternsPage> {
   String _query = '';
-  bool _byStar = false;
+  String _groupMode = 'book';
   late String _activeKey = widget.initialChapterId ?? widget.encyclopedia.chapters.first.id;
   late final Map<String, ClassicalMatchHit> _hitsById = widget.chart == null
       ? const {}
@@ -601,11 +754,19 @@ class _ClassicalPatternsPageState extends State<ClassicalPatternsPage> {
         builder: (_) => _PatternDetailPage(
           pattern: p,
           chapter: widget.encyclopedia.chapterOf(p.chapter),
+          encyclopedia: widget.encyclopedia,
+          classicalTexts: widget.classicalTexts,
           hit: _hitsById[p.id],
           teachers: widget.teachers,
           learning: widget.learning,
           onSaveLearning: widget.onSaveLearning,
           onFocusPalace: widget.onFocusPalace,
+          onOpenPattern: (pid) {
+            final target = widget.encyclopedia.byId(pid);
+            if (target != null && mounted) {
+              _openDetail(target);
+            }
+          },
         ),
       ),
     ).then((_) {
@@ -670,9 +831,11 @@ class _ClassicalPatternsPageState extends State<ClassicalPatternsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = _byStar
-        ? widget.encyclopedia.groupByStar(_query)
-        : widget.encyclopedia.groupByChapter(_query);
+    final groups = switch (_groupMode) {
+      'star' => widget.encyclopedia.groupByStar(_query),
+      'table' => widget.encyclopedia.groupByClassicTable(_query),
+      _ => widget.encyclopedia.groupByChapter(_query),
+    };
     final marks = allClassicMarks(widget.learning(), widget.encyclopedia);
     final markedPages = {for (final m in marks) (m.entry.value['page'] as num).toInt()};
     final visibleGroups = _query.trim().isNotEmpty
@@ -715,19 +878,30 @@ class _ClassicalPatternsPageState extends State<ClassicalPatternsPage> {
                 children: [
                   ChoiceChip(
                     label: const Text('古書'),
-                    selected: !_byStar,
+                    selected: _groupMode == 'book',
                     onSelected: (_) => setState(() {
-                      _byStar = false;
+                      _groupMode = 'book';
                       _activeKey = widget.encyclopedia.chapters.first.id;
                     }),
                   ),
                   const SizedBox(width: 6),
                   ChoiceChip(
                     label: const Text('主星'),
-                    selected: _byStar,
+                    selected: _groupMode == 'star',
                     onSelected: (_) => setState(() {
-                      _byStar = true;
-                      _activeKey = widget.encyclopedia.groupByStar().first.key;
+                      _groupMode = 'star';
+                      final gs = widget.encyclopedia.groupByStar();
+                      _activeKey = gs.isNotEmpty ? gs.first.key : '';
+                    }),
+                  ),
+                  const SizedBox(width: 6),
+                  ChoiceChip(
+                    label: const Text('四張格表'),
+                    selected: _groupMode == 'table',
+                    onSelected: (_) => setState(() {
+                      _groupMode = 'table';
+                      final gs = widget.encyclopedia.groupByClassicTable();
+                      _activeKey = gs.isNotEmpty ? gs.first.key : '';
                     }),
                   ),
                   const Spacer(),
@@ -814,6 +988,15 @@ class _ClassicalPatternsPageState extends State<ClassicalPatternsPage> {
     );
   }
 
+  String? _statusBadge(ClassicalPattern cp) {
+    final ct = cp.classicTable;
+    if (ct == null) return null;
+    if (ct.strictStatus == 'unreachable') return '幾何無解';
+    if (ct.unit == '運限') return '運限格';
+    if (ct.strictStatus == 'disputed') return '古注分歧';
+    return null;
+  }
+
   Widget _patternButton(
     ClassicalPattern cp, {
     ClassicalMatchHit? hit,
@@ -821,6 +1004,7 @@ class _ClassicalPatternsPageState extends State<ClassicalPatternsPage> {
     required double width,
   }) {
     final cs = Theme.of(context).colorScheme;
+    final badge = _statusBadge(cp);
     return SizedBox(
       width: width,
       child: OutlinedButton(
@@ -838,7 +1022,10 @@ class _ClassicalPatternsPageState extends State<ClassicalPatternsPage> {
               const SizedBox(width: 4),
             ],
             Flexible(
-              child: Text(cp.name, overflow: TextOverflow.ellipsis),
+              child: Text(
+                badge == null ? cp.name : '${cp.name}・$badge',
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             if (hit != null) ...[
               const SizedBox(width: 4),
@@ -855,20 +1042,26 @@ class _PatternDetailPage extends StatefulWidget {
   const _PatternDetailPage({
     required this.pattern,
     required this.chapter,
+    this.encyclopedia,
+    this.classicalTexts,
     required this.hit,
     required this.teachers,
     required this.learning,
     required this.onSaveLearning,
     required this.onFocusPalace,
+    this.onOpenPattern,
   });
 
   final ClassicalPattern pattern;
   final ClassicalChapter? chapter;
+  final EncyclopediaData? encyclopedia;
+  final ClassicalTextsLibrary? classicalTexts;
   final ClassicalMatchHit? hit;
   final List<Map<String, dynamic>> teachers;
   final Map<String, dynamic> Function() learning;
   final Future<void> Function() onSaveLearning;
   final void Function(int) onFocusPalace;
+  final void Function(String patternId)? onOpenPattern;
 
   @override
   State<_PatternDetailPage> createState() => _PatternDetailPageState();
@@ -997,6 +1190,27 @@ class _PatternDetailPageState extends State<_PatternDetailPage> {
           _sectionCard('白話翻譯', cp.plain),
           _sectionCard('成格條件', cp.condition),
           _sectionCard('名家怎麼看', cp.mastersView),
+          if (cp.classicTable != null) _classicTableCard(context, cp.classicTable!),
+          if (cp.sourceRef != null && widget.classicalTexts != null) ...[
+            const SizedBox(height: 6),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.menu_book_outlined),
+              label: const Text('查看古籍原文出處'),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ClassicalTextsPage(
+                      library: widget.classicalTexts!,
+                      encyclopedia: widget.encyclopedia,
+                      initialParagraphId: cp.sourceRef,
+                      onOpenPattern: widget.onOpenPattern,
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -1055,6 +1269,44 @@ class _PatternDetailPageState extends State<_PatternDetailPage> {
               ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _classicTableCard(BuildContext context, ClassicTableMeta ct) {
+    final cs = Theme.of(context).colorScheme;
+    final statusLabel = switch (ct.strictStatus) {
+      'unreachable' => '幾何無解',
+      'disputed' => '古注分歧',
+      _ => '可演繹',
+    };
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      color: ct.strictStatus == 'unreachable'
+          ? cs.errorContainer.withValues(alpha: 0.25)
+          : cs.surfaceContainerHighest.withValues(alpha: 0.4),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '《全書》卷一〈${ct.table}〉第 ${ct.no} 格（${ct.unit}・$statusLabel）',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            if (ct.note.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text('卷一原注：${ct.note}', style: const TextStyle(height: 1.45)),
+            ],
+            if (ct.geometryWhy != null && ct.geometryWhy!.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                '數理幾何驗證：${ct.geometryWhy}',
+                style: TextStyle(fontSize: 12.5, height: 1.45, color: cs.onSurfaceVariant),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

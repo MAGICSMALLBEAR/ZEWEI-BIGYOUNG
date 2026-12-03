@@ -611,6 +611,25 @@ try {
   check('真瀏覽器萬年曆節氣風景橫幅、三候進度軸與四季 24 節氣時間軸正常',
     pcalUi?.hero && pcalUi?.houTl && pcalUi?.bgHasWebp && pcalUi?.minimalOk && pcalUi?.ytlCount === 24 && pcalUi?.previewOk && pcalUi?.thumbOk,
     JSON.stringify(pcalUi));
+  const encyTextsUi = await ev(`(async () => {
+    const encN = window.CLASSICAL_ENCYCLOPEDIA?.patterns?.length || 0;
+    const bookN = window.CLASSICAL_TEXTS?.books?.length || 0;
+    document.querySelector('#dock [data-g="3"]').click();
+    document.querySelector('[data-tool="encyclopediaBtn"]').click();
+    await new Promise((r) => setTimeout(r, 80));
+    const hasHome = document.getElementById('sheetContent').textContent.includes('古籍原典閱讀');
+    document.getElementById('encyGoTexts')?.click();
+    const textsOk = document.getElementById('sheetContent').textContent.includes('太微賦');
+    document.getElementById('encyBackHub')?.click();
+    document.getElementById('encyGoClassics')?.click();
+    document.getElementById('encyModeTable')?.click();
+    const tableOk = document.getElementById('sheetContent').textContent.includes('定富局');
+    document.getElementById('close').click();
+    return { encN, bookN, hasHome, textsOk, tableOk };
+  })()`);
+  check('真瀏覽器紫微百科載入 114 格、3 部古籍原典閱讀與四張格表正常',
+    encyTextsUi?.encN === 114 && encyTextsUi?.bookN === 3 && encyTextsUi?.hasHome && encyTextsUi?.textsOk && encyTextsUi?.tableOk,
+    JSON.stringify(encyTextsUi));
   const idbSwitch = await ev(`(async () => {
     await window.__ziweiDisk.flush();
     const beforeInfo = window.__ziweiDisk.info();

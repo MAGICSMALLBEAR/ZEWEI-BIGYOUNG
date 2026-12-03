@@ -2,6 +2,10 @@
 (function () {
   'use strict';
 
+  const APP_VERSION = '0.76.0';
+  const APP_SW_VERSION = 'v86';
+  window.ZIWEI_VERSION = { version: APP_VERSION, sw: APP_SW_VERSION };
+
   const Z = window.Ziwei;
   const X = window.ZiweiExtra;
   const KB = window.KB;
@@ -2627,7 +2631,7 @@
     ['學習', '📚', [
       ['companionBtn', '導覽伴侶工坊', '選擇小耕、文曲喵、阿龜等 7 款導覽人物或守護寵物', '🧭 導覽與伴侶'],
       ['companionTourBtn', '小耕童子新手村導覽', '逐步帶領認識命盤、生辰輸入、運限疊盤與伴侶錦囊功能', '🧭 導覽與伴侶'],
-      ['encyclopediaBtn', '紫微百科與驗證', '97 古書格局（原文／白話／劃線）、初識命盤、南北派對照與樣本統計驗證', '📚 教材與學習'],
+      ['encyclopediaBtn', '紫微百科與驗證', '114 古書格局・四張格表・古籍原文庫・南北派對照與樣本統計驗證', '📚 教材與學習'],
       ['lecBtn', '課程', '吳明光課程大綱、收藏、已讀、筆記與影片跳播', '📚 教材與學習'],
       ['kbSearchBtn', '教材全文搜尋', '搜尋星曜、宮位、課程或逐字稿', '📚 教材與學習'],
       ['studyCardsBtn', '教材複習卡與錯題本', '從教材確認問答卡，安排到期複習', '📚 教材與學習'],
@@ -2703,7 +2707,7 @@
     '紫微牌卡': '抽牌 牌卡 占卜',
     '導覽伴侶工坊': '伴侶 寵物 角色 小耕',
     '小耕童子新手村導覽': '新手 教學 導覽',
-    '紫微百科與驗證': '小百科 古書 97 格局 南派 北派 統計 學理驗證 劃線',
+    '紫微百科與驗證': '小百科 古書 114 格局 四張格表 古籍原文 南派 北派 統計 學理驗證 劃線',
     '課程': '影片 講義 老師',
     '教材全文搜尋': '搜尋 講義 逐字稿',
     '教材複習卡與錯題本': '複習 問答 錯題',
@@ -2895,6 +2899,9 @@
       for (const it of TOOL_GROUPS[k][2]) {
         if (it[3] && it[3] !== cur) { cur = it[3]; html += head(cur); }
         html += btn(it);
+      }
+      if (TOOL_GROUPS[k][0] === '我的') {
+        html += '<p class="meta" style="text-align:center;margin:14px 0 4px">紫微斗數 v' + APP_VERSION + '（PWA 快取 ' + APP_SW_VERSION + '）</p>';
       }
     }
     $('toolOut').innerHTML = html;
@@ -3127,7 +3134,12 @@
     const ss = S ? S.shenshaByPalace(chart, !!prefs().showExtendedStars)[idx] : [];
     const gods = S ? S.twelveGodsOf(chart) : null;
     const godNames = gods ? S.TWELVE_GOD_GROUPS.map((g) => PR.displayName(g.key, gods[g.key][idx])) : [];
-    const rows = [['輔星', aux], ['神煞雜曜', ss], ['十二神', godNames]].filter(([, v]) => v.length);
+    const bs = (chart.school && chart.school.brightnessSchool) || '全書';
+    const withBr = (s) => {
+      const br = Z.starBrightness ? Z.starBrightness(s, idx, bs) : '';
+      return br ? `${s}（${br}）` : s;
+    };
+    const rows = [['輔星', aux.map(withBr)], ['神煞雜曜', ss.map(withBr)], ['十二神', godNames]].filter(([, v]) => v.length);
     if (!rows.length) return '';
     return '<div class="yd allstars"><span class="k">本宮全部星曜</span>' +
       rows.map(([k, v]) => '<span class="r"><b>' + k + '</b>　' + v.map(escHtml).join('　') + '</span>').join('') + '</div>';
@@ -5731,6 +5743,7 @@
   async function openEncyclopediaModal(initialTab) {
     const E = window.ZiweiEncyclopedia;
     const raw = window.CLASSICAL_ENCYCLOPEDIA;
+    const textsLib = window.CLASSICAL_TEXTS || null;
     const SM = window.ZiweiStudyMarks;
     const T = window.ZiweiTools;
     const basePat = (typeof patternsData === 'function' ? patternsData() : null) || window.PATTERNS || { groups: {}, patterns: [] };
@@ -5745,11 +5758,16 @@
     }
 
     let tab = typeof initialTab === 'number' ? initialTab : 0; // 0: 小百科, 1: 統計, 2: 學理驗證
-    let view = 'hub'; // hub | classics | detail | intro | sn | marks
+    let view = 'hub'; // hub | classics | detail | intro | sn | marks | texts | dingza
     let query = '';
-    let byStar = false;
+    let groupMode = 'book'; // book | star | table
     let activeKey = (raw.chapters && raw.chapters[0] && raw.chapters[0].id) || 'taiwei';
     let curPattern = raw.patterns[0];
+    let textBookSlug = (textsLib && textsLib.books && textsLib.books[0] && textsLib.books[0].slug) || '';
+    let textChapId = (textsLib && textsLib.books && textsLib.books[0] && textsLib.books[0].chapters && textsLib.books[0].chapters[0] && textsLib.books[0].chapters[0].id) || '';
+    let textQuery = '';
+    let textShowPlain = true;
+    let highlightParaId = null;
     let sampleSource = history().length ? 'records' : 'examples';
     const statEncyLabel = raw.patterns.length + ' 古書格局出現排行';
     let statDim = statEncyLabel;
@@ -5790,11 +5808,24 @@
 
       if (view === 'hub' && tab === 0) {
         const hitN = Object.keys(hitById).length;
+        const textsCount = textsLib && Array.isArray(textsLib.books)
+          ? textsLib.books.reduce((s, b) => s + (b.chapters || []).reduce((cs, c) => cs + (c.paragraphs || []).length, 0), 0)
+          : 0;
+        const dzHits = state.chart ? E.detectDingZa(Z, state.chart, { shensha: window.Shensha }) : [];
         html += '<div class="ency-card pri" id="encyGoClassics">' +
           '<div class="ency-card-t"><span>紫微斗數—古書格局</span><span>›</span></div>' +
           '<div class="ency-card-s">' + raw.patterns.length + ' 格・古書原文與白話・名家怎麼看' + (hitN ? '（本盤命中 ' + hitN + ' 格）' : '') + (clsMarks.length ? '・已劃線 ' + clsMarks.length + ' 筆' : '') + '</div>' +
           '<div class="ency-chips"><span class="ency-chip">日月反背</span><span class="ency-chip">馬頭帶箭</span><span class="ency-chip">石中隱玉</span><span class="ency-chip dash">+' + (raw.patterns.length - 3) + ' 格</span></div>' +
           '</div>' +
+          (textsLib ? '<div class="ency-card" id="encyGoTexts">' +
+            '<div class="ency-card-t"><span>古籍原典閱讀</span><span>›</span></div>' +
+            '<div class="ency-card-s">《紫微斗數全書》・《骨髓賦》・《紫微斗數全集》共 ' + textsCount + ' 段｜跨書檢索與格局雙向溯源</div>' +
+            '<div class="ency-chips"><span class="ency-chip">太微賦</span><span class="ency-chip">骨髓賦</span><span class="ency-chip">四張格表</span></div>' +
+            '</div>' : '') +
+          (state.chart ? '<div class="ency-card" id="encyGoDingZa">' +
+            '<div class="ency-card-t"><span>本盤〈定雜局〉運限格（大限／流年）</span><span>›</span></div>' +
+            '<div class="ency-card-s">《全書》卷一〈定雜局〉8 條行運格獨立判定（本盤命中 ' + dzHits.length + ' 條）</div>' +
+            '</div>' : '') +
           '<div class="ency-card" id="encyGoIntro">' +
           '<div class="ency-card-t"><span>紫微斗數—初識命盤</span><span>›</span></div>' +
           '<div class="ency-card-s">8 段・排盤原理與基本盤構預覽（第二階段將新增互動教具）</div>' +
@@ -5860,17 +5891,28 @@
           '<h3>命中命盤清單（' + vr.matchedCount + '）</h3>' +
           (vr.matches.length ? vr.matches.map((m, i) => '<button type="button" class="cand" data-vload="' + i + '"><b>' + escHtml(m.sample.title) + '</b>　' + escHtml(m.sample.subtitle) + '｜落點：' + escHtml(m.palaces.join('、')) + (m.events.length ? '<br>📌 事件：' + escHtml(m.events.map((e) => e.year + ' ' + e.title).join('；')) : '') + '</button>').join('') : '<p class="meta">目前樣本尚未出現符合此格的命盤。</p>');
       } else if (view === 'classics') {
-        const groups = byStar ? E.groupByStar(raw, query) : E.groupByChapter(raw, query);
+        const groups = groupMode === 'table'
+          ? E.groupByClassicTable(raw, query)
+          : (groupMode === 'star' ? E.groupByStar(raw, query, Z) : E.groupByChapter(raw, query));
+        const badgeOf = (cp) => {
+          const ct = cp.classicTable;
+          if (!ct) return '';
+          if (ct.strictStatus === 'unreachable') return '・幾何無解';
+          if (ct.unit === '運限') return '・運限格';
+          if (ct.strictStatus === 'disputed') return '・古注分歧';
+          return '';
+        };
         html += '<div class="synform"><button type="button" class="chip" id="encyBackHub">‹ 返回小百科</button>' +
-          '<button type="button" class="chip' + (!byStar ? ' on' : '') + '" id="encyModeBook">古書</button>' +
-          '<button type="button" class="chip' + (byStar ? ' on' : '') + '" id="encyModeStar">主星</button>' +
+          '<button type="button" class="chip' + (groupMode === 'book' ? ' on' : '') + '" id="encyModeBook">古書</button>' +
+          '<button type="button" class="chip' + (groupMode === 'star' ? ' on' : '') + '" id="encyModeStar">主星</button>' +
+          '<button type="button" class="chip' + (groupMode === 'table' ? ' on' : '') + '" id="encyModeTable">四張格表</button>' +
           '<button type="button" class="chip" id="encyMyMarksBtn">🟡 我的劃線（' + clsMarks.length + '）</button></div>' +
           '<div class="synform"><input id="encyQ" type="search" placeholder="搜尋 ' + raw.patterns.length + ' 格" value="' + escHtml(query) + '"></div>' +
           '<div class="ency-split"><div class="ency-nav">' +
           groups.map((g) => '<button type="button" class="' + (activeKey === g.key ? 'on' : '') + '" data-enav="' + escHtml(g.key) + '">' + escHtml(g.shortLabel) + ' (' + g.patterns.length + ')</button>').join('') +
           '</div><div>' +
           groups.map((g) => '<div id="esec_' + escHtml(g.key) + '" style="margin-bottom:14px"><div class="ency-card-t"><span>' + escHtml(g.label) + '</span><span class="meta">' + g.patterns.length + ' 格</span></div><div class="ency-grid">' +
-            g.patterns.map((cp) => '<button type="button" class="ency-pbtn' + (hitById[cp.id] ? ' hit' : '') + '" data-epat="' + escHtml(cp.id) + '">' + (markedIdx.has(cp.index) ? '🟡 ' : '') + escHtml(cp.name) + (hitById[cp.id] ? ' ★' : '') + '</button>').join('') +
+            g.patterns.map((cp) => '<button type="button" class="ency-pbtn' + (hitById[cp.id] ? ' hit' : '') + '" data-epat="' + escHtml(cp.id) + '">' + (markedIdx.has(cp.index) ? '🟡 ' : '') + escHtml(cp.name + badgeOf(cp)) + (hitById[cp.id] ? ' ★' : '') + '</button>').join('') +
             '</div></div>').join('') +
           '</div></div>';
       } else if (view === 'detail' && curPattern) {
@@ -5881,14 +5923,22 @@
         const fullTxt = E.patternFullText(cp);
         const segs = SM ? SM.segments(fullTxt, marks.map((m) => m[1])) : [{ text: fullTxt, color: null }];
         const tLinks = E.linkTeacherEntries(cp, teachEntries());
+        const ct = cp.classicTable;
+        const ctStatus = ct ? (ct.strictStatus === 'unreachable' ? '幾何無解' : (ct.strictStatus === 'disputed' ? '古注分歧' : '可演繹')) : '';
         html += '<div class="synform"><button type="button" class="chip" id="encyBackCls">‹ 返回古書格局</button>' +
-          '<button type="button" class="chip" id="encyBmBtn">' + (marks.some(([k]) => SM && k === SM.bookmarkKey(E.CLASSIC_BOOK_ID, cp.index)) ? '★ 已書籤' : '☆ 書籤') + '</button></div>' +
+          '<button type="button" class="chip" id="encyBmBtn">' + (marks.some(([k]) => SM && k === SM.bookmarkKey(E.CLASSIC_BOOK_ID, cp.index)) ? '★ 已書籤' : '☆ 書籤') + '</button>' +
+          (cp.sourceRef && textsLib ? '<button type="button" class="chip" id="encyGoSourceRef">📖 查看古籍原文出處</button>' : '') +
+          '</div>' +
           '<h3>' + escHtml(cp.name) + '（' + escHtml(ch ? ch.short : cp.chapter) + '・' + escHtml(cp.kind) + '）</h3>' +
           (hits.length ? '<div class="ency-box" style="border-color:#b3862c"><b>本盤命中！</b> 落於：' + escHtml(hits.map((h) => h.palaceName).join('、')) + '</div>' : '') +
           '<div class="ency-box"><b>古書原文</b><p style="margin:4px 0 0">' + escHtml(cp.original) + '</p></div>' +
           '<div class="ency-box"><b>白話翻譯</b><p style="margin:4px 0 0">' + escHtml(cp.plain) + '</p></div>' +
           '<div class="ency-box"><b>成格條件</b><p style="margin:4px 0 0">' + escHtml(cp.condition) + '</p></div>' +
           '<div class="ency-box"><b>名家怎麼看</b><p style="margin:4px 0 0">' + escHtml(cp.mastersView) + '</p></div>' +
+          (ct ? '<div class="ency-box"><b>《全書》卷一〈' + escHtml(ct.table) + '〉第 ' + ct.no + ' 格（' + escHtml(ct.unit + '・' + ctStatus) + '）</b>' +
+            (ct.note ? '<p style="margin:4px 0 0">卷一原注：' + escHtml(ct.note) + '</p>' : '') +
+            (ct.geometryWhy ? '<p class="meta" style="margin:4px 0 0">數理幾何驗證：' + escHtml(ct.geometryWhy) + '</p>' : '') +
+            '</div>' : '') +
           '<div class="ency-box"><b>劃線與個人筆記</b>' +
           (marks.length ? '<div style="margin:6px 0;line-height:1.6">' + segs.map((s) => s.color ? '<mark class="ency-hl-' + escHtml(s.color) + '">' + escHtml(s.text) + '</mark>' : escHtml(s.text).replace(/\n/g, '<br>')).join('') + '</div>' : '') +
           marks.map(([k, v]) => '<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:4px 0"><span>' + escHtml(v.kind === 'bookmark' ? '🔖 書籤：' + (v.note || cp.name) : '🖍 ' + v.quote + (v.note ? '（' + v.note + '）' : '')) + '</span><button type="button" class="chip" data-delmark="' + escHtml(k) + '">刪</button></div>').join('') +
@@ -5918,6 +5968,54 @@
           '<p class="meta"><b>合參：</b>' + escHtml(sn.synthesisComment) + '</p></div>' +
           '<div class="ency-box"><b>派別地圖</b>' + E.SOUTH_NORTH_SCHOOL_MAP.map((m) => '<p style="margin:6px 0 0"><b>' + escHtml(m.group + '｜' + m.name) + '</b>：' + escHtml(m.focus + ' — ' + m.notes) + '</p>').join('') + '</div>' +
           '<div class="ency-box"><b>共同古籍</b>' + E.COMMON_CLASSIC_BOOKS.map((b) => '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0"><span><b>' + escHtml(b.title) + '</b>（' + escHtml(b.era) + '）</span><button type="button" class="chip" data-echap="' + escHtml(b.chapterId) + '">看格局 ›</button></div>').join('') + '</div>';
+      } else if (view === 'texts' && textsLib) {
+        const books = textsLib.books || [];
+        const curBook = books.find((b) => b.slug === textBookSlug) || books[0];
+        const chaps = (curBook && curBook.chapters) || [];
+        const curChap = chaps.find((c) => c.id === textChapId) || chaps[0];
+        const searching = !!textQuery.trim();
+        const searchHits = searching ? E.searchClassicalTexts(textsLib, textQuery) : [];
+        const patById = new Map((raw.patterns || []).map((p) => [p.id, p]));
+        const renderPara = (p, srcLabel) => {
+          const isHl = highlightParaId && p.id === highlightParaId;
+          const chips = (p.patternIds || []).map((pid) => {
+            const pat = patById.get(pid);
+            return '<button type="button" class="chip" data-tpat="' + escHtml(pid) + '">' + escHtml(pat ? pat.name : pid) + ' ›</button>';
+          }).join('');
+          return '<div class="ency-box"' + (isHl ? ' id="epara_target" style="border-color:#b3862c;background:rgba(179,134,44,0.10)"' : '') + '>' +
+            (srcLabel ? '<div class="meta" style="color:#b3862c;font-weight:700">' + escHtml(srcLabel) + '</div>' : '') +
+            '<div style="display:flex;justify-content:space-between;align-items:center"><b>' + escHtml(p.title || ('第 ' + p.idx + ' 段')) + '</b>' +
+            (isHl ? '<span class="ency-chip">目前出處</span>' : '') + '</div>' +
+            '<p style="margin:6px 0 0;line-height:1.65">' + escHtml(p.text || '') + '</p>' +
+            (textShowPlain && p.plain ? '<p class="meta" style="margin:6px 0 0;line-height:1.5">白話：' + escHtml(p.plain) + '</p>' : '') +
+            (chips ? '<div class="synform" style="margin-top:8px">' + chips + '</div>' : '') +
+            '</div>';
+        };
+        html += '<div class="synform"><button type="button" class="chip" id="encyBackHub">‹ 返回小百科</button>' +
+          '<button type="button" class="chip' + (textShowPlain ? ' on' : '') + '" id="encyTextPlainBtn">' + (textShowPlain ? '白話語譯：開' : '白話語譯：關') + '</button></div>' +
+          '<div class="synform"><input id="encyTextQ" type="search" placeholder="跨書檢索《全書》《骨髓賦》《全集》…" value="' + escHtml(textQuery) + '"></div>';
+        if (searching) {
+          html += '<p class="meta">檢索結果：共 ' + searchHits.length + ' 段</p>' +
+            (searchHits.length ? searchHits.map((h) => renderPara(h.paragraph, h.book.title + '・' + h.chapter.title)).join('') : '<p class="meta">查無符合關鍵字的古籍段落。</p>');
+        } else if (curBook) {
+          html += '<div class="synform">' + books.map((b) => '<button type="button" class="chip' + (b.slug === curBook.slug ? ' on' : '') + '" data-tbook="' + escHtml(b.slug) + '">' + escHtml(b.title) + '</button>').join('') + '</div>' +
+            (chaps.length ? '<div class="synform">' + chaps.map((c) => '<button type="button" class="chip' + (curChap && c.id === curChap.id ? ' on' : '') + '" data-tchap="' + escHtml(c.id) + '">' + escHtml(c.title) + ' (' + (c.paragraphs || []).length + ')</button>').join('') + '</div>' : '') +
+            '<div class="ency-box"><b>' + escHtml(curBook.title + '（' + curBook.dynasty + '・' + curBook.author + '）') + '</b>' +
+            (curBook.intro ? '<p class="meta" style="margin:4px 0 0">' + escHtml(curBook.intro) + '</p>' : '') +
+            (curChap && curChap.subtitle ? '<p class="meta" style="margin:4px 0 0">' + escHtml(curChap.title + '：' + curChap.subtitle) + '</p>' : '') +
+            '</div>' +
+            (curChap ? (curChap.paragraphs || []).map((p) => renderPara(p, null)).join('') : '');
+        }
+      } else if (view === 'dingza' && state.chart) {
+        const dzHits = E.detectDingZa(Z, state.chart, { shensha: window.Shensha });
+        html += '<div class="synform"><button type="button" class="chip" id="encyBackHub">‹ 返回小百科</button></div>' +
+          '<h3>本盤〈定雜局〉運限格（大限／流年）</h3>' +
+          '<p class="meta">《紫微斗數全書》卷一〈定雜局〉共 8 條皆論大限與流年行運吉凶，不混入本命格局評分。</p>' +
+          (dzHits.length
+            ? dzHits.map((h) => '<div class="ency-box"><b>#' + h.no + ' ' + escHtml(h.name) + '（' + escHtml(h.unit + ' ' + h.startAge + '–' + h.endAge + ' 歲・' + h.palaceName) + '）</b>' +
+                '<p style="margin:4px 0 0">原注：' + escHtml(h.note) + (h.detail ? '<br>' + escHtml(h.detail) : '') + '</p>' +
+                '<p class="meta" style="margin:4px 0 0">判定性質：' + (h.status === 'disputed' ? '古注分歧（採通用現代運算定義）' : '可演繹') + '</p></div>').join('')
+            : '<p class="meta">本盤各大限及流年暫無觸發〈定雜局〉條目。</p>');
       }
 
       showSheet(html);
@@ -5926,19 +6024,38 @@
       bind('encyTab1', () => { tab = 1; render(); });
       bind('encyTab2', () => { tab = 2; render(); });
       bind('encyGoClassics', () => { view = 'classics'; render(); });
+      bind('encyGoTexts', () => { highlightParaId = null; view = 'texts'; render(); });
+      bind('encyGoDingZa', () => { view = 'dingza'; render(); });
       bind('encyGoIntro', () => { view = 'intro'; render(); });
       bind('encyGoSn', () => { view = 'sn'; render(); });
       bind('encyGoSn2', () => { view = 'sn'; render(); });
       bind('encyBackHub', () => { view = 'hub'; render(); });
       bind('encyBackCls', () => { view = 'classics'; render(); });
-      bind('encyModeBook', () => { byStar = false; render(); });
-      bind('encyModeStar', () => { byStar = true; render(); });
+      bind('encyModeBook', () => { groupMode = 'book'; activeKey = (raw.chapters && raw.chapters[0] && raw.chapters[0].id) || 'taiwei'; render(); });
+      bind('encyModeStar', () => { groupMode = 'star'; const gs = E.groupByStar(raw, '', Z); activeKey = (gs[0] && gs[0].key) || ''; render(); });
+      bind('encyModeTable', () => { groupMode = 'table'; const gs = E.groupByClassicTable(raw, ''); activeKey = (gs[0] && gs[0].key) || ''; render(); });
+      bind('encyTextPlainBtn', () => { textShowPlain = !textShowPlain; render(); });
+      bind('encyGoSourceRef', () => {
+        if (!curPattern || !curPattern.sourceRef || !textsLib) return;
+        const found = E.findClassicalParagraph(textsLib, curPattern.sourceRef);
+        if (found) {
+          textBookSlug = found.book.slug;
+          textChapId = found.chapter.id;
+          highlightParaId = found.paragraph.id;
+          textQuery = '';
+        }
+        view = 'texts';
+        render();
+        const tgt = $('epara_target');
+        if (tgt && tgt.scrollIntoView) tgt.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
       bind('encyMyMarksBtn', () => { view = 'marks'; render(); });
       bind('encySrcRec', () => { sampleSource = 'records'; expandedStat = null; render(); });
       bind('encySrcEx', () => { sampleSource = 'examples'; expandedStat = null; render(); });
       if ($('encyStatDim')) $('encyStatDim').onchange = () => { statDim = $('encyStatDim').value; expandedStat = null; render(); };
       if ($('encyVerifySel')) $('encyVerifySel').onchange = () => { verifyPid = $('encyVerifySel').value; render(); };
       if ($('encyQ')) $('encyQ').oninput = () => { query = $('encyQ').value; render(); const q = $('encyQ'); if (q) { q.focus(); try { q.setSelectionRange(query.length, query.length); } catch (_) {} } };
+      if ($('encyTextQ')) $('encyTextQ').oninput = () => { textQuery = $('encyTextQ').value; render(); const q = $('encyTextQ'); if (q) { q.focus(); try { q.setSelectionRange(textQuery.length, textQuery.length); } catch (_) {} } };
 
       const content = $('sheetContent');
       if (!content) return;
@@ -5984,7 +6101,29 @@
         };
       });
       content.querySelectorAll('[data-echap]').forEach((el) => {
-        el.onclick = () => { activeKey = el.getAttribute('data-echap'); byStar = false; view = 'classics'; render(); };
+        el.onclick = () => { activeKey = el.getAttribute('data-echap'); groupMode = 'book'; view = 'classics'; render(); };
+      });
+      content.querySelectorAll('[data-tbook]').forEach((el) => {
+        el.onclick = () => {
+          textBookSlug = el.getAttribute('data-tbook');
+          const b = textsLib && (textsLib.books || []).find((x) => x.slug === textBookSlug);
+          textChapId = (b && b.chapters && b.chapters[0] && b.chapters[0].id) || '';
+          highlightParaId = null;
+          render();
+        };
+      });
+      content.querySelectorAll('[data-tchap]').forEach((el) => {
+        el.onclick = () => { textChapId = el.getAttribute('data-tchap'); highlightParaId = null; render(); };
+      });
+      content.querySelectorAll('[data-tpat]').forEach((el) => {
+        el.onclick = () => {
+          const pid = el.getAttribute('data-tpat');
+          const found = raw.patterns.find((p) => p.id === pid);
+          if (!found) return;
+          curPattern = found;
+          view = 'detail';
+          render();
+        };
       });
       content.querySelectorAll('[data-jumpMark]').forEach((el) => {
         el.onclick = () => { const pid = el.getAttribute('data-jumpMark'); if (!pid) return; curPattern = raw.patterns.find((p) => p.id === pid); view = 'detail'; render(); };
@@ -7129,8 +7268,10 @@
         stars.map(s => {
           const info = window.Shensha.byName[s] || {};
           const cls = info.kind === '吉' ? 'ss-good' : (info.kind === '凶' ? 'ss-bad' : 'ss-mid');
+          const br = Z.starBrightness ? Z.starBrightness(s, idx, (chart.school && chart.school.brightnessSchool) || '全書') : '';
+          const tag = br ? `${info.kind || '中'}・${br}` : (info.kind || '中');
           return '<div style="font-size:calc(12px * var(--fs, 1));line-height:1.5;">' +
-            '<span class="' + cls + '" style="font-weight:600;padding:1px 4px;border-radius:3px;margin-right:4px;">[' + (info.kind || '中') + '] ' + s + '</span>' +
+            '<span class="' + cls + '" style="font-weight:600;padding:1px 4px;border-radius:3px;margin-right:4px;">[' + tag + '] ' + s + '</span>' +
             '<span style="color:#7a746c;font-size:calc(11px * var(--fs, 1));">(' + (info.basis || '') + ')</span> ' +
             (info.meaning || '') + '</div>';
         }).join('') +

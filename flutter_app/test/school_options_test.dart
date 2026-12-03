@@ -115,11 +115,22 @@ void main() {
     expect(hpFull.stars.keys.toSet().containsAll(['時祿', '時鉞', '時曲', '時鸞']),
         isTrue);
 
-    // 4. 亮度流派切換：太陽在戌宮 全書=不 / 中州=陷；中州五檔制含六吉六煞「閒」級
+    // 4. 亮度流派切換：太陽在戌宮 全書=不 / 中州=陷；全書補齊 60 星含核心輔煞與雜曜
     expect(zw.brightnessTable['太陽']![zw.xu], '不');
     expect(zw.zhongzhouBrightnessTable['太陽']![zw.xu], '陷');
     expect(zw.zhongzhouBrightnessTable['火星']![zw.wei], '閒');
     expect(zw.zhongzhouBrightnessTable['左輔']![zw.hai], '閒');
+    expect(zw.brightnessTable.length, 60);
+    for (final e in zw.brightnessTable.entries) {
+      expect(e.value.length, 12, reason: e.key);
+      expect(RegExp(r'^[廟旺得利平不陷-]+$').hasMatch(e.value), isTrue,
+          reason: '${e.key}: ${e.value}');
+    }
+    expect(zw.starBrightness('天刑', zw.yin), '廟');
+    expect(zw.starBrightness('天姚', zw.mao), '廟');
+    expect(zw.starBrightness('大耗', zw.zi), '旺');
+    expect(zw.starBrightness('左輔', zw.chou), '廟');
+    expect(zw.starBrightness('截空', zw.zi), '陷');
 
     // 4b. 魁鉞起法切換：1981 辛酉年 & 2021 辛丑流年
     final cKy = zw.chartFromSolar(1981, 6, 15, 10, 0, '男',

@@ -353,8 +353,23 @@ def _labeled_months(year: int) -> list[tuple[float, float, int, bool, int]]:
     return out
 
 
+def is_valid_solar_date(y: int, m: int, d: int, min_year: int = 1600, max_year: int = 2600) -> bool:
+    """檢查西曆年月日是否真實存在且落在允許年份區間。"""
+    if not all(isinstance(v, int) and not isinstance(v, bool) for v in (y, m, d)):
+        return False
+    if y < min_year or y > max_year:
+        return False
+    try:
+        date(y, m, d)
+        return True
+    except ValueError:
+        return False
+
+
 def to_lunar(d: date, late_zi: bool = True) -> LunarDate:
     """西曆 -> 農曆（預設晚上 23 點後算隔日，即晚子時）。"""
+    if not isinstance(d, date) or not is_valid_solar_date(d.year, d.month, d.day, 1599, 2601):
+        raise ValueError(f"無效日期 {d}")
     jd = jd_from_datetime(datetime(d.year, d.month, d.day, 12)) - 0.5  # 當日 00:00
     for year in (d.year, d.year + 1, d.year - 1):
         for s, e, month, is_leap, lunar_year in _labeled_months(year):

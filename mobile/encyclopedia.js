@@ -144,10 +144,30 @@
     return out;
   }
 
+  const CLASSIC_TABLE_NAMES = ['定富局', '定貴局', '定貧賤局', '定雜局'];
+
+  function groupByClassicTable(raw, query) {
+    const items = searchPatterns(raw, query).filter((p) => !!p.classicTable);
+    const out = [];
+    for (const tbl of CLASSIC_TABLE_NAMES) {
+      const list = items.filter((p) => p.classicTable && p.classicTable.table === tbl);
+      if (!list.length) continue;
+      list.sort((a, b) => ((a.classicTable.no || 0) - (b.classicTable.no || 0)));
+      out.push({
+        key: 'tbl_' + tbl,
+        label: '卷一〈' + tbl + '〉（' + list.length + ' 格）',
+        shortLabel: tbl,
+        patterns: list,
+      });
+    }
+    return out;
+  }
+
   function buildClassicalRuleDataset(raw, basePatterns) {
     const baseMap = new Map(((basePatterns && basePatterns.patterns) || []).map((p) => [p.id, p]));
     const synth = [];
     for (const cp of (raw && raw.patterns) || []) {
+      if (cp.classicTable && cp.classicTable.unit === '運限') continue;
       let r = null;
       if (cp.patternId && baseMap.has(cp.patternId)) {
         r = Object.assign({}, baseMap.get(cp.patternId), {
@@ -368,8 +388,224 @@
     };
   }
 
+  /**
+   * 判一張命盤的《紫微斗數全書》卷一〈定雜局〉8 條運限格；不混入本命格列表。
+   */
+  function detectDingZa(Z, chart, opts) {
+    const zw = Z || root.Ziwei;
+    if (!zw || !chart) return [];
+    const ss = (opts && opts.shensha) || root.Shensha || (typeof require === 'function' ? require('./shensha.js') : null);
+    const shaStars = new Set(['擎羊', '陀羅', '火星', '鈴星', '地空', '地劫']);
+    const jiStars = new Set(['左輔', '右弼', '文昌', '文曲', '天魁', '天鉞', '祿存', '天馬']);
+    const muZhi = new Set([1, 4, 7, 10]); // 丑辰未戌
+    const mainSet = new Set(zw.MAIN_STARS || []);
+    const ageFilter = opts && opts.age != null ? opts.age : null;
+    const pn = (zw && zw.pn) || ((s) => s);
+
+    const kongSet = new Set();
+    if (ss && typeof ss.shenshaByPalace === 'function') {
+      const byPal = ss.shenshaByPalace(chart, true);
+      const kongNames = ['旬空', '副旬空', '截空', '副截空'];
+      for (let b = 0; b < 12; b++) {
+        const list = byPal[b] || [];
+        if (kongNames.some((k) => list.includes(k))) kongSet.add(b);
+      }
+    }
+    for (const p of chart.palaces) {
+      if ((p.stars || []).includes('地空') || (p.stars || []).includes('地劫')) kongSet.add(p.index);
+    }
+
+    const isWeakPalace = (b) => {
+      const p = chart.palaces[b];
+      const mains = (p.stars || []).filter((s) => mainSet.has(s));
+      if (!mains.length) return true;
+      return mains.every((s) => (p.brightness && p.brightness[s]) === '陷');
+    };
+    const isStrongPalace = (b) => {
+      const p = chart.palaces[b];
+      return (p.stars || []).filter((s) => mainSet.has(s))
+        .some((s) => { const br = p.brightness && p.brightness[s]; return br === '廟' || br === '旺'; });
+    };
+    const jiCountIn = (bs) => {
+      let n = 0;
+      for (const b of bs) {
+        const p = chart.palaces[b];
+        for (const s of (p.stars || [])) {
+          if (jiStars.has(s)) n++;
+          const mk = p.sihua && p.sihua[s];
+          if (mainSet.has(s) && mk && mk !== '忌') n++;
+        }
+      }
+      return n;
+    };
+    const shaCountIn = (bs) => {
+      let n = 0;
+      for (const b of bs) {
+        for (const s of (chart.palaces[b].stars || [])) {
+          if (shaStars.has(s)) n++;
+        }
+      }
+      return n;
+    };
+    const isXianHao = (b) => {
+      const szz = zw.sanfangSizheng(b);
+      return isStrongPalace(b) && jiCountIn(szz) >= 2 && shaCountIn(szz) <= 1;
+    };
+    const hasLu = (b) => {
+      const p = chart.palaces[b];
+      return (p.stars || []).includes('祿存') || Object.values(p.sihua || {}).includes('祿');
+    };
+
+    const dxs = chart.palaces
+      .filter((p) => Array.isArray(p.decade))
+      .map((p) => ({ start: p.decade[0], end: p.decade[1], idx: p.index }))
+      .sort((a, b) => a.start - b.start);
+
+    const out = [];
+    const addHit = (no, name, note, status, unit, start, end, b, detail) => {
+      if (ageFilter !== null) {
+        const hit = unit === '大限' ? (ageFilter >= start && ageFilter <= end) : (ageFilter === start || ageFilter === end);
+        if (!hit) return;
+      }
+      const p = chart.palaces[b];
+      out.push({
+        no,
+        name,
+        note,
+        status,
+        unit,
+        startAge: start,
+        endAge: end,
+        palaceIndex: b,
+        palaceName: pn(p.name) + '(' + p.zhi + ')',
+        detail: detail || '',
+      });
+    };
+
+    const mingWeak = isWeakPalace(chart.mingIndex);
+    const shenWeak = isWeakPalace(chart.shenIndex);
+    const mingHasMain = (chart.palaces[chart.mingIndex].stars || []).some((s) => mainSet.has(s));
+    const mingHasSha = (chart.palaces[chart.mingIndex].stars || []).some((s) => shaStars.has(s));
+
+    // 1. 風雲際會
+    if (mingWeak && shenWeak) {
+      for (const dx of dxs) {
+        const szz = zw.sanfangSizheng(dx.idx);
+        if (szz.some(hasLu) && szz.some((b) => (chart.palaces[b].stars || []).includes('天馬'))) {
+          addHit(1, '風雲際會', '身命雖弱，二限逢祿馬是也', 'derivable', '大限', dx.start, dx.end, dx.idx);
+        }
+      }
+    }
+    // 2. 錦上添花
+    if (mingHasSha) {
+      for (const dx of dxs) {
+        if (isXianHao(dx.idx)) {
+          addHit(2, '錦上添花', '謂限破惡星而行吉地是也', 'derivable', '大限', dx.start, dx.end, dx.idx);
+        }
+      }
+    }
+    // 3. 祿衰馬困
+    for (const dx of dxs) {
+      if ((chart.palaces[dx.idx].stars || []).includes('七殺')) {
+        const szz = zw.sanfangSizheng(dx.idx);
+        const luEmpty = szz.some((b) => hasLu(b) && kongSet.has(b));
+        const maEmpty = szz.some((b) => (chart.palaces[b].stars || []).includes('天馬') && kongSet.has(b));
+        if (luEmpty || maEmpty) {
+          addHit(3, '祿衰馬困', '限逢七殺，祿馬空亡是也', 'derivable', '大限', dx.start, dx.end, dx.idx);
+        }
+      }
+    }
+    // 4. 衣錦還鄉
+    const earlyList = dxs.filter((d) => d.end < 40);
+    const earlyWeak = earlyList.length > 0 && earlyList.every((d) => !isXianHao(d.idx));
+    if (earlyWeak) {
+      for (const dx of dxs) {
+        if (dx.start >= 40 && muZhi.has(dx.idx) && isStrongPalace(dx.idx)) {
+          addHit(4, '衣錦還鄉', '少年不遂，四十後行墓運是也', 'disputed', '大限', dx.start, dx.end, dx.idx);
+        }
+      }
+    }
+    // 5. 步數無依
+    for (let i = 0; i + 1 < dxs.length; i++) {
+      const a = dxs[i], b = dxs[i + 1];
+      if (!isXianHao(a.idx) && !isStrongPalace(a.idx) && !isXianHao(b.idx) && !isStrongPalace(b.idx)) {
+        addHit(5, '步數無依', '前限接後限，連綿不分是也', 'disputed', '大限', a.start, b.end, b.idx,
+          '第 ' + a.start + '–' + a.end + ' 歲與第 ' + b.start + '–' + b.end + ' 歲連續兩大限均偏弱');
+      }
+    }
+    // 6. 水上駕星
+    const annualGrade = (vAge) => {
+      const b = (((chart.lunar.year + vAge - 1) - 4) % 12 + 12) % 12;
+      const p = chart.palaces[b];
+      const selfSha = (p.stars || []).filter((s) => shaStars.has(s)).length;
+      const selfJi = Object.values(p.sihua || {}).includes('忌');
+      if (selfJi || selfSha >= 2) return 'xiong';
+      const szz = zw.sanfangSizheng(b);
+      if (szz.some(hasLu) || jiCountIn(szz) >= 2) return 'ji';
+      return 'ping';
+    };
+    const maxAge = dxs.length ? dxs[dxs.length - 1].end : 90;
+    for (let a = 1; a < maxAge; a++) {
+      const g1 = annualGrade(a), g2 = annualGrade(a + 1);
+      if ((g1 === 'ji' && g2 === 'xiong') || (g1 === 'xiong' && g2 === 'ji')) {
+        const b2 = (((chart.lunar.year + a) - 4) % 12 + 12) % 12;
+        addHit(6, '水上駕星', '一年好，一年不好是也', 'disputed', '流年', a, a + 1, b2,
+          '虛歲 ' + a + '–' + (a + 1) + ' 歲吉凶交替');
+      }
+    }
+    // 7. 吉凶相伴
+    if (mingHasMain) {
+      for (const dx of dxs) {
+        if (isXianHao(dx.idx)) {
+          addHit(7, '吉凶相伴', '命有主星，限前則發，限衰不發是也', 'disputed', '大限', dx.start, dx.end, dx.idx);
+        }
+      }
+    }
+    // 8. 枯木逢春
+    if (mingWeak) {
+      for (const dx of dxs) {
+        if (isXianHao(dx.idx)) {
+          addHit(8, '枯木逢春', '謂命衰限好是也', 'derivable', '大限', dx.start, dx.end, dx.idx);
+        }
+      }
+    }
+    out.sort((a, b) => (a.no !== b.no ? a.no - b.no : (a.startAge || 0) - (b.startAge || 0)));
+    return out;
+  }
+
+  function findClassicalParagraph(lib, paragraphId) {
+    if (!lib || !Array.isArray(lib.books) || !paragraphId) return null;
+    for (const b of lib.books) {
+      for (const c of (b.chapters || [])) {
+        for (const p of (c.paragraphs || [])) {
+          if (p.id === paragraphId) return { book: b, chapter: c, paragraph: p };
+        }
+      }
+    }
+    return null;
+  }
+
+  function searchClassicalTexts(lib, query) {
+    if (!lib || !Array.isArray(lib.books)) return [];
+    const tokens = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!tokens.length) return [];
+    const out = [];
+    for (const b of lib.books) {
+      for (const c of (b.chapters || [])) {
+        for (const p of (c.paragraphs || [])) {
+          const hay = [b.title, c.title, p.title, p.text, p.plain, (p.patternIds || []).join(' ')].join(' ').toLowerCase();
+          if (tokens.every((t) => hay.includes(t))) {
+            out.push({ book: b, chapter: c, paragraph: p });
+          }
+        }
+      }
+    }
+    return out;
+  }
+
   const api = {
     CLASSIC_BOOK_ID,
+    CLASSIC_TABLE_NAMES,
     THEORY_NOTE_PREFIX,
     THEORY_VERDICTS,
     INTRO_SECTIONS,
@@ -381,8 +617,12 @@
     searchPatterns,
     groupByChapter,
     groupByStar,
+    groupByClassicTable,
     buildClassicalRuleDataset,
     matchClassicalPatterns,
+    detectDingZa,
+    findClassicalParagraph,
+    searchClassicalTexts,
     chartsFromExamples,
     patternFrequencyStats,
     verifyClassicalPattern,

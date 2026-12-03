@@ -46,8 +46,7 @@
   }
 
   function validYmd(y, m, d) {
-    const t = new Date(Date.UTC(y, m - 1, d));
-    return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? { y, m, d } : null;
+    return Z.isValidSolarDate(y, m, d) ? { y, m, d } : null;
   }
 
   /** 不修正就不能帶入的問題 */

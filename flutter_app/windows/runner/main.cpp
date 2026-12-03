@@ -12,7 +12,13 @@ namespace {
 
 constexpr wchar_t kSingleInstanceMutex[] =
     L"Local\\tw.dageng.ziwei.desktop.single_instance";
+#define ZIWEI_WIDEN2(x) L##x
+#define ZIWEI_WIDEN(x) ZIWEI_WIDEN2(x)
+#if defined(FLUTTER_VERSION)
+constexpr wchar_t kWindowTitle[] = L"紫微斗數 v" ZIWEI_WIDEN(FLUTTER_VERSION);
+#else
 constexpr wchar_t kWindowTitle[] = L"紫微斗數";
+#endif
 constexpr wchar_t kWindowPlacementRegKey[] =
     L"Software\\tw.dageng.ziwei\\Window";
 

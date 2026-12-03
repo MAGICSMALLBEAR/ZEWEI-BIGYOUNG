@@ -270,8 +270,8 @@ class ChartListParser {
     final m = RegExp(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$').firstMatch(s.trim());
     if (m == null) return null;
     final y = int.parse(m[1]!), mo = int.parse(m[2]!), d = int.parse(m[3]!);
-    final dt = DateTime(y, mo, d);
-    return dt.month == mo && dt.day == d ? dt : null;
+    if (!zw.isValidSolarDate(y, mo, d)) return null;
+    return DateTime(y, mo, d);
   }
 
   /// 確認表手動輸入：HH:MM（24 小時制）

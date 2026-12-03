@@ -187,7 +187,13 @@ def test_extended_schools() -> int:
     c_di = chart_from_solar(d1, "女", chart_mode="地盤")
     c_ren = chart_from_solar(d1, "女", chart_mode="人盤")
     check(c_di.ming_index == c_di.shen_index and c_ren.ming_index == (c_di.orig_ming_index + 2) % 12, "天地人三盤立極不符")
-    return 12
+    from ziwei import BRIGHTNESS, star_brightness
+    check(len(BRIGHTNESS) == 60, f"全書亮度表應含 60 星，實得 {len(BRIGHTNESS)}")
+    for star, tbl in BRIGHTNESS.items():
+        check(len(tbl) == 12 and all(ch in "廟旺得利平不陷-" for ch in tbl), f"全書亮度表格式錯誤：{star}")
+    check(star_brightness("天刑", 2) == "廟" and star_brightness("天姚", 3) == "廟" and star_brightness("大耗", 0) == "旺",
+          "全書雜曜亮度查詢不符")
+    return 14
 
 
 if __name__ == "__main__":

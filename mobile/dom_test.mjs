@@ -85,6 +85,7 @@ global.ZiweiAnnotate = require('./annotate.js');
 global.ZiweiLesson = require('./lesson.js');
 global.ZiweiStudyMarks = require('./study_marks.js');
 require('./classical_encyclopedia.js');
+require('./classical_texts.js');
 global.ZiweiEncyclopedia = require('./encyclopedia.js');
 global.ZiweiBackupCrypto = require('./backup_crypto.js');
 global.ZiweiCards = require('./cards.js');
@@ -2691,12 +2692,19 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     closeSheetIfOpen();
   }
 
-  // 紫微百科與驗證（97 格資料與分頁）
+  // 紫微百科與驗證（114 格資料、四張格表、古籍原典與〈定雜局〉）
   {
-    check(global.CLASSICAL_ENCYCLOPEDIA && global.CLASSICAL_ENCYCLOPEDIA.patterns.length === 97, '97 古書格局應已載入');
+    check(global.CLASSICAL_ENCYCLOPEDIA && global.CLASSICAL_ENCYCLOPEDIA.patterns.length === 114, '114 古書格局應已載入');
+    check(global.CLASSICAL_TEXTS && global.CLASSICAL_TEXTS.books.length === 3, '古籍原文庫應載入 3 部古籍');
     store.sheet.handlers.click({ target: { id: '', closest: (sel) => sel === '[data-tool]' ? { dataset: { tool: 'encyclopediaBtn' } } : null } });
     await new Promise((r) => setTimeout(r, 40));
-    check(store.sheetContent.innerHTML.includes('紫微斗數—古書格局') && store.sheetContent.innerHTML.includes('學理驗證'), '紫微百科入口應顯示三大區塊與驗證分頁');
+    check(
+      store.sheetContent.innerHTML.includes('紫微斗數—古書格局') &&
+      store.sheetContent.innerHTML.includes('古籍原典閱讀') &&
+      store.sheetContent.innerHTML.includes('定雜局') &&
+      store.sheetContent.innerHTML.includes('學理驗證'),
+      '紫微百科入口應顯示古書格局、古籍原典閱讀、定雜局與驗證分頁'
+    );
     closeSheetIfOpen();
   }
 

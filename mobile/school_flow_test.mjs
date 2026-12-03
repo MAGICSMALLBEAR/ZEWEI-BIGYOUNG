@@ -158,6 +158,14 @@ check(same({
   '天赦': 6,
   '劫煞': 11,
 }), '延伸古法小星位置不符');
+
+// 全書預設 60 星亮度表完整性與雜曜查詢
+check(Object.keys(Z.BRIGHTNESS).length === 60, `全書亮度表應含 60 星，實得 ${Object.keys(Z.BRIGHTNESS).length}`);
+for (const [star, tbl] of Object.entries(Z.BRIGHTNESS)) {
+  check(tbl.length === 12 && /^[廟旺得利平不陷-]+$/.test(tbl), `全書亮度表格式錯誤：${star}`);
+}
+check(Z.starBrightness('天刑', 2) === '廟' && Z.starBrightness('天姚', 3) === '廟' && Z.starBrightness('大耗', 0) === '旺',
+  '全書雜曜亮度查詢不符');
 check(S.shenshaByPalace(base, true).flat().length === 39, '延伸古法小星落宮總數不符');
 
 if (fails.length) {

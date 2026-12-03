@@ -28,9 +28,15 @@ class BirthParseResult {
     this.error,
   });
 
-  bool get isValid => year != null && month != null && day != null;
+  bool get hasValidCalendarDate =>
+      year != null &&
+      month != null &&
+      day != null &&
+      zw.isValidSolarDate(year!, month!, day!);
 
-  DateTime? get solarDate => isValid ? DateTime(year!, month!, day!) : null;
+  bool get isValid => hasValidCalendarDate && (error == null || error!.isEmpty);
+
+  DateTime? get solarDate => hasValidCalendarDate ? DateTime(year!, month!, day!) : null;
 
   String get timeString =>
       '${(hour ?? 12).toString().padLeft(2, '0')}:${(minute ?? 0).toString().padLeft(2, '0')}';
@@ -46,6 +52,9 @@ class BirthParseResult {
   String get diagnosticMessage {
     if (isValid) return summary;
     if (error != null && error!.isNotEmpty) return error!;
+    if (year != null && month != null && day != null && !hasValidCalendarDate) {
+      return '日期不存在或超出 1600–2600 年（$year年$month月$day日），請確認後重試。';
+    }
     final missing = missingFields;
     if (missing.isNotEmpty) {
       final captured = <String>[];
@@ -271,7 +280,20 @@ class VoiceBirthParser {
           languageDetected: '國語（農曆換算）',
           rawText: s,
         );
-      } catch (_) {}
+      } catch (_) {
+        return BirthParseResult(
+          year: year,
+          month: month,
+          day: day,
+          hour: timeRes.$1,
+          minute: timeRes.$2,
+          gender: gender,
+          isLunar: true,
+          languageDetected: '國語（農曆換算）',
+          rawText: s,
+          error: '農曆日期無效或該年無此閏月，請確認後重試。',
+        );
+      }
     }
 
     return BirthParseResult(
@@ -314,7 +336,20 @@ class VoiceBirthParser {
           languageDetected: '台語（農曆換算）',
           rawText: s,
         );
-      } catch (_) {}
+      } catch (_) {
+        return BirthParseResult(
+          year: year,
+          month: month,
+          day: day,
+          hour: hour,
+          minute: minute,
+          gender: gender,
+          isLunar: true,
+          languageDetected: '台語（農曆換算）',
+          rawText: s,
+          error: '農曆日期無效或該年無此閏月，請確認後重試。',
+        );
+      }
     }
 
     return BirthParseResult(

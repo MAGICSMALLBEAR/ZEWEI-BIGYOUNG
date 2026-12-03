@@ -2,6 +2,19 @@
 
 每版細節見 `docs/工作日誌_*.md` 與 [功能實作追蹤](docs/功能實作追蹤.md)。日期為完成日。
 
+## 0.76.0+81（2026-12-03）
+
+整合公開開源紫微專案可採納項目（全書 60 星預設亮度表、公版古籍原文庫與雙向溯源、《全書》卷一四張格表 49 條補齊與幾何可達性驗證、嚴格國曆與子時跨日邊界矩陣），並自本版起於 Android APK／iOS IPA／Windows EXE 與 PWA 介面及產物檔名全面內嵌版本號（`v0.76.0+81`／PWA `v86`）。
+
+本機已打包雙平台：Android APK `ziwei-0.76.0.apk`（`68,758,222` bytes，SHA-256 `0DD4ED640095663CCF9B72E8ECDCFFF741BB25D9F791C09DBC6D7C8F72933DD7`，正式簽章可覆蓋安裝）、Windows 可攜式 ZIP `ziwei-0.76.0-windows-x64.zip`（`51,813,331` bytes，SHA-256 `932C3D8DC808E95560229DB703B9E0DC2259C394B0F369F48726BEE946458156`，內含 `ziwei.exe` `FileVersion`/`ProductVersion = 0.76.0+81`）；iOS 未簽章 IPA 由 GitHub Actions `build-mobile` 建置。
+
+- **「全書」預設亮度表補齊（20 星 → 60 星，Python／App／PWA）**：保留既有 20 星（14 主星＋昌曲火鈴羊陀）完全逐宮一致，補入左輔、右弼、天魁、天鉞、祿存、天馬、地空、地劫、紅鸞、天喜、天刑、天姚、咸池等 13 顆盤內輔煞／乙級星，及大耗、解神、截空、旬空、三台、八座等 27 顆重要雜曜亮度；新增 `starBrightness`／`star_brightness` 查詢並於神煞詳情列示亮度（如 `天刑（廟）`），重建並驗證三端 105 盤對跑 0 差異。
+- **公有領域古籍原文庫與雙向閱讀溯源（`knowledge/classical_texts.json`，App／PWA）**：收錄《紫微斗數全書》《骨髓賦》《紫微斗數全集》共 3 部、39 段純公版繁體原文與白話簡釋；App 新增 `classical_texts_ui.dart`（`ClassicalTextsPage`）、PWA 百科新增「古籍原典閱讀」視圖，支援跨書關鍵字搜尋、白話切換、與 `classical_encyclopedia.json` 114 格之間 100% 雙向 `sourceRef`／`patternIds` 溯源高亮跳轉。
+- **《全書》卷一四張格表 49 條補齊與幾何可達性測試**：保留既有 97 格 `id` 不變，新增 `ding_za`（〈定雜局〉8 格）並補齊定富 6／定貴 27／定貧賤 8／定雜 8 共 49 條 `classicTable` 元資料，擴充至 **114 格**（11 章節）。針對 6 條古注「幾何無解（`unreachable`）」格局補齊天文幾何證明而不加入永假死規則；〈定雜局〉8 條採獨立運限引擎 `detectDingZa` 判定大限與流年，不混入本命格分數；三端新增 `test_pattern_reachability.py`、`pattern_reachability_test.dart`、`pattern_reachability_test.mjs`，於 1,728 張全組合盤＋運限疊盤下驗證 7 項安星幾何不變量與 100% 規則可達性（0 死規則）。
+- **無效國曆日期嚴格攔截＋子時跨日邊界矩陣（Python／App／PWA）**：三端實作並匯出 `isValidSolarDate` / `is_valid_solar_date`，於 `toLunar`、`hourZhi` / `hour_zhi_index`、語音生辰與命例清單解析全面拒絕不存在國曆日期（如平年 2/29、4/31）與越界時分，新增 `test_calendar_bounds.py`、`calendar_bounds_test.dart`、`calendar_bounds_test.mjs` 驗證早晚子時跨日／跨月／跨年／除夕／立春邊界。
+- **版本號碼內嵌與 CI 產物齊備**：`lib/app_version.dart` 與 `mobile/app.js` 於 APK／IPA／EXE／PWA 的「我的」選單底部顯示版本，Windows `main.cpp` 視窗標題寫入 `v0.76.0+81`，`tools/check_assets.py` 自動核對 `pubspec.yaml`／`app_version.dart`／`app.js`／`sw.js` 版本一致；`.github/workflows/mobile.yml` 輸出帶版本檔名之 APK／IPA 並新增 `windows` 可攜式 ZIP 工作流程。
+- **驗證結果**：`python tools/check_assets.py`（0 mismatches）、`python tools/run_tests.py`（23 組 Python＋60 組 Node＋`parity.mjs` 全部通過）、`flutter analyze --no-pub`（No issues found）、`dart run tool/parity.dart`（105 盤 0 差異）、`flutter test --no-pub`（526 項全過，修正 `tool_menu.dart` 關鍵字後重跑 `feature_ui_test.dart`＋`encyclopedia_test.dart` 40 項全過）、`node tools/pwa_browser_check/check.mjs`（`ALL PASS`，含 `ziwei-%2F-v86-test`）。**PWA 離線快取升至 `v86`**（納入 `classical_texts.js`）。
+
 ## 0.75.0+80（2026-12-03）
 
 完成四項後續功能正式規劃，並實作筆跡回放與講解切步自動回放（N10 第一步）、每週自動加密快照／PWA 本機還原點（F5），以及加密標準測試向量與強度升級（S3）。

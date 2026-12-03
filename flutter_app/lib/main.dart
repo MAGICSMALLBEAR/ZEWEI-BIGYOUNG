@@ -17,6 +17,7 @@ import 'package:flutter/services.dart'
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'app_version.dart';
 import 'bazi.dart' as bz;
 import 'center_panel.dart';
 import 'center_settings_ui.dart';

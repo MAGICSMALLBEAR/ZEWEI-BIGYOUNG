@@ -61,10 +61,15 @@ jobs:
 
       - run: flutter build apk --release
 
+      - name: Tag APK filename with version
+        run: |
+          VER=$(grep -E '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
+          cp build/app/outputs/flutter-apk/app-release.apk "build/ziwei-${VER}.apk"
+
       - uses: actions/upload-artifact@v7
         with:
           name: ziwei-android-apk
-          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
+          path: flutter_app/build/ziwei-*.apk
           retention-days: 30
 
   ios:
@@ -89,13 +94,48 @@ jobs:
       # 未簽名的 .ipa：可下載，用 Sideloadly / AltStore 搭配 Apple ID 即可安裝到 iPhone
       - name: Package unsigned ipa
         run: |
+          VER=$(grep -E '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
           cd build/ios/iphoneos
           mkdir -p Payload
           cp -R Runner.app Payload/
-          zip -qry ../../ziwei-ios.ipa Payload
+          zip -qry "../../ziwei-${VER}-ios-unsigned.ipa" Payload
 
       - uses: actions/upload-artifact@v7
         with:
           name: ziwei-ios-ipa
-          path: flutter_app/build/ziwei-ios.ipa
+          path: flutter_app/build/ziwei-*-ios-unsigned.ipa
+          retention-days: 30
+
+  windows:
+    name: Windows portable ZIP
+    needs: test
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter build windows --release
+
+      - name: Package portable ZIP with version
+        shell: pwsh
+        run: |
+          $ver = (Get-Content pubspec.yaml | Where-Object { $_ -match '^version:\s*([0-9]+\.[0-9]+\.[0-9]+)' } | ForEach-Object { $Matches[1] } | Select-Object -First 1)
+          $stage = "build/ziwei-$ver-windows-x64"
+          if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+          Copy-Item -Recurse "build/windows/x64/runner/Release" $stage
+          Compress-Archive -Path $stage -DestinationPath "build/ziwei-$ver-windows-x64.zip" -Force
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ziwei-windows-zip
+          path: flutter_app/build/ziwei-*-windows-x64.zip
           retention-days: 30

@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
-from lunar import LunarDate, jd_from_datetime, solar_term_local, to_lunar
+from lunar import LunarDate, is_valid_solar_date, jd_from_datetime, solar_term_local, to_lunar
 
 GAN = "甲乙丙丁戊己庚辛壬癸"
 ZHI = "子丑寅卯辰巳午未申酉戌亥"
@@ -124,7 +124,7 @@ FLOW_STAR_LEVEL_OPTIONS = {
     "完整十流曜": "流月／流日／流時排齊祿羊陀魁鉞昌曲馬鸞喜十流曜",
 }
 BRIGHTNESS_SCHOOL_OPTIONS = {
-    "全書": "依《紫微斗數全書》傳統廟旺利陷表（預設）",
+    "全書": "依《紫微斗數全書》傳統廟旺利陷表（含 14 主星＋核心輔煞＋重要雜曜共 60 星，預設）",
     "中州": "依中州派五檔制（廟旺平閒陷）調整後亮度表（含 14 主星＋六吉六煞＋祿馬）",
 }
 CHART_MODE_OPTIONS = {
@@ -271,6 +271,48 @@ BRIGHTNESS = {
     "鈴星": "陷得廟利陷得廟利陷得廟利",
     "擎羊": "陷廟-陷廟-陷廟-陷廟-",
     "陀羅": "-廟陷-廟陷-廟陷-廟陷",
+    # 13 顆核心輔煞與乙級星
+    "左輔": "旺廟廟陷廟平旺廟平陷廟不",
+    "右弼": "廟廟旺陷廟平旺廟不陷廟平",
+    "天魁": "旺旺-廟--廟----旺",
+    "天鉞": "--旺--旺-旺廟廟--",
+    "祿存": "廟-廟廟-廟廟-廟廟-廟",
+    "天馬": "--旺--平--旺--平",
+    "地空": "平陷陷平陷廟廟平廟廟陷陷",
+    "地劫": "陷陷平平陷不廟平廟平平陷",
+    "紅鸞": "廟陷旺廟廟旺旺陷廟旺陷廟",
+    "天喜": "旺陷廟旺陷廟廟陷旺廟陷旺",
+    "天刑": "平陷廟廟平陷平陷陷廟廟陷",
+    "天姚": "陷平旺廟陷平平旺陷廟廟陷",
+    "咸池": "陷--平--陷--平--",
+    # 27 顆重要雜曜（供 star_brightness 查詢與神煞詳情顯示）
+    "大耗": "旺平陷不平陷旺平陷不平陷",
+    "解神": "廟平廟廟廟旺廟平不旺廟平",
+    "截空": "陷不陷平陷廟廟廟廟廟--",
+    "副截空": "陷不陷平陷廟廟廟廟廟--",
+    "旬空": "陷平陷平陷廟廟陷廟廟陷平",
+    "副旬空": "陷平陷平陷廟廟陷廟廟陷平",
+    "天官": "--平旺旺旺廟廟-平平旺",
+    "天福": "平-旺平-旺平-廟廟-廟",
+    "三台": "平廟平陷廟平旺廟旺廟旺平",
+    "八座": "陷廟廟平旺廟旺平廟廟平廟",
+    "恩光": "平廟平廟廟平廟旺平陷廟不",
+    "天貴": "廟旺平旺旺平廟旺陷廟旺平",
+    "天才": "旺平廟旺陷廟旺平廟旺陷廟",
+    "天壽": "平廟旺陷廟平平旺旺平廟旺",
+    "龍池": "旺平平廟廟陷不廟平廟陷旺",
+    "鳳閣": "廟平廟旺陷廟平陷不廟廟旺",
+    "天空": "陷平陷平廟廟廟陷旺旺陷平",
+    "天哭": "平廟平廟平不陷平廟不平平",
+    "天虛": "陷廟旺廟陷旺平陷廟旺陷平",
+    "孤辰": "--平--陷--平--陷",
+    "寡宿": "-平--陷--不--陷-",
+    "破碎": "-陷---陷---平--",
+    "華蓋": "-陷--廟--陷--平-",
+    "天德": "廟廟平平廟旺旺廟平不廟平",
+    "年解": "廟得廟廟廟旺廟得利旺廟得",
+    "天傷": "陷平平陷平平陷陷平平平旺",
+    "天使": "陷陷平平陷平平平平陷陷旺",
 }
 
 ZHONGZHOU_BRIGHTNESS = {
@@ -308,6 +350,13 @@ ZHONGZHOU_BRIGHTNESS = {
 
 def brightness_table_for(brightness_school: str = "全書") -> dict[str, str]:
     return ZHONGZHOU_BRIGHTNESS if brightness_school == "中州" else BRIGHTNESS
+
+
+def star_brightness(star: str, zhi_index: int, brightness_school: str = "全書") -> str:
+    """查詢任意星曜（含雜曜）在指定地支宮位的亮度；無定義或 '-' 回傳空字串。"""
+    t = brightness_table_for(brightness_school).get(star, "")
+    b = t[zhi_index % 12 : zhi_index % 12 + 1]
+    return "" if not b or b == "-" else b
 
 # 星曜五行（陰陽＋五行）。主星與六吉六煞依簡少年講義各星首頁；
 # 天刑、咸池講義未載，採古籍通行說法。貪狼講義作「陽木、陰水」，取第一個為主。
@@ -505,6 +554,14 @@ def nayin(gan: int, zhi: int) -> str:
 
 def hour_zhi_index(hour: int, minute: int = 0) -> int:
     """時辰地支索引：23:00-00:59 子，01:00-02:59 丑 …"""
+    if (
+        isinstance(hour, bool)
+        or isinstance(minute, bool)
+        or not isinstance(hour, int)
+        or not isinstance(minute, int)
+        or not (0 <= hour <= 23 and 0 <= minute <= 59)
+    ):
+        raise ValueError(f"時間須在 00:00–23:59：{hour}:{minute}")
     if hour == 23 or hour == 0:
         return ZI
     return ((hour + 1) // 2) % 12

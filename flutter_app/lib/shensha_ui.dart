@@ -16,14 +16,18 @@ extension _ShenshaUi on _ChartPageState {
       const Text('神煞雜曜',
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       const SizedBox(height: 4),
-      for (final n in names) _shenshaLine(ss.shenshaByName[n]!),
+      for (final n in names)
+        _shenshaLine(ss.shenshaByName[n]!,
+            brightness: zw.starBrightness(n, p.index, _chart!.school.brightnessSchool)),
       Text('雜曜力量輕，輔助判斷，以主星四化為主。',
           style: TextStyle(fontSize: 10, color: dk(const Color(0xFFBBBBBB)))),
       const SizedBox(height: 4),
     ];
   }
 
-  Widget _shenshaLine(ss.ShenshaInfo info, {String? prefix}) => Padding(
+  Widget _shenshaLine(ss.ShenshaInfo info, {String? prefix, String? brightness}) {
+    final tags = [info.kindLabel, if (brightness != null && brightness.isNotEmpty) brightness].join('・');
+    return Padding(
         padding: const EdgeInsets.only(bottom: 4),
         child: Text.rich(
           TextSpan(children: [
@@ -32,7 +36,7 @@ extension _ShenshaUi on _ChartPageState {
                   text: '$prefix  ',
                   style: TextStyle(color: dk(const Color(0xFF888888)))),
             TextSpan(
-                text: '${info.name}（${info.kindLabel}）',
+                text: '${info.name}（$tags）',
                 style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: _shenshaColor[info.kind])),
@@ -41,6 +45,7 @@ extension _ShenshaUi on _ChartPageState {
           style: const TextStyle(fontSize: 12.5, height: 1.6),
         ),
       );
+  }
 
   /// 宮位面板中的十二神段落（本命四組；選了流年再加流年歲前、將前）
   List<Widget> _twelveGodsAt(zw.Palace p) {

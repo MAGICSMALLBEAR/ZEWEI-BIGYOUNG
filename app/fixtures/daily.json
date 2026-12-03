@@ -206,7 +206,7 @@
      "2025-08-01",
      "8/1（五）凶｜流日命宮疊子女宮",
      "農曆閏6月8日 壬寅日\n四化：天梁化祿→夫妻宮、紫微化權→父母宮、左輔化科→官祿宮、武曲化忌→子女宮\n宜：考試／發表、開業／開工、就醫／手術\n忌：出行／旅遊、求財／收款、約會／告白／求婚",
-     -4,
+     -5,
      "凶",
      [
       "考試／發表",
@@ -399,7 +399,7 @@
      "2027-01-03",
      "1/3（日）凶｜流日命宮疊子女宮",
      "農曆11月26日 壬午日\n四化：天梁化祿→夫妻宮、紫微化權→父母宮、左輔化科→官祿宮、武曲化忌→子女宮\n宜：考試／發表、開業／開工、就醫／手術\n忌：出行／旅遊、求財／收款、約會／告白／求婚",
-     -4,
+     -5,
      "凶",
      [
       "考試／發表",
@@ -679,13 +679,13 @@
     [
      "2025-08-01",
      "8/1（五）大吉｜流日命宮疊夫妻宮",
-     "農曆閏6月8日 壬寅日\n四化：天梁化祿→夫妻宮、紫微化權→父母宮、左輔化科→官祿宮、武曲化忌→子女宮\n宜：求財／收款、搬家／入宅、出行／旅遊",
-     15,
+     "農曆閏6月8日 壬寅日\n四化：天梁化祿→夫妻宮、紫微化權→父母宮、左輔化科→官祿宮、武曲化忌→子女宮\n宜：求財／收款、搬家／入宅、簽約／投資",
+     14,
      "大吉",
      [
       "求財／收款",
       "搬家／入宅",
-      "出行／旅遊"
+      "簽約／投資"
      ],
      []
     ],
@@ -879,7 +879,7 @@
      "2027-01-03",
      "1/3（日）凶｜流日命宮疊子女宮",
      "農曆11月26日 壬午日\n四化：天梁化祿→夫妻宮、紫微化權→父母宮、左輔化科→官祿宮、武曲化忌→子女宮\n宜：考試／發表、開業／開工、就醫／手術\n忌：出行／旅遊、求財／收款、約會／告白／求婚",
-     -4,
+     -5,
      "凶",
      [
       "考試／發表",
@@ -1005,12 +1005,13 @@
     [
      "2025-07-22",
      "7/22（二）凶｜流日命宮疊兄弟宮",
-     "農曆6月28日 壬辰日\n四化：天梁化祿→財帛宮、紫微化權→子女宮、左輔化科→福德宮、武曲化忌→交友宮\n宜：約會／告白／求婚、開業／開工\n忌：出行／旅遊、求職／面試、簽約／投資",
-     -7,
+     "農曆6月28日 壬辰日\n四化：天梁化祿→財帛宮、紫微化權→子女宮、左輔化科→福德宮、武曲化忌→交友宮\n宜：約會／告白／求婚、開業／開工、搬家／入宅\n忌：出行／旅遊、求職／面試、簽約／投資",
+     -6,
      "凶",
      [
       "約會／告白／求婚",
-      "開業／開工"
+      "開業／開工",
+      "搬家／入宅"
      ],
      [
       "出行／旅遊",
@@ -1192,7 +1193,7 @@
      ]
     ]
    ],
-   "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//tw.dageng.ziwei//daily//ZH\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:紫微流日運勢\r\nBEGIN:VEVENT\r\nUID:case-20250720@ziwei\r\nDTSTAMP:20250720T000000Z\r\nDTSTART;VALUE=DATE:20250720\r\nDTEND;VALUE=DATE:20250721\r\nSUMMARY:7/20（日）凶｜流日命宮疊子女宮\r\nDESCRIPTION:農曆6月26日 庚寅日\\n四化：太陽化祿→遷移宮、\r\n 武曲化權→交友宮、天同化科→官祿宮、天相化忌→疾\r\n 厄宮\\n宜：求財／收款、就醫／手術\\n忌：約會／告白／\r\n 求婚、求職／面試、考試／發表\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/20（日）凶｜流日命宮疊子女宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250721@ziwei\r\nDTSTAMP:20250721T000000Z\r\nDTSTART;VALUE=DATE:20250721\r\nDTEND;VALUE=DATE:20250722\r\nSUMMARY:7/21（一）平｜流日命宮疊夫妻宮\r\nDESCRIPTION:農曆6月27日 辛卯日\\n四化：巨門化祿→遷移宮、\r\n 太陽化權→遷移宮、文曲化科→福德宮、文昌化忌→財\r\n 帛宮\\n宜：求財／收款、簽約／投資、開業／開工\\n忌：\r\n 約會／告白／求婚、求職／面試、考試／發表\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/21（一）平｜流日命宮疊夫妻宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250722@ziwei\r\nDTSTAMP:20250722T000000Z\r\nDTSTART;VALUE=DATE:20250722\r\nDTEND;VALUE=DATE:20250723\r\nSUMMARY:7/22（二）凶｜流日命宮疊兄弟宮\r\nDESCRIPTION:農曆6月28日 壬辰日\\n四化：天梁化祿→財帛宮、\r\n 紫微化權→子女宮、左輔化科→福德宮、武曲化忌→交\r\n 友宮\\n宜：約會／告白／求婚、開業／開工\\n忌：出行／\r\n 旅遊、求職／面試、簽約／投資\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/22（二）凶｜流日命宮疊兄弟宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+   "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//tw.dageng.ziwei//daily//ZH\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:紫微流日運勢\r\nBEGIN:VEVENT\r\nUID:case-20250720@ziwei\r\nDTSTAMP:20250720T000000Z\r\nDTSTART;VALUE=DATE:20250720\r\nDTEND;VALUE=DATE:20250721\r\nSUMMARY:7/20（日）凶｜流日命宮疊子女宮\r\nDESCRIPTION:農曆6月26日 庚寅日\\n四化：太陽化祿→遷移宮、\r\n 武曲化權→交友宮、天同化科→官祿宮、天相化忌→疾\r\n 厄宮\\n宜：求財／收款、就醫／手術\\n忌：約會／告白／\r\n 求婚、求職／面試、考試／發表\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/20（日）凶｜流日命宮疊子女宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250721@ziwei\r\nDTSTAMP:20250721T000000Z\r\nDTSTART;VALUE=DATE:20250721\r\nDTEND;VALUE=DATE:20250722\r\nSUMMARY:7/21（一）平｜流日命宮疊夫妻宮\r\nDESCRIPTION:農曆6月27日 辛卯日\\n四化：巨門化祿→遷移宮、\r\n 太陽化權→遷移宮、文曲化科→福德宮、文昌化忌→財\r\n 帛宮\\n宜：求財／收款、簽約／投資、開業／開工\\n忌：\r\n 約會／告白／求婚、求職／面試、考試／發表\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/21（一）平｜流日命宮疊夫妻宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250722@ziwei\r\nDTSTAMP:20250722T000000Z\r\nDTSTART;VALUE=DATE:20250722\r\nDTEND;VALUE=DATE:20250723\r\nSUMMARY:7/22（二）凶｜流日命宮疊兄弟宮\r\nDESCRIPTION:農曆6月28日 壬辰日\\n四化：天梁化祿→財帛宮、\r\n 紫微化權→子女宮、左輔化科→福德宮、武曲化忌→交\r\n 友宮\\n宜：約會／告白／求婚、開業／開工、搬家／入宅\r\n \\n忌：出行／旅遊、求職／面試、簽約／投資\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/22（二）凶｜流日命宮疊兄弟宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
   },
   {
    "input": [
@@ -1490,10 +1491,10 @@
     ],
     [
      "2025-07-22",
-     "7/22（二）凶｜流日命宮疊兄弟宮",
+     "7/22（二）平｜流日命宮疊兄弟宮",
      "農曆6月28日 壬辰日\n四化：天梁化祿→父母宮、紫微化權→官祿宮、左輔化科→福德宮、武曲化忌→命宮\n宜：約會／告白／求婚、求財／收款、開業／開工\n忌：就醫／手術、考試／發表、出行／旅遊",
-     -2,
-     "凶",
+     -1,
+     "平",
      [
       "約會／告白／求婚",
       "求財／收款",
@@ -1583,10 +1584,10 @@
     ],
     [
      "2025-07-28",
-     "7/28（一）凶｜流日命宮疊命宮",
+     "7/28（一）平｜流日命宮疊命宮",
      "農曆閏6月4日 戊戌日\n四化：貪狼化祿→夫妻宮、太陰化權→子女宮、右弼化科→財帛宮、天機化忌→田宅宮\n宜：約會／告白／求婚、簽約／投資\n忌：搬家／入宅、開業／開工、求職／面試",
-     -2,
-     "凶",
+     -1,
+     "平",
      [
       "約會／告白／求婚",
       "簽約／投資"
@@ -1674,7 +1675,7 @@
      []
     ]
    ],
-   "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//tw.dageng.ziwei//daily//ZH\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:紫微流日運勢\r\nBEGIN:VEVENT\r\nUID:case-20250720@ziwei\r\nDTSTAMP:20250720T000000Z\r\nDTSTART;VALUE=DATE:20250720\r\nDTEND;VALUE=DATE:20250721\r\nSUMMARY:7/20（日）大吉｜流日命宮疊子女宮\r\nDESCRIPTION:農曆6月26日 庚寅日\\n四化：太陽化祿→父母宮、\r\n 武曲化權→命宮、太陰化科→子女宮、天同化忌→兄弟\r\n 宮\\n宜：求職／面試、考試／發表、搬家／入宅\\n忌：約\r\n 會／告白／求婚、求財／收款\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/20（日）大吉｜流日命宮疊子女宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250721@ziwei\r\nDTSTAMP:20250721T000000Z\r\nDTSTART;VALUE=DATE:20250721\r\nDTEND;VALUE=DATE:20250722\r\nSUMMARY:7/21（一）凶｜流日命宮疊夫妻宮\r\nDESCRIPTION:農曆6月27日 辛卯日\\n四化：巨門化祿→兄弟宮、\r\n 太陽化權→父母宮、文曲化科→福德宮、文昌化忌→財\r\n 帛宮\\n宜：搬家／入宅、求財／收款、就醫／手術\\n忌：\r\n 約會／告白／求婚、簽約／投資、求職／面試\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/21（一）凶｜流日命宮疊夫妻宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250722@ziwei\r\nDTSTAMP:20250722T000000Z\r\nDTSTART;VALUE=DATE:20250722\r\nDTEND;VALUE=DATE:20250723\r\nSUMMARY:7/22（二）凶｜流日命宮疊兄弟宮\r\nDESCRIPTION:農曆6月28日 壬辰日\\n四化：天梁化祿→父母宮、\r\n 紫微化權→官祿宮、左輔化科→福德宮、武曲化忌→命\r\n 宮\\n宜：約會／告白／求婚、求財／收款、開業／開工\\n\r\n 忌：就醫／手術、考試／發表、出行／旅遊\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/22（二）凶｜流日命宮疊兄弟宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+   "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//tw.dageng.ziwei//daily//ZH\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:紫微流日運勢\r\nBEGIN:VEVENT\r\nUID:case-20250720@ziwei\r\nDTSTAMP:20250720T000000Z\r\nDTSTART;VALUE=DATE:20250720\r\nDTEND;VALUE=DATE:20250721\r\nSUMMARY:7/20（日）大吉｜流日命宮疊子女宮\r\nDESCRIPTION:農曆6月26日 庚寅日\\n四化：太陽化祿→父母宮、\r\n 武曲化權→命宮、太陰化科→子女宮、天同化忌→兄弟\r\n 宮\\n宜：求職／面試、考試／發表、搬家／入宅\\n忌：約\r\n 會／告白／求婚、求財／收款\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/20（日）大吉｜流日命宮疊子女宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250721@ziwei\r\nDTSTAMP:20250721T000000Z\r\nDTSTART;VALUE=DATE:20250721\r\nDTEND;VALUE=DATE:20250722\r\nSUMMARY:7/21（一）凶｜流日命宮疊夫妻宮\r\nDESCRIPTION:農曆6月27日 辛卯日\\n四化：巨門化祿→兄弟宮、\r\n 太陽化權→父母宮、文曲化科→福德宮、文昌化忌→財\r\n 帛宮\\n宜：搬家／入宅、求財／收款、就醫／手術\\n忌：\r\n 約會／告白／求婚、簽約／投資、求職／面試\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/21（一）凶｜流日命宮疊夫妻宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250722@ziwei\r\nDTSTAMP:20250722T000000Z\r\nDTSTART;VALUE=DATE:20250722\r\nDTEND;VALUE=DATE:20250723\r\nSUMMARY:7/22（二）平｜流日命宮疊兄弟宮\r\nDESCRIPTION:農曆6月28日 壬辰日\\n四化：天梁化祿→父母宮、\r\n 紫微化權→官祿宮、左輔化科→福德宮、武曲化忌→命\r\n 宮\\n宜：約會／告白／求婚、求財／收款、開業／開工\\n\r\n 忌：就醫／手術、考試／發表、出行／旅遊\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/22（二）平｜流日命宮疊兄弟宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
   },
   {
    "input": [
@@ -1966,10 +1967,10 @@
     ],
     [
      "2025-07-22",
-     "7/22（二）凶｜流日命宮疊子女宮",
+     "7/22（二）平｜流日命宮疊子女宮",
      "農曆6月28日 壬辰日\n四化：天梁化祿→夫妻宮、紫微化權→交友宮、左輔化科→子女宮、武曲化忌→父母宮\n宜：求財／收款、就醫／手術、簽約／投資\n忌：求職／面試、約會／告白／求婚、開業／開工",
-     -2,
-     "凶",
+     0,
+     "平",
      [
       "求財／收款",
       "就醫／手術",
@@ -2062,7 +2063,7 @@
      "2025-07-28",
      "7/28（一）凶｜流日命宮疊子女宮",
      "農曆閏6月4日 戊戌日\n四化：貪狼化祿→疾厄宮、太陰化權→遷移宮、右弼化科→兄弟宮、天機化忌→官祿宮\n宜：約會／告白／求婚\n忌：就醫／手術、出行／旅遊、考試／發表",
-     -9,
+     -8,
      "凶",
      [
       "約會／告白／求婚"
@@ -2126,11 +2127,12 @@
     [
      "2025-08-01",
      "8/1（五）凶｜流日命宮疊父母宮",
-     "農曆閏6月8日 壬寅日\n四化：天梁化祿→夫妻宮、紫微化權→交友宮、左輔化科→子女宮、武曲化忌→父母宮\n宜：開業／開工\n忌：出行／旅遊、約會／告白／求婚、求職／面試",
-     -6,
+     "農曆閏6月8日 壬寅日\n四化：天梁化祿→夫妻宮、紫微化權→交友宮、左輔化科→子女宮、武曲化忌→父母宮\n宜：開業／開工、簽約／投資\n忌：出行／旅遊、約會／告白／求婚、求職／面試",
+     -5,
      "凶",
      [
-      "開業／開工"
+      "開業／開工",
+      "簽約／投資"
      ],
      [
       "出行／旅遊",
@@ -2154,7 +2156,7 @@
      ]
     ]
    ],
-   "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//tw.dageng.ziwei//daily//ZH\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:紫微流日運勢\r\nBEGIN:VEVENT\r\nUID:case-20250720@ziwei\r\nDTSTAMP:20250720T000000Z\r\nDTSTART;VALUE=DATE:20250720\r\nDTEND;VALUE=DATE:20250721\r\nSUMMARY:7/20（日）吉｜流日命宮疊疾厄宮\r\nDESCRIPTION:農曆6月26日 庚寅日\\n四化：太陽化祿→福德宮、\r\n 武曲化權→父母宮、天同化科→命宮、天相化忌→子女\r\n 宮\\n宜：出行／旅遊、就醫／手術、求職／面試\\n忌：簽\r\n 約／投資、求財／收款、開業／開工\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/20（日）吉｜流日命宮疊疾厄宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250721@ziwei\r\nDTSTAMP:20250721T000000Z\r\nDTSTART;VALUE=DATE:20250721\r\nDTEND;VALUE=DATE:20250722\r\nSUMMARY:7/21（一）大吉｜流日命宮疊財帛宮\r\nDESCRIPTION:農曆6月27日 辛卯日\\n四化：巨門化祿→財帛宮、\r\n 太陽化權→福德宮、文曲化科→財帛宮、文昌化忌→命\r\n 宮\\n宜：出行／旅遊、求財／收款、搬家／入宅\\n忌：開\r\n 業／開工\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/21（一）大吉｜流日命宮疊財帛宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250722@ziwei\r\nDTSTAMP:20250722T000000Z\r\nDTSTART;VALUE=DATE:20250722\r\nDTEND;VALUE=DATE:20250723\r\nSUMMARY:7/22（二）凶｜流日命宮疊子女宮\r\nDESCRIPTION:農曆6月28日 壬辰日\\n四化：天梁化祿→夫妻宮、\r\n 紫微化權→交友宮、左輔化科→子女宮、武曲化忌→父\r\n 母宮\\n宜：求財／收款、就醫／手術、簽約／投資\\n忌：\r\n 求職／面試、約會／告白／求婚、開業／開工\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/22（二）凶｜流日命宮疊子女宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+   "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//tw.dageng.ziwei//daily//ZH\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:紫微流日運勢\r\nBEGIN:VEVENT\r\nUID:case-20250720@ziwei\r\nDTSTAMP:20250720T000000Z\r\nDTSTART;VALUE=DATE:20250720\r\nDTEND;VALUE=DATE:20250721\r\nSUMMARY:7/20（日）吉｜流日命宮疊疾厄宮\r\nDESCRIPTION:農曆6月26日 庚寅日\\n四化：太陽化祿→福德宮、\r\n 武曲化權→父母宮、天同化科→命宮、天相化忌→子女\r\n 宮\\n宜：出行／旅遊、就醫／手術、求職／面試\\n忌：簽\r\n 約／投資、求財／收款、開業／開工\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/20（日）吉｜流日命宮疊疾厄宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250721@ziwei\r\nDTSTAMP:20250721T000000Z\r\nDTSTART;VALUE=DATE:20250721\r\nDTEND;VALUE=DATE:20250722\r\nSUMMARY:7/21（一）大吉｜流日命宮疊財帛宮\r\nDESCRIPTION:農曆6月27日 辛卯日\\n四化：巨門化祿→財帛宮、\r\n 太陽化權→福德宮、文曲化科→財帛宮、文昌化忌→命\r\n 宮\\n宜：出行／旅遊、求財／收款、搬家／入宅\\n忌：開\r\n 業／開工\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/21（一）大吉｜流日命宮疊財帛宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250722@ziwei\r\nDTSTAMP:20250722T000000Z\r\nDTSTART;VALUE=DATE:20250722\r\nDTEND;VALUE=DATE:20250723\r\nSUMMARY:7/22（二）平｜流日命宮疊子女宮\r\nDESCRIPTION:農曆6月28日 壬辰日\\n四化：天梁化祿→夫妻宮、\r\n 紫微化權→交友宮、左輔化科→子女宮、武曲化忌→父\r\n 母宮\\n宜：求財／收款、就醫／手術、簽約／投資\\n忌：\r\n 求職／面試、約會／告白／求婚、開業／開工\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/22（二）平｜流日命宮疊子女宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
   },
   {
    "input": [
@@ -2256,7 +2258,7 @@
      "2026-12-30",
      "12/30（三）凶｜流日命宮疊子女宮",
      "農曆11月22日 戊寅日\n四化：貪狼化祿→疾厄宮、太陰化權→遷移宮、右弼化科→兄弟宮、天機化忌→官祿宮\n宜：約會／告白／求婚\n忌：就醫／手術、出行／旅遊、考試／發表",
-     -9,
+     -8,
      "凶",
      [
       "約會／告白／求婚"
@@ -2320,11 +2322,12 @@
     [
      "2027-01-03",
      "1/3（日）凶｜流日命宮疊父母宮",
-     "農曆11月26日 壬午日\n四化：天梁化祿→夫妻宮、紫微化權→交友宮、左輔化科→子女宮、武曲化忌→父母宮\n宜：開業／開工\n忌：出行／旅遊、約會／告白／求婚、求職／面試",
-     -6,
+     "農曆11月26日 壬午日\n四化：天梁化祿→夫妻宮、紫微化權→交友宮、左輔化科→子女宮、武曲化忌→父母宮\n宜：開業／開工、簽約／投資\n忌：出行／旅遊、約會／告白／求婚、求職／面試",
+     -5,
      "凶",
      [
-      "開業／開工"
+      "開業／開工",
+      "簽約／投資"
      ],
      [
       "出行／旅遊",
@@ -2448,10 +2451,10 @@
     ],
     [
      "2025-07-22",
-     "7/22（二）凶｜流日命宮疊子女宮",
+     "7/22（二）平｜流日命宮疊子女宮",
      "農曆6月28日 壬辰日\n四化：天梁化祿→夫妻宮、紫微化權→交友宮、左輔化科→子女宮、武曲化忌→父母宮\n宜：求財／收款、就醫／手術、簽約／投資\n忌：求職／面試、約會／告白／求婚、開業／開工",
-     -2,
-     "凶",
+     0,
+     "平",
      [
       "求財／收款",
       "就醫／手術",
@@ -2544,13 +2547,13 @@
     [
      "2025-07-28",
      "7/28（一）凶｜流日命宮疊夫妻宮",
-     "農曆閏6月4日 戊戌日\n四化：貪狼化祿→疾厄宮、太陰化權→遷移宮、右弼化科→兄弟宮、天機化忌→官祿宮\n宜：開業／開工、簽約／投資、求財／收款\n忌：出行／旅遊、求職／面試、搬家／入宅",
-     -5,
+     "農曆閏6月4日 戊戌日\n四化：貪狼化祿→疾厄宮、太陰化權→遷移宮、右弼化科→兄弟宮、天機化忌→官祿宮\n宜：開業／開工、簽約／投資、考試／發表\n忌：出行／旅遊、求職／面試、搬家／入宅",
+     -4,
      "凶",
      [
       "開業／開工",
       "簽約／投資",
-      "求財／收款"
+      "考試／發表"
      ],
      [
       "出行／旅遊",
@@ -2606,7 +2609,7 @@
      "2025-08-01",
      "8/1（五）大吉｜流日命宮疊福德宮",
      "農曆閏6月8日 壬寅日\n四化：天梁化祿→夫妻宮、紫微化權→交友宮、左輔化科→子女宮、武曲化忌→父母宮\n宜：求財／收款、簽約／投資、開業／開工",
-     12,
+     13,
      "大吉",
      [
       "求財／收款",
@@ -2633,7 +2636,7 @@
      ]
     ]
    ],
-   "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//tw.dageng.ziwei//daily//ZH\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:紫微流日運勢\r\nBEGIN:VEVENT\r\nUID:case-20250720@ziwei\r\nDTSTAMP:20250720T000000Z\r\nDTSTART;VALUE=DATE:20250720\r\nDTEND;VALUE=DATE:20250721\r\nSUMMARY:7/20（日）大吉｜流日命宮疊疾厄宮\r\nDESCRIPTION:農曆6月26日 庚寅日\\n四化：太陽化祿→福德宮、\r\n 武曲化權→父母宮、太陰化科→遷移宮、天同化忌→命\r\n 宮\\n宜：出行／旅遊、就醫／手術、求職／面試\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/20（日）大吉｜流日命宮疊疾厄宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250721@ziwei\r\nDTSTAMP:20250721T000000Z\r\nDTSTART;VALUE=DATE:20250721\r\nDTEND;VALUE=DATE:20250722\r\nSUMMARY:7/21（一）大吉｜流日命宮疊財帛宮\r\nDESCRIPTION:農曆6月27日 辛卯日\\n四化：巨門化祿→財帛宮、\r\n 太陽化權→福德宮、文曲化科→財帛宮、文昌化忌→命\r\n 宮\\n宜：出行／旅遊、求財／收款、搬家／入宅\\n忌：開\r\n 業／開工\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/21（一）大吉｜流日命宮疊財帛宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250722@ziwei\r\nDTSTAMP:20250722T000000Z\r\nDTSTART;VALUE=DATE:20250722\r\nDTEND;VALUE=DATE:20250723\r\nSUMMARY:7/22（二）凶｜流日命宮疊子女宮\r\nDESCRIPTION:農曆6月28日 壬辰日\\n四化：天梁化祿→夫妻宮、\r\n 紫微化權→交友宮、左輔化科→子女宮、武曲化忌→父\r\n 母宮\\n宜：求財／收款、就醫／手術、簽約／投資\\n忌：\r\n 求職／面試、約會／告白／求婚、開業／開工\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/22（二）凶｜流日命宮疊子女宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+   "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//tw.dageng.ziwei//daily//ZH\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:紫微流日運勢\r\nBEGIN:VEVENT\r\nUID:case-20250720@ziwei\r\nDTSTAMP:20250720T000000Z\r\nDTSTART;VALUE=DATE:20250720\r\nDTEND;VALUE=DATE:20250721\r\nSUMMARY:7/20（日）大吉｜流日命宮疊疾厄宮\r\nDESCRIPTION:農曆6月26日 庚寅日\\n四化：太陽化祿→福德宮、\r\n 武曲化權→父母宮、太陰化科→遷移宮、天同化忌→命\r\n 宮\\n宜：出行／旅遊、就醫／手術、求職／面試\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/20（日）大吉｜流日命宮疊疾厄宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250721@ziwei\r\nDTSTAMP:20250721T000000Z\r\nDTSTART;VALUE=DATE:20250721\r\nDTEND;VALUE=DATE:20250722\r\nSUMMARY:7/21（一）大吉｜流日命宮疊財帛宮\r\nDESCRIPTION:農曆6月27日 辛卯日\\n四化：巨門化祿→財帛宮、\r\n 太陽化權→福德宮、文曲化科→財帛宮、文昌化忌→命\r\n 宮\\n宜：出行／旅遊、求財／收款、搬家／入宅\\n忌：開\r\n 業／開工\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/21（一）大吉｜流日命宮疊財帛宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:case-20250722@ziwei\r\nDTSTAMP:20250722T000000Z\r\nDTSTART;VALUE=DATE:20250722\r\nDTEND;VALUE=DATE:20250723\r\nSUMMARY:7/22（二）平｜流日命宮疊子女宮\r\nDESCRIPTION:農曆6月28日 壬辰日\\n四化：天梁化祿→夫妻宮、\r\n 紫微化權→交友宮、左輔化科→子女宮、武曲化忌→父\r\n 母宮\\n宜：求財／收款、就醫／手術、簽約／投資\\n忌：\r\n 求職／面試、約會／告白／求婚、開業／開工\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:7/22（二）平｜流日命宮疊子女宮\r\nTRIGGER;RELATED=START:PT7H5M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
   },
   {
    "input": [
@@ -2739,7 +2742,7 @@
      "2026-12-30",
      "12/30（三）凶｜流日命宮疊子女宮",
      "農曆11月22日 戊寅日\n四化：貪狼化祿→疾厄宮、太陰化權→遷移宮、右弼化科→兄弟宮、天機化忌→官祿宮\n宜：約會／告白／求婚\n忌：就醫／手術、出行／旅遊、考試／發表",
-     -9,
+     -8,
      "凶",
      [
       "約會／告白／求婚"
@@ -2803,11 +2806,12 @@
     [
      "2027-01-03",
      "1/3（日）凶｜流日命宮疊父母宮",
-     "農曆11月26日 壬午日\n四化：天梁化祿→夫妻宮、紫微化權→交友宮、左輔化科→子女宮、武曲化忌→父母宮\n宜：開業／開工\n忌：出行／旅遊、約會／告白／求婚、求職／面試",
-     -6,
+     "農曆11月26日 壬午日\n四化：天梁化祿→夫妻宮、紫微化權→交友宮、左輔化科→子女宮、武曲化忌→父母宮\n宜：開業／開工、簽約／投資\n忌：出行／旅遊、約會／告白／求婚、求職／面試",
+     -5,
      "凶",
      [
-      "開業／開工"
+      "開業／開工",
+      "簽約／投資"
      ],
      [
       "出行／旅遊",
@@ -3077,13 +3081,13 @@
     ],
     [
      "2025-08-01",
-     "8/1（五）平｜流日命宮疊交友宮",
-     "農曆閏6月8日 壬寅日\n四化：天梁化祿→父母宮、紫微化權→遷移宮、左輔化科→遷移宮、武曲化忌→福德宮\n宜：簽約／投資、就醫／手術、考試／發表\n忌：搬家／入宅、求職／面試、開業／開工",
-     1,
-     "平",
+     "8/1（五）吉｜流日命宮疊交友宮",
+     "農曆閏6月8日 壬寅日\n四化：天梁化祿→父母宮、紫微化權→遷移宮、左輔化科→遷移宮、武曲化忌→福德宮\n宜：就醫／手術、簽約／投資、考試／發表\n忌：搬家／入宅、求職／面試、開業／開工",
+     2,
+     "吉",
      [
-      "簽約／投資",
       "就醫／手術",
+      "簽約／投資",
       "考試／發表"
      ],
      [
@@ -3264,13 +3268,13 @@
     ],
     [
      "2027-01-03",
-     "1/3（日）平｜流日命宮疊交友宮",
-     "農曆11月26日 壬午日\n四化：天梁化祿→父母宮、紫微化權→遷移宮、左輔化科→遷移宮、武曲化忌→福德宮\n宜：簽約／投資、就醫／手術、考試／發表\n忌：搬家／入宅、求職／面試、開業／開工",
-     1,
-     "平",
+     "1/3（日）吉｜流日命宮疊交友宮",
+     "農曆11月26日 壬午日\n四化：天梁化祿→父母宮、紫微化權→遷移宮、左輔化科→遷移宮、武曲化忌→福德宮\n宜：就醫／手術、簽約／投資、考試／發表\n忌：搬家／入宅、求職／面試、開業／開工",
+     2,
+     "吉",
      [
-      "簽約／投資",
       "就醫／手術",
+      "簽約／投資",
       "考試／發表"
      ],
      [
@@ -3494,8 +3498,8 @@
     [
      "2025-07-28",
      "7/28（一）平｜流日命宮疊命宮",
-     "農曆閏6月4日 戊戌日\n四化：貪狼化祿→父母宮、太陰化權→命宮、右弼化科→官祿宮、天機化忌→命宮\n宜：考試／發表、開業／開工、就醫／手術\n忌：出行／旅遊、求職／面試、約會／告白／求婚",
-     0,
+     "農曆閏6月4日 戊戌日\n四化：貪狼化祿→父母宮、太陰化權→命宮、右弼化科→官祿宮、天機化忌→命宮\n宜：考試／發表、開業／開工、就醫／手術\n忌：出行／旅遊、約會／告白／求婚",
+     1,
      "平",
      [
       "考試／發表",
@@ -3504,7 +3508,6 @@
      ],
      [
       "出行／旅遊",
-      "求職／面試",
       "約會／告白／求婚"
      ]
     ],

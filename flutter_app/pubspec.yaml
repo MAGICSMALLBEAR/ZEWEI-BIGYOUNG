@@ -1,7 +1,7 @@
 name: ziwei
 description: 紫微斗數排盤與解讀（離線）
 publish_to: 'none'
-version: 0.75.0+80
+version: 0.76.0+81
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -36,6 +36,7 @@ flutter:
     - assets/natal_topics.json
     - assets/overlay_rules.json
     - assets/classical_encyclopedia.json
+    - assets/classical_texts.json
     - assets/companions/
     - assets/solar_terms/
     # 紫微牌卡插畫（檔名見 lib/cards_data.dart cardArtFile；沒有插畫時程式繪製牌面）

@@ -151,7 +151,7 @@
     '完整十流曜': '流月／流日／流時排齊祿羊陀魁鉞昌曲馬鸞喜十流曜',
   };
   const BRIGHTNESS_SCHOOL_OPTIONS = {
-    '全書': '依《紫微斗數全書》傳統廟旺利陷表（預設）',
+    '全書': '依《紫微斗數全書》傳統廟旺利陷表（含 14 主星＋核心輔煞＋重要雜曜共 60 星，預設）',
     '中州': '依中州派五檔制（廟旺平閒陷）調整後亮度表（含 14 主星＋六吉六煞＋祿馬）',
   };
   const CHART_MODE_OPTIONS = {
@@ -255,6 +255,29 @@
     // 鈴星亮度已逐宮核對簡少年講義 12 張文墨天機截圖（子陷丑得寅廟卯利辰陷巳得午廟未利申陷酉得戌廟亥利），與主流全書口徑一致
     '火星': '陷得廟利陷得廟利陷得廟利', '鈴星': '陷得廟利陷得廟利陷得廟利',
     '擎羊': '陷廟-陷廟-陷廟-陷廟-', '陀羅': '-廟陷-廟陷-廟陷-廟陷',
+    // 13 顆核心輔煞與乙級星
+    '左輔': '旺廟廟陷廟平旺廟平陷廟不', '右弼': '廟廟旺陷廟平旺廟不陷廟平',
+    '天魁': '旺旺-廟--廟----旺', '天鉞': '--旺--旺-旺廟廟--',
+    '祿存': '廟-廟廟-廟廟-廟廟-廟', '天馬': '--旺--平--旺--平',
+    '地空': '平陷陷平陷廟廟平廟廟陷陷', '地劫': '陷陷平平陷不廟平廟平平陷',
+    '紅鸞': '廟陷旺廟廟旺旺陷廟旺陷廟', '天喜': '旺陷廟旺陷廟廟陷旺廟陷旺',
+    '天刑': '平陷廟廟平陷平陷陷廟廟陷', '天姚': '陷平旺廟陷平平旺陷廟廟陷',
+    '咸池': '陷--平--陷--平--',
+    // 27 顆重要雜曜（供 starBrightness 查詢與神煞詳情顯示）
+    '大耗': '旺平陷不平陷旺平陷不平陷', '解神': '廟平廟廟廟旺廟平不旺廟平',
+    '截空': '陷不陷平陷廟廟廟廟廟--', '副截空': '陷不陷平陷廟廟廟廟廟--',
+    '旬空': '陷平陷平陷廟廟陷廟廟陷平', '副旬空': '陷平陷平陷廟廟陷廟廟陷平',
+    '天官': '--平旺旺旺廟廟-平平旺', '天福': '平-旺平-旺平-廟廟-廟',
+    '三台': '平廟平陷廟平旺廟旺廟旺平', '八座': '陷廟廟平旺廟旺平廟廟平廟',
+    '恩光': '平廟平廟廟平廟旺平陷廟不', '天貴': '廟旺平旺旺平廟旺陷廟旺平',
+    '天才': '旺平廟旺陷廟旺平廟旺陷廟', '天壽': '平廟旺陷廟平平旺旺平廟旺',
+    '龍池': '旺平平廟廟陷不廟平廟陷旺', '鳳閣': '廟平廟旺陷廟平陷不廟廟旺',
+    '天空': '陷平陷平廟廟廟陷旺旺陷平', '天哭': '平廟平廟平不陷平廟不平平',
+    '天虛': '陷廟旺廟陷旺平陷廟旺陷平', '孤辰': '--平--陷--平--陷',
+    '寡宿': '-平--陷--不--陷-', '破碎': '-陷---陷---平--',
+    '華蓋': '-陷--廟--陷--平-', '天德': '廟廟平平廟旺旺廟平不廟平',
+    '年解': '廟得廟廟廟旺廟得利旺廟得', '天傷': '陷平平陷平平陷陷平平平旺',
+    '天使': '陷陷平平陷平平平平陷陷旺',
   };
   // 中州派五檔制（廟旺平閒陷）：14 主星＋六吉六煞＋祿存天馬共 28 顆核心星
   const ZHONGZHOU_BRIGHTNESS = {
@@ -288,6 +311,11 @@
     '地劫': '陷陷平平陷閒廟平廟平平旺',
   };
   const brightnessTableFor = (brightnessSchool) => (brightnessSchool === '中州' ? ZHONGZHOU_BRIGHTNESS : BRIGHTNESS);
+  const starBrightness = (star, zhiIndex, brightnessSchool = '全書') => {
+    const t = brightnessTableFor(brightnessSchool)[star] || '';
+    const ch = t.charAt(((zhiIndex % 12) + 12) % 12);
+    return ch && ch !== '-' ? ch : '';
+  };
   const STAR_WUXING = {
     '紫微': '陰土', '天機': '陰木', '太陽': '陽火', '武曲': '陰金',
     '天同': '陽水', '廉貞': '陰火', '天府': '陽土', '太陰': '陰水',
@@ -574,7 +602,17 @@
     return out;
   }
 
+  function isValidSolarDate(y, m, d, minYear = 1600, maxYear = 2600) {
+    if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false;
+    if (y < minYear || y > maxYear || m < 1 || m > 12 || d < 1 || d > 31) return false;
+    const check = new Date(Date.UTC(y, m - 1, d));
+    return check.getUTCFullYear() === y && check.getUTCMonth() === m - 1 && check.getUTCDate() === d;
+  }
+
   function toLunar(d) {
+    if (!d || !isValidSolarDate(d.y, d.m, d.d, 1599, 2601)) {
+      throw new Error('無效日期 ' + JSON.stringify(d));
+    }
     const jd = jdFromYmd(d.y, d.m, d.d, 12) - 0.5;
     for (const year of [d.y, d.y + 1, d.y - 1]) {
       for (const mo of labeledMonths(year)) {
@@ -594,6 +632,7 @@
   const nayin = (gan, zhi) => NAYIN[Math.floor(sexagenary(gan, zhi) / 2)];
 
   function hourZhi(hour) {
+    if (!Number.isInteger(hour) || hour < 0 || hour > 23) throw new Error('小時須在 0–23：' + hour);
     if (hour === 23 || hour === 0) return ZI;
     return Math.floor((hour + 1) / 2) % 12;
   }
@@ -1850,11 +1889,11 @@
     DEFAULT_SCHOOL, schoolFrom, SIHUA_STAR_CHOICES, normalizeCustomSihua, parseCustomSihua, effectiveMonth, lichunJd, effectiveStemBranchYear,
     luYangTuo, lunarMonthOf, leapMonthOf, daysInLunarMonth, solarFromLunar, dayGanzhiIndex,
     monthPeriod, dayPeriod, hourPeriod,
-    MINOR_STARS, BRIGHTNESS, ZHONGZHOU_BRIGHTNESS, brightnessTableFor, STAR_WUXING, ZHI_WUXING, INFLUENCE_WEIGHTS,
+    MINOR_STARS, BRIGHTNESS, ZHONGZHOU_BRIGHTNESS, brightnessTableFor, starBrightness, STAR_WUXING, ZHI_WUXING, INFLUENCE_WEIGHTS,
     BRIGHTNESS_WEIGHTS, brightnessScore, starElement, wuxingRelation, palaceStrengthSummary,
     opposite, sanhe, sanfangSizheng, flanking, anhe, influence,
     borrowedStars, palaceName, relativePalace,
-    toLunar, chartFromSolar, chartFromLunar, labeledMonths, jdFromYmd, dateFromJd, solarTermLocal, starPositions, ziweiPosition, hourZhi,
+    toLunar, isValidSolarDate, chartFromSolar, chartFromLunar, labeledMonths, jdFromYmd, dateFromJd, solarTermLocal, starPositions, ziweiPosition, hourZhi,
     CHILDHOOD_OPTIONS, MULTIPLE_BIRTH_PALACE_OPTIONS,
     TONGXIAN_PALACES, tongxianOf, decadeOf, yearPeriod, xiaoxian, doujun, overlay,
     PALACE_AGE_LIMIT, annualAgesByPalace, xiaoxianAgesByPalace,

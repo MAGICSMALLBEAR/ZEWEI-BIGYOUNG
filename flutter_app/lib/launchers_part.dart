@@ -459,6 +459,7 @@ extension _LaunchersUi on _ChartPageState {
 
   Future<void> _openEncyclopedia({int initialTab = 0}) async {
     final encyRaw = await rootBundle.loadString('assets/classical_encyclopedia.json');
+    final textsRaw = await rootBundle.loadString('assets/classical_texts.json');
     final exRaw = await rootBundle.loadString('assets/jian_examples.json');
     final basePat = _effectivePatterns ??
         _patterns ??
@@ -472,6 +473,7 @@ extension _LaunchersUi on _ChartPageState {
       MaterialPageRoute(
         builder: (_) => EncyclopediaHubPage(
           encyclopedia: EncyclopediaData.fromJsonString(encyRaw),
+          classicalTexts: ClassicalTextsLibrary.fromJsonString(textsRaw),
           basePatterns: basePat,
           teachers: _teachAll,
           examples: examples,
