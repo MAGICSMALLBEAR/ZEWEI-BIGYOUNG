@@ -58,7 +58,7 @@ extension _RecordFeatures on _ChartPageState {
                     obscureText: obscure,
                     autofocus: true,
                     decoration: InputDecoration(
-                      labelText: '備份密碼（至少 4 字元）',
+                      labelText: '備份密碼（至少 ${BackupCrypto.minPasswordLength} 字元）',
                       suffixIcon: IconButton(
                         icon: Icon(
                             obscure ? Icons.visibility : Icons.visibility_off),
@@ -95,7 +95,7 @@ extension _RecordFeatures on _ChartPageState {
                   final pass = passCtrl.text;
                   if (confirm) {
                     if (pass.length < BackupCrypto.minPasswordLength) {
-                      update(() => inlineError = '請輸入至少 4 個字元的備份密碼');
+                      update(() => inlineError = '請輸入至少 ${BackupCrypto.minPasswordLength} 個字元的備份密碼');
                       return;
                     }
                     if (pass != confirmCtrl.text) {
@@ -168,36 +168,50 @@ extension _RecordFeatures on _ChartPageState {
     }
   }
 
-  Future<void> _restoreLibrary({bool paste = false}) async {
+  Future<void> _restoreLibrary(
+      {bool paste = false,
+      String? initialText,
+      String? initialPassword}) async {
     try {
-      String? text;
-      if (paste) {
-        if (!mounted) return;
-        final fields = await showDialog<Map<String, String>>(
-            context: context,
-            builder: (_) => const FieldsDialog(
-                title: '貼上 JSON 備份',
-                fields: {'text': '備份內容'},
-                multiline: {'text'}));
-        text = fields?['text'];
-      } else {
-        try {
-          text = await DeviceServices.readBackup();
-        } on MissingPluginException {
-          return await _restoreLibrary(paste: true);
+      String? text = initialText;
+      if (text == null) {
+        if (paste) {
+          if (!mounted) return;
+          final fields = await showDialog<Map<String, String>>(
+              context: context,
+              builder: (_) => const FieldsDialog(
+                  title: '貼上 JSON 備份',
+                  fields: {'text': '備份內容'},
+                  multiline: {'text'}));
+          text = fields?['text'];
+        } else {
+          try {
+            text = await DeviceServices.readBackup();
+          } on MissingPluginException {
+            return await _restoreLibrary(paste: true);
+          }
         }
       }
       if (text == null || text.trim().isEmpty || !mounted) return;
       var plain = text;
       if (BackupCrypto.isEncrypted(text)) {
+        var decrypted = false;
+        if (initialPassword != null && initialPassword.isNotEmpty) {
+          try {
+            plain = await BackupCrypto.decryptBackupAsync(text, initialPassword);
+            decrypted = true;
+          } on BackupCryptoException {
+            // 自動嘗試保存的密碼失敗時，退回手動輸入密碼對話框
+          }
+        }
         String? errorText;
-        while (true) {
+        while (!decrypted) {
           final pass =
               await _askBackupPassword(confirm: false, errorText: errorText);
           if (pass == null || !mounted) return;
           try {
             plain = await BackupCrypto.decryptBackupAsync(text, pass);
-            break;
+            decrypted = true;
           } on BackupCryptoException catch (e) {
             if (e.kind == 'wrongPassword' || e.kind == 'invalidPassword') {
               errorText = '${e.message}，請再試一次';
@@ -495,6 +509,7 @@ extension _RecordFeatures on _ChartPageState {
             onBackup: () => refreshAfter(_backupLibrary),
             onEncryptedBackup: () =>
                 refreshAfter(() => _backupLibrary(encrypted: true)),
+            onManageAutoBackup: () => refreshAfter(_openAutoBackupDialog),
             onReminder: (enabled) async {
               final next = PersonalData.copy(_library);
               next.settings['backupState'] = {
@@ -898,5 +913,360 @@ extension _RecordFeatures on _ChartPageState {
                 return ok;
               },
             ));
+  }
+
+  /// 啟動後靜默檢查是否需要建立每週本機自動加密快照（不阻斷操作、密碼存於 OS 憑證區）
+  Future<void> _maybeAutoBackup() async {
+    if (_autoBackupChecked || !AutoBackupManager.shouldRun(_library)) return;
+    _autoBackupChecked = true;
+    final cfg = _library.settings[LibraryData.autoBackupSetting] as Map? ?? {};
+    final pass = cfg['pass'] as String? ?? '';
+    try {
+      final dir = await _docDir();
+      final mgr = AutoBackupManager(dir);
+      final snapshot = PersonalData.copy(_library);
+      final entry = await mgr.createSnapshot(snapshot, pass);
+      final list = await mgr.listSnapshots();
+      final hash = AutoBackupManager.contentHash(snapshot);
+      await _libraryController.update((cur) {
+        final prev = Map<String, dynamic>.from(
+            cur.settings[LibraryData.autoBackupSetting] as Map? ?? {});
+        prev
+          ..['lastAt'] = entry.createdAt.toIso8601String()
+          ..['lastHash'] = hash
+          ..['lastCount'] = list.length
+          ..remove('lastError');
+        cur.settings[LibraryData.autoBackupSetting] = prev;
+        return cur;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      try {
+        await _libraryController.update((cur) {
+          final prev = Map<String, dynamic>.from(
+              cur.settings[LibraryData.autoBackupSetting] as Map? ?? {});
+          prev['lastError'] = '$e';
+          cur.settings[LibraryData.autoBackupSetting] = prev;
+          return cur;
+        });
+      } catch (_) {}
+    }
+  }
+
+  Future<String?> _askAutoBackupPassword() async {
+    final webdavPass =
+        ((_library.settings[LibraryData.webdavSetting] as Map?)?['encryptPass']
+                as String?) ??
+            '';
+    final canReuseWebDav = webdavPass.length >= BackupCrypto.minPasswordLength;
+    final passCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    var obscure = true;
+    String? inlineError;
+    try {
+      return await showDialog<String>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, update) => AlertDialog(
+            title: const Text('設定自動快照密碼'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '自動快照會以 AES-256-GCM 加密保存於本機，密碼只存於系統安全憑證區，不進明文資料檔與備份。\n請設定至少 ${BackupCrypto.minPasswordLength} 個字元的密碼並妥善記住。',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  if (canReuseWebDav) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      key: const ValueKey('auto-backup-reuse-webdav'),
+                      icon: const Icon(Icons.key, size: 16),
+                      label: const Text('沿用 WebDAV 加密密碼'),
+                      onPressed: () => Navigator.pop(ctx, webdavPass),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const ValueKey('auto-backup-pass-1'),
+                    controller: passCtrl,
+                    obscureText: obscure,
+                    decoration: InputDecoration(
+                      labelText: '快照密碼（至少 ${BackupCrypto.minPasswordLength} 字元）',
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                            obscure ? Icons.visibility : Icons.visibility_off),
+                        onPressed: () => update(() => obscure = !obscure),
+                      ),
+                    ),
+                  ),
+                  TextField(
+                    key: const ValueKey('auto-backup-pass-2'),
+                    controller: confirmCtrl,
+                    obscureText: obscure,
+                    decoration: const InputDecoration(labelText: '再次輸入密碼'),
+                  ),
+                  if (inlineError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(inlineError!,
+                          style: TextStyle(
+                              color: dk(const Color(0xFFB3121B)), fontSize: 12)),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+              FilledButton(
+                key: const ValueKey('auto-backup-pass-ok'),
+                onPressed: () {
+                  final p = passCtrl.text;
+                  if (p.length < BackupCrypto.minPasswordLength) {
+                    update(() => inlineError =
+                        '請輸入至少 ${BackupCrypto.minPasswordLength} 個字元的密碼');
+                    return;
+                  }
+                  if (p != confirmCtrl.text) {
+                    update(() => inlineError = '兩次輸入的密碼不一致');
+                    return;
+                  }
+                  Navigator.pop(ctx, p);
+                },
+                child: const Text('儲存密碼'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      passCtrl.dispose();
+      confirmCtrl.dispose();
+    }
+  }
+
+  Future<void> _openAutoBackupDialog() async {
+    final dir = await _docDir();
+    final mgr = AutoBackupManager(dir);
+    var list = await mgr.listSnapshots();
+    var busy = false;
+    String? statusMsg;
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) {
+          final cfg = Map<String, dynamic>.from(
+              _library.settings[LibraryData.autoBackupSetting] as Map? ?? {});
+          final enabled = cfg['enabled'] == true;
+          final pass = cfg['pass'] as String? ?? '';
+          final hasPass = pass.length >= BackupCrypto.minPasswordLength;
+
+          Future<void> saveCfg(Map<String, dynamic> patch) async {
+            final next = PersonalData.copy(_library);
+            final cur = Map<String, dynamic>.from(
+                next.settings[LibraryData.autoBackupSetting] as Map? ?? {});
+            cur.addAll(patch);
+            next.settings[LibraryData.autoBackupSetting] = cur;
+            await _persistLibrary(next);
+          }
+
+          Future<void> createNow() async {
+            var usePass = pass;
+            if (usePass.length < BackupCrypto.minPasswordLength) {
+              final picked = await _askAutoBackupPassword();
+              if (picked == null || !ctx.mounted) return;
+              usePass = picked;
+              await saveCfg({'pass': picked});
+            }
+            update(() {
+              busy = true;
+              statusMsg = '正在以 AES-256-GCM 建立加密快照…';
+            });
+            try {
+              final snap = PersonalData.copy(_library);
+              snap.settings = {...snap.settings, ..._school.toJson()};
+              final entry = await mgr.createSnapshot(snap, usePass);
+              list = await mgr.listSnapshots();
+              await saveCfg({
+                'lastAt': entry.createdAt.toIso8601String(),
+                'lastHash': AutoBackupManager.contentHash(snap),
+                'lastCount': list.length,
+                'lastError': null,
+              });
+              if (ctx.mounted) {
+                update(() {
+                  busy = false;
+                  statusMsg = '已建立自動快照：${entry.fileName}';
+                });
+              }
+            } catch (e) {
+              if (ctx.mounted) {
+                update(() {
+                  busy = false;
+                  statusMsg = '建立失敗：$e';
+                });
+              }
+            }
+          }
+
+          return AlertDialog(
+            title: const Text('每週自動加密快照'),
+            content: SizedBox(
+              width: 460,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '每 $autoBackupIntervalDays 天且資料有變動時於本機自動加密保留最新 $autoBackupMaxKeep 份（AES-256-GCM），可匯出至他處或在誤刪時還原。',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    SwitchListTile(
+                      key: const ValueKey('auto-backup-switch'),
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('開啟每週自動加密快照'),
+                      value: enabled,
+                      onChanged: busy
+                          ? null
+                          : (v) async {
+                              if (v && !hasPass) {
+                                final picked = await _askAutoBackupPassword();
+                                if (picked == null || !ctx.mounted) return;
+                                await saveCfg({
+                                  'enabled': true,
+                                  'pass': picked,
+                                  'lastCount': list.length,
+                                });
+                              } else {
+                                await saveCfg({
+                                  'enabled': v,
+                                  'lastCount': list.length,
+                                });
+                              }
+                              if (ctx.mounted) update(() {});
+                            },
+                    ),
+                    Wrap(spacing: 8, runSpacing: 6, children: [
+                      OutlinedButton.icon(
+                        key: const ValueKey('auto-backup-set-pass'),
+                        onPressed: busy
+                            ? null
+                            : () async {
+                                final picked = await _askAutoBackupPassword();
+                                if (picked == null || !ctx.mounted) return;
+                                await saveCfg({'pass': picked});
+                                if (ctx.mounted) {
+                                  update(() => statusMsg = '已更新自動快照密碼');
+                                }
+                              },
+                        icon: const Icon(Icons.lock_reset, size: 16),
+                        label: Text(hasPass ? '變更快照密碼' : '設定快照密碼'),
+                      ),
+                      FilledButton.tonalIcon(
+                        key: const ValueKey('auto-backup-now'),
+                        onPressed: busy ? null : createNow,
+                        icon: const Icon(Icons.save_alt, size: 16),
+                        label: const Text('立即建立快照'),
+                      ),
+                    ]),
+                    if (statusMsg != null) ...[
+                      const SizedBox(height: 6),
+                      Text(statusMsg!,
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: dk(const Color(0xFF1F6A3A)))),
+                    ],
+                    const SizedBox(height: 10),
+                    Text('本機快照（${list.length}/$autoBackupMaxKeep）',
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    if (list.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 6),
+                        child: Text('尚無自動快照', style: TextStyle(fontSize: 12)),
+                      ),
+                    for (final item in list)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(item.createdAt
+                            .toLocal()
+                            .toString()
+                            .split('.')
+                            .first),
+                        subtitle: Text(
+                            '${(item.bytes / 1024).toStringAsFixed(1)} KB・${item.fileName}',
+                            style: const TextStyle(fontSize: 11)),
+                        trailing: Wrap(spacing: 2, children: [
+                          TextButton(
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    final raw =
+                                        await mgr.readSnapshot(item.fileName);
+                                    if (!ctx.mounted) return;
+                                    Navigator.pop(ctx);
+                                    await _restoreLibrary(
+                                      initialText: raw,
+                                      initialPassword: pass,
+                                    );
+                                  },
+                            child: const Text('還原'),
+                          ),
+                          IconButton(
+                            tooltip: '匯出',
+                            icon: const Icon(Icons.share, size: 18),
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    final raw =
+                                        await mgr.readSnapshot(item.fileName);
+                                    try {
+                                      final ok = await DeviceServices.saveText(
+                                          item.fileName, raw);
+                                      if (ok && ctx.mounted) {
+                                        update(() =>
+                                            statusMsg = '已匯出 ${item.fileName}');
+                                      }
+                                    } on MissingPluginException {
+                                      final tmp = await getTemporaryDirectory();
+                                      final f = await File(
+                                              '${tmp.path}/${item.fileName}')
+                                          .writeAsString(raw);
+                                      await SharePlus.instance.share(
+                                          ShareParams(files: [XFile(f.path)]));
+                                    }
+                                  },
+                          ),
+                          IconButton(
+                            tooltip: '刪除',
+                            icon: const Icon(Icons.delete_outline, size: 18),
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    await mgr.deleteSnapshot(item.fileName);
+                                    list = await mgr.listSnapshots();
+                                    await saveCfg({'lastCount': list.length});
+                                    if (ctx.mounted) update(() {});
+                                  },
+                          ),
+                        ]),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: busy ? null : () => Navigator.pop(ctx),
+                  child: const Text('關閉')),
+            ],
+          );
+        },
+      ),
+    );
   }
 }

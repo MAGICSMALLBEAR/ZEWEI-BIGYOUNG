@@ -365,6 +365,7 @@ class LibraryData {
   static const aiKeysSetting = 'ai_api_keys';
   static const webdavSetting = 'webdav';
   static const appLockSetting = 'appLock';
+  static const autoBackupSetting = 'autoBackup';
 
   static Map<String, dynamic> diskSettings(Map<String, dynamic> s) {
     final out = Map<String, dynamic>.from(s)
@@ -380,6 +381,10 @@ class LibraryData {
     if (lock is Map) {
       out[appLockSetting] = Map<String, dynamic>.from(lock)..remove('pinHash');
     }
+    final auto = out[autoBackupSetting];
+    if (auto is Map) {
+      out[autoBackupSetting] = Map<String, dynamic>.from(auto)..remove('pass');
+    }
     return out;
   }
 
@@ -388,7 +393,8 @@ class LibraryData {
         ..remove('syncBaselines')
         ..remove('backupState')
         ..remove('annoStylusOnly')
-        ..remove(appLockSetting);
+        ..remove(appLockSetting)
+        ..remove(autoBackupSetting);
 
   /// 以備份的設定為主，但本機已有的金鑰、WebDAV 帳密與 App 啟動鎖保留不動，
   /// 避免還原一份（已去除金鑰的）備份後把本機憑證或啟動鎖洗掉。
@@ -400,7 +406,7 @@ class LibraryData {
     if (local[aiKeysSetting] is Map) out[aiKeysSetting] = local[aiKeysSetting];
     if (local[webdavSetting] is Map) out[webdavSetting] = local[webdavSetting];
     // 只用觸控筆畫是這台裝置的習慣（手機沒有筆），不跟著備份換到別台
-    for (final key in ['backupState', 'syncBaselines', 'annoStylusOnly', appLockSetting]) {
+    for (final key in ['backupState', 'syncBaselines', 'annoStylusOnly', appLockSetting, autoBackupSetting]) {
       if (local.containsKey(key)) {
         out[key] = local[key];
       } else {
@@ -535,14 +541,7 @@ class LibraryData {
       if (valid) {
         final old =
             LibraryData.fromJson(jsonDecode(await f.readAsString()) as Map);
-        final oldSettings = Map<String, dynamic>.from(old.settings)
-          ..remove(geminiKeySetting)
-          ..remove(aiKeysSetting);
-        if (oldSettings[webdavSetting] is Map) {
-          oldSettings[webdavSetting] =
-              Map<String, dynamic>.from(oldSettings[webdavSetting] as Map)
-                ..remove('pass');
-        }
+        final oldSettings = diskSettings(old.settings);
         await previous.writeAsString(
             jsonEncode({...old.toJson(), 'settings': oldSettings}),
             flush: true);

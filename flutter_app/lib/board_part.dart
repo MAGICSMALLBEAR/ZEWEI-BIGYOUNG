@@ -172,7 +172,16 @@ extension _BoardUi on _ChartPageState {
                 boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 4)],
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (_annot.strokes.isNotEmpty && !_annot.editing)
+                if (_annot.strokes.isNotEmpty && !_annot.editing) ...[
+                  IconButton(
+                    key: const ValueKey('board-anno-replay'),
+                    visualDensity: VisualDensity.compact,
+                    tooltip: _annot.replaying ? '結束回放' : '回放筆跡',
+                    icon: Icon(_annot.replaying ? Icons.stop_circle_outlined : Icons.play_circle_outline, size: 18),
+                    onPressed: _annot.canReplay || _annot.replaying
+                        ? () => _refresh(() => _annot.replaying ? _annot.stopReplay() : _annot.startReplay())
+                        : null,
+                  ),
                   IconButton(
                     key: const ValueKey('board-anno-visible'),
                     visualDensity: VisualDensity.compact,
@@ -180,6 +189,7 @@ extension _BoardUi on _ChartPageState {
                     icon: Icon(_annot.visible ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18),
                     onPressed: () => _refresh(() => _annot.set(visible: !_annot.visible)),
                   ),
+                ],
                 // 畫筆鍵帶文字與底色，畫筆模式中改實心，壓在宮格文字上也看得到（同 PWA「✎ 畫筆」）
                 Tooltip(
                   message: _annot.editing ? '結束畫筆' : '畫筆標註',

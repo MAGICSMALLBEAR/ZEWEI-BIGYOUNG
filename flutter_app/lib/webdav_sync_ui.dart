@@ -472,10 +472,8 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
       final local = LibraryData.fromJson(
           jsonDecode(jsonEncode(widget.library().toJson())) as Map);
       final original = canonical(local.toJson());
-      if (_encrypt && _encPass.text.length < 4 && (action == 'upload' || action == 'history')) {
-        if (action == 'upload') {
-          throw const FormatException('已勾選雲端端對端加密，請先輸入至少 4 個字元的加密密碼');
-        }
+      if (_encrypt && _encPass.text.length < BackupCrypto.minPasswordLength && action == 'upload') {
+        throw const FormatException('已勾選雲端端對端加密，請先輸入至少 ${BackupCrypto.minPasswordLength} 個字元的加密密碼');
       }
       local.settings['webdav'] = _config();
       if (action == 'test') {
@@ -603,7 +601,7 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
                     enabled: !_busy,
                     obscureText: _obscureEnc,
                     decoration: InputDecoration(
-                        labelText: '雲端備份加密密碼（至少 4 字元）',
+                        labelText: '雲端備份加密密碼（至少 ${BackupCrypto.minPasswordLength} 字元）',
                         helperText: '僅保存在本機安全憑證區，不隨備份匯出；忘記密碼將無法解密雲端檔',
                         helperMaxLines: 2,
                         suffixIcon: IconButton(

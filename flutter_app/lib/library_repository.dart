@@ -33,6 +33,15 @@ class LibraryRepository {
             ((data.settings['appLock'] as Map)['pinHash'] as String).isNotEmpty)
           'app_lock_hash':
               (data.settings['appLock'] as Map)['pinHash'] as String,
+        if (data.settings[LibraryData.autoBackupSetting] is Map &&
+            (data.settings[LibraryData.autoBackupSetting] as Map)['pass']
+                is String &&
+            ((data.settings[LibraryData.autoBackupSetting] as Map)['pass']
+                    as String)
+                .isNotEmpty)
+          'auto_backup_pass':
+              (data.settings[LibraryData.autoBackupSetting] as Map)['pass']
+                  as String,
       };
   Future<void> _storeSecrets(Map<String, String> values) async {
     if (_savedSecrets != null &&
@@ -67,6 +76,10 @@ class LibraryRepository {
         (data.settings['appLock'] as Map)['pinHash'] == '') {
       values.remove('app_lock_hash');
     }
+    if (data.settings[LibraryData.autoBackupSetting] is Map &&
+        (data.settings[LibraryData.autoBackupSetting] as Map)['pass'] == '') {
+      values.remove('auto_backup_pass');
+    }
     // 先確認憑證已安全保存，再修改任何含明文的舊資料檔。
     await _storeSecrets(values);
     data.settings.remove('gemini_api_key');
@@ -96,6 +109,12 @@ class LibraryRepository {
       data.settings['appLock'] = {
         ...(data.settings['appLock'] as Map? ?? {}),
         'pinHash': values['app_lock_hash'],
+      };
+    }
+    if (values['auto_backup_pass'] != null) {
+      data.settings[LibraryData.autoBackupSetting] = {
+        ...(data.settings[LibraryData.autoBackupSetting] as Map? ?? {}),
+        'pass': values['auto_backup_pass'],
       };
     }
     await data.save(directory);

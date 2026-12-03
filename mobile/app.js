@@ -159,7 +159,7 @@
     if (!personalUi) {
       const feature = window.ZiweiPersonalUi || (typeof require === 'function' ? require('./personal_ui.js') : null);
       personalUi = feature.create({ $, Z, B: window.ZiweiBackup, P: window.ZiweiPersonal || require('./personal_data.js'), C: window.ZiweiCompare || require('./chart_comparison_tools.js'),
-        escHtml, showSheet, closeSheet, store, history, saveBlob, snapshot, readAppExtra, writeAppExtra, currentInput, chartOfInput, birthTime, applyInput, readSchoolStore, writeSchoolStore, submit, exportBackup, openEncryptedBackup: openEncryptedBackupSheet, organizerReminder: () => organizer().reminder(), schedule: (section,id) => organizer().schedule(section,id),
+        escHtml, showSheet, closeSheet, store, history, saveBlob, snapshot, readAppExtra, writeAppExtra, currentInput, chartOfInput, birthTime, applyInput, readSchoolStore, writeSchoolStore, submit, exportBackup, openEncryptedBackup: openEncryptedBackupSheet, restoreBackupObject: (obj) => openRestore(window.ZiweiBackup.parseBackup(JSON.stringify(obj))), organizerReminder: () => organizer().reminder(), schedule: (section,id) => organizer().schedule(section,id),
         state: () => state, openEvents: (s) => {
           const C = window.ZiweiCompare || require('./chart_comparison_tools.js');
           state.eventSnapshotOverride = s;
@@ -3556,7 +3556,11 @@
     if (w && w.style && g) w.style.height = s > 1.001 && g.offsetHeight ? Math.round((g.offsetHeight + margin) * s) + 'px' : '';
     if ($('zoomBar')) {
       const an = state.anno;
-      $('zoomBar').innerHTML = (an && an.strokes.length && !an.editing ? '<button type="button" data-z="annoVis" title="' + (an.visible ? '隱藏筆跡（分享圖也不帶）' : '顯示筆跡') + '">' +
+      const canRp = an && AN && AN.visibleStrokes(an.strokes, an.layers).length > 0;
+      $('zoomBar').innerHTML = (an && an.strokes.length && !an.editing
+        ? (canRp || an.replay ? '<button type="button" data-z="annoReplay" title="' + (an.replay ? '結束回放' : '回放筆跡') + '">' +
+            (an.replay ? '⏹ 結束回放' : '▶ 回放') + '</button>' : '') +
+          '<button type="button" data-z="annoVis" title="' + (an.visible ? '隱藏筆跡（分享圖也不帶）' : '顯示筆跡') + '">' +
           (an.visible ? '🙈 隱藏筆跡' : '👁 顯示筆跡') + '</button>' : '') +
         '<button type="button" data-z="draw" class="zdraw' + (an && an.editing ? ' on' : '') + '" title="畫筆標註">' + (an && an.editing ? '✎ 結束畫筆' : '✎ 畫筆') + '</button>' +
         '<button type="button" data-z="full" title="全螢幕看盤">⛶ 全螢幕</button>' + (s > 1.001 ? '<button type="button" data-z="0" title="還原大小">⟲ ' + Math.round(s * 100) + '%</button>' : '') +
@@ -4132,6 +4136,7 @@
     strokes: [], layers: AN ? AN.layersOf(null) : [], active: 0, undo: [], redo: [],
     tool: 'pen', color: AN ? AN.COLORS[0] : '#d32f2f', width: 0.007, textSize: 0.035, textBg: true, stamp: '#', flyHua: '祿',
     editing: false, visible: true, key: null, preview: null, selected: null, moving: null, laser: [], laserUp: null, laserTimer: null,
+    replay: null,
   };
   /** 只用觸控筆畫（存在本機顯示設定，不進備份：手機沒有筆） */
   const annoStylusOnly = () => prefs().annoStylusOnly === true;
@@ -4155,6 +4160,7 @@
     a.key = k;
     if (carry) { saveAnno(); return; }
     const d = saved ? AN.docOf(saved) : { strokes: [], layers: AN.layersOf(null) };
+    stopAnnoReplay(true);
     a.strokes = d.strokes; a.layers = d.layers; a.active = 0;
     a.undo = []; a.redo = []; a.preview = null; a.editing = false; a.tool = 'pen'; a.selected = null; a.moving = null; a.laser = []; a.laserUp = null;
   }
@@ -4177,6 +4183,7 @@
   }
   function annoCommit(next, nextLayers) {
     const a = state.anno;
+    stopAnnoReplay(true);
     a.undo.push(annoDoc()); a.redo = [];
     a.strokes = next;
     if (nextLayers) a.layers = nextLayers;
@@ -4186,6 +4193,7 @@
   }
   function annoRestore(d) {
     const a = state.anno;
+    stopAnnoReplay(true);
     a.strokes = d.strokes; a.layers = d.layers; a.selected = null; a.moving = null; a.limitHit = false;
     annoFix();
     saveAnno(); drawAnno();
@@ -4268,6 +4276,12 @@
     const layer = state.annoLayer, a = state.anno;
     if (!layer || !AN) return;
     if (layer.classList && typeof layer.classList.toggle === 'function') layer.classList.toggle('editing', a.editing);
+    if (a.replay) {
+      const { w, h } = gridSize();
+      const ops = AN.replayOps(a.strokes, w, h, a.replay.ms, { layers: a.layers, onlyLayers: a.replay.onlyLayers });
+      layer.innerHTML = AN.opsToSvg(ops, w, h);
+      return;
+    }
     const laserOn = a.laser.length || (a.preview && a.preview.k === 'laser');
     if ((!a.visible && !a.editing) || (!a.strokes.length && !a.preview && !laserOn)) { layer.innerHTML = ''; return; }
     const { w, h } = gridSize();
@@ -4284,12 +4298,18 @@
     return [(e.clientX - r.left) / (r.width || 1), (e.clientY - r.top) / (r.height || 1)];
   }
   function bindAnnoLayer(layer) {
-    let start = null, pts = [], moved = false, dragSel = false, pid = null, pinch = null;
+    let start = null, pts = [], moved = false, dragSel = false, pid = null, pinch = null, downMs = 0, lastUpMs = null;
     const touches = new Map();
     const a = state.anno;
     const idOf = (e) => (e && e.pointerId != null ? e.pointerId : 'p');
     const isFinger = (e) => annoStylusOnly() && e && e.pointerType === 'touch';
     const aspect = () => { const { w, h } = gridSize(); return h / w; };
+    const timed = (obj) => {
+      const now = Date.now();
+      const tm = AN.nextStrokeTiming(a.strokes, obj.k, downMs || now, now, lastUpMs);
+      lastUpMs = now;
+      return Object.assign({}, obj, { at: tm.at, du: tm.du });
+    };
     const make = (s0, p) => ({ k: a.tool, c: a.color, w: a.width, p: a.tool === 'pen' || a.tool === 'hl' ? pts.slice() : [s0, p], t: '', l: a.active });
     const flyPreview = (s0, p) => {
       const cb = AN.palaceCell(p);
@@ -4339,7 +4359,7 @@
       if (a.tool === 'fly' && !AN.palaceCell(p0)) return; // 飛化要從宮位開始拉
       pid = idOf(e);
       if (layer.setPointerCapture && e.pointerId != null) { try { layer.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ } }
-      start = p0; pts = [start]; moved = false; dragSel = false;
+      start = p0; pts = [start]; moved = false; dragSel = false; downMs = Date.now();
       if (a.tool === 'select') {
         const i = AN.hitStroke(a.strokes, start, aspect(), null, a.layers);
         a.selected = i; a.moving = null;
@@ -4389,18 +4409,18 @@
           annoAskText('', (t) => {
             const s = { k: 'text', c: a.color, w: a.width, p: [s0], t, l: a.active, f: a.textSize };
             if (a.textBg) s.b = true;
-            annoAdd(s);
+            annoAdd(timed(s));
           });
           return;
         case 'stamp': {
           const t = a.stamp === '#' ? AN.nextStampNumber(a.strokes, a.active) : a.stamp;
-          annoAdd({ k: 'stamp', c: AN.HUA_COLORS[t] || a.color, w: a.width, p: [s0], t, l: a.active, f: a.textSize });
+          annoAdd(timed({ k: 'stamp', c: AN.HUA_COLORS[t] || a.color, w: a.width, p: [s0], t, l: a.active, f: a.textSize }));
           return;
         }
         case 'fly': {
           const snap = AN.snapFly(s0, p);
           if (!snap) { a.preview = null; drawAnno(); return; }
-          annoAdd({ k: 'fly', c: AN.HUA_COLORS[a.flyHua], w: a.width, p: snap, t: a.flyHua, l: a.active });
+          annoAdd(timed({ k: 'fly', c: AN.HUA_COLORS[a.flyHua], w: a.width, p: snap, t: a.flyHua, l: a.active }));
           return;
         }
         case 'laser':
@@ -4411,11 +4431,11 @@
           return;
         case 'pen': case 'hl':
           if (pts.length < AN.MAX_POINTS) pts.push(p);
-          annoAdd(make(s0, p));
+          annoAdd(timed(make(s0, p)));
           return;
         default:
           if (!moved) { a.preview = null; drawAnno(); return; }
-          annoAdd(make(s0, p));
+          annoAdd(timed(make(s0, p)));
       }
     };
     layer.onpointercancel = (e) => {
@@ -4426,15 +4446,112 @@
   function setAnnoEditing(on) {
     const a = state.anno;
     a.editing = !!on;
-    if (on) a.visible = true;
+    if (on) { a.visible = true; stopAnnoReplay(true); }
     else { a.selected = null; a.moving = null; a.laser = []; a.laserUp = null; }
     a.preview = null;
     drawAnno(); renderDrawBar(); setBoardZoom(state.zoom || 1);
   }
-  /** 畫筆工具列（畫筆模式時顯示在盤面上方） */
+  function stopAnnoReplay(silent) {
+    const a = state.anno;
+    if (!a.replay) return;
+    if (a.replay.timerId != null) {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(a.replay.timerId);
+      clearTimeout(a.replay.timerId);
+    }
+    a.replay = null;
+    if (!silent) { drawAnno(); renderDrawBar(); setBoardZoom(state.zoom || 1); }
+  }
+  function scheduleAnnoReplayTick() {
+    const a = state.anno, r = a.replay;
+    if (!r || !r.playing) return;
+    const sched = (f) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(f) : setTimeout(f, 25));
+    r.lastTick = Date.now();
+    r.timerId = sched(() => {
+      if (!state.anno.replay || !state.anno.replay.playing) return;
+      const now = Date.now(), dt = Math.max(1, now - r.lastTick);
+      r.lastTick = now;
+      r.ms = Math.min(r.totalMs, r.ms + Math.max(1, Math.round(dt * r.speed)));
+      if (r.ms >= r.totalMs) r.playing = false;
+      drawAnno();
+      renderDrawBar();
+      if (r.playing) scheduleAnnoReplayTick();
+    });
+  }
+  function startAnnoReplay(onlyLayers) {
+    const a = state.anno;
+    if (!AN) return;
+    const tl = AN.buildReplayTimeline(a.strokes, { layers: a.layers, onlyLayers });
+    if (!tl.items.length) { stopAnnoReplay(); return; }
+    stopAnnoReplay(true);
+    a.editing = false; a.visible = true; a.selected = null; a.moving = null; a.preview = null; a.laser = []; a.laserUp = null;
+    a.replay = { playing: true, ms: 0, totalMs: tl.totalMs, speed: a.replaySpeed || 1, onlyLayers: onlyLayers || null, timeline: tl, timerId: null, lastTick: Date.now() };
+    drawAnno(); renderDrawBar(); setBoardZoom(state.zoom || 1);
+    scheduleAnnoReplayTick();
+  }
+  function toggleAnnoReplay() {
+    const r = state.anno.replay;
+    if (!r) return;
+    if (!r.playing && r.ms >= r.totalMs) r.ms = 0;
+    r.playing = !r.playing;
+    drawAnno(); renderDrawBar();
+    if (r.playing) scheduleAnnoReplayTick();
+  }
+  function restartAnnoReplay() {
+    const r = state.anno.replay;
+    if (!r) return;
+    r.ms = 0; r.playing = true;
+    drawAnno(); renderDrawBar();
+    scheduleAnnoReplayTick();
+  }
+  function seekAnnoReplay(ms) {
+    const r = state.anno.replay;
+    if (!r) return;
+    r.ms = Math.max(0, Math.min(r.totalMs, Math.round(ms)));
+    drawAnno(); renderDrawBar();
+  }
+  function stepAnnoReplay(delta) {
+    const r = state.anno.replay;
+    if (!r || !r.timeline.items.length) return;
+    r.playing = false;
+    const items = r.timeline.items;
+    if (delta > 0) {
+      const hit = items.find((it) => it.endMs > r.ms);
+      r.ms = hit ? hit.endMs : r.totalMs;
+    } else if (delta < 0) {
+      let hit = null;
+      for (let i = items.length - 1; i >= 0; i--) { if (items[i].endMs < r.ms) { hit = items[i]; break; } }
+      r.ms = hit ? hit.endMs : 0;
+    }
+    drawAnno(); renderDrawBar();
+  }
+  function setAnnoReplaySpeed(sp) {
+    const a = state.anno;
+    a.replaySpeed = sp;
+    if (a.replay) a.replay.speed = sp;
+    renderDrawBar();
+  }
+  /** 畫筆工具列（或筆跡回放控制列；顯示在盤面上方） */
   function renderDrawBar() {
     const bar = $('drawBar'), a = state.anno;
     if (!bar || !AN) return;
+    if (a.replay) {
+      const r = a.replay, items = r.timeline.items;
+      let idx = 0;
+      items.forEach((it) => { if (r.ms > it.startMs) idx++; });
+      const fmt = (ms) => (ms / 1000).toFixed(1) + 's';
+      bar.innerHTML = '<div id="annoReplayBar" class="dsrow" style="align-items:center;gap:6px;flex-wrap:wrap">' +
+        '<button type="button" class="pchip on" data-draw="rpPlay">' + (r.playing ? '⏸ 暫停' : '▶ 播放') + '</button>' +
+        '<button type="button" class="mini" data-draw="rpRestart" title="從頭重播">↺ 重播</button>' +
+        '<button type="button" class="mini" data-draw="rpPrev"' + (r.ms > 0 ? '' : ' disabled') + ' title="上一筆">⏮</button>' +
+        '<button type="button" class="mini" data-draw="rpNext"' + (r.ms < r.totalMs ? '' : ' disabled') + ' title="下一筆">⏭</button>' +
+        '<span class="meta" id="annoReplayStatus">' + idx + '/' + items.length + ' 筆・' + fmt(r.ms) + '/' + fmt(r.totalMs) + '</span>' +
+        AN.REPLAY_SPEEDS.map((sp) => '<button type="button" class="pchip' + (r.speed === sp ? ' on' : '') + '" data-draw="rpSpeed" data-v="' + sp + '">' + sp + '×</button>').join('') +
+        '<button type="button" class="mini" data-draw="rpClose" title="結束回放">✕ 結束</button></div>' +
+        (r.totalMs > 0 ? '<input type="range" id="annoReplaySlider" min="0" max="' + r.totalMs + '" value="' + r.ms + '" style="width:100%;margin-top:4px">' : '');
+      const sl = $('annoReplaySlider');
+      if (sl) sl.oninput = () => seekAnnoReplay(+sl.value);
+      return;
+    }
     if (!a.editing) { bar.innerHTML = ''; return; }
     const chip = (act, v, label, on, style) => '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-draw="' + act + '" data-v="' + escHtml(String(v)) + '"' +
       (style ? ' style="' + style + '"' : '') + '>' + escHtml(label) + '</button>';
@@ -4460,6 +4577,7 @@
       AN.WIDTHS.map(([l, w]) => chip('width', w, l, curWidth === w)).join('') +
       '<button type="button" class="mini" data-draw="undo"' + (a.undo.length ? '' : ' disabled') + '>↶ 復原</button>' +
       '<button type="button" class="mini" data-draw="redo"' + (a.redo.length ? '' : ' disabled') + '>↷ 重做</button>' +
+      '<button type="button" class="mini" data-draw="replay"' + (AN.visibleStrokes(a.strokes, a.layers).length ? '' : ' disabled') + '>▶ 回放</button>' +
       '<button type="button" class="mini" data-draw="clear"' + (a.strokes.length ? '' : ' disabled') + '>清除</button>' +
       '<button type="button" class="go" data-draw="done">完成</button></div>' +
       '<div class="dsrow annolayers">' + note('圖層') + a.layers.map((l, i) => chip('layer', i, l.n, a.active === i) +
@@ -4559,6 +4677,13 @@
         break;
       case 'undo': if (a.undo.length) { a.redo.push(annoDoc()); annoRestore(a.undo.pop()); } break;
       case 'redo': if (a.redo.length) { a.undo.push(annoDoc()); annoRestore(a.redo.pop()); } break;
+      case 'replay': startAnnoReplay(); return;
+      case 'rpPlay': toggleAnnoReplay(); return;
+      case 'rpRestart': restartAnnoReplay(); return;
+      case 'rpPrev': stepAnnoReplay(-1); return;
+      case 'rpNext': stepAnnoReplay(1); return;
+      case 'rpSpeed': setAnnoReplaySpeed(+v); return;
+      case 'rpClose': stopAnnoReplay(); return;
       case 'clear':
         if (a.strokes.length && (typeof window.confirm !== 'function' || window.confirm('清除這張盤所有圖層的筆跡？（清除後仍可按「復原」找回）'))) { a.selected = null; annoCommit([]); }
         return;
@@ -4627,8 +4752,16 @@
       hidden: (a && a.layers ? a.layers : []).map((l, k) => (l && l.h ? k : -1)).filter((k) => k >= 0),
     });
   }
+  const lessonAutoReplay = () => prefs().lessonAutoReplay === true;
+  function visibleAnnoLayerSet() {
+    const a = state.anno;
+    const out = new Set();
+    if (a && a.layers) a.layers.forEach((l, k) => { if (!l || !l.h) out.add(k); });
+    return out;
+  }
   /** 套用一步：流年流月、逐步揭露、選宮與飛星、筆跡圖層 */
-  function applyLessonStep(s) {
+  function applyLessonStep(s, prevVisible) {
+    const before = prevVisible || visibleAnnoLayerSet();
     $('year').value = s.year == null ? '' : String(s.year);
     state.flow = s.year != null && s.month != null ? { month: s.month, leap: !!s.monthLeap, day: null, hour: null } : null;
     state.ptab = s.month != null ? '流月' : '流年';
@@ -4645,12 +4778,19 @@
     highlight(s.palace);
     drawFlying();
     renderRevealBar();
+    const after = visibleAnnoLayerSet();
+    const newlyShown = new Set([...after].filter((k) => !before.has(k)));
+    if (lessonAutoReplay() && newlyShown.size && a && a.strokes.some((st) => newlyShown.has(st.l || 0))) {
+      startAnnoReplay(newlyShown);
+    } else if (a && a.replay) {
+      stopAnnoReplay();
+    }
   }
   function startLesson(i) {
     const steps = lessonSteps();
     if (!steps.length) return;
     state.lessonAt = Math.max(0, Math.min(steps.length - 1, i || 0));
-    applyLessonStep(steps[state.lessonAt]);
+    applyLessonStep(steps[state.lessonAt], new Set());
     renderProjectorBar();
   }
   function stepLesson(d) {
@@ -4664,6 +4804,7 @@
   function endLesson() {
     state.lessonAt = null;
     state.reveal = null;
+    stopAnnoReplay(true);
     if (state.chart) draw();
     renderRevealBar();
     renderProjectorBar();
@@ -4673,8 +4814,10 @@
     const steps = lessonSteps();
     const i = Math.max(0, Math.min(steps.length - 1, state.lessonAt || 0));
     const note = steps[i] ? steps[i].note : '';
+    const autoOn = lessonAutoReplay();
     return '<button type="button" class="mini" data-ls="prev"' + (i > 0 ? '' : ' disabled') + ' title="上一步（←）">‹</button>' +
       '<span class="ls-text"><b>講解 ' + (i + 1) + '/' + steps.length + '</b>' + (note ? '<span class="ls-note">' + escHtml(note) + '</span>' : '') + '</span>' +
+      '<button type="button" class="pchip' + (autoOn ? ' on' : '') + '" data-ls="autoReplay" title="切步時自動回放新出現圖層的筆跡">▶ 自動回放</button>' +
       '<button type="button" class="mini" data-ls="next"' + (i < steps.length - 1 ? '' : ' disabled') + ' title="下一步（→）">›</button>' +
       '<button type="button" class="mini" data-ls="end" title="結束講解">✕</button>';
   }
@@ -4685,7 +4828,9 @@
     const render = () => {
       const steps = lessonSteps();
       const editing = state.lessonEditing;
+      const autoOn = lessonAutoReplay();
       showSheet('<h2>講解步驟</h2><p class="meta">先把盤面調到要講的樣子（選宮、流年流月、逐步揭露、筆跡圖層），再寫講稿按「記下目前畫面」。講解時按下一步自動切換。</p>' +
+        '<label class="row" style="margin:6px 0"><input type="checkbox" id="lsAutoReplay"' + (autoOn ? ' checked' : '') + ' data-act="lsAutoReplay"> 切步時自動回放新圖層筆跡</label>' +
         '<textarea id="lsNote" rows="3" maxlength="' + LSN().MAX_NOTE + '" placeholder="這一步的講稿，例如：先看命宮主星，再看三方四正">' +
         (editing != null && steps[editing] ? escHtml(steps[editing].note) : '') + '</textarea>' +
         '<div class="cmenu-row">' +
@@ -4711,6 +4856,10 @@
       const i = Number(d.v);
       const note = () => ($('lsNote') ? String($('lsNote').value || '') : '');
       switch (d.act) {
+        case 'lsAutoReplay':
+          store('ziwei.prefs', JSON.stringify({ ...prefs(), lessonAutoReplay: !lessonAutoReplay() }));
+          renderRevealBar();
+          break;
         case 'lsAdd': writeLessonSteps(steps.concat([captureLessonStep(note())])); break;
         case 'lsEdit': state.lessonEditing = i; break;
         case 'lsCancel': state.lessonEditing = null; break;
@@ -4755,6 +4904,11 @@
         const b = e && e.target && e.target.closest ? e.target.closest('[data-ls]') : null;
         if (!b || !b.dataset || b.disabled) return;
         if (b.dataset.ls === 'end') { endLesson(); return; }
+        if (b.dataset.ls === 'autoReplay') {
+          store('ziwei.prefs', JSON.stringify({ ...prefs(), lessonAutoReplay: !lessonAutoReplay() }));
+          renderRevealBar();
+          return;
+        }
         stepLesson(b.dataset.ls === 'prev' ? -1 : 1);
       };
       return;
@@ -8566,6 +8720,7 @@
         const z = b.dataset.z;
         if (z === 'full') { setBoardFullscreen(true); return; }
         if (z === 'draw') { setAnnoEditing(!state.anno.editing); return; }
+        if (z === 'annoReplay') { if (state.anno.replay) stopAnnoReplay(); else startAnnoReplay(); return; }
         if (z === 'annoVis') { state.anno.visible = !state.anno.visible; drawAnno(); setBoardZoom(state.zoom || 1); return; }
         setBoardZoom(z === '0' ? 1 : (state.zoom || 1) * (z === '+' ? 1.25 : 0.8));
       };
@@ -8643,6 +8798,12 @@
     if ('serviceWorker' in navigator) registerServiceWorker();
     // 首頁畫好後背景載入三師教材（teachers.js），點宮位時多半已經好了
     setTimeout(() => { loadTeachers(); }, 800);
+    setTimeout(() => {
+      try {
+        const AB = window.ZiweiAutoBackup || (typeof require === 'function' ? require('./auto_backup.js') : null);
+        if (AB && window.ZiweiBackup) AB.maybeRun(store, window.ZiweiBackup.toBackup(snapshot()));
+      } catch (_) {}
+    }, 1200);
     // 新手村互動導覽（若尚未完成則自動引導）
     setTimeout(() => {
       if (window.ZiweiCompanion && typeof window.ZiweiCompanion.startOnboardingTour === 'function') {
@@ -10032,18 +10193,21 @@
   }
 
   function openEncryptedBackupSheet() {
+    const C0 = window.ZiweiBackupCrypto || (typeof require === 'function' ? require('./backup_crypto.js') : null);
+    const minLen = (C0 && C0.MIN_PASSWORD_LENGTH) || 8;
     showSheet('<h2>密碼加密備份</h2>' +
       '<p class="meta">以 AES-256-GCM + PBKDF2-SHA256 加密完整備份，App 與 PWA 皆可解密還原。忘記密碼將無法還原，系統不會保存備份密碼。</p>' +
-      '<div class="synform"><input id="encPass" type="password" placeholder="設定備份密碼（至少 4 字元）"><input id="encPass2" type="password" placeholder="再次輸入密碼"></div>' +
+      '<div class="synform"><input id="encPass" type="password" placeholder="設定備份密碼（至少 ' + minLen + ' 字元）"><input id="encPass2" type="password" placeholder="再次輸入密碼"></div>' +
       '<p id="encErr" class="warn"></p>' +
       '<button type="button" class="go" data-act="encExportGo">確認加密並匯出</button>');
     state.sheetAct = async (d) => {
       if (d.act !== 'encExportGo') return;
       const C = window.ZiweiBackupCrypto || (typeof require === 'function' ? require('./backup_crypto.js') : null);
+      const minP = (C && C.MIN_PASSWORD_LENGTH) || 8;
       const errEl = $('encErr');
       const pass = ($('encPass') && $('encPass').value) || '';
       const pass2 = ($('encPass2') && $('encPass2').value) || '';
-      if (pass.length < 4) { if (errEl) errEl.textContent = '請輸入至少 4 個字元的備份密碼'; return; }
+      if (pass.length < minP) { if (errEl) errEl.textContent = '請輸入至少 ' + minP + ' 個字元的備份密碼'; return; }
       if (pass !== pass2) { if (errEl) errEl.textContent = '兩次輸入的密碼不一致'; return; }
       if (!C) { if (errEl) errEl.textContent = '加密模組尚未載入'; return; }
       try {

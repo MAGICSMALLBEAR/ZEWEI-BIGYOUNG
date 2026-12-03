@@ -17,10 +17,10 @@ class BackupCrypto {
   static const schema = 1;
   static const kdf = 'PBKDF2-SHA256';
   static const cipher = 'AES-256-GCM';
-  static const defaultIterations = 100000;
+  static const defaultIterations = 300000;
   static const minIterations = 10000;
   static const maxIterations = 1000000;
-  static const minPasswordLength = 4;
+  static const minPasswordLength = 8;
   static const maxBytes = 20 * 1024 * 1024;
   static final Uint8List _aad =
       Uint8List.fromList(utf8.encode('$format:$schema'));
@@ -45,7 +45,7 @@ class BackupCrypto {
     DateTime? now,
   }) {
     if (password.length < minPasswordLength) {
-      throw const BackupCryptoException('請輸入至少 4 個字元的備份密碼',
+      throw const BackupCryptoException('請輸入至少 $minPasswordLength 個字元的備份密碼',
           kind: 'invalidPassword');
     }
     if (iterations < minIterations || iterations > maxIterations) {

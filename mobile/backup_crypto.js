@@ -9,10 +9,10 @@
   const SCHEMA = 1;
   const KDF = 'PBKDF2-SHA256';
   const CIPHER = 'AES-256-GCM';
-  const DEFAULT_ITERATIONS = 100000;
+  const DEFAULT_ITERATIONS = 300000;
   const MIN_ITERATIONS = 10000;
   const MAX_ITERATIONS = 1000000;
-  const MIN_PASSWORD_LENGTH = 4;
+  const MIN_PASSWORD_LENGTH = 8;
   const MAX_BYTES = 20 * 1024 * 1024;
   const AAD_TEXT = FORMAT + ':' + SCHEMA;
 
@@ -410,7 +410,7 @@
     const o = opts || {};
     if (typeof plaintext !== 'string') throw makeError('備份內容不是文字', 'corrupted');
     if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
-      throw makeError('請輸入至少 4 個字元的備份密碼', 'invalidPassword');
+      throw makeError('請輸入至少 ' + MIN_PASSWORD_LENGTH + ' 個字元的備份密碼', 'invalidPassword');
     }
     const iterations = o.iterations == null ? DEFAULT_ITERATIONS : o.iterations;
     if (!Number.isInteger(iterations) || iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
@@ -473,6 +473,7 @@
   const api = {
     FORMAT, SCHEMA, KDF, CIPHER, DEFAULT_ITERATIONS, MIN_PASSWORD_LENGTH,
     isEncrypted, encryptBackup, decryptBackup,
+    _raw: { sha256Js, pbkdf2Js, gcmEncryptJs, gcmDecryptJs },
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ZiweiBackupCrypto = api;

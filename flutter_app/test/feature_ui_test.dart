@@ -1242,6 +1242,67 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('筆跡回放與講解步驟自動回放新圖層開關', (tester) async {
+    memoryData = LibraryData(settings: {'leap': '本月', 'leapRuleVersion': 2}, records: [
+      {
+        'id': 'r1',
+        'name': '甲同學',
+        'date': '1990-07-12',
+        'time': '04:56',
+        'gender': '男',
+        'year': 2026,
+        'place': '',
+        'annotations': {
+          'v': 1,
+          'layers': [
+            {'n': '圖層 1'},
+            {'n': '大限', 'h': true},
+          ],
+          'strokes': [
+            {'k': 'pen', 'c': '#d32f2f', 'w': 0.007, 'p': [[0.1, 0.1], [0.3, 0.3]], 'at': 0, 'du': 300},
+            {'k': 'line', 'c': '#1565c0', 'w': 0.007, 'p': [[0.2, 0.2], [0.8, 0.2]], 'l': 1, 'at': 400, 'du': 300},
+          ],
+        },
+        'lessonSteps': [
+          {'note': '第一步只看圖層1', 'palace': 6, 'year': 2026, 'hidden': [1]},
+          {'note': '第二步打開大限圖層', 'palace': 2, 'year': 2026, 'hidden': []},
+        ],
+      }
+    ]);
+    await start(tester);
+    await openTool(tester, '命盤庫（');
+    await tap(tester, find.text('甲同學'));
+    ScaffoldMessenger.of(tester.element(find.byKey(const ValueKey('board-draw-btn')))).clearSnackBars();
+    await tester.pumpAndSettle();
+
+    // 1. 直接從盤面工具列啟動筆跡回放
+    await tap(tester, find.byKey(const ValueKey('board-anno-replay')));
+    expect(find.byKey(const ValueKey('anno-replay-bar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('anno-replay-status')), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('anno-replay-prev')));
+    expect(find.textContaining('0/1 筆'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('anno-replay-next')));
+    expect(find.textContaining('1/1 筆'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('anno-replay-close')));
+    expect(find.byKey(const ValueKey('anno-replay-bar')), findsNothing);
+
+    // 2. 開啟「切步時自動回放新圖層筆跡」後播放講解步驟
+    await tap(tester, find.byKey(const ValueKey('chart-menu-btn')));
+    await tester.ensureVisible(find.byKey(const ValueKey('cm-lesson')));
+    await tap(tester, find.byKey(const ValueKey('cm-lesson')));
+    await tap(tester, find.byKey(const ValueKey('lesson-auto-replay')));
+    expect(memoryData.settings['lessonAutoReplay'], isTrue);
+    await tap(tester, find.byKey(const ValueKey('lesson-play')));
+    expect(find.byKey(const ValueKey('anno-replay-bar')), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('lesson-next')));
+    // 第二步只新打開圖層 1（共 1 筆動畫筆跡），原本圖層 0 維持靜態底圖
+    expect(find.byKey(const ValueKey('anno-replay-bar')), findsOneWidget);
+    expect(find.textContaining('/1 筆'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('lesson-end')));
+    expect(find.byKey(const ValueKey('anno-replay-bar')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('聚焦遮罩：開啟後點宮位，本宮、三方四正、夾宮、暗合以外的宮調暗', (tester) async {
     await start(tester);
     // 宮格內最外層的 Opacity（調暗用）

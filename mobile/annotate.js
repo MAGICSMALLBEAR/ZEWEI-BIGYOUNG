@@ -31,6 +31,8 @@
   const LAYER_SUGGEST = ['本命', '大限', '流年', '流月', '流日', '補充'];
   /** 雷射筆：放開後停留 1.2 秒，再 0.6 秒淡出 */
   const LASER_HOLD = 1200, LASER_FADE = 600;
+  /** 筆跡回放：兩筆間最長停頓、無時間戳舊筆跡預設間隔與倍速選項 */
+  const REPLAY_MAX_GAP = 1500, REPLAY_DEFAULT_GAP = 200, REPLAY_SPEEDS = [0.5, 1, 2, 4];
   const r4 = (v) => Math.round(v * 10000) / 10000;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const len = (x, y) => Math.sqrt(x * x + y * y);
@@ -55,6 +57,8 @@
     const o = { k, c: c.toLowerCase(), w, p: pts, t: text, l: Number.isInteger(j.l) && j.l >= 0 && j.l < MAX_LAYERS ? j.l : 0 };
     if (typeof j.f === 'number' && j.f >= 0.01 && j.f <= 0.2) o.f = j.f;
     if (j.b === true) o.b = true;
+    if (Number.isInteger(j.at) && j.at >= 0 && j.at <= 86400000) o.at = j.at;
+    if (Number.isInteger(j.du) && j.du >= 0 && j.du <= 60000) o.du = j.du;
     return o;
   }
 
@@ -94,10 +98,160 @@
         if (s.l) o.l = s.l;
         if (s.f != null) o.f = r4(s.f);
         if (s.b) o.b = true;
+        if (Number.isInteger(s.at)) o.at = s.at;
+        if (Number.isInteger(s.du)) o.du = s.du;
         return o;
       }),
     };
     if (!isDefaultLayers(layers)) out.layers = layers.slice(0, MAX_LAYERS).map((x) => (x.h ? { n: x.n, h: true } : { n: x.n }));
+    return out;
+  }
+
+  // ------------------------------------------------------------ 筆跡回放（同 annotation.dart）
+  function replayDurationMs(s) {
+    if (s.k === 'text' || s.k === 'stamp') return 220;
+    if (Number.isInteger(s.du)) return clamp(s.du, 120, 60000);
+    return (s.k === 'pen' || s.k === 'hl') ? 450 : 350;
+  }
+
+  function nextStrokeTiming(existing, kind, downMs, upMs, prevUpMs) {
+    const last = existing && existing.length ? existing[existing.length - 1] : null;
+    const baseAt = last && Number.isInteger(last.at) ? last.at + (Number.isInteger(last.du) ? last.du : 0) : 0;
+    const gap = prevUpMs != null
+      ? clamp(downMs - prevUpMs, 0, REPLAY_MAX_GAP)
+      : (last && Number.isInteger(last.at) ? REPLAY_DEFAULT_GAP : 0);
+    const at = clamp(Math.round(baseAt + gap), 0, 86400000);
+    const du = (kind === 'text' || kind === 'stamp') ? 0 : clamp(Math.round(upMs - downMs), 0, 60000);
+    return { at, du };
+  }
+
+  function buildReplayTimeline(strokes, opts) {
+    const o = opts || {};
+    const visible = visibleStrokes(strokes, o.layers || [{ n: DEFAULT_LAYER, h: false }]);
+    const only = o.onlyLayers ? (o.onlyLayers instanceof Set ? o.onlyLayers : new Set(o.onlyLayers)) : null;
+    const useFilter = !!(only && only.size > 0);
+    const animated = [], staticStrokes = [];
+    visible.forEach((s) => {
+      if (!useFilter || only.has(s.l || 0)) animated.push(s);
+      else staticStrokes.push(s);
+    });
+    const items = [];
+    for (let i = 0; i < animated.length; i++) {
+      const s = animated[i], dur = replayDurationMs(s);
+      let startMs = 0;
+      if (i > 0) {
+        const prevS = animated[i - 1], prevItem = items[i - 1];
+        const gap = (Number.isInteger(prevS.at) && Number.isInteger(s.at))
+          ? clamp(s.at - (prevS.at + (Number.isInteger(prevS.du) ? prevS.du : replayDurationMs(prevS))), 0, REPLAY_MAX_GAP)
+          : REPLAY_DEFAULT_GAP;
+        startMs = prevItem.endMs + gap;
+      }
+      items.push({ stroke: s, startMs, endMs: startMs + dur });
+    }
+    return { items, staticStrokes, totalMs: items.length ? items[items.length - 1].endMs : 0 };
+  }
+
+  function truncatePolyline(pts, p) {
+    if (pts.length <= 1 || p >= 1) return pts;
+    if (p <= 0) return [pts[0]];
+    let total = 0;
+    const segs = [];
+    for (let i = 1; i < pts.length; i++) {
+      const d = len(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      segs.push(d);
+      total += d;
+    }
+    if (total <= 1e-9) return pts;
+    const target = total * p;
+    let acc = 0;
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const seg = segs[i - 1];
+      if (acc + seg >= target) {
+        const t = seg > 0 ? (target - acc) / seg : 0;
+        const a = pts[i - 1], b = pts[i];
+        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        break;
+      }
+      out.push(pts[i]);
+      acc += seg;
+    }
+    return out;
+  }
+
+  function replayStrokeOps(s, W, H, progress, out) {
+    const p = clamp(progress, 0, 1);
+    if (p <= 0) return;
+    if (p >= 1) { strokeOps(s, W, H, out); return; }
+    const X = (o) => o[0] * W, Y = (o) => o[1] * H;
+    const sw = Math.max(1, s.w * W), hl = s.k === 'hl';
+    const lw = hl ? sw * 3 : sw, alpha = hl ? 0.35 : 1;
+    const a = s.p[0], b = s.p[s.p.length - 1];
+    switch (s.k) {
+      case 'text':
+      case 'stamp': {
+        const tmp = [];
+        strokeOps(s, W, H, tmp);
+        tmp.forEach((op) => {
+          const baseA = op.alpha == null ? 1 : op.alpha;
+          out.push(Object.assign({}, op, { alpha: baseA * p }));
+        });
+        return;
+      }
+      case 'fly': {
+        const g = flyGeom(s, W, H);
+        const cx = g.x1 + (g.x2 - g.x1) * p, cy = g.y1 + (g.y2 - g.y1) * p;
+        out.push({ t: 'polyline', points: [[g.x1, g.y1], [cx, cy]], color: s.c, width: sw, alpha: 1 });
+        if (p >= 0.85) {
+          const ha = clamp((p - 0.85) / 0.15, 0, 1);
+          const head = arrowHead(g.x1, g.y1, cx, cy, Math.max(8, sw * 4));
+          if (head) out.push({ t: 'poly', points: head, color: s.c, alpha: ha });
+          out.push({ t: 'circle', x: g.mx, y: g.my, r: g.r, color: s.c, alpha: ha });
+          out.push({ t: 'text', x: g.mx, y: g.my, text: s.t, size: g.r * 1.3, color: '#ffffff', weight: 'bold', align: 'center', baseline: 'middle', alpha: ha });
+        }
+        return;
+      }
+      case 'line':
+      case 'arrow': {
+        const cur = [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p];
+        out.push({ t: 'polyline', points: [[X(a), Y(a)], [X(cur), Y(cur)]], color: s.c, width: lw, alpha });
+        if (s.k === 'arrow' && p >= 0.85) {
+          const ha = clamp((p - 0.85) / 0.15, 0, 1);
+          const head = arrowHead(X(a), Y(a), X(cur), Y(cur), Math.max(8, sw * 4));
+          if (head) out.push({ t: 'poly', points: head, color: s.c, alpha: ha });
+        }
+        return;
+      }
+      case 'rect': {
+        const cur = [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p];
+        out.push({ t: 'strokeRect', x: Math.min(X(a), X(cur)), y: Math.min(Y(a), Y(cur)), w: Math.abs(X(cur) - X(a)), h: Math.abs(Y(cur) - Y(a)), color: s.c, width: lw, alpha });
+        return;
+      }
+      case 'oval': {
+        const cur = [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p];
+        out.push({ t: 'strokeOval', cx: (X(a) + X(cur)) / 2, cy: (Y(a) + Y(cur)) / 2, rx: Math.abs(X(cur) - X(a)) / 2, ry: Math.abs(Y(cur) - Y(a)) / 2, color: s.c, width: lw, alpha });
+        return;
+      }
+      default: {
+        if (s.p.length === 1) {
+          out.push({ t: 'circle', x: X(a), y: Y(a), r: Math.max(0.5, (lw / 2) * p), color: s.c, alpha });
+        } else {
+          const pts = truncatePolyline(s.p, p);
+          if (pts.length >= 2) out.push({ t: 'polyline', points: pts.map((o) => [X(o), Y(o)]), color: s.c, width: lw, alpha });
+        }
+      }
+    }
+  }
+
+  function replayOps(strokes, W, H, atMs, opts) {
+    const tl = buildReplayTimeline(strokes, opts);
+    const out = [];
+    tl.staticStrokes.forEach((s) => strokeOps(s, W, H, out));
+    tl.items.forEach((it) => {
+      if (atMs <= it.startMs) return;
+      if (atMs >= it.endMs) strokeOps(it.stroke, W, H, out);
+      else replayStrokeOps(it.stroke, W, H, (atMs - it.startMs) / (it.endMs - it.startMs), out);
+    });
     return out;
   };
 
@@ -386,6 +540,154 @@
     return out;
   }
 
+  // ------------------------------------------------------------ 筆跡回放（同 annotation.dart）
+  function replayDurationMs(s) {
+    if (s.k === 'text' || s.k === 'stamp') return 220;
+    if (Number.isInteger(s.du)) return clamp(s.du, 120, 60000);
+    return (s.k === 'pen' || s.k === 'hl') ? 450 : 350;
+  }
+
+  function nextStrokeTiming(existing, kind, downMs, upMs, prevUpMs) {
+    const last = existing && existing.length ? existing[existing.length - 1] : null;
+    const baseAt = last && Number.isInteger(last.at) ? last.at + (Number.isInteger(last.du) ? last.du : 0) : 0;
+    const gap = prevUpMs != null
+      ? clamp(downMs - prevUpMs, 0, REPLAY_MAX_GAP)
+      : (last && Number.isInteger(last.at) ? REPLAY_DEFAULT_GAP : 0);
+    const at = clamp(Math.round(baseAt + gap), 0, 86400000);
+    const du = (kind === 'text' || kind === 'stamp') ? 0 : clamp(Math.round(upMs - downMs), 0, 60000);
+    return { at, du };
+  }
+
+  function buildReplayTimeline(strokes, opts) {
+    const o = opts || {};
+    const visible = visibleStrokes(strokes, o.layers || [{ n: DEFAULT_LAYER, h: false }]);
+    const only = o.onlyLayers ? (o.onlyLayers instanceof Set ? o.onlyLayers : new Set(o.onlyLayers)) : null;
+    const useFilter = !!(only && only.size > 0);
+    const animated = [], staticStrokes = [];
+    visible.forEach((s) => {
+      if (!useFilter || only.has(s.l || 0)) animated.push(s);
+      else staticStrokes.push(s);
+    });
+    const items = [];
+    for (let i = 0; i < animated.length; i++) {
+      const s = animated[i], dur = replayDurationMs(s);
+      let startMs = 0;
+      if (i > 0) {
+        const prevS = animated[i - 1], prevItem = items[i - 1];
+        const gap = (Number.isInteger(prevS.at) && Number.isInteger(s.at))
+          ? clamp(s.at - (prevS.at + (Number.isInteger(prevS.du) ? prevS.du : replayDurationMs(prevS))), 0, REPLAY_MAX_GAP)
+          : REPLAY_DEFAULT_GAP;
+        startMs = prevItem.endMs + gap;
+      }
+      items.push({ stroke: s, startMs, endMs: startMs + dur });
+    }
+    return { items, staticStrokes, totalMs: items.length ? items[items.length - 1].endMs : 0 };
+  }
+
+  function truncatePolyline(pts, p) {
+    if (pts.length <= 1 || p >= 1) return pts;
+    if (p <= 0) return [pts[0]];
+    let total = 0;
+    const segs = [];
+    for (let i = 1; i < pts.length; i++) {
+      const d = len(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      segs.push(d);
+      total += d;
+    }
+    if (total <= 1e-9) return pts;
+    const target = total * p;
+    let acc = 0;
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const seg = segs[i - 1];
+      if (acc + seg >= target) {
+        const t = seg > 0 ? (target - acc) / seg : 0;
+        const a = pts[i - 1], b = pts[i];
+        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        break;
+      }
+      out.push(pts[i]);
+      acc += seg;
+    }
+    return out;
+  }
+
+  function replayStrokeOps(s, W, H, progress, out) {
+    const p = clamp(progress, 0, 1);
+    if (p <= 0) return;
+    if (p >= 1) { strokeOps(s, W, H, out); return; }
+    const X = (o) => o[0] * W, Y = (o) => o[1] * H;
+    const sw = Math.max(1, s.w * W), hl = s.k === 'hl';
+    const lw = hl ? sw * 3 : sw, alpha = hl ? 0.35 : 1;
+    const a = s.p[0], b = s.p[s.p.length - 1];
+    switch (s.k) {
+      case 'text':
+      case 'stamp': {
+        const tmp = [];
+        strokeOps(s, W, H, tmp);
+        tmp.forEach((op) => {
+          const baseA = op.alpha == null ? 1 : op.alpha;
+          out.push(Object.assign({}, op, { alpha: baseA * p }));
+        });
+        return;
+      }
+      case 'fly': {
+        const g = flyGeom(s, W, H);
+        const cx = g.x1 + (g.x2 - g.x1) * p, cy = g.y1 + (g.y2 - g.y1) * p;
+        out.push({ t: 'polyline', points: [[g.x1, g.y1], [cx, cy]], color: s.c, width: sw, alpha: 1 });
+        if (p >= 0.85) {
+          const ha = clamp((p - 0.85) / 0.15, 0, 1);
+          const head = arrowHead(g.x1, g.y1, cx, cy, Math.max(8, sw * 4));
+          if (head) out.push({ t: 'poly', points: head, color: s.c, alpha: ha });
+          out.push({ t: 'circle', x: g.mx, y: g.my, r: g.r, color: s.c, alpha: ha });
+          out.push({ t: 'text', x: g.mx, y: g.my, text: s.t, size: g.r * 1.3, color: '#ffffff', weight: 'bold', align: 'center', baseline: 'middle', alpha: ha });
+        }
+        return;
+      }
+      case 'line':
+      case 'arrow': {
+        const cur = [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p];
+        out.push({ t: 'polyline', points: [[X(a), Y(a)], [X(cur), Y(cur)]], color: s.c, width: lw, alpha });
+        if (s.k === 'arrow' && p >= 0.85) {
+          const ha = clamp((p - 0.85) / 0.15, 0, 1);
+          const head = arrowHead(X(a), Y(a), X(cur), Y(cur), Math.max(8, sw * 4));
+          if (head) out.push({ t: 'poly', points: head, color: s.c, alpha: ha });
+        }
+        return;
+      }
+      case 'rect': {
+        const cur = [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p];
+        out.push({ t: 'strokeRect', x: Math.min(X(a), X(cur)), y: Math.min(Y(a), Y(cur)), w: Math.abs(X(cur) - X(a)), h: Math.abs(Y(cur) - Y(a)), color: s.c, width: lw, alpha });
+        return;
+      }
+      case 'oval': {
+        const cur = [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p];
+        out.push({ t: 'strokeOval', cx: (X(a) + X(cur)) / 2, cy: (Y(a) + Y(cur)) / 2, rx: Math.abs(X(cur) - X(a)) / 2, ry: Math.abs(Y(cur) - Y(a)) / 2, color: s.c, width: lw, alpha });
+        return;
+      }
+      default: {
+        if (s.p.length === 1) {
+          out.push({ t: 'circle', x: X(a), y: Y(a), r: Math.max(0.5, (lw / 2) * p), color: s.c, alpha });
+        } else {
+          const pts = truncatePolyline(s.p, p);
+          if (pts.length >= 2) out.push({ t: 'polyline', points: pts.map((o) => [X(o), Y(o)]), color: s.c, width: lw, alpha });
+        }
+      }
+    }
+  }
+
+  function replayOps(strokes, W, H, atMs, opts) {
+    const tl = buildReplayTimeline(strokes, opts);
+    const out = [];
+    tl.staticStrokes.forEach((s) => strokeOps(s, W, H, out));
+    tl.items.forEach((it) => {
+      if (atMs <= it.startMs) return;
+      if (atMs >= it.endMs) strokeOps(it.stroke, W, H, out);
+      else replayStrokeOps(it.stroke, W, H, (atMs - it.startMs) / (it.endMs - it.startMs), out);
+    });
+    return out;
+  }
+
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
   /** 繪圖指令 → SVG */
@@ -413,7 +715,8 @@
           return '<rect x="' + f(o.x) + '" y="' + f(o.y) + '" width="' + f(o.w) + '" height="' + f(o.h) + '" rx="3" fill="' + o.color + '"' + op(o.alpha, 'fill-opacity') + '/>';
         case 'text':
           return '<text x="' + f(o.x) + '" y="' + f(o.y) + '" fill="' + o.color + '" font-size="' + f(o.size) + '" font-weight="700"' +
-            (o.align === 'center' ? ' text-anchor="middle"' : '') + ' dominant-baseline="' + (o.baseline === 'middle' ? 'central' : 'hanging') + '">' + esc(o.text) + '</text>';
+            (o.align === 'center' ? ' text-anchor="middle"' : '') + ' dominant-baseline="' + (o.baseline === 'middle' ? 'central' : 'hanging') + '"' +
+            op(o.alpha, 'fill-opacity') + '>' + esc(o.text) + '</text>';
         case 'dash':
           return '<rect x="' + f(o.x) + '" y="' + f(o.y) + '" width="' + f(o.w) + '" height="' + f(o.h) + '" fill="none" stroke="' + o.color + '" stroke-width="1.5" stroke-dasharray="5 4"/>';
         default:
@@ -431,10 +734,12 @@
   const api = {
     TOOLS, KINDS, COLORS, WIDTHS, TEXT_SIZES, HUA, HUA_COLORS, STAMPS, MAX_STROKES, MAX_POINTS, MAX_TEXT, MAX_STAMP, MAX_TOTAL_POINTS, SIMPLIFY_EPS,
     MAX_LAYERS, MAX_LAYER_NAME, DEFAULT_LAYER, LAYER_SUGGEST, LASER_HOLD, LASER_FADE,
+    REPLAY_MAX_GAP, REPLAY_DEFAULT_GAP, REPLAY_SPEEDS,
     simplify, totalPoints, canAdd, finish, strokeOf, strokesOf, layersOf, docOf, isDefaultLayers, isEmptyDoc, toJson, visibleStrokes,
     addLayer, renameLayer, setLayerHidden, deleteLayer, suggestLayerName,
     textEm, fontRatio, palaceCell, cellCenter, snapFly, flyGeom, laserAlpha, nextStampNumber, translate, hitStroke,
     renderOps, opsBounds, opsToSvg, toSvg,
+    replayDurationMs, nextStrokeTiming, buildReplayTimeline, replayStrokeOps, replayOps,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ZiweiAnnotate = api;

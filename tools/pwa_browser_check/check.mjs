@@ -202,11 +202,20 @@ try {
     pick('stylus');
     const layersRow = !!bar().querySelector('[data-draw="layerAdd"]') && !!bar().querySelector('[data-draw="layer"][data-v="0"]');
     pick('done');
-    return { fly, laserOn, laserOff, fingerNoDraw, penDraws, stylusHint, layersRow, stylusPref: JSON.parse(localStorage.getItem('ziwei.prefs') || '{}').annoStylusOnly };
+    // 0.75.0：筆跡回放控制列（播放／暫停、單步、倍速、結束）
+    document.querySelector('#zoomBar [data-z="annoReplay"]').click();
+    const replayBarOn = !!document.getElementById('annoReplayBar');
+    bar().querySelector('[data-draw="rpNext"]').click();
+    const replayStatus = document.getElementById('annoReplayStatus')?.textContent || '';
+    bar().querySelector('[data-draw="rpSpeed"][data-v="2"]').click();
+    bar().querySelector('[data-draw="rpClose"]').click();
+    const replayBarOff = !document.getElementById('annoReplayBar');
+    return { fly, laserOn, laserOff, fingerNoDraw, penDraws, stylusHint, layersRow, replayBarOn, replayStatus, replayBarOff, stylusPref: JSON.parse(localStorage.getItem('ziwei.prefs') || '{}').annoStylusOnly };
   })()`);
-  check('真瀏覽器畫筆：飛化箭頭吸附宮位與四化標籤、雷射筆約 2 秒淡掉、只用觸控筆時手指不畫、觸控筆照畫、圖層列',
+  check('真瀏覽器畫筆：飛化箭頭吸附宮位與四化標籤、雷射筆約 2 秒淡掉、只用觸控筆時手指不畫、觸控筆照畫、圖層列、筆跡回放',
     annoCase?.fly?.label && annoCase.fly.color && annoCase.laserOn && annoCase.laserOff && annoCase.fingerNoDraw && annoCase.penDraws &&
-    annoCase.stylusHint && annoCase.layersRow && annoCase.stylusPref === false, JSON.stringify(annoCase));
+    annoCase.stylusHint && annoCase.layersRow && annoCase.replayBarOn && annoCase.replayStatus.includes('筆') && annoCase.replayBarOff &&
+    annoCase.stylusPref === false, JSON.stringify(annoCase));
 
   // 3. 改 sw.js 版號 → 檢查更新 → 出現提示；按重新整理 → 提示消失
   const ancient = await ev(`(() => { document.getElementById('date').value='1600-01-01'; document.getElementById('time').value='12:00'; document.getElementById('place').value=''; document.getElementById('year').value='2026'; document.getElementById('form').dispatchEvent(new Event('submit', {bubbles:true,cancelable:true})); return {year:document.getElementById('year').value,hint:document.getElementById('hint').textContent,cells:document.querySelectorAll('.cell').length}; })()`);
@@ -561,6 +570,7 @@ try {
     } finally { URL.createObjectURL=create; HTMLAnchorElement.prototype.click=click; }
     const encText = encBlob ? await encBlob.text() : '';
     const isEnc = ZiweiBackupCrypto.isEncrypted(encText);
+    const encIterOk = isEnc && JSON.parse(encText).iterations === 300000;
     let wrongKind = '', decOk = false;
     try { await ZiweiBackupCrypto.decryptBackup(encText, 'wrong-pw'); } catch (e) { wrongKind = e.kind || ''; }
     if (isEnc) {
@@ -569,11 +579,17 @@ try {
       decOk = restored.kind === 'full' && restored.records.some(r => r.id === 'retain') &&
         restored.snapshots.some(s => s.id === 'a1' && s.answer === '既有回答');
     }
-    return { term: termText.includes('最近交節：立春') && termText.includes('2026-02-04 04:02'), lichunOn, tplSaved, ivText, archivedVisible, isEnc, wrongKind, decOk };
+    // 5. PWA 本機自動還原點（方案 A）：立即建立並出現在備份狀態清單
+    __researchTool(4, 'backupStatusBtn');
+    document.querySelector('[data-act="autoSnapNow"]').click();
+    const autoSnapOk = document.getElementById('sheetContent').textContent.includes('已建立本機還原點') &&
+      ZiweiAutoBackup.listSnapshots((k) => localStorage.getItem(k)).length >= 1;
+    document.getElementById('close').click();
+    return { term: termText.includes('最近交節：立春') && termText.includes('2026-02-04 04:02'), lichunOn, tplSaved, ivText, archivedVisible, isEnc, encIterOk, wrongKind, decOk, autoSnapOk };
   })()`);
   check('真瀏覽器精確節氣交界比較顯示立春 04:02 並可切換立春換年預覽', v38?.term && v38?.lichunOn, JSON.stringify(v38));
   check('真瀏覽器整合報告範本保存與複習卡自訂間隔／封存皆正常', v38?.tplSaved && v38?.ivText && v38?.archivedVisible, JSON.stringify(v38));
-  check('真瀏覽器 WebCrypto 密碼加密備份可匯出、拒錯密碼並正確解密', v38?.isEnc && v38?.wrongKind === 'wrongPassword' && v38?.decOk, JSON.stringify(v38));
+  check('真瀏覽器 WebCrypto 密碼加密備份（300,000 迭代）可匯出、拒錯密碼、正確解密並建立本機還原點', v38?.isEnc && v38?.encIterOk && v38?.wrongKind === 'wrongPassword' && v38?.decOk && v38?.autoSnapOk, JSON.stringify(v38));
   const pcalUi = await ev(`(async () => {
     document.getElementById('perpetualCalBtn').click();
     const hero = !!document.getElementById('pcalSolarHero');

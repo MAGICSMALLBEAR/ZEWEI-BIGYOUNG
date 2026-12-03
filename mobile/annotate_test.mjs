@@ -148,6 +148,33 @@ check(laserCases.find(([ms]) => ms === 1500)[1] === 0.5, '雷射筆 1.5 秒時�
 const svg = A.toSvg(rich.concat([{ k: 'hl', c: '#6a1b9a', w: 0.007, p: [[0, 0], [1, 1]] }, { k: 'text', c: '#000000', w: 0.007, p: [[0, 0]], t: '<b>&' }]), 400, 500, null, { selected: 5 });
 ['<polyline', '<rect', '<ellipse', '<text', '<path', '<circle', 'stroke-opacity="0.35"', '&lt;b&gt;&amp;', 'stroke-dasharray', 'text-anchor="middle"', 'fill-opacity="0.82"'].forEach((k) => check(svg.includes(k), 'SVG 缺 ' + k));
 
+// ---------------------------------------------------------------- 0.75.0：筆跡回放（N10 第一步）
+const replayStrokes = [
+  { k: 'pen', c: '#d32f2f', w: 0.007, p: [[0.1, 0.1], [0.3, 0.1], [0.3, 0.3]], at: 0, du: 400 },
+  { k: 'hl', c: '#ef6c00', w: 0.007, p: [[0.4, 0.4]], l: 1, at: 600, du: 200 },
+  { k: 'arrow', c: '#1565c0', w: 0.007, p: [[0.2, 0.6], [0.8, 0.6]], at: 50000, du: 500 },
+  { k: 'fly', c: '#107c41', w: 0.007, p: [[0.125, 0.125], [0.875, 0.625]], t: '祿', l: 2 },
+  { k: 'rect', c: '#2e7d32', w: 0.004, p: [[0.5, 0.5], [0.7, 0.7]] },
+  { k: 'oval', c: '#6a1b9a', w: 0.004, p: [[0.1, 0.7], [0.3, 0.9]] },
+  { k: 'text', c: '#212121', w: 0.007, p: [[0.5, 0.2]], t: '重點', at: 51000, du: 0 },
+  { k: 'stamp', c: '#d32f2f', w: 0.007, p: [[0.7, 0.2]], t: '1', l: 1 },
+];
+const replayLayers = [{ n: '本命', h: false }, { n: '大限', h: true }, { n: '流年', h: false }];
+const tlAll = A.buildReplayTimeline(replayStrokes, { layers: replayLayers });
+const tlOnly = A.buildReplayTimeline(replayStrokes, { layers: replayLayers, onlyLayers: [2] });
+const timingCases = [
+  A.nextStrokeTiming([], 'pen', 1000, 1450, null),
+  A.nextStrokeTiming([{ k: 'pen', at: 0, du: 450 }], 'line', 2000, 2320, 1450),
+  A.nextStrokeTiming([{ k: 'pen', at: 0, du: 450 }], 'text', 99000, 99000, 1450),
+  A.nextStrokeTiming([{ k: 'pen', at: 200, du: 300 }], 'stamp', 5000, 5050, null),
+];
+const replayFrameTimes = [0, 200, 400, 2350, 2915, 3325, 3875, 4360, tlAll.totalMs];
+const replayFrames = replayFrameTimes.map((ms) => ({ ms, ops: A.replayOps(replayStrokes, 400, 500, ms, { layers: replayLayers }) }));
+const replayOnlyFrames = [0, 175, tlOnly.totalMs].map((ms) => ({ ms, ops: A.replayOps(replayStrokes, 400, 500, ms, { layers: replayLayers, onlyLayers: [2] }) }));
+check(tlAll.items.length === 6 && tlAll.items[1].startMs === 1900, '長停頓應壓縮至 1500ms：' + JSON.stringify(tlAll.items.map((x) => [x.startMs, x.endMs])));
+check(tlOnly.items.length === 1 && tlOnly.staticStrokes.length === 5, 'onlyLayers 應保留其餘可見圖層為靜態底圖');
+check(A.opsToSvg(replayFrames[7].ops, 400, 500).includes('fill-opacity='), '文字／印章漸顯 SVG 應包含 fill-opacity');
+
 const fixture = ({
   note: '畫筆標註兩端對跑（node mobile/annotate_test.mjs --write 重寫）；像素位置四捨五入到小數 2 位',
   rich, layers3,
@@ -163,6 +190,15 @@ const fixture = ({
   textEm: round(emCases),
   hit: hitCases,
   ops: round(opsCases),
+  replay: {
+    strokes: replayStrokes,
+    layers: replayLayers,
+    timingCases,
+    tlAll: { totalMs: tlAll.totalMs, spans: tlAll.items.map((x) => [x.startMs, x.endMs]), staticCount: tlAll.staticStrokes.length },
+    tlOnly: { totalMs: tlOnly.totalMs, spans: tlOnly.items.map((x) => [x.startMs, x.endMs]), staticCount: tlOnly.staticStrokes.length },
+    frames: round(replayFrames),
+    onlyFrames: round(replayOnlyFrames),
+  },
 });
 const text = JSON.stringify(fixture, null, 1) + '\n';
 if (process.argv.includes('--write')) {

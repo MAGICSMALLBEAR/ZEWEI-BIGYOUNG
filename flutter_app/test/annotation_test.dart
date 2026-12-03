@@ -17,6 +17,8 @@ Map<String, dynamic> _js(Stroke s) => {
       'l': s.layer,
       if (s.size != null) 'f': s.size,
       if (s.bg) 'b': true,
+      if (s.at != null) 'at': s.at,
+      if (s.du != null) 'du': s.du,
     };
 Map<String, dynamic> _jsLayer(AnnoLayer l) => {'n': l.name, 'h': l.hidden};
 Map<String, dynamic> _geom(FlyGeom g) => {'x1': g.x1, 'y1': g.y1, 'x2': g.x2, 'y2': g.y2, 'mx': g.mx, 'my': g.my, 'r': g.r};
@@ -275,5 +277,92 @@ void main() {
         _same(got[c['name']], c['ops'], '${c['name']}');
       }
     });
+
+    test('筆跡回放時間軸與影格指令與 PWA 逐值一致', () {
+      final rp = fx['replay'] as Map<String, dynamic>;
+      final rpStrokes = _strokes(rp['strokes']);
+      final rpLayers = _layers(rp['layers']);
+
+      final t0 = nextStrokeTiming(const [], 'pen', 1000, 1450);
+      final t1 = nextStrokeTiming([const Stroke('pen', 0, 0.007, [Offset.zero], '', 0, null, false, 0, 450)], 'line', 2000, 2320, prevUpMs: 1450);
+      final t2 = nextStrokeTiming([const Stroke('pen', 0, 0.007, [Offset.zero], '', 0, null, false, 0, 450)], 'text', 99000, 99000, prevUpMs: 1450);
+      final t3 = nextStrokeTiming([const Stroke('pen', 0, 0.007, [Offset.zero], '', 0, null, false, 200, 300)], 'stamp', 5000, 5050);
+      final gotTiming = [
+        {'at': t0.at, 'du': t0.du},
+        {'at': t1.at, 'du': t1.du},
+        {'at': t2.at, 'du': t2.du},
+        {'at': t3.at, 'du': t3.du},
+      ];
+      _same(gotTiming, rp['timingCases'], 'timingCases');
+
+      final tlAll = buildReplayTimeline(rpStrokes, layers: rpLayers);
+      final tlOnly = buildReplayTimeline(rpStrokes, layers: rpLayers, onlyLayers: const {2});
+      _same({
+        'totalMs': tlAll.totalMs,
+        'spans': [for (final it in tlAll.items) [it.startMs, it.endMs]],
+        'staticCount': tlAll.staticStrokes.length,
+      }, rp['tlAll'], 'tlAll');
+      _same({
+        'totalMs': tlOnly.totalMs,
+        'spans': [for (final it in tlOnly.items) [it.startMs, it.endMs]],
+        'staticCount': tlOnly.staticStrokes.length,
+      }, rp['tlOnly'], 'tlOnly');
+
+      for (final f in rp['frames'] as List) {
+        final ms = (f['ms'] as num).toInt();
+        _same(replayOps(rpStrokes, 400, 500, ms, layers: rpLayers), f['ops'], 'frame@$ms');
+      }
+      for (final f in rp['onlyFrames'] as List) {
+        final ms = (f['ms'] as num).toInt();
+        _same(replayOps(rpStrokes, 400, 500, ms, layers: rpLayers, onlyLayers: const {2}), f['ops'], 'onlyFrame@$ms');
+      }
+    });
+  });
+
+  test('AnnotationController 回放控制：播放、暫停、倍速、單步、圖層限定與結束', () {
+    final c = AnnotationController()
+      ..loadSilently([
+        const Stroke('pen', 0xFFD32F2F, 0.007, [Offset(0.1, 0.1), Offset(0.3, 0.1)], '', 0, null, false, 0, 400),
+        const Stroke('line', 0xFF1565C0, 0.007, [Offset(0.2, 0.2), Offset(0.5, 0.5)], '', 1, null, false, 600, 300),
+      ], const [
+        AnnoLayer('底層'),
+        AnnoLayer('新增層'),
+      ]);
+    expect(c.canReplay, isTrue);
+    c.startReplay();
+    expect(c.replaying, isTrue);
+    expect(c.replayPlaying, isTrue);
+    expect(c.replayCount, 2);
+    expect(c.replayTotalMs, 900);
+
+    c.setReplaySpeed(2.0);
+    c.tickReplay(100);
+    expect(c.replayMs, 200);
+    expect(c.replayIndex, 1);
+
+    c.stepReplay(1);
+    expect(c.replayPlaying, isFalse);
+    expect(c.replayMs, 400);
+    c.stepReplay(1);
+    expect(c.replayMs, 900);
+    c.stepReplay(-1);
+    expect(c.replayMs, 400);
+
+    c.toggleReplayPlay();
+    expect(c.replayPlaying, isTrue);
+    c.tickReplay(300);
+    expect(c.replayMs, 900);
+    expect(c.replayPlaying, isFalse, reason: '播到結尾自動暫停');
+
+    c.restartReplay();
+    expect(c.replayMs, 0);
+    expect(c.replayPlaying, isTrue);
+
+    c.startReplay(onlyLayers: const {1});
+    expect(c.replayCount, 1);
+    expect(c.replayTimeline.staticStrokes, hasLength(1));
+
+    c.stopReplay();
+    expect(c.replaying, isFalse);
   });
 }

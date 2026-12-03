@@ -2636,9 +2636,9 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
     globalThis.URL.createObjectURL = (b) => { encBlob = b; return 'blob:enc'; };
     store.sheet.handlers.click({ target: { id: '', closest: (sel) => sel === '[data-tool]' ? { dataset: { tool: 'exportEncryptedBtn' } } : null } });
     check(store.sheetContent.innerHTML.includes('密碼加密備份'), '開啟密碼加密備份介面');
-    el('encPass').value = '123'; el('encPass2').value = '123';
+    el('encPass').value = '1234567'; el('encPass2').value = '1234567';
     act({ act: 'encExportGo' });
-    check(el('encErr').textContent.includes('至少 4 個字元'), '短密碼應被擋下');
+    check(el('encErr').textContent.includes('至少 8 個字元'), '短密碼應被擋下');
     el('encPass').value = 'MyVault#2026'; el('encPass2').value = 'OtherPass';
     act({ act: 'encExportGo' });
     check(el('encErr').textContent.includes('不一致'), '密碼不一致應提示');

@@ -9,8 +9,8 @@ import 'network_request.dart';
 Future<String> prepareWebDavPayload(String plainBackup,
     {required bool encrypt, required String encryptPassword}) async {
   if (!encrypt) return plainBackup;
-  if (encryptPassword.length < 4) {
-    throw const FormatException('已勾選雲端端對端加密，請先輸入至少 4 個字元的加密密碼');
+  if (encryptPassword.length < BackupCrypto.minPasswordLength) {
+    throw const FormatException('已勾選雲端端對端加密，請先輸入至少 ${BackupCrypto.minPasswordLength} 個字元的加密密碼');
   }
   return BackupCrypto.encryptBackupAsync(plainBackup, encryptPassword);
 }

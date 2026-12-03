@@ -53,8 +53,16 @@ extension _LessonUi on _ChartPageState {
         hidden: [for (var k = 0; k < _annot.layers.length; k++) if (_annot.layers[k].hidden) k],
       );
 
-  /// 套用一步：流年流月、選宮與飛星、逐步揭露、筆跡圖層
-  void _applyLessonStep(LessonStep s) {
+  /// 講解步驟是否自動回放新出現圖層筆跡（預設關閉）
+  bool get _lessonAutoReplay => _library.settings['lessonAutoReplay'] == true;
+
+  /// 套用一步：流年流月、選宮與飛星、逐步揭露、筆跡圖層（可視設定回放新出現的圖層）
+  void _applyLessonStep(LessonStep s, {Set<int>? prevVisible}) {
+    final beforeVisible = prevVisible ??
+        {
+          for (var k = 0; k < _annot.layers.length; k++)
+            if (!_annot.layers[k].hidden) k
+        };
     _year = s.year;
     _yearCtrl.text = s.year?.toString() ?? '';
     _fm = s.year == null ? null : s.month;
@@ -69,13 +77,25 @@ extension _LessonUi on _ChartPageState {
     _reveal = s.reveal;
     _annot.setHiddenLayers(s.hidden.toSet());
     _rebuild();
+    final afterVisible = {
+      for (var k = 0; k < _annot.layers.length; k++)
+        if (!_annot.layers[k].hidden) k
+    };
+    final newlyShown = afterVisible.difference(beforeVisible);
+    if (_lessonAutoReplay &&
+        newlyShown.isNotEmpty &&
+        _annot.strokes.any((st) => newlyShown.contains(st.layer))) {
+      _annot.startReplay(onlyLayers: newlyShown);
+    } else if (_annot.replaying) {
+      _annot.stopReplay();
+    }
   }
 
   void _startLesson([int at = 0]) {
     final steps = _lessonSteps;
     if (steps.isEmpty) return;
     _lessonAt = at.clamp(0, steps.length - 1);
-    _applyLessonStep(steps[_lessonAt!]);
+    _applyLessonStep(steps[_lessonAt!], prevVisible: const {});
   }
 
   void _stepLesson(int delta) {
@@ -90,6 +110,7 @@ extension _LessonUi on _ChartPageState {
   void _endLesson() => _refresh(() {
         _lessonAt = null;
         _reveal = null;
+        if (_annot.replaying) _annot.stopReplay();
       });
 
   Future<String?> _askLessonNote([String initial = '']) {
@@ -178,6 +199,18 @@ extension _LessonUi on _ChartPageState {
         ]),
         if (steps.isEmpty)
           Padding(padding: const EdgeInsets.only(top: 12), child: Text('還沒有步驟', style: muted)),
+        SwitchListTile(
+          key: const ValueKey('lesson-auto-replay'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: const Text('切步時自動回放新圖層筆跡'),
+          subtitle: Text('開啟後，切換講解步驟會重播該步新顯示圖層的筆跡', style: muted),
+          value: _lessonAutoReplay,
+          onChanged: (v) async {
+            await _setBoardFlag('lessonAutoReplay', v);
+            if (ctx.mounted) setSheet(() {});
+          },
+        ),
         for (var i = 0; i < steps.length; i++)
           ListTile(
             key: ValueKey('lesson-step-$i'),
@@ -248,6 +281,16 @@ extension _LessonUi on _ChartPageState {
             if (note.isNotEmpty)
               Text(note, key: const ValueKey('lesson-note'), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
           ]),
+        ),
+        IconButton(
+          key: const ValueKey('lesson-bar-auto-replay'),
+          tooltip: _lessonAutoReplay ? '切步自動回放：開' : '切步自動回放：關',
+          icon: Icon(
+            Icons.slow_motion_video,
+            size: 20,
+            color: _lessonAutoReplay ? Theme.of(context).colorScheme.primary : null,
+          ),
+          onPressed: () => _setBoardFlag('lessonAutoReplay', !_lessonAutoReplay),
         ),
         IconButton(
           key: const ValueKey('lesson-next'),

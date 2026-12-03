@@ -54,13 +54,17 @@ const layerSuggestions = ['本命', '大限', '流年', '流月', '流日', '補
 /// 雷射筆：放開後停留 1.2 秒，再 0.6 秒淡出
 const laserHoldMs = 1200, laserFadeMs = 600;
 
+/// 筆跡回放：兩筆間最長停頓、無時間戳舊筆跡預設間隔與倍速選項
+const replayMaxGapMs = 1500, replayDefaultGapMs = 200;
+const replaySpeeds = <double>[0.5, 1.0, 2.0, 4.0];
+
 double _r4(double v) => (v * 10000).roundToDouble() / 10000;
 double _len(double x, double y) => math.sqrt(x * x + y * y);
 String _hex(int c) => '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
 class Stroke {
   const Stroke(this.kind, this.color, this.width, this.points,
-      [this.text = '', this.layer = 0, this.size, this.bg = false]);
+      [this.text = '', this.layer = 0, this.size, this.bg = false, this.at, this.du]);
 
   /// pen／hl／arrow／line／rect／oval／text／fly／stamp（雷射筆 laser 只在畫面上，不存檔）
   final String kind;
@@ -84,11 +88,37 @@ class Stroke {
   /// 文字加底色
   final bool bg;
 
+  /// 起筆時間偏移（毫秒，選填；舊筆跡為 null）
+  final int? at;
+
+  /// 繪製持續時間（毫秒，選填；text／stamp 可為 0）
+  final int? du;
+
   String get hex => _hex(color);
 
-  Stroke copyWith({int? color, double? width, List<Offset>? points, String? text, int? layer, double? size, bool? bg}) =>
-      Stroke(kind, color ?? this.color, width ?? this.width, points ?? this.points, text ?? this.text,
-          layer ?? this.layer, size ?? this.size, bg ?? this.bg);
+  Stroke copyWith({
+    int? color,
+    double? width,
+    List<Offset>? points,
+    String? text,
+    int? layer,
+    double? size,
+    bool? bg,
+    int? at,
+    int? du,
+  }) =>
+      Stroke(
+        kind,
+        color ?? this.color,
+        width ?? this.width,
+        points ?? this.points,
+        text ?? this.text,
+        layer ?? this.layer,
+        size ?? this.size,
+        bg ?? this.bg,
+        at ?? this.at,
+        du ?? this.du,
+      );
 
   Map<String, dynamic> toJson() => {
         'k': kind,
@@ -101,6 +131,8 @@ class Stroke {
         if (layer > 0) 'l': layer,
         if (size != null) 'f': _r4(size!),
         if (bg) 'b': true,
+        if (at != null) 'at': at,
+        if (du != null) 'du': du,
       };
 
   static Stroke? fromJson(dynamic j) {
@@ -120,7 +152,7 @@ class Stroke {
     if ((k == 'text' || k == 'stamp') && text.trim().isEmpty) return null;
     if (k == 'stamp' && text.runes.length > maxStampLength) return null;
     if (k == 'fly' && (pts.length != 2 || !annotationHua.contains(text))) return null;
-    final l = j['l'], f = j['f'];
+    final l = j['l'], f = j['f'], rawAt = j['at'], rawDu = j['du'];
     return Stroke(
       k,
       0xFF000000 | int.parse(c.substring(1), radix: 16),
@@ -130,6 +162,8 @@ class Stroke {
       l is int && l >= 0 && l < maxLayers ? l : 0,
       f is num && f >= 0.01 && f <= 0.2 ? f.toDouble() : null,
       j['b'] == true,
+      rawAt is int && rawAt >= 0 && rawAt <= 86400000 ? rawAt : null,
+      rawDu is int && rawDu >= 0 && rawDu <= 60000 ? rawDu : null,
     );
   }
 }
@@ -641,6 +675,177 @@ List<AnnoOp> annotationOps(List<Stroke> strokes, double W, double H,
   return out;
 }
 
+// ------------------------------------------------------------ 筆跡回放（同 annotate.js）
+class ReplayItem {
+  const ReplayItem(this.stroke, this.startMs, this.endMs);
+  final Stroke stroke;
+  final int startMs, endMs;
+}
+
+class ReplayTimeline {
+  const ReplayTimeline(this.items, this.staticStrokes, this.totalMs);
+  final List<ReplayItem> items;
+  final List<Stroke> staticStrokes;
+  final int totalMs;
+}
+
+int replayDurationMs(Stroke s) {
+  if (s.kind == 'text' || s.kind == 'stamp') return 220;
+  if (s.du != null) return s.du!.clamp(120, 60000);
+  return (s.kind == 'pen' || s.kind == 'hl') ? 450 : 350;
+}
+
+/// 計算下一筆的相對起筆時間與繪製時長（相鄰停頓夾在 0..1500ms）
+({int at, int du}) nextStrokeTiming(List<Stroke> existing, String kind, int downMs, int upMs, {int? prevUpMs}) {
+  final last = existing.isEmpty ? null : existing.last;
+  final baseAt = last != null && last.at != null ? last.at! + (last.du ?? 0) : 0;
+  final gap = prevUpMs != null
+      ? (downMs - prevUpMs).clamp(0, replayMaxGapMs)
+      : (last != null && last.at != null ? replayDefaultGapMs : 0);
+  final at = (baseAt + gap).clamp(0, 86400000);
+  final du = (kind == 'text' || kind == 'stamp') ? 0 : (upMs - downMs).clamp(0, 60000);
+  return (at: at, du: du);
+}
+
+ReplayTimeline buildReplayTimeline(List<Stroke> strokes, {List<AnnoLayer>? layers, Set<int>? onlyLayers}) {
+  final visible = visibleStrokes(strokes, layers ?? defaultAnnoLayers);
+  final useFilter = onlyLayers != null && onlyLayers.isNotEmpty;
+  final animated = <Stroke>[];
+  final staticStrokes = <Stroke>[];
+  for (final s in visible) {
+    if (!useFilter || onlyLayers.contains(s.layer)) {
+      animated.add(s);
+    } else {
+      staticStrokes.add(s);
+    }
+  }
+  final items = <ReplayItem>[];
+  for (var i = 0; i < animated.length; i++) {
+    final s = animated[i];
+    final dur = replayDurationMs(s);
+    int startMs;
+    if (i == 0) {
+      startMs = 0;
+    } else {
+      final prevS = animated[i - 1];
+      final prevItem = items[i - 1];
+      final gap = (prevS.at != null && s.at != null)
+          ? (s.at! - (prevS.at! + (prevS.du ?? replayDurationMs(prevS)))).clamp(0, replayMaxGapMs)
+          : replayDefaultGapMs;
+      startMs = prevItem.endMs + gap;
+    }
+    items.add(ReplayItem(s, startMs, startMs + dur));
+  }
+  return ReplayTimeline(items, staticStrokes, items.isEmpty ? 0 : items.last.endMs);
+}
+
+List<Offset> _truncatePolyline(List<Offset> pts, double p) {
+  if (pts.length <= 1 || p >= 1) return pts;
+  if (p <= 0) return [pts.first];
+  var total = 0.0;
+  final segs = <double>[];
+  for (var i = 1; i < pts.length; i++) {
+    final d = _len(pts[i].dx - pts[i - 1].dx, pts[i].dy - pts[i - 1].dy);
+    segs.add(d);
+    total += d;
+  }
+  if (total <= 1e-9) return pts;
+  final target = total * p;
+  var acc = 0.0;
+  final out = <Offset>[pts.first];
+  for (var i = 1; i < pts.length; i++) {
+    final seg = segs[i - 1];
+    if (acc + seg >= target) {
+      final t = seg > 0 ? (target - acc) / seg : 0.0;
+      final a = pts[i - 1], b = pts[i];
+      out.add(Offset(a.dx + (b.dx - a.dx) * t, a.dy + (b.dy - a.dy) * t));
+      break;
+    }
+    out.add(pts[i]);
+    acc += seg;
+  }
+  return out;
+}
+
+void replayStrokeOps(Stroke s, double W, double H, double progress, List<AnnoOp> out) {
+  final p = progress.clamp(0.0, 1.0);
+  if (p <= 0) return;
+  if (p >= 1) {
+    _strokeOps(s, W, H, out);
+    return;
+  }
+  double X(Offset o) => o.dx * W;
+  double Y(Offset o) => o.dy * H;
+  final sw = math.max(1.0, s.width * W), hl = s.kind == 'hl';
+  final lw = hl ? sw * 3 : sw;
+  final double alpha = hl ? 0.35 : 1;
+  final a = s.points.first, b = s.points.last, c = s.hex;
+  switch (s.kind) {
+    case 'text':
+    case 'stamp':
+      final tmp = <AnnoOp>[];
+      _strokeOps(s, W, H, tmp);
+      for (final op in tmp) {
+        final baseA = (op['alpha'] as num?)?.toDouble() ?? 1.0;
+        out.add({...op, 'alpha': baseA * p});
+      }
+    case 'fly':
+      final g = flyGeom(s, W, H);
+      final cx = g.x1 + (g.x2 - g.x1) * p, cy = g.y1 + (g.y2 - g.y1) * p;
+      out.add({'t': 'polyline', 'points': [[g.x1, g.y1], [cx, cy]], 'color': c, 'width': sw, 'alpha': 1});
+      if (p >= 0.85) {
+        final ha = ((p - 0.85) / 0.15).clamp(0.0, 1.0);
+        final head = _arrowHead(g.x1, g.y1, cx, cy, math.max(8.0, sw * 4));
+        if (head != null) out.add({'t': 'poly', 'points': head, 'color': c, 'alpha': ha});
+        out.add({'t': 'circle', 'x': g.mx, 'y': g.my, 'r': g.r, 'color': c, 'alpha': ha});
+        out.add({'t': 'text', 'x': g.mx, 'y': g.my, 'text': s.text, 'size': g.r * 1.3, 'color': '#ffffff', 'weight': 'bold', 'align': 'center', 'baseline': 'middle', 'alpha': ha});
+      }
+    case 'line':
+    case 'arrow':
+      final cur = Offset(a.dx + (b.dx - a.dx) * p, a.dy + (b.dy - a.dy) * p);
+      out.add({'t': 'polyline', 'points': [[X(a), Y(a)], [X(cur), Y(cur)]], 'color': c, 'width': lw, 'alpha': alpha});
+      if (s.kind == 'arrow' && p >= 0.85) {
+        final ha = ((p - 0.85) / 0.15).clamp(0.0, 1.0);
+        final head = _arrowHead(X(a), Y(a), X(cur), Y(cur), math.max(8.0, sw * 4));
+        if (head != null) out.add({'t': 'poly', 'points': head, 'color': c, 'alpha': ha});
+      }
+    case 'rect':
+      final cur = Offset(a.dx + (b.dx - a.dx) * p, a.dy + (b.dy - a.dy) * p);
+      out.add({'t': 'strokeRect', 'x': math.min(X(a), X(cur)), 'y': math.min(Y(a), Y(cur)), 'w': (X(cur) - X(a)).abs(), 'h': (Y(cur) - Y(a)).abs(), 'color': c, 'width': lw, 'alpha': alpha});
+    case 'oval':
+      final cur = Offset(a.dx + (b.dx - a.dx) * p, a.dy + (b.dy - a.dy) * p);
+      out.add({'t': 'strokeOval', 'cx': (X(a) + X(cur)) / 2, 'cy': (Y(a) + Y(cur)) / 2, 'rx': (X(cur) - X(a)).abs() / 2, 'ry': (Y(cur) - Y(a)).abs() / 2, 'color': c, 'width': lw, 'alpha': alpha});
+    default:
+      if (s.points.length == 1) {
+        out.add({'t': 'circle', 'x': X(a), 'y': Y(a), 'r': math.max(0.5, (lw / 2) * p), 'color': c, 'alpha': alpha});
+      } else {
+        final pts = _truncatePolyline(s.points, p);
+        if (pts.length >= 2) {
+          out.add({'t': 'polyline', 'points': [for (final o in pts) [X(o), Y(o)]], 'color': c, 'width': lw, 'alpha': alpha});
+        }
+      }
+  }
+}
+
+List<AnnoOp> replayOps(List<Stroke> strokes, double W, double H, int atMs,
+    {List<AnnoLayer>? layers, Set<int>? onlyLayers}) {
+  final tl = buildReplayTimeline(strokes, layers: layers, onlyLayers: onlyLayers);
+  final out = <AnnoOp>[];
+  for (final s in tl.staticStrokes) {
+    _strokeOps(s, W, H, out);
+  }
+  for (final it in tl.items) {
+    if (atMs <= it.startMs) continue;
+    if (atMs >= it.endMs) {
+      _strokeOps(it.stroke, W, H, out);
+    } else {
+      final p = (atMs - it.startMs) / (it.endMs - it.startMs);
+      replayStrokeOps(it.stroke, W, H, p, out);
+    }
+  }
+  return out;
+}
+
 Color _opColor(dynamic hex, [dynamic alpha]) {
   final c = Color(0xFF000000 | int.parse((hex as String).substring(1), radix: 16));
   final a = (alpha as num?)?.toDouble() ?? 1;
@@ -650,19 +855,38 @@ Color _opColor(dynamic hex, [dynamic alpha]) {
 /// 畫筆跡（[preview] 為正在畫的那一筆）
 class AnnotationPainter extends CustomPainter {
   AnnotationPainter(this.strokes,
-      {this.preview, this.layers, this.selected, this.laser = const [], this.laserAlpha = 1});
+      {this.preview,
+      this.layers,
+      this.selected,
+      this.laser = const [],
+      this.laserAlpha = 1,
+      this.replaying = false,
+      this.replayMs = 0,
+      this.replayOnlyLayers});
   final List<Stroke> strokes;
   final Stroke? preview;
   final List<AnnoLayer>? layers;
   final int? selected;
   final List<Stroke> laser;
   final double laserAlpha;
+  final bool replaying;
+  final int replayMs;
+  final Set<int>? replayOnlyLayers;
 
   @override
   void paint(Canvas canvas, Size size) {
-    paintOps(canvas,
-        annotationOps(strokes, size.width, size.height,
-            layers: layers, preview: preview, laser: laser, laserAlpha: laserAlpha, selected: selected));
+    paintOps(
+      canvas,
+      replaying
+          ? replayOps(strokes, size.width, size.height, replayMs,
+              layers: layers, onlyLayers: replayOnlyLayers)
+          : annotationOps(strokes, size.width, size.height,
+              layers: layers,
+              preview: preview,
+              laser: laser,
+              laserAlpha: laserAlpha,
+              selected: selected),
+    );
   }
 
   static void paintOps(Canvas canvas, List<AnnoOp> ops) {
@@ -708,7 +932,7 @@ class AnnotationPainter extends CustomPainter {
           final tp = TextPainter(
             text: TextSpan(
                 text: o['text'] as String,
-                style: TextStyle(fontSize: n(o, 'size'), color: _opColor(o['color']), fontWeight: FontWeight.w700, height: 1.2)),
+                style: TextStyle(fontSize: n(o, 'size'), color: _opColor(o['color'], o['alpha']), fontWeight: FontWeight.w700, height: 1.2)),
             textDirection: TextDirection.ltr,
           )..layout();
           final x = o['align'] == 'center' ? n(o, 'x') - tp.width / 2 : n(o, 'x');
@@ -778,6 +1002,110 @@ class AnnotationController extends ChangeNotifier {
   /// 切換「只用觸控筆」時（存設定用）
   void Function(bool)? onStylusOnlyChanged;
 
+  // ---------------------------------------------------------- 筆跡回放
+  bool replaying = false, replayPlaying = false;
+  int replayMs = 0, replayTotalMs = 0;
+  double replaySpeed = 1.0;
+  Set<int>? replayOnlyLayers;
+  ReplayTimeline? _replayTimeline;
+
+  ReplayTimeline get replayTimeline => _replayTimeline ?? const ReplayTimeline([], [], 0);
+  int get replayCount => replayTimeline.items.length;
+  int get replayIndex {
+    if (!replaying) return 0;
+    var count = 0;
+    for (final it in replayTimeline.items) {
+      if (replayMs > it.startMs) count++;
+    }
+    return count;
+  }
+
+  bool get canReplay => visibleStrokes(strokes, layers).isNotEmpty;
+
+  void _clearReplayFields() {
+    replaying = false;
+    replayPlaying = false;
+    replayMs = 0;
+    replayTotalMs = 0;
+    replayOnlyLayers = null;
+    _replayTimeline = null;
+  }
+
+  void startReplay({Set<int>? onlyLayers}) {
+    final tl = buildReplayTimeline(strokes, layers: layers, onlyLayers: onlyLayers);
+    if (tl.items.isEmpty) {
+      stopReplay();
+      return;
+    }
+    editing = false;
+    visible = true;
+    selected = null;
+    moving = null;
+    preview = null;
+    laser = const [];
+    laserMs = null;
+    replaying = true;
+    replayPlaying = true;
+    replayMs = 0;
+    replayTotalMs = tl.totalMs;
+    replayOnlyLayers = onlyLayers;
+    _replayTimeline = tl;
+    notifyListeners();
+  }
+
+  void toggleReplayPlay() {
+    if (!replaying) return;
+    if (!replayPlaying && replayMs >= replayTotalMs) replayMs = 0;
+    replayPlaying = !replayPlaying;
+    notifyListeners();
+  }
+
+  void restartReplay() {
+    if (!replaying) return;
+    replayMs = 0;
+    replayPlaying = true;
+    notifyListeners();
+  }
+
+  void seekReplay(int ms) {
+    if (!replaying) return;
+    replayMs = ms.clamp(0, replayTotalMs);
+    notifyListeners();
+  }
+
+  void stepReplay(int delta) {
+    final items = replayTimeline.items;
+    if (!replaying || items.isEmpty) return;
+    replayPlaying = false;
+    if (delta > 0) {
+      final hit = items.where((it) => it.endMs > replayMs).firstOrNull;
+      replayMs = hit?.endMs ?? replayTotalMs;
+    } else if (delta < 0) {
+      final hit = items.where((it) => it.endMs < replayMs).lastOrNull;
+      replayMs = hit?.endMs ?? 0;
+    }
+    notifyListeners();
+  }
+
+  void setReplaySpeed(double s) {
+    replaySpeed = s;
+    notifyListeners();
+  }
+
+  void stopReplay() {
+    if (!replaying) return;
+    _clearReplayFields();
+    notifyListeners();
+  }
+
+  void tickReplay(int dtMs) {
+    if (!replaying || !replayPlaying) return;
+    final adv = math.max(1, (dtMs * replaySpeed).round());
+    replayMs = (replayMs + adv).clamp(0, replayTotalMs);
+    if (replayMs >= replayTotalMs) replayPlaying = false;
+    notifyListeners();
+  }
+
   AnnoDoc get doc => AnnoDoc(strokes, layers);
 
   /// 換盤時載入，不通知（由畫面重建時一併畫出）
@@ -793,6 +1121,7 @@ class AnnotationController extends ChangeNotifier {
     laser = const [];
     laserMs = null;
     limitHit = false;
+    _clearReplayFields();
   }
 
   bool get canUndo => _undo.isNotEmpty;
@@ -817,6 +1146,7 @@ class AnnotationController extends ChangeNotifier {
     preview = null;
     moving = null;
     limitHit = false;
+    _clearReplayFields();
     _fix();
     notifyListeners();
     onChanged?.call(doc);
@@ -828,6 +1158,7 @@ class AnnotationController extends ChangeNotifier {
     selected = null;
     moving = null;
     limitHit = false;
+    _clearReplayFields();
     _fix();
     notifyListeners();
     onChanged?.call(doc);
@@ -893,7 +1224,10 @@ class AnnotationController extends ChangeNotifier {
     this.stamp = stamp ?? this.stamp;
     this.editing = editing ?? this.editing;
     this.visible = visible ?? this.visible;
-    if (this.editing) this.visible = true;
+    if (this.editing) {
+      this.visible = true;
+      _clearReplayFields();
+    }
     if (!this.editing) {
       selected = null;
       moving = null;
@@ -1097,15 +1431,39 @@ class _AnnotationLayerState extends State<AnnotationLayer> {
   Offset? _start;
   final _pts = <Offset>[];
   bool _moved = false, _dragSel = false;
-  int? _pointer;
-  Timer? _laserTimer;
+  int? _pointer, _downMs, _lastUpMs;
+  Timer? _laserTimer, _replayTimer;
 
   AnnotationController get c => widget.controller;
 
   @override
+  void initState() {
+    super.initState();
+    c.addListener(_onController);
+  }
+
+  @override
   void dispose() {
+    c.removeListener(_onController);
     _laserTimer?.cancel();
+    _replayTimer?.cancel();
     super.dispose();
+  }
+
+  void _onController() {
+    if (c.replaying && c.replayPlaying) {
+      _replayTimer ??= Timer.periodic(const Duration(milliseconds: 25), (_) {
+        if (!c.replaying || !c.replayPlaying) {
+          _replayTimer?.cancel();
+          _replayTimer = null;
+          return;
+        }
+        c.tickReplay(25);
+      });
+    } else if (_replayTimer != null) {
+      _replayTimer?.cancel();
+      _replayTimer = null;
+    }
   }
 
   void _ensureLaserTimer() {
@@ -1118,8 +1476,18 @@ class _AnnotationLayerState extends State<AnnotationLayer> {
     });
   }
 
-  Stroke _make(Offset a, Offset b) => Stroke(c.tool, c.color, c.width,
-      c.tool == 'pen' || c.tool == 'hl' ? List.of(_pts) : [a, b], '', c.active);
+  Stroke _timed(String kind, int color, double width, List<Offset> pts,
+      [String text = '', int layer = 0, double? size, bool bg = false]) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final t = nextStrokeTiming(c.strokes, kind, _downMs ?? now, now, prevUpMs: _lastUpMs);
+    _lastUpMs = now;
+    return Stroke(kind, color, width, pts, text, layer, size, bg, t.at, t.du);
+  }
+
+  Stroke _make(Offset a, Offset b, {bool timed = false}) {
+    final pts = c.tool == 'pen' || c.tool == 'hl' ? List.of(_pts) : [a, b];
+    return timed ? _timed(c.tool, c.color, c.width, pts, '', c.active) : Stroke(c.tool, c.color, c.width, pts, '', c.active);
+  }
 
   Stroke _flyPreview(Offset a, Offset p) {
     final ca = palaceCell(a)!;
@@ -1152,7 +1520,10 @@ class _AnnotationLayerState extends State<AnnotationLayer> {
                 layers: c.layers,
                 selected: c.editing ? c.selected : null,
                 laser: c.laser,
-                laserAlpha: c.laserAlphaNow),
+                laserAlpha: c.laserAlphaNow,
+                replaying: c.replaying,
+                replayMs: c.replayMs,
+                replayOnlyLayers: c.replayOnlyLayers),
           );
           if (!c.editing) return IgnorePointer(child: paint);
           void erase(Offset p) {
@@ -1169,6 +1540,7 @@ class _AnnotationLayerState extends State<AnnotationLayer> {
               if (c.tool == 'fly' && palaceCell(a) == null) return; // 飛化要從宮位開始拉
               _pointer = e.pointer;
               _start = a;
+              _downMs = DateTime.now().millisecondsSinceEpoch;
               _pts
                 ..clear()
                 ..add(a);
@@ -1225,18 +1597,18 @@ class _AnnotationLayerState extends State<AnnotationLayer> {
                 case 'text':
                   final t = (await widget.askText?.call())?.trim() ?? '';
                   if (t.isNotEmpty) {
-                    c.add(Stroke('text', c.color, c.width, [a],
+                    c.add(_timed('text', c.color, c.width, [a],
                         t.length > maxTextLength ? t.substring(0, maxTextLength) : t, c.active, c.textSize, c.textBg));
                   }
                 case 'stamp':
                   final t = c.stamp == '#' ? nextStampNumber(c.strokes, c.active) : c.stamp;
-                  c.add(Stroke('stamp', annotationHuaColors[t] ?? c.color, c.width, [a], t, c.active, c.textSize));
+                  c.add(_timed('stamp', annotationHuaColors[t] ?? c.color, c.width, [a], t, c.active, c.textSize));
                 case 'fly':
                   final snap = snapFly(a, p);
                   if (snap == null) {
                     c.setPreview(null);
                   } else {
-                    c.add(Stroke('fly', annotationHuaColors[c.flyHua]!, c.width, snap, c.flyHua, c.active));
+                    c.add(_timed('fly', annotationHuaColors[c.flyHua]!, c.width, snap, c.flyHua, c.active));
                   }
                 case 'laser':
                   if (_pts.length < maxPoints) _pts.add(p);
@@ -1246,12 +1618,12 @@ class _AnnotationLayerState extends State<AnnotationLayer> {
                 case 'hl':
                   // 和 PWA 一樣補上放開時的位置，避免少畫最後一小段
                   if (_pts.length < maxPoints) _pts.add(p);
-                  c.add(_make(a, p));
+                  c.add(_make(a, p, timed: true));
                 default:
                   if (!_moved) {
                     c.setPreview(null);
                   } else {
-                    c.add(_make(a, p));
+                    c.add(_make(a, p, timed: true));
                   }
               }
             },
@@ -1456,6 +1828,12 @@ class AnnotationToolbar extends StatelessWidget {
                   icon: const Icon(Icons.redo, size: 20),
                   onPressed: c.canRedo ? c.redo : null),
               IconButton(
+                  key: const ValueKey('anno-replay'),
+                  tooltip: '回放筆跡',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.play_circle_outline, size: 20),
+                  onPressed: c.canReplay ? () => c.startReplay() : null),
+              IconButton(
                   key: const ValueKey('anno-clear'),
                   tooltip: '全部清除',
                   visualDensity: VisualDensity.compact,
@@ -1578,3 +1956,102 @@ class AnnotationToolbar extends StatelessWidget {
 }
 
 String _thousands(int n) => n.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
+
+/// 筆跡回放控制列（唯讀播放／暫停、重播、單步、進度條、倍速、結束）
+class AnnotationReplayBar extends StatelessWidget {
+  const AnnotationReplayBar({super.key, required this.controller});
+  final AnnotationController controller;
+
+  static String _fmtMs(int ms) {
+    final s = (ms / 1000).toStringAsFixed(1);
+    return '${s}s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    return AnimatedBuilder(
+      animation: c,
+      builder: (context, _) {
+        final total = c.replayTotalMs;
+        final pos = c.replayMs.clamp(0, total);
+        return Container(
+          key: const ValueKey('anno-replay-bar'),
+          margin: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Wrap(
+              spacing: 4,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                IconButton(
+                  key: const ValueKey('anno-replay-play'),
+                  tooltip: c.replayPlaying ? '暫停' : '播放',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(c.replayPlaying ? Icons.pause : Icons.play_arrow, size: 20),
+                  onPressed: c.toggleReplayPlay,
+                ),
+                IconButton(
+                  key: const ValueKey('anno-replay-restart'),
+                  tooltip: '從頭重播',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.replay, size: 19),
+                  onPressed: c.restartReplay,
+                ),
+                IconButton(
+                  key: const ValueKey('anno-replay-prev'),
+                  tooltip: '上一筆',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.skip_previous, size: 19),
+                  onPressed: pos > 0 ? () => c.stepReplay(-1) : null,
+                ),
+                IconButton(
+                  key: const ValueKey('anno-replay-next'),
+                  tooltip: '下一筆',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.skip_next, size: 19),
+                  onPressed: pos < total ? () => c.stepReplay(1) : null,
+                ),
+                Text(
+                  '${c.replayIndex}/${c.replayCount} 筆・${_fmtMs(pos)}/${_fmtMs(total)}',
+                  key: const ValueKey('anno-replay-status'),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+                for (final sp in replaySpeeds)
+                  ChoiceChip(
+                    key: ValueKey('anno-replay-speed-$sp'),
+                    label: Text('${sp == sp.roundToDouble() ? sp.toInt() : sp}×',
+                        style: const TextStyle(fontSize: 11)),
+                    selected: c.replaySpeed == sp,
+                    showCheckmark: false,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => c.setReplaySpeed(sp),
+                  ),
+                IconButton(
+                  key: const ValueKey('anno-replay-close'),
+                  tooltip: '結束回放',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.close, size: 19),
+                  onPressed: c.stopReplay,
+                ),
+              ],
+            ),
+            if (total > 0)
+              Slider(
+                key: const ValueKey('anno-replay-slider'),
+                min: 0,
+                max: total.toDouble(),
+                value: pos.toDouble(),
+                onChanged: (v) => c.seekReplay(v.round()),
+              ),
+          ]),
+        );
+      },
+    );
+  }
+}

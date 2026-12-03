@@ -86,18 +86,20 @@ extension _PalaceNoteUi on _ChartPageState {
     );
   }
 
-  /// 畫筆模式時盤面上方的工具列
+  /// 畫筆模式或筆跡回放時盤面上方的工具列
   Widget _annotationBar() => AnimatedBuilder(
         animation: _annot,
-        builder: (context, _) => !_annot.editing
-            ? const SizedBox.shrink()
-            : AnnotationToolbar(
-                controller: _annot,
-                askText: _askAnnotationText,
-                hint: _activeRecord.isEmpty
-                    ? '這張盤還沒儲存：筆跡先留在畫面上，儲存命盤後才會保存'
-                    : '筆跡自動存在這張命盤，隨備份帶走；畫筆模式時暫停縮放與點宮位',
-              ),
+        builder: (context, _) => _annot.replaying
+            ? AnnotationReplayBar(controller: _annot)
+            : !_annot.editing
+                ? const SizedBox.shrink()
+                : AnnotationToolbar(
+                    controller: _annot,
+                    askText: _askAnnotationText,
+                    hint: _activeRecord.isEmpty
+                        ? '這張盤還沒儲存：筆跡先留在畫面上，儲存命盤後才會保存'
+                        : '筆跡自動存在這張命盤，隨備份帶走；畫筆模式時暫停縮放與點宮位',
+                  ),
       );
 
   Future<void> _setPalaceNote(String palace, String text) async {

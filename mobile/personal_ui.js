@@ -7,7 +7,8 @@
     const option = (v, label, selected) => '<option value="' + esc(v) + '"' + (selected ? ' selected' : '') + '>' + esc(label) + '</option>';
     const json = key => { try { return JSON.parse(store(key) || '{}'); } catch (_) { return {}; } };
     const download = (data, name) => saveBlob(new Blob([JSON.stringify({ format: B.FORMAT, schema: B.SCHEMA, createdAt: new Date().toISOString(), data }, null, 1)], { type: 'application/json' }), name);
-    function backup(storageNote = '') {
+    const AB = () => root.ZiweiAutoBackup || (typeof require === 'function' ? require('./auto_backup.js') : null);
+    function backup(storageNote = '', autoNote = '') {
       const s = P.status(appData(), json('ziwei.backupState'));
       const time = v => v ? new Date(v).toLocaleString() : '尚無紀錄';
       const st = d.storageInfo ? d.storageInfo() : null;
@@ -16,6 +17,23 @@
         : st.engine === 'idb-only' ? 'IndexedDB 純大容量模式（不受 localStorage 5 MB 限制）'
         : st.engine === 'hybrid' ? 'IndexedDB 自動同步鏡像 ＋ localStorage（超量自動溢出至 IndexedDB）'
         : 'localStorage（目前環境未啟用 IndexedDB）';
+      const ab = AB();
+      const abState = ab ? ab.readState(store) : { enabled: false };
+      const abList = ab ? ab.listSnapshots(store) : [];
+      const autoHtml = ab
+        ? '<div class="tch"><b>本機自動還原點（最近 ' + ab.MAX_KEEP + ' 份）</b>' +
+          '<p class="meta">僅存於本瀏覽器（IndexedDB 鏡像）防誤刪；瀏覽器不保存密碼，換機或長期保存請按上方「密碼加密備份」下載檔案。</p>' +
+          '<button type="button" data-act="autoSnapToggle">每週自動還原點：' + (abState.enabled ? '開啟' : '關閉') + '</button>' +
+          '<button type="button" data-act="autoSnapNow">立即建立還原點</button>' +
+          (autoNote ? '<p class="meta">' + esc(autoNote) + '</p>' : '') +
+          (abState.lastAt ? '<p class="meta">上次建立：' + esc(time(abState.lastAt)) + '</p>' : '') +
+          (abList.length
+            ? abList.map((item) => '<div class="crow"><span>' + esc(time(item.createdAt) + '・' + item.records + ' 盤（' + fmtBytes(item.bytes || 0) + '）') + '</span>' +
+                '<button type="button" class="mini" data-act="autoSnapRestore" data-v="' + esc(item.id) + '">還原</button>' +
+                '<button type="button" class="mini" data-act="autoSnapDel" data-v="' + esc(item.id) + '">刪除</button></div>').join('')
+            : '<p class="meta">尚無本機還原點</p>') +
+          '</div>'
+        : '';
       const storageHtml = st
         ? '<div class="tch"><b>本機儲存引擎</b><p>' + esc(engineLabel) +
           '<br>目前資料量約 ' + esc(fmtBytes(st.bytes || 0)) +
@@ -29,11 +47,18 @@
         (s.enabled && s.overdue ? '<p class="warn">有未備份的資料，建議匯出完整備份。</p>' : '') +
         '<p>匯出紀錄表示瀏覽器已建立下載，請另行確認檔案已保存。部分命盤匯出不會重設完整備份狀態。</p>' +
         '<button type="button" data-act="backupToggle">備份提醒：' + (s.enabled ? '開啟' : '關閉') + '</button><button type="button" data-act="backupNow" class="go">匯出完整備份</button><button type="button" data-act="backupEncrypted">密碼加密備份</button>' +
-        storageHtml);
+        autoHtml + storageHtml);
       action(async a => {
         if (a.act === 'backupToggle') { store('ziwei.backupState', JSON.stringify({ ...json('ziwei.backupState'), enabled: !s.enabled })); backup(); reminder(); }
         else if (a.act === 'backupNow') { d.exportBackup(); backup(); }
         else if (a.act === 'backupEncrypted' && d.openEncryptedBackup) { d.openEncryptedBackup(); }
+        else if (a.act === 'autoSnapToggle' && ab) { ab.setEnabled(store, !abState.enabled); backup(); }
+        else if (a.act === 'autoSnapNow' && ab) { ab.createSnapshot(store, B.toBackup(snapshot())); backup('', '已建立本機還原點'); }
+        else if (a.act === 'autoSnapDel' && ab) { ab.deleteSnapshot(store, a.v); backup(); }
+        else if (a.act === 'autoSnapRestore' && ab && d.restoreBackupObject) {
+          const hit = abList.find((x) => x.id === a.v);
+          if (hit) d.restoreBackupObject(hit.backup);
+        }
         else if (a.act === 'storageIdbOnly' && d.enableIdbOnly) {
           try { await d.enableIdbOnly(); backup('已驗證並切換至純 IndexedDB 大容量模式，已釋放 localStorage 空間。'); }
           catch (e) { backup('切換失敗，原資料保留：' + (e && e.message ? e.message : e)); }

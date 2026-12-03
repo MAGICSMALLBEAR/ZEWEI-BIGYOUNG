@@ -45,6 +45,7 @@ import 'ziwei.dart' as zw;
 import 'library_data.dart';
 import 'app_lock.dart';
 import 'app_lock_ui.dart';
+import 'auto_backup.dart';
 import 'backup_crypto.dart';
 import 'library_repository.dart';
 import 'app_controllers.dart';
@@ -382,6 +383,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   bool _projector = false;
   /// 這次啟動是否已自動檢查過 WebDAV 雲端（N2）
   bool _webdavAutoChecked = false;
+  bool _autoBackupChecked = false;
   /// 逐步揭露盤面目前第幾步（0 起，見 board_style.dart revealSteps）；null＝不揭露、全部顯示。同 PWA state.reveal
   int? _reveal;
   bool _revealAt(int step) => _reveal == null || _reveal! >= step;
@@ -869,6 +871,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
       _afterLibraryLoaded();
       _maybeShowOnboarding();
       _maybeAutoCheckWebDav();
+      _maybeAutoBackup();
     }
   }
 

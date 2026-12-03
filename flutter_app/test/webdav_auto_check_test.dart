@@ -100,10 +100,10 @@ void main() {
 
   test('雲端已加密：有存密碼就解密比對，沒存密碼回傳說明', () async {
     final plain = LibraryData(records: [_rec('a', '甲'), _rec('b', '乙')]).backup();
-    files['ziwei-backup.json'] = await BackupCrypto.encryptBackupAsync(plain, 'secret');
+    files['ziwei-backup.json'] = await BackupCrypto.encryptBackupAsync(plain, 'secret12');
     final noPass = (await webDavAutoCheck(local()))!;
     expect(noPass.note, contains('加密'));
-    final withPass = (await webDavAutoCheck(local(encryptPass: 'secret')))!;
+    final withPass = (await webDavAutoCheck(local(encryptPass: 'secret12')))!;
     expect(withPass.note, isNull);
     expect(withPass.changes, 1);
     expect(jsonEncode(files.keys.toList()), '["ziwei-backup.json"]', reason: '自動檢查不寫入雲端');
