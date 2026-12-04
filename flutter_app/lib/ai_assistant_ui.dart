@@ -125,6 +125,15 @@ class _AiAssistantPageState extends State<AiAssistantPage>
         baseUrl: _baseUrlController.text,
       );
 
+  bool _hasSavedKey(AiProvider p) =>
+      AiSettingsStore.read(widget.libraryData.settings, p.id).apiKey.trim().isNotEmpty;
+
+  String _formatLabel(AiFormat f) => switch (f) {
+        AiFormat.gemini => 'Gemini 原生',
+        AiFormat.anthropic => 'Anthropic 原生',
+        AiFormat.openai => 'OpenAI 相容',
+      };
+
   /// 把某家服務已存的金鑰、模型、網址帶進輸入框
   void _loadProvider(String id) {
     final saved = AiSettingsStore.read(widget.libraryData.settings, id);
@@ -301,7 +310,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     if (picked != null && mounted) setState(() => _modelController.text = picked);
   }
 
-  void _askGemini(String prompt, {bool preview = false}) async {
+  void _askAi(String prompt, {bool preview = false}) async {
     if (_isLoading) return;
     final settings = _aiSettings;
     final problem = settings.problem;
@@ -522,7 +531,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
         controller: _tabController,
         children: [
           _buildLocalReadingsTab(),
-          _buildGeminiAiTab(),
+          _buildAiChatTab(),
         ],
       ),
     );
@@ -715,16 +724,58 @@ class _AiAssistantPageState extends State<AiAssistantPage>
   }
 
   void _showApiKeyTutorialDialog(BuildContext context) {
+    final p = _provider;
+    final steps = <String>[
+      if (p.id == 'ollama') ...[
+        '前往官網下載並安裝 Ollama（支援 Windows／macOS／Linux）。',
+        '於終端機執行 `ollama pull qwen2.5`（或 `llama3.2` 等模型）下載離線模型。',
+        '確認 Ollama 服務已啟動（預設網址 ${p.baseUrl}），API Key 可留空。',
+        '回到本頁填入模型名稱或按「載入模型清單」挑選，點擊「保存」即可離線使用！',
+      ] else if (p.id == 'lmstudio') ...[
+        '前往官網下載並安裝 LM Studio，於軟體內下載任一 GGUF 模型。',
+        '切到「Developer / Local Server」分頁，載入模型並啟動伺服器（預設埠號 1234）。',
+        '確認伺服器位址為 ${p.baseUrl}，API Key 可留空。',
+        '回到本頁按「載入模型清單」挑選已載入模型並點擊「保存」即可使用！',
+      ] else if (p.id == 'custom') ...[
+        '準備任何支援 OpenAI `/chat/completions` 格式的端點（如自架 vLLM、LiteLLM 或大陸區端點）。',
+        '在「服務網址」填入完整基底位址（通常結尾為 `/v1` 或 `/paas/v4`）。',
+        '若該端點需要驗證請填入 API Key；本機或免驗證端點可留空。',
+        '填入模型名稱或按「載入模型清單」挑選後點擊「保存」即可使用！',
+      ] else ...[
+        '前往 ${p.label} 官方控制台（${p.keyHint}）。',
+        '登入帳號並建立一組新的 API Key，將完整金鑰字串複製下來。',
+        '回到本頁貼進「API Key」欄位；模型欄${p.defaultModel.isNotEmpty ? '可留空用預設 ${p.defaultModel}' : '請按右側「載入模型清單」挑選或自行輸入'}。',
+        '點擊「保存」後即可在上方晶片或選單隨時切換各家 AI 服務！',
+      ],
+    ];
+    final intro = switch (p.id) {
+      'gemini' => 'Google 提供一般使用者免費的 Gemini API 額度，算盤學習可零成本入門。',
+      'openrouter' => 'OpenRouter 只需一把金鑰即可統一呼叫 GPT、Claude、Gemini、DeepSeek 等上百種模型。',
+      'ollama' || 'lmstudio' => '${p.label} 在您自己的電腦離線運算，不需申請金鑰，命盤資料完全不離開本機。',
+      'custom' => '可自由串接企業內網代理、地區專用端點（如通義大陸版／Kimi 大陸版）或任何相容服務。',
+      _ => '${p.label} 使用官方直連端點（${_formatLabel(p.format)}），填入金鑰即可在智能助教與看圖辨識中使用。',
+    };
+    final securityNote = p.keyOptional && p.baseUrl.startsWith('http://localhost')
+        ? '本機隱私保證：對話與命盤資料直接送往本機 ${p.label}，不會傳送到任何外部伺服器。'
+        : p.keyOptional
+            ? '安全保證：若有填寫金鑰僅保存在本機安全憑證區，直連您設定的端點，不經任何第三方中轉。'
+            : '安全保證：金鑰僅保存在本機安全憑證區（不進備份），直連 ${p.label} 伺服器，不經任何第三方中轉。';
+
     showDialog(
       context: context,
       builder: (ctx) {
         final isDark = Theme.of(ctx).brightness == Brightness.dark;
         return AlertDialog(
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.vpn_key, color: Color(0xFF673AB7)),
-              SizedBox(width: 8),
-              Text('如何免費取得 Gemini 金鑰', style: TextStyle(fontSize: 16)),
+              const Icon(Icons.vpn_key, color: Color(0xFF673AB7)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  p.keyOptional ? '如何設定 ${p.label}' : '如何取得 ${p.label} 金鑰',
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ),
             ],
           ),
           content: SingleChildScrollView(
@@ -732,58 +783,40 @@ class _AiAssistantPageState extends State<AiAssistantPage>
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'Google 提供一般使用者免費的 Gemini API 額度（每分鐘多達 15 次請求），算盤學習完全零成本！',
-                  style: TextStyle(fontSize: 13, height: 1.4),
-                ),
-                const SizedBox(height: 12),
-                _tutorialStep(
-                  '1',
-                  '前往 Google AI Studio 網站',
-                  action: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                        visualDensity: VisualDensity.compact),
+                Text(intro, style: const TextStyle(fontSize: 13, height: 1.4)),
+                if (p.consoleUrl.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
                     icon: const Icon(Icons.copy, size: 14),
-                    label: const Text('複製網址 aistudio.google.com',
-                        style: TextStyle(fontSize: 12)),
+                    label: Text('複製網址 ${p.consoleUrl}', style: const TextStyle(fontSize: 11.5)),
                     onPressed: () {
-                      Clipboard.setData(const ClipboardData(
-                          text: 'https://aistudio.google.com/'));
+                      Clipboard.setData(ClipboardData(text: p.consoleUrl));
                       ScaffoldMessenger.of(ctx).showSnackBar(
-                        const SnackBar(
-                            content:
-                                Text('已複製網址：https://aistudio.google.com/')),
+                        SnackBar(content: Text('已複製網址：${p.consoleUrl}')),
                       );
                     },
                   ),
-                ),
-                const SizedBox(height: 8),
-                _tutorialStep('2', '登入你的 Google 帳號，點擊左側「Get API key」按鈕。'),
-                const SizedBox(height: 8),
-                _tutorialStep(
-                    '3', '點擊「Create API key」建立金鑰，並將產生的字串（AIzaSy 開頭）複製下來。'),
-                const SizedBox(height: 8),
-                _tutorialStep('4', '回到本頁上方輸入框，貼上後點擊「保存」，即可無限暢享智能助教！'),
+                ],
+                const SizedBox(height: 12),
+                for (var i = 0; i < steps.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 8),
+                  _tutorialStep('${i + 1}', steps[i]),
+                ],
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF352D1D)
-                        : const Color(0xFFFFF8E1),
+                    color: isDark ? const Color(0xFF352D1D) : const Color(0xFFFFF8E1),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(color: Colors.amber.shade300),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.security,
-                          size: 16, color: Colors.amber.shade800),
+                      Icon(Icons.security, size: 16, color: Colors.amber.shade800),
                       const SizedBox(width: 6),
-                      const Expanded(
-                        child: Text(
-                          '安全保證：金鑰僅保存在本機裝置，直連 Google 伺服器，不經任何第三方中轉。',
-                          style: TextStyle(fontSize: 11, height: 1.3),
-                        ),
+                      Expanded(
+                        child: Text(securityNote, style: const TextStyle(fontSize: 11, height: 1.3)),
                       ),
                     ],
                   ),
@@ -832,8 +865,18 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     );
   }
 
-  /// Gemini 智能問答頁籤
-  Widget _buildGeminiAiTab() {
+  Widget _buildCapTag(String text, Color color) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
+        ),
+        child: Text(text, style: TextStyle(fontSize: 10.5, color: color, fontWeight: FontWeight.w600)),
+      );
+
+  /// AI 智能問答頁籤（支援多模型服務商切換）
+  Widget _buildAiChatTab() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -855,50 +898,97 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                     const SizedBox(width: 6),
                     const Expanded(
                       child: Text(
-                        'AI 服務設定（自備金鑰 BYOK）',
+                        'AI 服務設定（支援多模型自備金鑰 BYOK）',
                         style: TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 13),
                       ),
                     ),
-                    if (_provider.id == 'gemini')
-                      TextButton.icon(
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        onPressed: () => _showApiKeyTutorialDialog(context),
-                        icon: const Icon(Icons.help_outline, size: 14),
-                        label: const Text('如何免費取得？',
-                            style: TextStyle(fontSize: 11)),
+                    TextButton.icon(
+                      key: const ValueKey('ai-key-help'),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
+                      onPressed: () => _showApiKeyTutorialDialog(context),
+                      icon: const Icon(Icons.help_outline, size: 14),
+                      label: Text(_provider.keyOptional ? '設定說明' : '取得金鑰教學',
+                          style: const TextStyle(fontSize: 11)),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 6),
+                Wrap(
+                  key: const ValueKey('ai-provider-chips'),
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final p in aiProviders)
+                      if (p.quickChip)
+                        ChoiceChip(
+                          key: ValueKey('ai-chip-${p.id}'),
+                          label: Text(
+                            '${p.shortLabel.isEmpty ? p.label : p.shortLabel}${_hasSavedKey(p) ? ' ✓' : ''}',
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                          selected: p.id == _providerId,
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          onSelected: (_) {
+                            if (p.id != _providerId) {
+                              setState(() => _loadProvider(p.id));
+                            }
+                          },
+                        ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   key: const ValueKey('ai-provider'),
                   initialValue: _providerId,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'AI 服務',
-                    labelStyle: TextStyle(fontSize: 12),
+                  decoration: InputDecoration(
+                    labelText: 'AI 服務（共 ${aiProviders.length} 家）',
+                    labelStyle: const TextStyle(fontSize: 12),
                     isDense: true,
                     contentPadding:
-                        EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    border: OutlineInputBorder(),
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    border: const OutlineInputBorder(),
                   ),
                   items: [
                     for (final p in aiProviders)
                       DropdownMenuItem(
                           value: p.id,
-                          child: Text(p.label,
+                          child: Text(
+                              '${p.label}${_hasSavedKey(p) ? ' ✓ 已填金鑰' : ''}',
                               style: const TextStyle(fontSize: 13))),
                   ],
                   onChanged: (v) {
                     if (v == null || v == _providerId) return;
                     setState(() => _loadProvider(v));
                   },
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    _buildCapTag(
+                      _formatLabel(_provider.format),
+                      isDark ? const Color(0xFFB39DDB) : const Color(0xFF5E35B1),
+                    ),
+                    _buildCapTag(
+                      _provider.supportsVision ? '支援看圖辨識' : '僅文字問答',
+                      _provider.supportsVision
+                          ? (isDark ? const Color(0xFF81C784) : const Color(0xFF2E7D32))
+                          : (isDark ? const Color(0xFFFFB74D) : const Color(0xFFE65100)),
+                    ),
+                    _buildCapTag(
+                      _provider.keyOptional ? '免金鑰（本機／自訂）' : '需 API Key',
+                      isDark ? const Color(0xFF90CAF9) : const Color(0xFF1565C0),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -1000,7 +1090,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
               label: Text(p, style: const TextStyle(fontSize: 11.5)),
               onPressed: () {
                 _promptController.text = p;
-                _askGemini(p);
+                _askAi(p);
               },
             );
           }).toList(),
@@ -1038,7 +1128,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                   ? null
                   : () {
                       final p = _promptController.text.trim();
-                      if (p.isNotEmpty) _askGemini(p);
+                      if (p.isNotEmpty) _askAi(p);
                     },
             ),
           ],
@@ -1050,7 +1140,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
               : () {
                   final p = _promptController.text.trim();
                   if (p.isNotEmpty) {
-                    _askGemini(p, preview: true);
+                    _askAi(p, preview: true);
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('請先輸入要預覽的問題')),

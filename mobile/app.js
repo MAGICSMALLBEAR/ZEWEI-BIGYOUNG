@@ -2,8 +2,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.76.0';
-  const APP_SW_VERSION = 'v86';
+  const APP_VERSION = '0.77.0';
+  const APP_SW_VERSION = 'v87';
   window.ZIWEI_VERSION = { version: APP_VERSION, sw: APP_SW_VERSION };
 
   const Z = window.Ziwei;
@@ -438,6 +438,9 @@
   /** 點宮位時高亮：本宮、三方四正、夾宮、暗合宮 */
   function highlight(idx) {
     state.hlIdx = idx == null ? null : idx;
+    if (state.recActive && !state._recSuppressHooks) {
+      recordEvent('palace_select', { palace: state.hlIdx });
+    }
     cellsByIdx.forEach((c) => { if (c) Object.values(HL_CLASS).concat('focus-dim').forEach((k) => c.classList.remove(k)); });
     if (idx == null) return;
     const roles = Z.influence(idx);
@@ -2638,7 +2641,7 @@
       ['quizBtn', '看盤題庫', '從命盤自動出題練看盤，答案附依據', '📚 教材與學習'],
       ['practiceBtn', '講義範例盤練習', '60 張講義範例盤：答檢核題、寫結論、翻開對照', '📚 教材與學習'],
       ['studyMarksBtn', '我的書籤與筆記', '講義書籤、劃線與影片時間筆記', '📚 教材與學習'],
-      ['aiBtn', 'AI 助教', '三師本地論斷與 Gemini 問答', '🤖 AI 智能解讀'],
+      ['aiBtn', 'AI 助教', '三師本地論斷與多模型 AI 問答（OpenAI／Claude／Gemini／Grok 等）', '🤖 AI 智能解讀'],
       ['copyChartTextBtn', '複製命盤給 AI', '整張盤與目前運限轉成文字，貼到 ChatGPT、Claude 等提問', '🤖 AI 智能解讀']]],
     ['我的', '👤', [
       ['histBtn', '命盤庫', '存過的命盤，點一筆重新排盤', '📁 命盤與資料管理'],
@@ -2714,7 +2717,7 @@
     '看盤題庫': '練習 題目 測驗 考試',
     '講義範例盤練習': '範例盤 練習 簡少年 實戰',
     '我的書籤與筆記': '書籤 劃線 重點 影片筆記',
-    'AI 助教': '問問題 人工智慧 Gemini Claude ChatGPT OpenAI',
+    'AI 助教': '問問題 人工智慧 AI API Gemini Claude ChatGPT OpenAI Grok DeepSeek OpenRouter Perplexity Qwen Kimi GLM Ollama',
     '複製命盤給 AI': 'ChatGPT Claude 文字',
     '儲存命盤': '存檔 存盤',
     '命盤庫': '命盤紀錄 已存 分類 同步',
@@ -4216,6 +4219,11 @@
     if (!AN.canAdd(a.strokes, f)) { a.limitHit = true; a.preview = null; drawAnno(); renderDrawBar(); return; }
     const l = f.l || 0;
     annoCommit(a.strokes.concat([f]), a.layers[l] && a.layers[l].h ? AN.setLayerHidden(annoDoc(), l, false).layers : null);
+    if (state.recActive) {
+      const sid = state.recActive.activeStrokeId || ('st_' + (++state.recActive.seq));
+      state.recActive.activeStrokeId = null;
+      recordEvent('stroke_end', { strokeId: sid, stroke: f });
+    }
   }
   const annoSel = () => {
     const a = state.anno;
@@ -4287,6 +4295,22 @@
   function drawAnno() {
     const layer = state.annoLayer, a = state.anno;
     if (!layer || !AN) return;
+    if (state.recPlay && state.recPlay.frame) {
+      if (layer.classList && typeof layer.classList.toggle === 'function') layer.classList.toggle('editing', false);
+      const { w, h } = gridSize();
+      const fr = state.recPlay.frame;
+      const hid = new Set(fr.hiddenLayers || []);
+      const layers = (a.layers || [{ n: '圖層 1' }]).map((l, k) => ({ ...l, h: hid.has(k) }));
+      const maxNeed = Math.max(0, ...fr.hiddenLayers, ...fr.strokes.map((s) => s.l || 0)) + 1;
+      while (layers.length < maxNeed) layers.push({ n: '圖層 ' + (layers.length + 1), h: hid.has(layers.length) });
+      layer.innerHTML = AN.toSvg(fr.strokes || [], w, h, null, {
+        layers,
+        selected: null,
+        laser: fr.laser ? [fr.laser] : [],
+        laserAlpha: fr.laserAlpha || 0,
+      });
+      return;
+    }
     if (layer.classList && typeof layer.classList.toggle === 'function') layer.classList.toggle('editing', a.editing);
     if (a.replay) {
       const { w, h } = gridSize();
@@ -4332,6 +4356,7 @@
       if (i == null) return;
       if (a.selected === i) a.selected = null; else if (a.selected != null && a.selected > i) a.selected--;
       annoCommit(a.strokes.filter((_, k) => k !== i));
+      if (state.recActive) recordEvent('erase', { index: i });
     };
     // 只用觸控筆時，手指一指捲動、兩指縮放（畫筆層擋住了瀏覽器原生手勢，改由這裡處理）
     function fingerPan(e, phase) {
@@ -4377,7 +4402,12 @@
         a.selected = i; a.moving = null;
         dragSel = i != null && a.strokes[i].k !== 'fly';
         drawAnno(); renderDrawBar();
-      } else if (a.tool === 'laser') a.laserUp = null;
+      } else if (a.tool === 'laser') {
+        a.laserUp = null;
+      } else if (state.recActive && ['pen', 'hl', 'line', 'arrow', 'fly', 'rect', 'oval'].includes(a.tool)) {
+        state.recActive.activeStrokeId = 'st_' + (++state.recActive.seq);
+        recordEvent('stroke_start', { strokeId: state.recActive.activeStrokeId });
+      }
     };
     layer.onpointermove = (e) => {
       if (!a.editing) return;
@@ -4435,12 +4465,15 @@
           annoAdd(timed({ k: 'fly', c: AN.HUA_COLORS[a.flyHua], w: a.width, p: snap, t: a.flyHua, l: a.active }));
           return;
         }
-        case 'laser':
+        case 'laser': {
           if (pts.length < AN.MAX_POINTS) pts.push(p);
-          a.laser = a.laser.concat([{ k: 'laser', c: a.color, w: a.width, p: pts.slice() }]);
+          const lStroke = { k: 'laser', c: a.color, w: a.width, p: pts.slice() };
+          a.laser = a.laser.concat([lStroke]);
           a.laserUp = Date.now(); a.preview = null;
           drawAnno(); annoLaserTick();
+          if (state.recActive) recordEvent('laser', { stroke: lStroke });
           return;
+        }
         case 'pen': case 'hl':
           if (pts.length < AN.MAX_POINTS) pts.push(p);
           annoAdd(timed(make(s0, p)));
@@ -4641,7 +4674,12 @@
         if (sel && sel.k === 'fly') { annoReplaceSelected(Object.assign({}, sel, { t: v, c: AN.HUA_COLORS[v] })); return; }
         break;
       case 'selDel':
-        if (sel) { const i = a.selected; a.selected = null; annoCommit(a.strokes.filter((_, k) => k !== i)); }
+        if (sel) {
+          const i = a.selected;
+          a.selected = null;
+          annoCommit(a.strokes.filter((_, k) => k !== i));
+          if (state.recActive) recordEvent('erase', { index: i });
+        }
         return;
       case 'selLayer':
         if (sel) annoReplaceSelected(Object.assign({}, sel, { l: a.active }));
@@ -4659,7 +4697,9 @@
       case 'eye': {
         const i = +v;
         if (!a.layers[i]) return;
-        annoCommit(a.strokes, AN.setLayerHidden(annoDoc(), i, !a.layers[i].h).layers);
+        const hidden = !a.layers[i].h;
+        annoCommit(a.strokes, AN.setLayerHidden(annoDoc(), i, hidden).layers);
+        if (state.recActive) recordEvent('layer_toggle', { layer: i, hidden });
         return;
       }
       case 'layerAdd':
@@ -4687,7 +4727,13 @@
       case 'stylus':
         store('ziwei.prefs', JSON.stringify({ ...prefs(), annoStylusOnly: !annoStylusOnly() }));
         break;
-      case 'undo': if (a.undo.length) { a.redo.push(annoDoc()); annoRestore(a.undo.pop()); } break;
+      case 'undo':
+        if (a.undo.length) {
+          a.redo.push(annoDoc());
+          annoRestore(a.undo.pop());
+          if (state.recActive) recordEvent('undo', {});
+        }
+        break;
       case 'redo': if (a.redo.length) { a.undo.push(annoDoc()); annoRestore(a.redo.pop()); } break;
       case 'replay': startAnnoReplay(); return;
       case 'rpPlay': toggleAnnoReplay(); return;
@@ -4732,6 +4778,268 @@
 
   // ---------------------------------------------------------- 講解步驟（N1；同 App lesson_part.dart）
   const LSN = () => window.ZiweiLesson;
+  const LREC = () => window.ZiweiLessonRecording;
+  const fmtRecMmSs = (ms) => {
+    const s = Math.max(0, Math.min(3600, Math.floor((ms || 0) / 1000)));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  };
+  function recRecordKey() {
+    const s = savedEntry();
+    return s ? histKey(s) : null;
+  }
+  function recordEvent(type, payload) {
+    const r = state.recActive;
+    if (!r) return;
+    const maxMs = LREC() ? LREC().MAX_RECORDING_MS : 3600000;
+    const t = Math.max(0, Math.min(maxMs, Date.now() - r.startMs));
+    r.events.push({ t, type, ...(payload || {}) });
+  }
+  async function startLessonRecording() {
+    const key = recRecordKey();
+    if (!key) { $('hint').textContent = '請先儲存這張命盤，再錄製講解'; return; }
+    if (!LREC()) { $('hint').textContent = '錄音模組尚未載入'; return; }
+    if (state.recActive) return;
+    if (state.recPlay) stopRecordingPlayback();
+
+    const rId = 'rec_' + Date.now();
+    const ov = state.ov;
+    const a = state.anno || {};
+    const initialState = {
+      palace: state.hlIdx != null ? state.hlIdx : state.flySource,
+      year: ov ? ov.year : null,
+      month: ov && state.flow ? state.flow.month : null,
+      monthLeap: !!(ov && state.flow && state.flow.leap),
+      reveal: state.reveal,
+      lessonStep: state.lessonAt,
+      hiddenLayers: (a.layers || []).map((l, k) => (l && l.h ? k : -1)).filter((k) => k >= 0),
+      strokes: (a.strokes || []).slice(),
+    };
+
+    let recorder;
+    try {
+      recorder = await LREC().createRecorder(() => stopLessonRecording(true));
+    } catch (e) {
+      $('hint').textContent = (e && e.message) || '無法存取麥克風';
+      return;
+    }
+
+    const r = {
+      id: rId,
+      recordId: key,
+      startMs: Date.now(),
+      elapsedMs: 0,
+      seq: 0,
+      activeStrokeId: null,
+      lastPeriodKey: initialState.year + '|' + initialState.month + '|' + initialState.monthLeap,
+      recorder,
+      initialState,
+      events: [],
+      timerId: null,
+    };
+    r.timerId = setInterval(() => {
+      if (!state.recActive) return;
+      const maxMs = LREC().MAX_RECORDING_MS;
+      state.recActive.elapsedMs = Math.min(maxMs, Date.now() - state.recActive.startMs);
+      renderRevealBar();
+      if (state.recActive.elapsedMs >= maxMs) stopLessonRecording(true);
+    }, 250);
+    state.recActive = r;
+    renderRevealBar();
+  }
+  async function stopLessonRecording(save) {
+    const r = state.recActive;
+    if (!r) return;
+    if (r.timerId != null) clearInterval(r.timerId);
+    state.recActive = null;
+    let stopOut = { blob: null, mimeType: (r.recorder && r.recorder.mimeType) || 'audio/webm', durationMs: Date.now() - r.startMs };
+    try {
+      if (save && r.recorder && r.recorder.stop) stopOut = await r.recorder.stop();
+      else if (!save && r.recorder && r.recorder.cancel) r.recorder.cancel();
+    } catch (e) { /* 忽略錄音器結束錯誤 */ }
+
+    renderRevealBar();
+    if (!save) { $('hint').textContent = '已取消錄音'; return; }
+
+    const mime = (stopOut && stopOut.mimeType) || 'audio/webm';
+    const ext = mime.includes('mp4') ? 'm4a' : mime.includes('wav') ? 'wav' : 'webm';
+    const audioFile = r.id + '.' + ext;
+    const nowIso = new Date().toISOString();
+    const title = '講解錄音 ' + nowIso.slice(5, 16).replace('T', ' ');
+    const session = LREC().sessionOf({
+      v: 1,
+      id: r.id,
+      recordId: r.recordId,
+      title,
+      createdAt: nowIso,
+      durationMs: Math.max(0, (stopOut && stopOut.durationMs) || (Date.now() - r.startMs)),
+      audioFile,
+      mimeType: mime,
+      initialState: r.initialState,
+      events: r.events,
+    });
+    const recObj = {
+      id: r.id,
+      recordId: r.recordId,
+      title,
+      createdAt: nowIso,
+      durationMs: session.durationMs,
+      mimeType: mime,
+      audioBlob: stopOut && stopOut.blob ? stopOut.blob : null,
+      timeline: session,
+    };
+    await disk.recPut(recObj);
+    state.recList = await disk.recList(r.recordId);
+    $('hint').textContent = '已儲存講解錄音（' + fmtRecMmSs(session.durationMs) + '）';
+  }
+  function applyRecordingFrame(posMs) {
+    const p = state.recPlay;
+    if (!p || !LREC()) return;
+    const frame = LREC().evaluateAt(p.session, posMs);
+    p.posMs = frame.atMs;
+    p.frame = frame;
+
+    const curYear = $('year') && $('year').value ? Number($('year').value) : null;
+    const curMonth = state.flow ? state.flow.month : null;
+    const curLeap = !!(state.flow && state.flow.leap);
+    const periodChanged = curYear !== frame.year || curMonth !== frame.month || curLeap !== frame.monthLeap;
+
+    state.reveal = frame.reveal;
+    state.lessonAt = frame.lessonStep;
+    state.flySource = frame.palace;
+    state.flyHidden = false;
+    state.hlIdx = frame.palace;
+
+    if (periodChanged) {
+      if ($('year')) $('year').value = frame.year ? String(frame.year) : '';
+      state.flow = frame.year && frame.month ? { month: frame.month, leap: !!frame.monthLeap, day: null, hour: null } : null;
+      state.ptab = state.flow ? '流月' : '流年';
+      submit();
+    } else {
+      highlight(frame.palace);
+      drawFlying();
+    }
+    drawAnno();
+    renderRevealBar();
+  }
+  async function startRecordingPlayback(rec) {
+    if (!rec || !LREC()) return;
+    if (state.recActive) await stopLessonRecording(false);
+    if (state.recPlay) stopRecordingPlayback();
+
+    const full = (await disk.recGet(rec.id)) || rec;
+    const session = LREC().sessionOf(full.timeline || full);
+    if (!session) return;
+
+    const backup = {
+      year: $('year') ? $('year').value : '',
+      flow: state.flow ? { ...state.flow } : null,
+      ptab: state.ptab,
+      hlIdx: state.hlIdx,
+      flySource: state.flySource,
+      flyHidden: state.flyHidden,
+      reveal: state.reveal,
+      lessonAt: state.lessonAt,
+    };
+
+    let player = null;
+    if (full.audioBlob) {
+      try {
+        player = LREC().createPlayer(full.audioBlob);
+        if (player && player.play) {
+          const pr = player.play();
+          if (pr && pr.catch) pr.catch(() => {});
+        }
+      } catch (e) { player = null; }
+    }
+
+    const p = {
+      session,
+      player,
+      paused: false,
+      posMs: 0,
+      frame: null,
+      backup,
+      timerId: null,
+    };
+    state.recPlay = p;
+    applyRecordingFrame(0);
+
+    p.timerId = setInterval(() => {
+      const cur = state.recPlay;
+      if (!cur || cur.paused) return;
+      let nextPos = cur.posMs + 50;
+      if (cur.player && cur.player.playing && cur.player.playing()) {
+        nextPos = cur.player.positionMs();
+      }
+      if (nextPos >= cur.session.durationMs) {
+        cur.paused = true;
+        applyRecordingFrame(cur.session.durationMs);
+        return;
+      }
+      applyRecordingFrame(nextPos);
+    }, 50);
+  }
+  function toggleRecordingPlayPause() {
+    const p = state.recPlay;
+    if (!p) return;
+    if (p.paused) {
+      if (p.posMs >= p.session.durationMs) seekRecordingPlayback(0);
+      p.paused = false;
+      if (p.player && p.player.play) { try { const pr = p.player.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+    } else {
+      p.paused = true;
+      if (p.player && p.player.pause) p.player.pause();
+    }
+    renderRevealBar();
+  }
+  function seekRecordingPlayback(ms) {
+    const p = state.recPlay;
+    if (!p) return;
+    const clamped = Math.max(0, Math.min(p.session.durationMs, Math.round(ms)));
+    if (p.player && p.player.seek) p.player.seek(clamped);
+    applyRecordingFrame(clamped);
+  }
+  function stopRecordingPlayback() {
+    const p = state.recPlay;
+    if (!p) return;
+    if (p.timerId != null) clearInterval(p.timerId);
+    if (p.player && p.player.dispose) p.player.dispose();
+    state.recPlay = null;
+    const bk = p.backup;
+    if (bk) {
+      if ($('year')) $('year').value = bk.year;
+      state.flow = bk.flow;
+      state.ptab = bk.ptab;
+      state.hlIdx = bk.hlIdx;
+      state.flySource = bk.flySource;
+      state.flyHidden = bk.flyHidden;
+      state.reveal = bk.reveal;
+      state.lessonAt = bk.lessonAt;
+      submit();
+      highlight(bk.hlIdx);
+      drawFlying();
+    }
+    drawAnno();
+    renderRevealBar();
+  }
+  async function exportRecordingZip(rec) {
+    if (!rec || !LREC()) return;
+    const full = (await disk.recGet(rec.id)) || rec;
+    const session = LREC().sessionOf(full.timeline || full);
+    if (!session) return;
+    const files = {
+      'timeline.json': new TextEncoder().encode(JSON.stringify(session, null, 2)),
+    };
+    if (full.audioBlob && typeof full.audioBlob.arrayBuffer === 'function') {
+      const buf = await full.audioBlob.arrayBuffer();
+      const name = session.audioFile || (session.id + '.webm');
+      files[name] = new Uint8Array(buf);
+    }
+    const zip = LREC().buildZipArchive(files);
+    state.lastRecordingZipSize = zip.length;
+    saveBlob(new Blob([zip], { type: 'application/zip' }), session.id + '.zip');
+    $('hint').textContent = '已匯出錄音教學包（' + session.id + '.zip）';
+  }
   /** 目前命盤（已儲存）的講解步驟 */
   function lessonSteps() {
     const s = savedEntry();
@@ -4787,9 +5095,22 @@
     }
     state.flySource = s.palace;
     state.flyHidden = false;
+    state._recSuppressHooks = true;
     highlight(s.palace);
+    state._recSuppressHooks = false;
     drawFlying();
     renderRevealBar();
+    if (state.recActive) {
+      recordEvent('lesson_step', {
+        step: state.lessonAt,
+        palace: s.palace,
+        year: s.year,
+        month: s.month,
+        monthLeap: s.monthLeap,
+        reveal: s.reveal,
+        hidden: s.hidden,
+      });
+    }
     const after = visibleAnnoLayerSet();
     const newlyShown = new Set([...after].filter((k) => !before.has(k)));
     if (lessonAutoReplay() && newlyShown.size && a && a.strokes.some((st) => newlyShown.has(st.l || 0))) {
@@ -4837,8 +5158,10 @@
   function openLesson() {
     if (!state.chart || !LSN()) return;
     if (!savedEntry()) { $('hint').textContent = '講解步驟存在命盤紀錄裡，請先儲存這張命盤'; return; }
+    let sheetOpen = true;
     const render = () => {
       const steps = lessonSteps();
+      const recs = state.recList || [];
       const editing = state.lessonEditing;
       const autoOn = lessonAutoReplay();
       showSheet('<h2>講解步驟</h2><p class="meta">先把盤面調到要講的樣子（選宮、流年流月、逐步揭露、筆跡圖層），再寫講稿按「記下目前畫面」。講解時按下一步自動切換。</p>' +
@@ -4850,7 +5173,9 @@
           ? '<button type="button" class="pchip on" data-act="lsSaveNote" data-v="' + editing + '">更新第 ' + (editing + 1) + ' 步講稿</button><button type="button" class="mini" data-act="lsCancel">取消</button>'
           : '<button type="button" class="pchip on" data-act="lsAdd"' + (steps.length >= LSN().MAX_STEPS ? ' disabled' : '') + '>📷 記下目前畫面</button>') +
         '<button type="button" class="pchip" data-act="lsPlay" data-v="0"' + (steps.length ? '' : ' disabled') + '>▶ 開始講解</button>' +
-        '<button type="button" class="pchip" data-act="lsCopy"' + (steps.length ? '' : ' disabled') + '>複製講稿</button></div>' +
+        '<button type="button" class="pchip" data-act="lsCopy"' + (steps.length ? '' : ' disabled') + '>複製講稿</button>' +
+        '<button type="button" class="pchip" data-act="lsExport"' + (steps.length ? '' : ' disabled') + '>📄 匯出講義</button>' +
+        '<button type="button" class="pchip" data-act="lsRecStart"' + (state.recActive || state.recPlay ? ' disabled' : '') + '>🎙 錄製講解</button></div>' +
         (steps.length ? steps.map((s, i) => '<div class="tch ls-step"><span class="k">' + (i + 1) + '. ' + escHtml(s.note || '（沒有講稿）') + '</span>' +
           '<span class="v"><small>' + escHtml(LSN().summary(s, lessonPalaceLabel)) + '</small><br>' +
           '<button type="button" class="mini" data-act="lsPlay" data-v="' + i + '">從這步講</button>' +
@@ -4859,12 +5184,28 @@
           (i > 0 ? '<button type="button" class="mini" data-act="lsUp" data-v="' + i + '">上移</button>' : '') +
           (i < steps.length - 1 ? '<button type="button" class="mini" data-act="lsDown" data-v="' + i + '">下移</button>' : '') +
           '<button type="button" class="mini" data-act="lsDel" data-v="' + i + '">刪除</button></span></div>').join('')
-          : '<p class="meta">還沒有步驟</p>'));
+          : '<p class="meta">還沒有步驟</p>') +
+        '<h3>已錄製講解（' + recs.length + ' 段）</h3>' +
+        '<p class="meta">錄音與時間軸獨立存在本機 IndexedDB，不會進入 JSON 備份或雲端。</p>' +
+        (recs.length ? recs.map((r, i) => '<div class="tch ls-rec"><span class="k">' + escHtml(r.title || '講解錄音') + '</span>' +
+          '<span class="v"><small>' + fmtRecMmSs(r.durationMs) + '・' + ((r.timeline && r.timeline.events) ? r.timeline.events.length : 0) + ' 筆操作</small><br>' +
+          '<button type="button" class="mini" data-act="lsRecPlay" data-v="' + i + '">▶ 播放</button>' +
+          '<button type="button" class="mini" data-act="lsRecZip" data-v="' + i + '">📦 .zip</button>' +
+          '<button type="button" class="mini" data-act="lsRecDel" data-v="' + i + '">刪除</button></span></div>').join('')
+          : '<p class="meta">還沒有講解錄音</p>'));
     };
     state.lessonEditing = null;
     render();
+    const rk = recRecordKey();
+    if (rk && disk.recList) {
+      disk.recList(rk).then((rows) => {
+        state.recList = rows || [];
+        if (sheetOpen && state.sheetAct) render();
+      }).catch(() => {});
+    }
     state.sheetAct = (d) => {
       const steps = lessonSteps();
+      const recs = state.recList || [];
       const i = Number(d.v);
       const note = () => ($('lsNote') ? String($('lsNote').value || '') : '');
       switch (d.act) {
@@ -4889,10 +5230,181 @@
           $('hint').textContent = '已複製講稿（' + steps.length + ' 步）';
           return;
         }
-        case 'lsPlay': state.sheetAct = null; closeSheet(); startLesson(i); return;
+        case 'lsExport':
+          sheetOpen = false;
+          openLessonExport(steps);
+          return;
+        case 'lsRecStart':
+          sheetOpen = false;
+          state.sheetAct = null;
+          closeSheet();
+          startLessonRecording();
+          return;
+        case 'lsRecPlay':
+          if (recs[i]) {
+            sheetOpen = false;
+            state.sheetAct = null;
+            closeSheet();
+            startRecordingPlayback(recs[i]);
+          }
+          return;
+        case 'lsRecZip':
+          if (recs[i]) exportRecordingZip(recs[i]);
+          return;
+        case 'lsRecDel':
+          if (recs[i]) {
+            disk.recDelete(recs[i].id).then(() => disk.recList(recRecordKey())).then((rows) => {
+              state.recList = rows || [];
+              if (sheetOpen) render();
+            });
+          }
+          return;
+        case 'lsPlay': sheetOpen = false; state.sheetAct = null; closeSheet(); startLesson(i); return;
         default: return;
       }
       render();
+    };
+  }
+
+  /** 講解步驟匯出講義（多頁列印 PDF／長圖 PNG，上限 8 步） */
+  function openLessonExport(steps) {
+    if (!state.chart || !LSN() || !steps || !steps.length) return;
+    let isPdf = true;
+    let start = 0;
+    let end = steps.length - 1;
+    let privacy = !!state.privacy;
+
+    const hasStrokesIn = (lo, hi) => {
+      const strokes = (state.anno && state.anno.strokes) || [];
+      if (!strokes.length) return false;
+      for (let i = lo; i <= hi; i++) {
+        const hid = new Set((steps[i] && steps[i].hidden) || []);
+        if (strokes.some((st) => !hid.has(st.l || 0))) return true;
+      }
+      return false;
+    };
+
+    const render = () => {
+      const r = LSN().clampExportRange(steps.length, start, end, isPdf);
+      start = r.start;
+      end = r.end;
+      const warn = privacy && hasStrokesIn(start, end);
+      showSheet('<h2>📄 匯出講解講義</h2>' +
+        '<div class="dsrow">' +
+        '<button type="button" class="pchip' + (isPdf ? ' on' : '') + '" data-act="leFmt" data-v="pdf">多頁 PDF 講義（推薦）</button>' +
+        '<button type="button" class="pchip' + (!isPdf ? ' on' : '') + '" data-act="leFmt" data-v="png">長圖講義 PNG（上限 ' + LSN().MAX_LONG_STEPS + ' 步）</button>' +
+        '</div>' +
+        (!isPdf && steps.length > LSN().MAX_LONG_STEPS
+          ? '<p class="meta">長圖模式單次最多 ' + LSN().MAX_LONG_STEPS + ' 步（總高上限 ' + LSN().MAX_LONG_HEIGHT + ' px）；超過請分批選取或改用多頁 PDF。</p>' : '') +
+        '<div class="synform" style="gap:6px;align-items:center">' +
+        '<span>範圍：</span>' +
+        '<select id="leStart">' + steps.map((_, i) => '<option value="' + i + '"' + (i === start ? ' selected' : '') + '>第 ' + (i + 1) + ' 步</option>').join('') + '</select>' +
+        '<span>到</span>' +
+        '<select id="leEnd">' + steps.map((_, i) => (i >= start && (isPdf || i < start + LSN().MAX_LONG_STEPS))
+          ? '<option value="' + i + '"' + (i === end ? ' selected' : '') + '>第 ' + (i + 1) + ' 步</option>' : '').join('') + '</select>' +
+        '</div>' +
+        '<label class="row"><input type="checkbox" id="lePriv"' + (privacy ? ' checked' : '') + '> 隱私遮罩（隱藏姓名與生辰）</label>' +
+        (warn ? '<p class="warn" id="leWarn">⚠ 隱私遮罩不會遮住手寫筆跡；若筆跡裡寫了姓名或生日，請先隱藏該圖層再匯出。</p>' : '') +
+        '<div class="cmenu-row">' +
+        '<button type="button" class="go" data-act="leGo">' + (isPdf ? '產生多頁 PDF 講義（' + (end - start + 1) + ' 頁）' : '下載長圖講義（' + (end - start + 1) + ' 步）') + '</button>' +
+        '<button type="button" class="mini" data-act="leBack">返回講解步驟</button>' +
+        '</div>');
+      if ($('leStart')) $('leStart').onchange = () => {
+        start = Number($('leStart').value);
+        if (end < start) end = start;
+        render();
+      };
+      if ($('leEnd')) $('leEnd').onchange = () => { end = Number($('leEnd').value); render(); };
+      if ($('lePriv')) $('lePriv').onchange = () => { privacy = !!$('lePriv').checked; render(); };
+    };
+
+    render();
+    state.sheetAct = (d) => {
+      if (d.act === 'leFmt') { isPdf = d.v === 'pdf'; render(); return; }
+      if (d.act === 'leBack') { openLesson(); return; }
+      if (d.act !== 'leGo') return;
+      const r = LSN().clampExportRange(steps.length, start, end, isPdf);
+      const s = savedEntry();
+      const b = state.chart.birthSolar;
+      const p2 = (n) => String(n).padStart(2, '0');
+      const birthSummary = b ? (b.y + '-' + p2(b.m) + '-' + p2(b.d) + ' ' + p2(b.h) + ':' + p2(b.mi) + ' ' + state.chart.gender) : '';
+      const hdr = LSN().exportHeaderTitle(s && s.name, birthSummary, '', privacy);
+      const pal = sharePalette();
+      const extras = shareBoardExtras();
+      const selSteps = [];
+      for (let i = r.start; i <= r.end; i++) {
+        const st = steps[i];
+        const ov = st.year != null ? Z.overlay(state.chart, st.year) : null;
+        const hiddenSet = new Set(st.hidden || []);
+        const annos = (state.anno && AN && state.anno.strokes)
+          ? AN.visibleStrokes(state.anno.strokes, (state.anno.layers || []).map((l, k) => ({ ...(l || {}), h: hiddenSet.has(k) })))
+          : [];
+        selSteps.push({
+          stepIndex: i,
+          totalSteps: steps.length,
+          chart: state.chart,
+          ov,
+          summary: LSN().summary(st, lessonPalaceLabel),
+          note: st.note,
+          boardExtras: extras,
+          annotations: annos,
+        });
+      }
+
+      if (isPdf) {
+        const htmlItems = selSteps.map((it) => {
+          const cv = document.createElement('canvas');
+          const built = window.ShareImage.buildOps(it.chart, it.ov, 900, Z.ZHI, Object.assign({
+            template: 'classic',
+            privacy: !!privacy,
+            palette: pal,
+            annotations: it.annotations,
+          }, it.boardExtras));
+          cv.width = built.size.width;
+          cv.height = built.size.height;
+          window.ShareImage.drawTo(cv.getContext('2d'), built.ops);
+          let dataUrl = '';
+          try { dataUrl = cv.toDataURL ? cv.toDataURL('image/png') : ''; } catch (_) {}
+          return { stepIndex: it.stepIndex, totalSteps: it.totalSteps, summary: it.summary, note: it.note, imageDataUrl: dataUrl };
+        });
+        const html = window.ShareImage.buildLessonPrintHtml(htmlItems, { headerTitle: hdr.title, headerSubtitle: hdr.subtitle });
+        state.lastLessonExportHtml = html;
+        const w = window.open ? window.open('', '_blank') : null;
+        if (w) {
+          w.opener = null;
+          w.document.write(html + '<script>window.onload=()=>window.print();<\/script>');
+          w.document.close();
+          $('hint').textContent = '已開啟多頁講解講義列印視窗（可另存 PDF，共 ' + htmlItems.length + ' 頁）';
+        } else {
+          saveBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), 'ziwei-lesson-export.html');
+          $('hint').textContent = '已下載講義列印檔（請以瀏覽器開啟並列印另存 PDF）';
+        }
+      } else {
+        const built = window.ShareImage.buildLessonLongOps(selSteps, {
+          width: 1080,
+          headerTitle: hdr.title,
+          headerSubtitle: hdr.subtitle,
+          palette: pal,
+          privacy: !!privacy,
+          zhiArg: Z.ZHI,
+        });
+        const cv = document.createElement('canvas');
+        cv.width = built.size.width;
+        cv.height = built.size.height;
+        window.ShareImage.drawTo(cv.getContext('2d'), built.ops);
+        const now = new Date();
+        const fname = 'ziwei-lesson-' + now.getFullYear() + p2(now.getMonth() + 1) + p2(now.getDate()) + (privacy ? '-anonymous' : '') + '.png';
+        if (cv.toBlob) {
+          cv.toBlob((blob) => {
+            if (blob) saveBlob(blob, fname);
+            $('hint').textContent = '已匯出長圖講義（共 ' + selSteps.length + ' 步）';
+          }, 'image/png');
+        } else {
+          $('hint').textContent = '已產生長圖講義（共 ' + selSteps.length + ' 步）';
+        }
+      }
+      state.sheetAct = null;
+      closeSheet();
     };
   }
 
@@ -4909,6 +5421,39 @@
   function renderRevealBar() {
     const bar = $('revealBar');
     if (!bar) return;
+    if (state.recActive) {
+      const r = state.recActive;
+      bar.innerHTML = '<div id="recBar" class="dsrow" style="align-items:center;gap:6px;flex-wrap:wrap;width:100%">' +
+        '<b style="color:#d32f2f">● 錄音中 ' + fmtRecMmSs(r.elapsedMs) + ' / 60:00</b>' +
+        '<button type="button" class="mini" data-rec="cancel">取消</button>' +
+        '<button type="button" class="pchip on" data-rec="stopSave">停止並儲存</button></div>';
+      bar.onclick = (e) => {
+        const b = e && e.target && e.target.closest ? e.target.closest('[data-rec]') : null;
+        if (!b || !b.dataset) return;
+        if (b.dataset.rec === 'stopSave') stopLessonRecording(true);
+        else if (b.dataset.rec === 'cancel') stopLessonRecording(false);
+      };
+      return;
+    }
+    if (state.recPlay) {
+      const p = state.recPlay;
+      const dur = Math.max(1, p.session.durationMs || 0);
+      const val = Math.max(0, Math.min(dur, p.posMs || 0));
+      bar.innerHTML = '<div id="recPlayBar" class="dsrow" style="align-items:center;gap:6px;flex-wrap:wrap;width:100%">' +
+        '<button type="button" class="pchip on" data-rec="playToggle">' + (p.paused ? '▶ 播放' : '⏸ 暫停') + '</button>' +
+        '<input type="range" id="recPlaySlider" min="0" max="' + dur + '" value="' + val + '" style="flex:1;min-width:120px">' +
+        '<span class="meta">' + fmtRecMmSs(p.posMs) + ' / ' + fmtRecMmSs(p.session.durationMs) + '</span>' +
+        '<button type="button" class="mini" data-rec="playClose">✕</button></div>';
+      const sl = $('recPlaySlider');
+      if (sl) sl.oninput = () => seekRecordingPlayback(+sl.value);
+      bar.onclick = (e) => {
+        const b = e && e.target && e.target.closest ? e.target.closest('[data-rec]') : null;
+        if (!b || !b.dataset) return;
+        if (b.dataset.rec === 'playToggle') toggleRecordingPlayPause();
+        else if (b.dataset.rec === 'playClose') stopRecordingPlayback();
+      };
+      return;
+    }
     // 講解中由步驟控制揭露，這一列改顯示講解列（同 App _lessonBar）
     if (state.lessonAt != null) {
       bar.innerHTML = lessonBarHtml();
@@ -7479,6 +8024,16 @@
       state.chart = chart;
       state.birth = bt.birth;
       state.ov = yearVal ? Z.overlay(chart, Number(yearVal)) : null;
+      if (state.recActive) {
+        const yr = state.ov ? state.ov.year : null;
+        const mo = state.ov && state.flow ? state.flow.month : null;
+        const lp = !!(state.ov && state.flow && state.flow.leap);
+        const pk = yr + '|' + mo + '|' + lp;
+        if (pk !== state.recActive.lastPeriodKey) {
+          state.recActive.lastPeriodKey = pk;
+          recordEvent('period_change', { year: yr, month: mo, monthLeap: lp });
+        }
+      }
       state.title = '紫微斗數命盤';
       draw();
       $('hint').textContent = bt.note + (y < 1900 || y > 2100 ? '　曆法：前推格里曆、UTC+8 現代農曆回推，可能與歷代官曆不同；遠期近午夜可能差一天。' : '');
@@ -10306,7 +10861,7 @@
     store('ziwei.backupState', JSON.stringify(P.mark(data.data, meta, 'exported')));
     personal().reminder();
     $('hint').textContent = '已匯出完整備份：命盤 ' + data.data.records.length + ' 張、占卦 ' + data.data.divinations.length +
-      ' 筆（不含 Gemini 金鑰）。可在 App 或 PWA 還原。';
+      ' 筆（不含 AI 服務金鑰）。可在 App 或 PWA 還原。';
   }
 
   /** 還原預覽：筆數與兩個選項，確認後才合併 */
@@ -10364,7 +10919,7 @@
         personal().reminder();
         state.sheetAct = null;
         closeSheet();
-        $('hint').textContent = '已匯出密碼加密備份（AES-256）：命盤 ' + data.data.records.length + ' 張、占卦 ' + data.data.divinations.length + ' 筆（不含 Gemini 金鑰）。可在 App 或 PWA 解密還原。';
+        $('hint').textContent = '已匯出密碼加密備份（AES-256）：命盤 ' + data.data.records.length + ' 張、占卦 ' + data.data.divinations.length + ' 筆（不含 AI 服務金鑰）。可在 App 或 PWA 解密還原。';
       } catch (e) {
         if (errEl) errEl.textContent = '無法加密備份：' + (e && e.message ? e.message : e);
       }

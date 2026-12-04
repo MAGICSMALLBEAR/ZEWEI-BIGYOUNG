@@ -193,7 +193,7 @@ class _ChartListImportPageState extends State<ChartListImportPage> {
   Widget _imageSection(ThemeData theme) {
     final ai = widget.ai;
     final label = ai?.provider.label ?? 'AI 服務';
-    final noVision = ai != null && ai.provider.id == 'deepseek';
+    final noVision = ai != null && !ai.provider.supportsVision;
     final pending = _images.where((i) => !i.done).length;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Wrap(spacing: 6, runSpacing: 6, children: [
@@ -256,7 +256,7 @@ class _ChartListImportPageState extends State<ChartListImportPage> {
           ai == null || ai.problem != null
               ? '還沒設定 AI 服務：請先到「AI 助教 → AI 智能問答」填好金鑰，或改用下方貼上文字。'
               : noVision
-                  ? '目前選的 DeepSeek 不收圖片，請到 AI 助教改選 Gemini、Claude、OpenAI 等服務。'
+                  ? '目前選的 $label 不收圖片，請到 AI 助教改選支援看圖的服務（如 OpenAI、Claude、Gemini、OpenRouter 等）。'
                   : '按下後截圖會送到 $label（${ai.resolvedModel}）照抄文字，清單上所有人的姓名與生辰都會送出；'
                       '不想送出的列請先裁掉。送出前已縮小並去除拍攝位置等中繼資料。',
           style: theme.textTheme.bodySmall,

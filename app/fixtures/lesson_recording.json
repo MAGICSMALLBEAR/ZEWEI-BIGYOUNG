@@ -1,0 +1,229 @@
+{
+  "session": {
+    "v": 1,
+    "id": "rec_fixture_001",
+    "recordId": "r_demo",
+    "title": "九大事件同步對跑基準",
+    "createdAt": "2026-12-04T10:00:00Z",
+    "durationMs": 8000,
+    "audioFile": "rec_fixture_001.m4a",
+    "mimeType": "audio/mp4",
+    "initialState": {
+      "palace": 0,
+      "year": 2025,
+      "hiddenLayers": [1],
+      "strokes": []
+    },
+    "events": [
+      { "t": 500, "type": "palace_select", "palace": 4 },
+      { "t": 1000, "type": "stroke_start", "strokeId": "s1" },
+      {
+        "t": 2000,
+        "type": "stroke_end",
+        "strokeId": "s1",
+        "stroke": {
+          "k": "pen",
+          "c": "#d32f2f",
+          "w": 0.007,
+          "p": [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]],
+          "l": 0
+        }
+      },
+      { "t": 2500, "type": "period_change", "year": 2026, "month": 3, "monthLeap": false },
+      {
+        "t": 3000,
+        "type": "stroke_end",
+        "strokeId": "s2",
+        "stroke": {
+          "k": "rect",
+          "c": "#1565c0",
+          "w": 0.007,
+          "p": [[0.2, 0.2], [0.4, 0.4]],
+          "l": 1
+        }
+      },
+      { "t": 3500, "type": "layer_toggle", "layer": 1, "hidden": false },
+      { "t": 4000, "type": "erase", "index": 1 },
+      { "t": 4500, "type": "undo" },
+      {
+        "t": 5000,
+        "type": "lesson_step",
+        "step": 1,
+        "palace": 6,
+        "year": 2026,
+        "month": 5,
+        "monthLeap": true,
+        "reveal": 2,
+        "hidden": [0]
+      },
+      {
+        "t": 5500,
+        "type": "laser",
+        "stroke": {
+          "k": "laser",
+          "c": "#d32f2f",
+          "w": 0.007,
+          "p": [[0.3, 0.3], [0.6, 0.6]]
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "t=0 初始狀態",
+      "atMs": 0,
+      "palace": 0,
+      "year": 2025,
+      "month": null,
+      "monthLeap": false,
+      "reveal": null,
+      "lessonStep": null,
+      "hiddenLayers": [1],
+      "strokeCount": 0,
+      "hasLaser": false,
+      "laserAlpha": 0.0
+    },
+    {
+      "name": "t=1500 繪製第一筆進行中 50%",
+      "atMs": 1500,
+      "palace": 4,
+      "year": 2025,
+      "month": null,
+      "monthLeap": false,
+      "reveal": null,
+      "lessonStep": null,
+      "hiddenLayers": [1],
+      "strokeCount": 1,
+      "firstStrokeEnd": [0.5, 0.1],
+      "hasLaser": false,
+      "laserAlpha": 0.0
+    },
+    {
+      "name": "t=2100 第一筆收筆",
+      "atMs": 2100,
+      "palace": 4,
+      "year": 2025,
+      "month": null,
+      "monthLeap": false,
+      "reveal": null,
+      "lessonStep": null,
+      "hiddenLayers": [1],
+      "strokeCount": 1,
+      "firstStrokeEnd": [0.5, 0.5],
+      "hasLaser": false,
+      "laserAlpha": 0.0
+    },
+    {
+      "name": "t=3600 流年切換、兩筆與圖層開啟",
+      "atMs": 3600,
+      "palace": 4,
+      "year": 2026,
+      "month": 3,
+      "monthLeap": false,
+      "reveal": null,
+      "lessonStep": null,
+      "hiddenLayers": [],
+      "strokeCount": 2,
+      "hasLaser": false,
+      "laserAlpha": 0.0
+    },
+    {
+      "name": "t=4100 擦除第二筆",
+      "atMs": 4100,
+      "palace": 4,
+      "year": 2026,
+      "month": 3,
+      "monthLeap": false,
+      "reveal": null,
+      "lessonStep": null,
+      "hiddenLayers": [],
+      "strokeCount": 1,
+      "hasLaser": false,
+      "laserAlpha": 0.0
+    },
+    {
+      "name": "t=4600 復原第二筆",
+      "atMs": 4600,
+      "palace": 4,
+      "year": 2026,
+      "month": 3,
+      "monthLeap": false,
+      "reveal": null,
+      "lessonStep": null,
+      "hiddenLayers": [],
+      "strokeCount": 2,
+      "hasLaser": false,
+      "laserAlpha": 0.0
+    },
+    {
+      "name": "t=5100 切換講解步驟與揭露",
+      "atMs": 5100,
+      "palace": 6,
+      "year": 2026,
+      "month": 5,
+      "monthLeap": true,
+      "reveal": 2,
+      "lessonStep": 1,
+      "hiddenLayers": [0],
+      "strokeCount": 2,
+      "hasLaser": false,
+      "laserAlpha": 0.0
+    },
+    {
+      "name": "t=6000 雷射筆停留不淡出",
+      "atMs": 6000,
+      "palace": 6,
+      "year": 2026,
+      "month": 5,
+      "monthLeap": true,
+      "reveal": 2,
+      "lessonStep": 1,
+      "hiddenLayers": [0],
+      "strokeCount": 2,
+      "hasLaser": true,
+      "laserAlpha": 1.0
+    },
+    {
+      "name": "t=7000 雷射筆淡出一半",
+      "atMs": 7000,
+      "palace": 6,
+      "year": 2026,
+      "month": 5,
+      "monthLeap": true,
+      "reveal": 2,
+      "lessonStep": 1,
+      "hiddenLayers": [0],
+      "strokeCount": 2,
+      "hasLaser": true,
+      "laserAlpha": 0.5
+    },
+    {
+      "name": "t=7400 雷射筆已消失",
+      "atMs": 7400,
+      "palace": 6,
+      "year": 2026,
+      "month": 5,
+      "monthLeap": true,
+      "reveal": 2,
+      "lessonStep": 1,
+      "hiddenLayers": [0],
+      "strokeCount": 2,
+      "hasLaser": false,
+      "laserAlpha": 0.0
+    },
+    {
+      "name": "t=2600 往回拉動時間軸無殘留",
+      "atMs": 2600,
+      "palace": 4,
+      "year": 2026,
+      "month": 3,
+      "monthLeap": false,
+      "reveal": null,
+      "lessonStep": null,
+      "hiddenLayers": [1],
+      "strokeCount": 1,
+      "hasLaser": false,
+      "laserAlpha": 0.0
+    }
+  ]
+}

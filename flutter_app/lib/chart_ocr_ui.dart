@@ -367,7 +367,7 @@ class _ChartOcrImportDialogState extends State<ChartOcrImportDialog> {
   Widget _imagePanel(ThemeData theme) {
     final img = _image!, ai = widget.ai;
     final label = ai?.provider.label ?? 'AI 服務';
-    final noVision = ai != null && ai.provider.id == 'deepseek';
+    final noVision = ai != null && !ai.provider.supportsVision;
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(8),
@@ -386,7 +386,7 @@ class _ChartOcrImportDialogState extends State<ChartOcrImportDialog> {
               ai == null || ai.problem != null
                   ? '還沒設定 AI 服務：請先到「AI 助教 → AI 智能問答」填好金鑰，或改用貼上文字。'
                   : noVision
-                      ? '目前選的 DeepSeek 不收圖片，請到 AI 助教改選 Gemini、Claude、OpenAI 等服務。'
+                      ? '目前選的 $label 不收圖片，請到 AI 助教改選支援看圖的服務（如 OpenAI、Claude、Gemini、OpenRouter 等）。'
                       : '按下後圖片會送到 $label（${ai.resolvedModel}）照抄文字；送出前已縮小並去除拍攝位置等中繼資料。',
               style: theme.textTheme.bodySmall,
             ),

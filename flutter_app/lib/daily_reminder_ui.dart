@@ -63,6 +63,7 @@ class _DailyReminderPageState extends State<DailyReminderPage> {
   bool _native = true;
   /// Windows：通知與「小工具」改由系統匣負責（windows/runner/daily_tray_channel.cpp）
   bool get _windows => !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+  bool get _ios => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
   bool _busy = false;
 
   @override
@@ -232,9 +233,25 @@ class _DailyReminderPageState extends State<DailyReminderPage> {
           Text(
               _windows
                   ? '系統匣：工作列右下角的紫微斗數圖示，滑鼠移上去看今天的流日，右鍵看四化與宜忌；在右鍵選單勾「關閉視窗時留在系統匣」，關掉視窗也會照時間提醒。'
-                  : '桌面小工具：長按桌面空白處 → 小工具 → 紫微斗數「今日流日運勢」。',
+                  : _ios
+                      ? 'iOS 桌面小工具：長按桌面 → 左上角「＋」→ 搜尋「紫微斗數」加入小／中尺寸「今日流日運勢」（免費 Apple ID 側載會佔用主 App＋小工具共 2 個 App ID 配額）。'
+                      : '桌面小工具：長按桌面空白處 → 小工具 → 紫微斗數「今日流日運勢」。',
               key: const ValueKey('daily-widget-note'),
               style: TextStyle(fontSize: 12, color: muted)),
+          if (_status != null && _status!.containsKey('widgetGroupReady'))
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                _status!['widgetGroupReady'] == true
+                    ? '✓ iOS 桌面小工具共用群組已接通（${_status!['widgetGroupId']}）'
+                    : '⚠ iOS 小工具共用群組尚未接通（免費 Apple ID 側載若未勾選 App Group 會出現此提示；每日通知仍可正常運作）',
+                key: const ValueKey('daily-ios-widget-status'),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: _status!['widgetGroupReady'] == true ? dk(const Color(0xFF1F6E3B)) : dk(const Color(0xFFB35900)),
+                ),
+              ),
+            ),
         ] else
           Text('這個平台沒有本機通知；可以匯出行事曆檔（.ics），匯入手機或電腦行事曆後每天提醒。',
               style: TextStyle(fontSize: 12, color: muted)),

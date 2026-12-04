@@ -42,6 +42,7 @@ jobs:
 
       - run: python tools/run_tests.py
       - run: python tools/check_assets.py
+      - run: python tools/check_ios_widget.py
 
   flutter:
     name: Flutter analyze + test

@@ -2,11 +2,28 @@
 
 每版細節見 `docs/工作日誌_*.md` 與 [功能實作追蹤](docs/功能實作追蹤.md)。日期為完成日。
 
+## 0.77.0+82（2026-12-04）
+
+完成 **20 家主流 AI 模型供應商** 介面升級，並交付三項正式規劃功能：**講解步驟匯出 PDF／長圖講義**、**iOS 桌面小工具（N9 iOS，WidgetKit）** 及 **四平台講解錄音與同步時間軸回放（N10 第二步）**；PWA 離線快取升至 `v87`（納入 `lesson_recording.js`）。
+
+- **20 家主流 AI 模型供應商與動態 UI（App／PWA）**：
+  - `ai_providers.dart`／`mobile/ai_providers.js` 將支援供應商由 9 家擴充至 20 家（Google Gemini、OpenAI、Anthropic Claude、xAI Grok、DeepSeek、Moonshot Kimi、Alibaba Qwen 通義千問、Zhipu GLM 智譜、MiniMax、ByteDance Doubao 豆包、OpenRouter、Groq、Together AI、Perplexity、Mistral AI、Cohere、DeepInfra、Fireworks AI、Nvidia NIM、自訂 OpenAI 相容／Ollama），同步接上 AI 助教、他家命盤辨識、命例清單批次匯入與工具選單關鍵字。
+- **講解步驟匯出 PDF／長圖講義（App／PWA）**：
+  - 新增純 Dart FlateDecode 圖片嵌入 PDF 1.4 建構器 `pdf_image_builder.dart` 與 `lesson_export.dart`（1–60 步、零外部套件、沿用 App 內建字型無缺字、每頁寫完立即釋放原生影像與狀態快照還原）；長圖講義（PNG）上限 8 步與 12,000 px 安全夾限。
+  - PWA `mobile/lesson.js`、`mobile/share.js` 與 `mobile/app.js` 同步支援多頁列印 HTML（`@page` + `break-after: page` 轉存 PDF）與長圖 PNG 匯出、隱私遮罩抬頭及可見筆跡隱私警示。
+- **iOS 桌面小工具（N9 iOS：WidgetKit ＋ 動態 App Group 解析）**：
+  - 新增 `flutter_app/ios/DailyWidget/` WidgetKit 擴充（`DailyWidget.swift` 支援 `systemSmall`／`systemMedium` 今日流日運勢與 `.widgetURL("ziwei://daily")` 深層連結，`#available(iOS 17.0, *)` 適配）、`SharedDailyStore.swift`（Foundation-only 動態解析 `group.<mainBundleId>`，App Group 失效時保底切換至本地 `daily-fortune` 通知排程不崩潰）、雙方 Entitlements 與 `Runner.xcodeproj/project.pbxproj` 嵌入設定。
+  - `daily_reminder_ui.dart` 新增 iOS 小工具說明與 `daily-ios-widget-status` App Group 連線診斷狀態；新增 `tools/check_ios_widget.py` 並接進 `.github/workflows/test.yml` 與 `mobile.yml` `.appex` 產物驗證（實際真機小工具外觀待下次 CI 產出 `.ipa` 後以免費 Apple ID 側載驗收）。
+- **講解錄音＋同步時間軸回放＋單段 `.zip` 教學包（N10 第二步，App／PWA）**：
+  - 新增 `lesson_recording.dart`、`mobile/lesson_recording.js` 與 `app/fixtures/lesson_recording.json` 雙端基準（9 類時間軸事件、`evaluateRecordingAt`/`evaluateAt` 任意前後拖曳 0 差異、純語言 Store-mode `.zip` 封裝）。
+  - 實作四平台原生音訊錄放橋接：Android `AudioRecorderChannel.kt`（`MediaRecorder` M4A + `MediaPlayer`）、iOS `AppDelegate.swift`（`AVAudioRecorder`/`AVAudioPlayer` + `NSMicrophoneUsageDescription`）、Windows `audio_channel.h`/`.cpp`（`waveIn` 16kHz WAV + MCI）、PWA `MediaRecorder`/`HTMLAudioElement`；App `lesson_recording_part.dart`／`annotation.dart` 外部影格與原盤狀態完全隔離，錄音檔獨立存於 `lesson_recordings/`／PWA IndexedDB schema v2 `recordings` Store，絕不進入 JSON 備份或 WebDAV。
+  - **尚待實機驗證項目**：iOS 免費 Apple ID 側載 WidgetKit 與四平台實機麥克風錄放。
+
 ## 0.76.0+81（2026-12-03）
 
 整合公開開源紫微專案可採納項目（全書 60 星預設亮度表、公版古籍原文庫與雙向溯源、《全書》卷一四張格表 49 條補齊與幾何可達性驗證、嚴格國曆與子時跨日邊界矩陣），並自本版起於 Android APK／iOS IPA／Windows EXE 與 PWA 介面及產物檔名全面內嵌版本號（`v0.76.0+81`／PWA `v86`）。
 
-本機已打包雙平台：Android APK `ziwei-0.76.0.apk`（`68,758,222` bytes，SHA-256 `0DD4ED640095663CCF9B72E8ECDCFFF741BB25D9F791C09DBC6D7C8F72933DD7`，正式簽章可覆蓋安裝）、Windows 可攜式 ZIP `ziwei-0.76.0-windows-x64.zip`（`51,813,331` bytes，SHA-256 `932C3D8DC808E95560229DB703B9E0DC2259C394B0F369F48726BEE946458156`，內含 `ziwei.exe` `FileVersion`/`ProductVersion = 0.76.0+81`）；iOS 未簽章 IPA 由 GitHub Actions `build-mobile` 建置。
+本機已備齊三平台安裝檔：Android APK `ziwei-0.76.0.apk`（`68,758,222` bytes，SHA-256 `0DD4ED640095663CCF9B72E8ECDCFFF741BB25D9F791C09DBC6D7C8F72933DD7`，正式簽章可覆蓋安裝）、Windows 可攜式 ZIP `ziwei-0.76.0-windows-x64.zip`（`51,813,331` bytes，SHA-256 `932C3D8DC808E95560229DB703B9E0DC2259C394B0F369F48726BEE946458156`，內含 `ziwei.exe` `FileVersion`/`ProductVersion = 0.76.0+81`）、iOS 未簽章 IPA `ziwei-0.76.0-ios-unsigned.ipa`（`47,088,249` bytes，SHA-256 `642FDE7956545DF26B36FA3849E1EBC1E945101883AF435B8718D6CEA2D51E55`，由 GitHub Actions `build-mobile` Run `#47147792987` 建置，`tw.dageng.ziwei` 0.76.0 (81)、最低 iOS 15.0、182 資產核對通過）。
 
 - **「全書」預設亮度表補齊（20 星 → 60 星，Python／App／PWA）**：保留既有 20 星（14 主星＋昌曲火鈴羊陀）完全逐宮一致，補入左輔、右弼、天魁、天鉞、祿存、天馬、地空、地劫、紅鸞、天喜、天刑、天姚、咸池等 13 顆盤內輔煞／乙級星，及大耗、解神、截空、旬空、三台、八座等 27 顆重要雜曜亮度；新增 `starBrightness`／`star_brightness` 查詢並於神煞詳情列示亮度（如 `天刑（廟）`），重建並驗證三端 105 盤對跑 0 差異。
 - **公有領域古籍原文庫與雙向閱讀溯源（`knowledge/classical_texts.json`，App／PWA）**：收錄《紫微斗數全書》《骨髓賦》《紫微斗數全集》共 3 部、39 段純公版繁體原文與白話簡釋；App 新增 `classical_texts_ui.dart`（`ClassicalTextsPage`）、PWA 百科新增「古籍原典閱讀」視圖，支援跨書關鍵字搜尋、白話切換、與 `classical_encyclopedia.json` 114 格之間 100% 雙向 `sourceRef`／`patternIds` 溯源高亮跳轉。

@@ -8,8 +8,29 @@
   'use strict';
   const MAX_STEPS = 60;
   const MAX_NOTE = 2000;
+  const MAX_LONG_STEPS = 8;
+  const MAX_LONG_HEIGHT = 12000;
   const REVEAL_NAMES = ['宮名', '主星', '四化', '輔煞', '運限'];
   const range = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
+
+  /** 裁切 0-based 起訖步驟範圍；長圖模式最多 MAX_LONG_STEPS 步、整體上限 MAX_STEPS 步 */
+  function clampExportRange(total, start, end, isPdf) {
+    const cap = Math.min(Number(total) || 0, MAX_STEPS);
+    if (cap <= 0) return { start: 0, end: -1 };
+    const s = Math.max(0, Math.min(cap - 1, Number(start) || 0));
+    let e = Math.max(s, Math.min(cap - 1, end == null ? cap - 1 : Number(end)));
+    if (!isPdf && (e - s + 1) > MAX_LONG_STEPS) e = s + MAX_LONG_STEPS - 1;
+    return { start: s, end: e };
+  }
+
+  function exportHeaderTitle(name, birthSummary, schoolSummary, privacy) {
+    const clean = String(name || '').trim();
+    const title = privacy ? '某君・紫微斗數講解講義' : ((clean || '命盤') + '・紫微斗數講解講義');
+    const parts = [];
+    if (!privacy && birthSummary && String(birthSummary).trim()) parts.push(String(birthSummary).trim());
+    if (schoolSummary && String(schoolSummary).trim()) parts.push(String(schoolSummary).trim());
+    return { title, subtitle: parts.join('｜') };
+  }
 
   /** 讀一步；格式不對的欄位當作沒填，整步不是物件時回傳 null（同 LessonStep.fromJson） */
   function stepOf(raw) {
@@ -67,7 +88,7 @@
     return lines.join('\n');
   }
 
-  const api = { MAX_STEPS, MAX_NOTE, stepOf, stepJson, stepsOf, summary, script };
+  const api = { MAX_STEPS, MAX_NOTE, MAX_LONG_STEPS, MAX_LONG_HEIGHT, stepOf, stepJson, stepsOf, summary, script, clampExportRange, exportHeaderTitle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ZiweiLesson = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

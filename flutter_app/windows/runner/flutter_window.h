@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "audio_channel.h"
 #include "daily_tray_channel.h"
 #include "device_channel.h"
 #include "tts_channel.h"
@@ -39,6 +40,8 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<DeviceChannel> device_;
   // 每日流日系統匣（N9）
   std::unique_ptr<DailyTrayChannel> daily_;
+  // 講解錄音與播放通道（N10）
+  std::unique_ptr<AudioChannel> audio_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

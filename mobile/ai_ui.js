@@ -53,6 +53,25 @@
       model: String($('aiModel').value || '').trim(), baseUrl: $('aiBaseUrl') ? String($('aiBaseUrl').value || '').trim() : '' };
   }
 
+  function hasSavedKey(p) {
+    return !!savedAiSettings(p.id).apiKey.trim();
+  }
+
+  function formatLabel(fmt) {
+    return fmt === 'gemini' ? 'Gemini 原生' : fmt === 'anthropic' ? 'Anthropic 原生' : 'OpenAI 相容';
+  }
+
+  function renderProviderChips(activeId) {
+    const box = $('aiProviderChips');
+    if (!box) return;
+    box.innerHTML = AP().PROVIDERS.filter((p) => p.quickChip).map((p) => {
+      const lbl = p.shortLabel || p.label;
+      const saved = hasSavedKey(p) ? ' ✓' : '';
+      return '<button type="button" class="pchip' + (p.id === activeId ? ' on' : '') + '" data-act="aiPickProvider" data-v="' + p.id + '">' +
+        escHtml(lbl + saved) + '</button>';
+    }).join('');
+  }
+
   /** 換服務時把該家已存的值帶進欄位，並更新提示 */
   function fillAiProvider(id) {
     const p = AP().byId(id), v = savedAiSettings(p.id);
@@ -63,12 +82,61 @@
     if ($('aiBaseUrl')) $('aiBaseUrl').value = v.baseUrl;
     if ($('aiBaseUrlRow')) $('aiBaseUrlRow').style.display = p.baseUrl ? 'none' : '';
     $('aiRememberKey').checked = !!v.rememberKey;
-    if ($('aiKeyHelpBtn')) $('aiKeyHelpBtn').style.display = p.id === 'gemini' ? '' : 'none';
+    if ($('aiKeyHelpBtn')) {
+      $('aiKeyHelpBtn').style.display = '';
+      $('aiKeyHelpBtn').textContent = p.keyOptional ? '設定說明' : '取得金鑰教學';
+    }
+    renderProviderChips(p.id);
+    if ($('aiProviderCaps')) {
+      $('aiProviderCaps').textContent = [
+        formatLabel(p.format),
+        p.supportsVision ? '支援看圖辨識' : '僅文字問答',
+        p.keyOptional ? '免金鑰（本機／自訂）' : '需 API Key',
+      ].join(' · ');
+    }
     if ($('aiProviderNote')) $('aiProviderNote').textContent = [p.keyHint, p.note].filter(Boolean).join('　');
     if ($('aiKeyNotice')) $('aiKeyNotice').textContent = '記住金鑰會存入此瀏覽器，不會匯出到備份；發問時直接連到 ' + p.label + '，不經第三方中轉。';
   }
 
   function showApiKeyTutorial() {
+    const curId = $('aiProvider') ? $('aiProvider').value : (aiStore().provider || 'gemini');
+    const p = AP().byId(curId);
+    const intro = p.id === 'gemini'
+      ? 'Google 提供個人學習者與開發者免費的 Gemini API 額度，算盤學習可零成本入門。'
+      : p.id === 'openrouter'
+        ? 'OpenRouter 只需一把金鑰即可統一呼叫 GPT、Claude、Gemini、DeepSeek 等上百種模型。'
+        : (p.id === 'ollama' || p.id === 'lmstudio')
+          ? p.label + ' 在您自己的電腦離線運算，不需申請金鑰，命盤資料完全不離開本機。'
+          : p.id === 'custom'
+            ? '可自由串接企業內網代理、地區專用端點（如通義大陸版／Kimi 大陸版）或任何相容服務。'
+            : p.label + ' 使用官方直連端點（' + formatLabel(p.format) + '），填入金鑰即可在智能助教與看圖辨識中使用。';
+    const steps = p.id === 'ollama' ? [
+      '前往官網下載並安裝 Ollama（支援 Windows／macOS／Linux）。',
+      '於終端機執行 ollama pull qwen2.5（或 llama3.2），並設定環境變數 OLLAMA_ORIGINS=* 以允許瀏覽器跨來源連線。',
+      '確認 Ollama 服務已啟動（預設網址 ' + p.baseUrl + '），API Key 可留空。',
+      '回到本頁填入模型名稱或按「載入模型清單」挑選，點擊「保存」即可離線使用！',
+    ] : p.id === 'lmstudio' ? [
+      '前往官網下載並安裝 LM Studio，於軟體內下載任一 GGUF 模型。',
+      '切到「Developer / Local Server」分頁，載入模型、開啟 CORS 選項並啟動伺服器（預設埠號 1234）。',
+      '確認伺服器位址為 ' + p.baseUrl + '，API Key 可留空。',
+      '回到本頁按「載入模型清單」挑選已載入模型並點擊「保存」即可使用！',
+    ] : p.id === 'custom' ? [
+      '準備任何支援 OpenAI /chat/completions 格式的端點（如自架 vLLM、LiteLLM 或大陸區端點）。',
+      '在「服務網址」填入完整基底位址（通常結尾為 /v1 或 /paas/v4）。',
+      '若該端點需要驗證請填入 API Key；本機或免驗證端點可留空。',
+      '填入模型名稱或按「載入模型清單」挑選後點擊「保存」即可使用！',
+    ] : [
+      '前往 ' + p.label + ' 官方控制台（' + p.keyHint + '）。',
+      '登入帳號並建立一組新的 API Key，將完整金鑰字串複製下來。',
+      '回到本頁貼進「API Key」欄位；模型欄' + (p.defaultModel ? '可留空用預設 ' + p.defaultModel : '請按右側「載入模型清單」挑選或自行輸入') + '。',
+      '點擊「保存」後即可在上方晶片或選單隨時切換各家 AI 服務！',
+    ];
+    const securityNote = p.keyOptional && p.baseUrl.startsWith('http://localhost')
+      ? '本機隱私保證：對話與命盤資料直接送往本機 ' + p.label + '，不會傳送到任何外部伺服器。'
+      : p.keyOptional
+        ? '安全保證：若有填寫金鑰僅保存在此瀏覽器，直連您設定的端點，不經任何第三方中轉。'
+        : '安全保證：金鑰僅保存在本機瀏覽器，直連 ' + p.label + ' 伺服器，不經任何第三方中轉；各家金鑰可分開保存、隨時切換。';
+
     let modal = document.getElementById('aiTutorialModal');
     if (!modal) {
       modal = document.createElement('div');
@@ -81,38 +149,21 @@
       <div class="modal-content" style="max-width:440px;padding:16px;">
         <div class="modal-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
           <h3 style="margin:0;font-size:16px;color:#673ab7;display:flex;align-items:center;gap:6px;">
-            <span>🔑</span><span>如何免費取得 Gemini 金鑰</span>
+            <span>🔑</span><span>${escHtml((p.keyOptional ? '如何設定 ' : '如何取得 ') + p.label + (p.keyOptional ? '' : ' 金鑰'))}</span>
           </h3>
           <button type="button" class="modal-close" data-act="close" style="border:0;background:none;font-size:16px;cursor:pointer;">✕</button>
         </div>
-        <div style="font-size:13px;line-height:1.4;margin-bottom:12px;">
-          Google 提供個人學習者與開發者免費的 Gemini API 額度（每分鐘多達 15 次請求），算盤學習完全零成本！
-        </div>
+        <div style="font-size:13px;line-height:1.4;margin-bottom:10px;">${escHtml(intro)}</div>
+        ${p.consoleUrl ? `<div style="margin-bottom:12px;"><button type="button" id="copyAiConsoleUrl" class="mini" style="font-size:11px;cursor:pointer;padding:3px 8px;">📋 複製網址 ${escHtml(p.consoleUrl)}</button></div>` : ''}
         <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.4;margin-bottom:14px;">
+          ${steps.map((s, i) => `
           <div style="display:flex;gap:8px;align-items:flex-start;">
-            <span style="background:#673ab7;color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;flex:0 0 auto;">1</span>
-            <div>
-              前往 Google AI Studio 網站
-              <div style="margin-top:4px;">
-                <button type="button" id="copyAiStudioUrl" class="mini" style="font-size:11px;cursor:pointer;padding:3px 8px;">📋 複製網址 aistudio.google.com</button>
-              </div>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;align-items:flex-start;">
-            <span style="background:#673ab7;color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;flex:0 0 auto;">2</span>
-            <div>登入你的 Google 帳號，點擊左側「Get API key」按鈕。</div>
-          </div>
-          <div style="display:flex;gap:8px;align-items:flex-start;">
-            <span style="background:#673ab7;color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;flex:0 0 auto;">3</span>
-            <div>點擊「Create API key」建立金鑰，並將產生的字串（AIzaSy 開頭）複製下來。</div>
-          </div>
-          <div style="display:flex;gap:8px;align-items:flex-start;">
-            <span style="background:#673ab7;color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;flex:0 0 auto;">4</span>
-            <div>回到本頁上方輸入框，貼上後點擊「保存」，即可無限暢享智能助教！</div>
-          </div>
+            <span style="background:#673ab7;color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;flex:0 0 auto;">${i + 1}</span>
+            <div>${escHtml(s)}</div>
+          </div>`).join('')}
         </div>
         <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:6px;padding:8px 10px;font-size:11.5px;color:#f57f17;margin-bottom:12px;line-height:1.35;">
-          🔒 安全保證：金鑰僅保存在本機瀏覽器，直連 Google 伺服器，不經任何第三方中轉。
+          🔒 ${escHtml(securityNote)}
         </div>
         <div style="text-align:right;">
           <button type="button" data-act="close" class="go" style="padding:6px 16px;cursor:pointer;">我知道了</button>
@@ -121,14 +172,15 @@
     `;
     modal.style.display = 'flex';
     modal.querySelectorAll('[data-act="close"]').forEach(b => b.onclick = () => modal.style.display = 'none');
-    modal.querySelector('.modal-backdrop').onclick = () => modal.style.display = 'none';
-    const copyBtn = modal.querySelector('#copyAiStudioUrl');
-    if (copyBtn) {
+    const backdrop = modal.querySelector('.modal-backdrop');
+    if (backdrop) backdrop.onclick = () => modal.style.display = 'none';
+    const copyBtn = modal.querySelector('#copyAiConsoleUrl');
+    if (copyBtn && p.consoleUrl) {
       copyBtn.onclick = () => {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText('https://aistudio.google.com/').then(() => {
+          navigator.clipboard.writeText(p.consoleUrl).then(() => {
             copyBtn.textContent = '✓ 已複製網址！';
-            setTimeout(() => { copyBtn.textContent = '📋 複製網址 aistudio.google.com'; }, 2000);
+            setTimeout(() => { copyBtn.textContent = '📋 複製網址 ' + p.consoleUrl; }, 2000);
           });
         }
       };
@@ -229,12 +281,14 @@
     } else {
       const curId = AP().byId(aiStore().provider).id;
       html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;">' +
-        '<h3 style="margin:0;">AI 服務設定（自備金鑰）</h3>' +
-        '<button type="button" class="mini" id="aiKeyHelpBtn" data-act="aiKeyHelp" style="font-size:11px;color:#673ab7;cursor:pointer;">如何免費取得？</button>' +
+        '<h3 style="margin:0;">AI 服務設定（支援多模型自備金鑰 BYOK）</h3>' +
+        '<button type="button" class="mini" id="aiKeyHelpBtn" data-act="aiKeyHelp" style="font-size:11px;color:#673ab7;cursor:pointer;">取得金鑰教學</button>' +
         '</div>' +
-        '<div class="synform"><select id="aiProvider" aria-label="AI 服務">' +
-        AP().PROVIDERS.map((p) => '<option value="' + p.id + '"' + (p.id === curId ? ' selected' : '') + '>' + escHtml(p.label) + '</option>').join('') +
+        '<div class="dsrow" id="aiProviderChips"></div>' +
+        '<div class="synform"><select id="aiProvider" aria-label="AI 服務（共 ' + AP().PROVIDERS.length + ' 家）">' +
+        AP().PROVIDERS.map((p) => '<option value="' + p.id + '"' + (p.id === curId ? ' selected' : '') + '>' + escHtml(p.label + (hasSavedKey(p) ? ' ✓ 已填金鑰' : '')) + '</option>').join('') +
         '</select></div>' +
+        '<p class="meta" id="aiProviderCaps"></p>' +
         '<div class="synform"><input id="aiKey" type="password" autocomplete="off"></div>' +
         '<div class="synform" id="aiBaseUrlRow"><input id="aiBaseUrl" placeholder="服務網址，例如 http://localhost:11434/v1"></div>' +
         '<div class="synform"><input id="aiModel"><button type="button" class="mini" data-act="aiLoadModels" id="aiLoadModels">載入模型清單</button></div>' +
@@ -285,7 +339,12 @@
     }
     state.sheetAct = (d) => {
       if (d.act === 'aiTab') openAi(d.v, state.aiCustom);
-      else if (d.act === 'aiSaveKey') {
+      else if (d.act === 'aiPickProvider') {
+        const pid = AP().byId(d.v).id;
+        if ($('aiProvider')) $('aiProvider').value = pid;
+        if ($('aiModelList')) $('aiModelList').innerHTML = '';
+        fillAiProvider(pid);
+      } else if (d.act === 'aiSaveKey') {
         const f = formAiSettings(), p = AP().byId(f.provider);
         const rememberKey = $('aiRememberKey').checked === true;
         const v = aiStore();
@@ -302,6 +361,9 @@
           sessionKeys[p.id] = f.apiKey;
         }
         store('ziwei.ai', JSON.stringify(v));
+        fillAiProvider(p.id);
+        const selOpt = $('aiProvider') && $('aiProvider').querySelector('option[value="' + p.id + '"]');
+        if (selOpt) selOpt.textContent = p.label + (hasSavedKey(p) ? ' ✓ 已填金鑰' : '');
         const model = AP().settings(f).resolvedModel;
         $('aiOut').innerHTML = '<p class="meta">已保存 ' + escHtml(p.label) + ' 設定（模型：' + escHtml(model || '尚未填寫') + '）</p>';
       } else if (d.act === 'aiLoadModels') {

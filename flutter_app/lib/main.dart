@@ -1,6 +1,7 @@
 /// 紫微斗數：主畫面（表單 + 十二宮 + 解讀 + 分享圖）
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -91,6 +92,11 @@ import 'group_synastry_ui.dart';
 import 'webdav_sync_ui.dart';
 import 'webdav_auto_check.dart';
 import 'lesson.dart';
+import 'lesson_export.dart';
+import 'lesson_recording.dart';
+import 'lesson_recording_store.dart';
+import 'audio_service.dart';
+import 'pdf_image_builder.dart';
 import 'voice_birth_ui.dart';
 import 'chart_ocr_ui.dart';
 import 'ai_providers.dart';
@@ -167,6 +173,7 @@ part 'organizer_part.dart';
 part 'research_part.dart';
 part 'chart_menu_part.dart';
 part 'lesson_part.dart';
+part 'lesson_recording_part.dart';
 
 const Map<int, List<int>> _grid = {
   5: [0, 0],
@@ -390,6 +397,25 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
   bool _revealAt(int step) => _reveal == null || _reveal! >= step;
   /// 講解步驟播放中第幾步（0 起）；null＝沒在講解。同 PWA state.lessonAt
   int? _lessonAt;
+  /// 講解錄音與同步時間軸回放（N10 第二步；不進 JSON 備份與 WebDAV）
+  RecordingRepository? _recRepo;
+  bool _recActive = false;
+  int _recStartMs = 0;
+  String? _recSessionId;
+  String? _recAudioPath;
+  String _recMimeType = 'audio/mp4';
+  RecordingInitialState? _recInitState;
+  final List<RecordingEvent> _recEvents = [];
+  int _recElapsedMs = 0;
+  Timer? _recTimer;
+  String? _recLastPeriodKey;
+  RecordingSession? _recPlayingSession;
+  bool _recPlayPaused = false;
+  bool _recPlayAudioReady = false;
+  int _recPlayPosMs = 0;
+  Timer? _recPlayTimer;
+  Map<String, dynamic>? _recPlayBackup;
+  List<RecordingSession> _recSessions = const [];
   /// 撥盤面板開啟中；_dialBackup 為開啟前的生辰（還原原盤用）
   bool _dialOpen = false;
   Map<String, dynamic>? _dialBackup;
@@ -448,6 +474,7 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
     _yearCtrl = TextEditingController(text: _year?.toString() ?? '');
     _annot.onChanged = _saveAnnotations;
     _annot.onStylusOnlyChanged = (v) => _setBoardFlag('annoStylusOnly', v);
+    _annot.onRecordEvent = _onRecordingEvent;
     // 進出畫筆模式時重建盤面（停用縮放手勢、宮格點選）
     _annot.addListener(() {
       if (_annotEditingSeen != _annot.editing) {
@@ -987,6 +1014,11 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
       CompanionController.instance.onPersist = null;
     }
     _yearCtrl.dispose();
+    _recTimer?.cancel();
+    _recPlayTimer?.cancel();
+    if (_recPlayingSession != null) {
+      AudioService.stopPlayback().catchError((_) {});
+    }
     _leftPaneScroll.dispose();
     _rightPaneScroll.dispose();
     _annot.dispose();
@@ -1131,6 +1163,13 @@ class _ChartPageState extends State<ChartPage> with WidgetsBindingObserver {
       _yearCtrl.text = _year?.toString() ?? '';
       _fmLeap = result.leap;
       _fd = result.flowDay;
+      if (_recActive) {
+        final pk = '$_year|$_fm|$_fmLeap';
+        if (pk != _recLastPeriodKey) {
+          _recLastPeriodKey = pk;
+          _recordEvent('period_change', {'year': _year, 'month': _fm, 'monthLeap': _fmLeap});
+        }
+      }
       setState(() { _hint = hint; _error = null; });
     } catch (e) {
       setState(() => _error = e.toString());

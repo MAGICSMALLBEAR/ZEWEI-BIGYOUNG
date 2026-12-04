@@ -12,19 +12,28 @@ const img = { mimeType: 'image/png', data: 'iVBORw0KGgo=' };
 
 console.log('--- 測試多家 AI 服務 (ZiweiAiProviders) ---');
 
-// 服務清單與 Dart 版逐項一致（id、名稱、格式、網址、預設模型、可免金鑰）
+// 服務清單與 Dart 版逐項一致（id、名稱、簡稱、格式、網址、預設模型、控制台網址、可免金鑰、看圖、快捷晶片）
 {
-  eq(AP.PROVIDERS.map((p) => p.id), ['gemini', 'anthropic', 'openai', 'openrouter', 'xai', 'deepseek', 'mistral', 'groq', 'custom'], '服務清單');
+  eq(AP.PROVIDERS.map((p) => p.id), [
+    'gemini', 'openai', 'anthropic', 'openrouter', 'xai', 'deepseek', 'perplexity', 'mistral', 'groq',
+    'together', 'fireworks', 'cerebras', 'cohere', 'qwen', 'moonshot', 'zhipu', 'siliconflow',
+    'ollama', 'lmstudio', 'custom',
+  ], '服務清單（20 家）');
   eq(AP.byId('不存在').id, 'gemini', '未知服務回 Gemini');
   const dart = fs.readFileSync(new URL('../flutter_app/lib/ai_providers.dart', import.meta.url), 'utf8');
   const block = dart.slice(dart.indexOf('const aiProviders'), dart.indexOf('];', dart.indexOf('const aiProviders')));
   const entries = block.split('AiProvider(').slice(1).map((e) => {
     const f = (name) => { const m = new RegExp(name + ":\\s*'([^']*)'").exec(e); return m ? m[1] : ''; };
-    return { id: f('id'), label: f('label'), format: /format:\s*AiFormat\.(\w+)/.exec(e)[1], baseUrl: f('baseUrl'),
-      defaultModel: f('defaultModel'), keyOptional: /keyOptional:\s*true/.test(e) };
+    return { id: f('id'), label: f('label'), shortLabel: f('shortLabel'), format: /format:\s*AiFormat\.(\w+)/.exec(e)[1],
+      baseUrl: f('baseUrl'), defaultModel: f('defaultModel'), consoleUrl: f('consoleUrl'),
+      keyOptional: /keyOptional:\s*true/.test(e), supportsVision: !/supportsVision:\s*false/.test(e),
+      quickChip: /quickChip:\s*true/.test(e) };
   });
-  eq(AP.PROVIDERS.map((p) => ({ id: p.id, label: p.label, format: p.format, baseUrl: p.baseUrl, defaultModel: p.defaultModel, keyOptional: p.keyOptional })),
-    entries, 'App 與 PWA 的服務清單應相同');
+  eq(AP.PROVIDERS.map((p) => ({
+    id: p.id, label: p.label, shortLabel: p.shortLabel, format: p.format, baseUrl: p.baseUrl,
+    defaultModel: p.defaultModel, consoleUrl: p.consoleUrl, keyOptional: p.keyOptional,
+    supportsVision: p.supportsVision, quickChip: p.quickChip,
+  })), entries, 'App 與 PWA 的服務清單應相同');
   eq(AP.ANTHROPIC_VERSION, /anthropicVersion = '([^']+)'/.exec(dart)[1], 'App 與 PWA 的 anthropic-version 應相同');
 }
 
@@ -67,8 +76,16 @@ console.log('--- 測試多家 AI 服務 (ZiweiAiProviders) ---');
   eq(body.messages[2].content[0], { type: 'image_url', image_url: { url: 'data:image/png;base64,iVBORw0KGgo=' } }, 'OpenAI 圖片');
   eq(AP.chatRequest(s('groq', { model: 'm' }), []).url, 'https://api.groq.com/openai/v1/chat/completions', 'Groq 網址');
   eq(AP.chatRequest(s('deepseek'), []).url, 'https://api.deepseek.com/chat/completions', 'DeepSeek 網址');
+  eq(AP.chatRequest(s('perplexity'), []).url, 'https://api.perplexity.ai/chat/completions', 'Perplexity 網址');
+  eq(AP.chatRequest(s('qwen'), []).url, 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions', 'Qwen 網址');
+  eq(AP.chatRequest(s('moonshot', { model: 'm' }), []).url, 'https://api.moonshot.ai/v1/chat/completions', 'Moonshot 網址');
+  eq(AP.chatRequest(s('zhipu'), []).url, 'https://open.bigmodel.cn/api/paas/v4/chat/completions', '智譜 網址');
+  const ollama = AP.chatRequest(s('ollama', { apiKey: '', model: 'qwen2.5' }), []);
+  eq([ollama.url, 'Authorization' in ollama.headers], ['http://localhost:11434/v1/chat/completions', false], 'Ollama 免金鑰');
+  const lms = AP.chatRequest(s('lmstudio', { apiKey: '', model: 'm' }), []);
+  eq([lms.url, 'Authorization' in lms.headers], ['http://localhost:1234/v1/chat/completions', false], 'LM Studio 免金鑰');
   const local = AP.chatRequest(s('custom', { apiKey: '', model: 'llama3', baseUrl: 'http://localhost:11434/v1/' }), []);
-  eq([local.url, 'Authorization' in local.headers], ['http://localhost:11434/v1/chat/completions', false], '本機 Ollama');
+  eq([local.url, 'Authorization' in local.headers], ['http://localhost:11434/v1/chat/completions', false], '自訂本機服務');
 }
 
 // 送出前檢查

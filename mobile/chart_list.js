@@ -264,11 +264,11 @@
       const ai = opts.ai, p = P();
       const problem = !ai ? '還沒設定 AI 服務' : p.problem(ai);
       const prov = ai ? p.byId(ai.provider) : null;
-      const noVision = prov && prov.id === 'deepseek';
+      const noVision = prov && !prov.supportsVision;
       const pending = st.images.filter((i) => !i.done).length;
       const info = problem
         ? '還沒設定 AI 服務：請先到「AI 助教 → AI 智能問答」填好金鑰，或改用下方貼上文字。'
-        : noVision ? '目前選的 DeepSeek 不收圖片，請到 AI 助教改選 Gemini、Claude、OpenAI 等服務。'
+        : noVision ? '目前選的 ' + prov.label + ' 不收圖片，請到 AI 助教改選支援看圖的服務（如 OpenAI、Claude、Gemini、OpenRouter 等）。'
           : '按下後截圖會送到 ' + prov.label + '（' + p.settings(ai).resolvedModel + '）照抄文字，清單上所有人的姓名與生辰都會送出；不想送出的列請先裁掉。送出前已縮小並去除拍攝位置等中繼資料。';
       box.innerHTML = '<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;">' + st.images.map((img, i) =>
         '<div style="position:relative;flex:none;"><img src="' + img.image.url + '" alt="截圖 ' + (i + 1) + '" style="height:120px;border-radius:4px;">' +

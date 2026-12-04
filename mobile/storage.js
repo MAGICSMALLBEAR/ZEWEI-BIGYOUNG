@@ -6,6 +6,7 @@
   const META_MODE = '__meta__.mode';
   const META_SPILLED = '__meta__.spilled';
   const STORE_NAME = 'kv';
+  const REC_STORE = 'recordings';
   const DEFAULT_SPILL_BYTES = 256 * 1024; // 256 KB 以上撞到 localStorage 配額才自動溢出到 IndexedDB
 
   class StorageError extends Error {
@@ -70,11 +71,15 @@
   function openIdb(idbFactory, dbName) {
     return new Promise((resolve, reject) => {
       try {
-        const req = idbFactory.open(dbName, 1);
+        const req = idbFactory.open(dbName, 2);
         req.onupgradeneeded = () => {
           const db = req.result;
           if (!db.objectStoreNames.contains(STORE_NAME)) {
             db.createObjectStore(STORE_NAME, { keyPath: 'k' });
+          }
+          if (!db.objectStoreNames.contains(REC_STORE)) {
+            const rs = db.createObjectStore(REC_STORE, { keyPath: 'id' });
+            if (rs && rs.createIndex) rs.createIndex('byRecord', 'recordId', { unique: false });
           }
         };
         req.onsuccess = () => resolve(req.result);
@@ -399,6 +404,73 @@
       };
     }
 
+    const memRecs = new Map();
+
+    async function recPut(item) {
+      if (!item || !item.id) throw new Error('無效的錄音項目');
+      if (!db || !db.objectStoreNames || !db.objectStoreNames.contains(REC_STORE)) {
+        memRecs.set(item.id, item);
+        return true;
+      }
+      return new Promise((resolve, reject) => {
+        try {
+          const tx = db.transaction(REC_STORE, 'readwrite');
+          tx.objectStore(REC_STORE).put(item);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || new Error('錄音寫入失敗'));
+          tx.onabort = () => reject(tx.error || new Error('錄音交易中止'));
+        } catch (e) { reject(e); }
+      });
+    }
+
+    async function recGet(id) {
+      if (!db || !db.objectStoreNames || !db.objectStoreNames.contains(REC_STORE)) {
+        return memRecs.get(id) || null;
+      }
+      return new Promise((resolve, reject) => {
+        try {
+          const tx = db.transaction(REC_STORE, 'readonly');
+          const req = tx.objectStore(REC_STORE).get(id);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error || new Error('錄音讀取失敗'));
+        } catch (e) { reject(e); }
+      });
+    }
+
+    async function recList(recordId) {
+      let rows;
+      if (!db || !db.objectStoreNames || !db.objectStoreNames.contains(REC_STORE)) {
+        rows = [...memRecs.values()];
+      } else {
+        rows = await new Promise((resolve, reject) => {
+          try {
+            const tx = db.transaction(REC_STORE, 'readonly');
+            const req = tx.objectStore(REC_STORE).getAll();
+            req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+            req.onerror = () => reject(req.error || new Error('錄音清單讀取失敗'));
+          } catch (e) { reject(e); }
+        });
+      }
+      return rows
+        .filter((r) => r && (!recordId || r.recordId === recordId))
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    }
+
+    async function recDelete(id) {
+      if (!db || !db.objectStoreNames || !db.objectStoreNames.contains(REC_STORE)) {
+        memRecs.delete(id);
+        return true;
+      }
+      return new Promise((resolve, reject) => {
+        try {
+          const tx = db.transaction(REC_STORE, 'readwrite');
+          tx.objectStore(REC_STORE).delete(id);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || new Error('錄音刪除失敗'));
+        } catch (e) { reject(e); }
+      });
+    }
+
     return {
       read,
       write,
@@ -409,6 +481,10 @@
       enableIdbOnly,
       syncNow,
       info,
+      recPut,
+      recGet,
+      recList,
+      recDelete,
       StorageError,
     };
   }

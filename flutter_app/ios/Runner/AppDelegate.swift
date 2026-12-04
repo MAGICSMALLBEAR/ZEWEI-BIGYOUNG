@@ -9,6 +9,7 @@ import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
 import Security
+import WidgetKit
 
 /// 原生橋接：與 Android MainActivity.kt 相同的兩條通道
 /// - tw.dageng.ziwei/device：檔案、PDF、影片、時區、城市搜尋、語音辨識
@@ -31,15 +32,20 @@ import Security
   private let followupsStore = UserDefaults(suiteName: "followup-reminders") ?? .standard
   private var dailyChannel: FlutterMethodChannel?
   private var pendingLink: String?
+  private var launchedFromDaily = false
   private var launchedFromFollowups = false
 
-  // 語音辨識
+  // 語音辨識與講解錄音
   private let audioEngine = AVAudioEngine()
   private var recognitionTask: SFSpeechRecognitionTask?
   private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
   private var recognized = ""
   private var listeningAlert: UIAlertController?
   private var tapInstalled = false
+  private var audioRecorder: AVAudioRecorder?
+  private var audioPlayer: AVAudioPlayer?
+  private var recordingPath: String = ""
+  private var recordingStart: Date?
 
   override func application(
     _ application: UIApplication,
@@ -59,9 +65,17 @@ import Security
       let dailyCh = FlutterMethodChannel(name: "tw.dageng.ziwei/daily", binaryMessenger: messenger)
       dailyCh.setMethodCallHandler { [weak self] call, result in self?.handleDaily(call, result) }
       dailyChannel = dailyCh
+      FlutterMethodChannel(name: "tw.dageng.ziwei/audio", binaryMessenger: messenger)
+        .setMethodCallHandler { [weak self] call, result in self?.handleAudio(call, result) }
       UNUserNotificationCenter.current().delegate = self
     }
-    if let url = launchOptions?[.url] as? URL { pendingLink = url.absoluteString }
+    if let url = launchOptions?[.url] as? URL {
+      if url.scheme == "ziwei" && url.host == "daily" {
+        launchedFromDaily = true
+      } else {
+        pendingLink = url.absoluteString
+      }
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -96,8 +110,13 @@ import Security
   override func application(_ app: UIApplication, open url: URL,
                             options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
     if url.scheme == "ziwei" {
-      if let ch = dailyChannel { ch.invokeMethod("openLink", arguments: url.absoluteString) }
-      else { pendingLink = url.absoluteString }
+      if url.host == "daily" {
+        if let ch = dailyChannel { ch.invokeMethod("openDaily", arguments: nil) }
+        else { launchedFromDaily = true }
+      } else {
+        if let ch = dailyChannel { ch.invokeMethod("openLink", arguments: url.absoluteString) }
+        else { pendingLink = url.absoluteString }
+      }
       return true
     }
     return super.application(app, open: url, options: options)
@@ -106,7 +125,8 @@ import Security
   // MARK: - 每日流日提醒
 
   private func dailyStatus(_ done: @escaping ([String: Any]) -> Void) {
-    let entries = daily.array(forKey: "entries") as? [[String: Any]] ?? []
+    let entries = SharedDailyStore.loadEntries().entries
+    let gs = SharedDailyStore.groupStatus()
     UNUserNotificationCenter.current().getNotificationSettings { settings in
       let ok = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
       let out: [String: Any] = [
@@ -117,6 +137,8 @@ import Security
         "days": entries.count,
         "lastDate": entries.last?["date"] as? String ?? "",
         "permission": ok,
+        "widgetGroupReady": gs.ready,
+        "widgetGroupId": gs.groupId,
       ]
       DispatchQueue.main.async { done(out) }
     }
@@ -217,16 +239,19 @@ import Security
     let args = call.arguments as? [String: Any] ?? [:]
     switch call.method {
     case "save":
-      daily.set(args["notify"] as? Bool ?? false, forKey: "notify")
-      daily.set(args["hour"] as? Int ?? 7, forKey: "hour")
-      daily.set(args["minute"] as? Int ?? 30, forKey: "minute")
-      daily.set(args["name"] as? String ?? "", forKey: "name")
-      daily.set(args["entries"] as? [[String: Any]] ?? [], forKey: "entries")
+      let notify = args["notify"] as? Bool ?? false
+      let hour = args["hour"] as? Int ?? 7
+      let minute = args["minute"] as? Int ?? 30
+      let name = args["name"] as? String ?? ""
+      let entries = args["entries"] as? [[String: Any]] ?? []
+      SharedDailyStore.save(notify: notify, hour: hour, minute: minute, name: name, entries: entries)
       dailySchedule()
+      if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
       dailyStatus { result($0) }
     case "clear":
-      for k in ["notify", "hour", "minute", "name", "entries"] { daily.removeObject(forKey: k) }
+      SharedDailyStore.clear()
       dailySchedule()
+      if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
       result(true)
     case "status":
       dailyStatus { result($0) }
@@ -253,7 +278,7 @@ import Security
       UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "followup-test", content: content, trigger: trigger))
       followupStatus { result($0["permission"] as? Bool ?? false) }
     case "notifyNow":
-      let entries = daily.array(forKey: "entries") as? [[String: Any]] ?? []
+      let entries = SharedDailyStore.loadEntries().entries
       let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.dateFormat = "yyyy-MM-dd"
       let today = f.string(from: Date())
       let e = entries.first { ($0["date"] as? String) == today }
@@ -266,8 +291,9 @@ import Security
       dailyStatus { result($0["permission"] as? Bool ?? false) }
     case "launchAction":
       let link: Any = pendingLink ?? NSNull()
-      result(["daily": false, "followups": launchedFromFollowups, "link": link])
+      result(["daily": launchedFromDaily, "followups": launchedFromFollowups, "link": link])
       pendingLink = nil
+      launchedFromDaily = false
       launchedFromFollowups = false
     default:
       result(FlutterMethodNotImplemented)
@@ -812,6 +838,113 @@ import Security
       try? FileManager.default.removeItem(at: url)
       throw NSError(domain: "ziwei", code: 4, userInfo: [NSLocalizedDescriptionKey: "報告頁數過多"])
     }
+  }
+
+  // MARK: - 講解錄音與播放（tw.dageng.ziwei/audio）
+
+  private func handleAudio(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    switch call.method {
+    case "startRecording":
+      let path = args["path"] as? String ?? ""
+      let maxMs = min(max(args["maxDurationMs"] as? Double ?? 3600000, 1000), 3600000)
+      guard !path.isEmpty else {
+        fail(result, "audio", "缺少錄音輸出路徑")
+        return
+      }
+      AVAudioSession.sharedInstance().requestRecordPermission { [weak self] granted in
+        DispatchQueue.main.async {
+          guard let self = self else { return }
+          guard granted else {
+            result(["ok": false, "reason": "未授予麥克風權限，請到系統設定開啟"])
+            return
+          }
+          self.stopRecordingInternal()
+          do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+            try session.setActive(true)
+            let url = URL(fileURLWithPath: path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let settings: [String: Any] = [
+              AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
+              AVSampleRateKey: 44100,
+              AVNumberOfChannelsKey: 1,
+              AVEncoderAudioQualityKey: AVAudioQuality.medium.rawValue,
+            ]
+            let rec = try AVAudioRecorder(url: url, settings: settings)
+            rec.record(forDuration: maxMs / 1000.0)
+            self.audioRecorder = rec
+            self.recordingPath = path
+            self.recordingStart = Date()
+            result(["ok": true, "mimeType": "audio/mp4", "ext": "m4a"])
+          } catch {
+            self.fail(result, "audio", error.localizedDescription)
+          }
+        }
+      }
+    case "stopRecording":
+      result(stopRecordingInternal())
+    case "startPlayback":
+      let path = args["path"] as? String ?? ""
+      guard !path.isEmpty, FileManager.default.fileExists(atPath: path) else {
+        result(["ok": false, "reason": "找不到音訊檔案"])
+        return
+      }
+      audioPlayer?.stop()
+      audioPlayer = nil
+      do {
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.playback, mode: .spokenAudio, options: [])
+        try session.setActive(true)
+        let player = try AVAudioPlayer(contentsOf: URL(fileURLWithPath: path))
+        player.prepareToPlay()
+        player.play()
+        audioPlayer = player
+        result(["ok": true, "durationMs": Int(player.duration * 1000)])
+      } catch {
+        fail(result, "audio", error.localizedDescription)
+      }
+    case "pausePlayback":
+      audioPlayer?.pause()
+      result(nil)
+    case "resumePlayback":
+      audioPlayer?.play()
+      result(nil)
+    case "seekPlayback":
+      let pos = max(0.0, (args["positionMs"] as? Double ?? 0) / 1000.0)
+      if let p = audioPlayer {
+        p.currentTime = min(pos, p.duration)
+      }
+      result(nil)
+    case "stopPlayback":
+      audioPlayer?.stop()
+      audioPlayer = nil
+      result(nil)
+    case "getPlaybackPosition":
+      if let p = audioPlayer {
+        result([
+          "positionMs": Int(p.currentTime * 1000),
+          "durationMs": Int(p.duration * 1000),
+          "playing": p.isPlaying,
+        ])
+      } else {
+        result(["positionMs": 0, "durationMs": 0, "playing": false])
+      }
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  @discardableResult
+  private func stopRecordingInternal() -> [String: Any] {
+    let dur = recordingStart.map { max(0, Int(Date().timeIntervalSince($0) * 1000)) } ?? 0
+    let path = recordingPath
+    audioRecorder?.stop()
+    audioRecorder = nil
+    recordingPath = ""
+    recordingStart = nil
+    return ["path": path, "durationMs": dur]
   }
 }
 

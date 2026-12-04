@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- App 啟動鎖生物辨識（API 28+ 系統 BiometricPrompt 需要，屬一般權限） -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- 講解錄音（僅在使用者點擊錄製講解時請求） -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <application
         android:label="紫微斗數"
         android:name="${applicationName}"

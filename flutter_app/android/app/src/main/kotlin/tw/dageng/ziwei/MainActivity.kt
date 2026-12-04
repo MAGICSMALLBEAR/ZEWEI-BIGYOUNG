@@ -37,6 +37,7 @@ class MainActivity: FlutterActivity() {
     // 每日流日提醒：通知權限請求的回呼、從通知／小工具點進來的旗標
     private var permissionResult: MethodChannel.Result? = null
     private var dailyChannel: MethodChannel? = null
+    private var audioChannelHandler: AudioRecorderChannel? = null
     private var launchedFromDaily = false
     private var launchedFromFollowups = false
     private var pendingLink: String? = null
@@ -63,6 +64,11 @@ class MainActivity: FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 2202) {
+            val granted = grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
+            audioChannelHandler?.onPermissionResult(granted)
+            return
+        }
         if (requestCode != 2201) return
         val r = permissionResult ?: return
         permissionResult = null
@@ -113,6 +119,8 @@ class MainActivity: FlutterActivity() {
     }
 
     override fun onDestroy() {
+        audioChannelHandler?.dispose()
+        audioChannelHandler = null
         tts?.shutdown(); tts = null
         super.onDestroy()
     }
@@ -120,6 +128,9 @@ class MainActivity: FlutterActivity() {
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         SecureCredentials.register(this, engine.dartExecutor.binaryMessenger)
+        audioChannelHandler = AudioRecorderChannel(this).also { h ->
+            MethodChannel(engine.dartExecutor.binaryMessenger, "tw.dageng.ziwei/audio").setMethodCallHandler(h)
+        }
         ttsChannel = MethodChannel(engine.dartExecutor.binaryMessenger, "tw.dageng.ziwei/tts").also { ch ->
             ch.setMethodCallHandler { call, result ->
                 when (call.method) {

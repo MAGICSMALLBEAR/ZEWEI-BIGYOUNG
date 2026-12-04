@@ -3,9 +3,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ziwei/ai_assistant.dart';
+import 'package:ziwei/ai_assistant_ui.dart';
 import 'package:ziwei/ai_providers.dart';
 import 'package:ziwei/credential_store.dart';
+import 'package:ziwei/kb.dart';
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/library_repository.dart';
 import 'package:ziwei/ziwei.dart' as zw;
@@ -26,11 +29,18 @@ const _img = AiImage('image/png', 'iVBORw0KGgo=');
 void main() {
   tearDown(() => AiProviders.debugTransport = null);
 
-  test('服務清單：九家、id 不重複；OpenAI 相容服務共用同一格式', () {
+  test('服務清單：20 家主流服務、id 不重複；OpenAI 相容服務共用同一格式', () {
     expect(aiProviders.map((p) => p.id).toSet(), hasLength(aiProviders.length));
-    expect(aiProviders.map((p) => p.id),
-        ['gemini', 'anthropic', 'openai', 'openrouter', 'xai', 'deepseek', 'mistral', 'groq', 'custom']);
-    expect(aiProviders.where((p) => p.format == AiFormat.openai), hasLength(7));
+    expect(aiProviders.map((p) => p.id), [
+      'gemini', 'openai', 'anthropic', 'openrouter', 'xai', 'deepseek', 'perplexity', 'mistral', 'groq',
+      'together', 'fireworks', 'cerebras', 'cohere', 'qwen', 'moonshot', 'zhipu', 'siliconflow',
+      'ollama', 'lmstudio', 'custom',
+    ]);
+    expect(aiProviders.where((p) => p.format == AiFormat.openai), hasLength(18));
+    expect(aiProviders.where((p) => !p.supportsVision).map((p) => p.id), ['deepseek', 'cerebras']);
+    expect(aiProviders.where((p) => p.keyOptional).map((p) => p.id), ['ollama', 'lmstudio', 'custom']);
+    expect(aiProviders.every((p) => p.shortLabel.isNotEmpty), isTrue);
+    expect(aiProviders.where((p) => p.id != 'custom').every((p) => p.consoleUrl.startsWith('https://')), isTrue);
     expect(aiProviderById('不存在').id, 'gemini');
   });
 
@@ -102,7 +112,23 @@ void main() {
     // 各家網址
     expect(AiProviders.chatRequest(_s('groq', model: 'm'), []).url.toString(), 'https://api.groq.com/openai/v1/chat/completions');
     expect(AiProviders.chatRequest(_s('deepseek'), []).url.toString(), 'https://api.deepseek.com/chat/completions');
-    // 自訂（本機 Ollama）：網址去尾斜線、沒金鑰就不送 Authorization
+    expect(AiProviders.chatRequest(_s('perplexity'), []).url.toString(), 'https://api.perplexity.ai/chat/completions');
+    expect(AiProviders.chatRequest(_s('together', model: 'm'), []).url.toString(), 'https://api.together.xyz/v1/chat/completions');
+    expect(AiProviders.chatRequest(_s('fireworks', model: 'm'), []).url.toString(), 'https://api.fireworks.ai/inference/v1/chat/completions');
+    expect(AiProviders.chatRequest(_s('cerebras', model: 'm'), []).url.toString(), 'https://api.cerebras.ai/v1/chat/completions');
+    expect(AiProviders.chatRequest(_s('cohere'), []).url.toString(), 'https://api.cohere.ai/compatibility/v1/chat/completions');
+    expect(AiProviders.chatRequest(_s('qwen'), []).url.toString(), 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions');
+    expect(AiProviders.chatRequest(_s('moonshot', model: 'm'), []).url.toString(), 'https://api.moonshot.ai/v1/chat/completions');
+    expect(AiProviders.chatRequest(_s('zhipu'), []).url.toString(), 'https://open.bigmodel.cn/api/paas/v4/chat/completions');
+    expect(AiProviders.chatRequest(_s('siliconflow', model: 'm'), []).url.toString(), 'https://api.siliconflow.cn/v1/chat/completions');
+    // 本機 Ollama／LM Studio 免金鑰：不送 Authorization
+    final ollamaReq = AiProviders.chatRequest(_s('ollama', key: '', model: 'qwen2.5'), []);
+    expect(ollamaReq.url.toString(), 'http://localhost:11434/v1/chat/completions');
+    expect(ollamaReq.headers.containsKey('Authorization'), isFalse);
+    final lmsReq = AiProviders.chatRequest(_s('lmstudio', key: '', model: 'local-model'), []);
+    expect(lmsReq.url.toString(), 'http://localhost:1234/v1/chat/completions');
+    expect(lmsReq.headers.containsKey('Authorization'), isFalse);
+    // 自訂（本機端點）：網址去尾斜線、沒金鑰就不送 Authorization
     final local = AiProviders.chatRequest(_s('custom', key: '', model: 'llama3', baseUrl: 'http://localhost:11434/v1/'), []);
     expect(local.url.toString(), 'http://localhost:11434/v1/chat/completions');
     expect(local.headers.containsKey('Authorization'), isFalse);
@@ -267,5 +293,41 @@ void main() {
       'app_lock_hash': 'x' * 120,
     });
     expect(utf8.encode(all).length, lessThan(2560));
+  });
+
+  testWidgets('AI 介面：快捷晶片切換多家服務，並為各家提供動態設定教學', (tester) async {
+    final chart = zw.chartFromSolar(1990, 7, 12, 4, 56, '男');
+    final lib = LibraryData(settings: {
+      'ai_api_keys': {'openai': 'sk-openai-saved'},
+    });
+    await tester.pumpWidget(MaterialApp(
+      home: AiAssistantPage(chart: chart, kb: Kb(const []), libraryData: lib, initialTab: 1),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('ai-provider-chips')), findsOneWidget);
+    expect(find.textContaining('OpenAI ✓'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('ai-chip-qwen')));
+    await tester.pumpAndSettle();
+    expect(find.text('OpenAI 相容'), findsOneWidget);
+    expect(find.text('支援看圖辨識'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('ai-key-help')));
+    await tester.pumpAndSettle();
+    expect(find.text('如何取得 阿里雲 通義千問 Qwen（國際版） 金鑰'), findsOneWidget);
+    expect(find.textContaining('modelstudio.console.alibabacloud.com'), findsWidgets);
+    await tester.tap(find.text('我知道了'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('ai-chip-ollama')));
+    await tester.pumpAndSettle();
+    expect(find.text('免金鑰（本機／自訂）'), findsOneWidget);
+    expect(find.text('設定說明'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('ai-key-help')));
+    await tester.pumpAndSettle();
+    expect(find.text('如何設定 Ollama（本機免費離線）'), findsOneWidget);
+    expect(find.textContaining('ollama pull'), findsOneWidget);
   });
 }

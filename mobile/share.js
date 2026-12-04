@@ -1028,6 +1028,155 @@
     });
   }
 
+  /**
+   * 講解步驟長圖講義繪圖指令（最多 8 步，總高限制 12,000 px）。
+   * items: [{ chart, ov, stepIndex, summary, note, boardExtras, annotations }]
+   */
+  function buildLessonLongOps(items, options) {
+    const opts = options || {};
+    const W = opts.width || 1080;
+    const P = Object.assign({}, CLASSIC_PALETTE, opts.palette || {});
+    const capped = (Array.isArray(items) ? items : []).slice(0, 8);
+    const pad = W * 0.045;
+    const innerW = W - pad * 2;
+    const ops = [];
+    const headerTitle = String(opts.headerTitle || '紫微斗數講解講義');
+    const headerSub = String(opts.headerSubtitle || '');
+    const zhiArg = opts.zhiArg || (typeof ZHI !== 'undefined' ? ZHI : ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥']);
+
+    // 先計算每個區塊與總高（超過 12,000 px 時等比縮放）
+    let y = pad;
+    const opsRaw = [];
+    const titleFs = W * 0.028;
+    const subFs = W * 0.017;
+    const stepTitleFs = W * 0.024;
+    const sumFs = W * 0.017;
+    const noteFs = W * 0.020;
+    const noteLh = noteFs * 1.5;
+
+    wrapLine(headerTitle, innerW / titleFs).forEach((ln) => {
+      opsRaw.push({ t: 'text', x: pad, y, text: ln, size: titleFs, color: P.title, weight: 'bold', align: 'left', baseline: 'top' });
+      y += titleFs * 1.35;
+    });
+    if (headerSub) {
+      y += 4;
+      wrapLine(headerSub, innerW / subFs).forEach((ln) => {
+        opsRaw.push({ t: 'text', x: pad, y, text: ln, size: subFs, color: P.sub, weight: 'normal', align: 'left', baseline: 'top' });
+        y += subFs * 1.35;
+      });
+    }
+    y += 10;
+    opsRaw.push({ t: 'line', x1: pad, y1: y, x2: W - pad, y2: y, color: P.grid, width: 2 });
+    y += 18;
+
+    capped.forEach((it, idx) => {
+      opsRaw.push({ t: 'text', x: pad, y, text: '第 ' + (it.stepIndex + 1) + ' 步', size: stepTitleFs, color: P.title, weight: 'bold', align: 'left', baseline: 'top' });
+      y += stepTitleFs * 1.4;
+      if (it.summary) {
+        wrapLine(String(it.summary), innerW / sumFs).forEach((ln) => {
+          opsRaw.push({ t: 'text', x: pad, y, text: ln, size: sumFs, color: P.sub, weight: 'normal', align: 'left', baseline: 'top' });
+          y += sumFs * 1.38;
+        });
+      }
+      y += 10;
+      const boardBuilt = buildOps(it.chart, it.ov || null, innerW, zhiArg, Object.assign({
+        template: 'classic',
+        privacy: !!opts.privacy,
+        palette: P,
+        annotations: it.annotations || [],
+      }, it.boardExtras || {}));
+      const bw = boardBuilt.size.width;
+      const bh = boardBuilt.size.height;
+      // 平移盤面操作到 (pad, y)
+      boardBuilt.ops.forEach((bo) => {
+        if (bo.t === 'fill') {
+          opsRaw.push({ t: 'rect', x: pad, y, w: bw, h: bh, color: bo.color });
+        } else if (bo.t === 'line') {
+          opsRaw.push({ ...bo, x1: bo.x1 + pad, y1: bo.y1 + y, x2: bo.x2 + pad, y2: bo.y2 + y });
+        } else if (bo.t === 'rect' || bo.t === 'strokeRect') {
+          opsRaw.push({ ...bo, x: bo.x + pad, y: bo.y + y });
+        } else if (bo.t === 'strokeOval') {
+          opsRaw.push({ ...bo, cx: bo.cx + pad, cy: bo.cy + y });
+        } else if (bo.t === 'polyline' || bo.t === 'poly') {
+          opsRaw.push({ ...bo, points: bo.points.map(([px, py]) => [px + pad, py + y]) });
+        } else {
+          opsRaw.push({ ...bo, x: (bo.x || 0) + pad, y: (bo.y || 0) + y });
+        }
+      });
+      y += bh + 12;
+      const cleanNote = String(it.note || '').trim();
+      if (cleanNote) {
+        cleanNote.split(/\r?\n/).forEach((para) => {
+          if (!para.trim()) { y += noteLh * 0.5; return; }
+          wrapLine(para, innerW / noteFs).forEach((ln) => {
+            opsRaw.push({ t: 'text', x: pad, y, text: ln, size: noteFs, color: P.val, weight: 'normal', align: 'left', baseline: 'top' });
+            y += noteLh;
+          });
+        });
+        y += 10;
+      }
+      if (idx < capped.length - 1) {
+        opsRaw.push({ t: 'line', x1: pad, y1: y, x2: W - pad, y2: y, color: P.grid, width: 1 });
+      }
+      y += 20;
+    });
+    const footFs = W * 0.015;
+    opsRaw.push({ t: 'text', x: W - pad, y, text: '紫微斗數講解講義（共 ' + capped.length + ' 步）', size: footFs, color: P.foot, weight: 'normal', align: 'right', baseline: 'top' });
+    const rawH = Math.ceil(y + footFs + pad);
+    const MAX_H = 12000;
+    const scale = rawH > MAX_H ? MAX_H / rawH : 1;
+    const outW = Math.max(1, Math.round(W * scale));
+    const outH = Math.max(1, Math.round(rawH * scale));
+    ops.push({ t: 'fill', color: P.bg });
+    if (scale === 1) {
+      opsRaw.forEach((o) => ops.push(o));
+    } else {
+      opsRaw.forEach((o) => {
+        if (o.t === 'line') ops.push({ ...o, x1: o.x1 * scale, y1: o.y1 * scale, x2: o.x2 * scale, y2: o.y2 * scale, width: Math.max(0.5, o.width * scale) });
+        else if (o.t === 'rect' || o.t === 'strokeRect') ops.push({ ...o, x: o.x * scale, y: o.y * scale, w: o.w * scale, h: o.h * scale, width: o.width ? Math.max(0.5, o.width * scale) : o.width });
+        else if (o.t === 'strokeOval') ops.push({ ...o, cx: o.cx * scale, cy: o.cy * scale, rx: o.rx * scale, ry: o.ry * scale, width: Math.max(0.5, o.width * scale) });
+        else if (o.t === 'polyline' || o.t === 'poly') ops.push({ ...o, points: o.points.map(([px, py]) => [px * scale, py * scale]), width: o.width ? Math.max(0.5, o.width * scale) : o.width });
+        else if (o.t === 'circle') ops.push({ ...o, x: o.x * scale, y: o.y * scale, r: o.r * scale });
+        else if (o.t === 'text') ops.push({ ...o, x: o.x * scale, y: o.y * scale, size: o.size * scale });
+        else ops.push(o);
+      });
+    }
+    return { ops, size: { width: outW, height: outH } };
+  }
+
+  /**
+   * 講解步驟多頁列印 PDF HTML（每頁一個 @media print break-after: page）。
+   * items: [{ stepIndex, totalSteps, summary, note, imageDataUrl }]
+   */
+  function buildLessonPrintHtml(items, options) {
+    const opts = options || {};
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const list = Array.isArray(items) ? items : [];
+    const headerTitle = esc(opts.headerTitle || '紫微斗數講解講義');
+    const headerSub = esc(opts.headerSubtitle || '');
+    const pagesHtml = list.map((it, idx) => {
+      const note = String(it.note || '').trim() || '（此步驟無文字講稿）';
+      return '<section class="step-page">' +
+        (idx === 0 ? '<header class="doc-head"><h1>' + headerTitle + '</h1>' + (headerSub ? '<p class="sub">' + headerSub + '</p>' : '') + '</header>' : '') +
+        '<div class="step-meta"><h2>第 ' + (it.stepIndex + 1) + ' 步（共 ' + (it.totalSteps || list.length) + ' 步）</h2>' +
+        '<p class="sum">' + esc(it.summary || '') + '</p></div>' +
+        '<div class="board-wrap"><img src="' + esc(it.imageDataUrl || '') + '" alt="第 ' + (it.stepIndex + 1) + ' 步命盤"></div>' +
+        '<div class="note-box">' + esc(note) + '</div>' +
+        '<footer>紫微斗數講解講義 · 第 ' + (idx + 1) + ' / ' + list.length + ' 頁</footer>' +
+        '</section>';
+    }).join('');
+    return '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>' + headerTitle + '</title>' +
+      '<style>@page{size:A4 portrait;margin:12mm}body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;margin:0;color:#222;background:#fff}' +
+      '.step-page{box-sizing:border-box;padding:10mm 12mm;min-height:265mm;display:flex;flex-direction:column;page-break-after:always;break-after:page}' +
+      '.step-page:last-child{page-break-after:auto;break-after:auto}' +
+      '.doc-head{border-bottom:2px solid #8a6d3b;margin-bottom:8px;padding-bottom:6px}.doc-head h1{margin:0;font-size:18px;color:#5c3d1e}.doc-head .sub{margin:3px 0 0;font-size:12px;color:#666}' +
+      '.step-meta h2{margin:4px 0 2px;font-size:15px;color:#5c3d1e}.step-meta .sum{margin:0 0 8px;font-size:12px;color:#666}' +
+      '.board-wrap{flex:1;display:flex;align-items:center;justify-content:center;margin:4px 0 8px}.board-wrap img{max-width:100%;max-height:145mm;object-fit:contain;border:1px solid #ddd}' +
+      '.note-box{border-top:1px solid #d9cbb6;padding-top:8px;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}' +
+      'footer{margin-top:10px;text-align:right;font-size:11px;color:#888}</style></head><body>' +
+      pagesHtml + '</body></html>';
+  }
+
   const api = {
     buildOps,
     buildClassicOps: buildOps,
@@ -1039,6 +1188,8 @@
     buildObsidianOps,
     buildFourOps,
     buildLongOps,
+    buildLessonLongOps,
+    buildLessonPrintHtml,
     wrapLine,
     drawTo,
     GRID,

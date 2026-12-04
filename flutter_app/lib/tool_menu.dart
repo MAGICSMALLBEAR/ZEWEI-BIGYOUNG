@@ -47,7 +47,7 @@ const toolKeywords = <String, String>{
   '看盤題庫': '練習 題目 測驗 考試',
   '講義範例盤練習': '範例盤 練習 簡少年 實戰',
   '我的書籤與筆記': '書籤 劃線 重點 影片筆記',
-  'AI 助教': '問問題 人工智慧 Gemini Claude ChatGPT OpenAI',
+  'AI 助教': '問問題 人工智慧 AI API Gemini Claude ChatGPT OpenAI Grok DeepSeek OpenRouter Perplexity Qwen Kimi GLM Ollama',
   '複製命盤給 AI': 'ChatGPT Claude 文字',
   '儲存命盤': '存檔 存盤',
   '命盤庫': '命盤紀錄 已存 分類 同步',

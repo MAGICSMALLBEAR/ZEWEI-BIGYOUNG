@@ -46,7 +46,7 @@
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>以語音說出出生年月日時，自動填入排盤欄位。</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>語音輸入生辰時需要使用麥克風。</string>
+	<string>語音輸入生辰與錄製講解步驟時需要使用麥克風。</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>啟用 App 啟動鎖時以 Face ID 驗證身分並解鎖命盤資料。</string>
 	<key>CFBundleURLTypes</key>

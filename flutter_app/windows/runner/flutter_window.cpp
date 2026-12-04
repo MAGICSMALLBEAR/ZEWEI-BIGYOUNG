@@ -33,6 +33,8 @@ bool FlutterWindow::OnCreate() {
       [this](const std::string& mode) { SetThemeMode(mode); });
   daily_ = std::make_unique<DailyTrayChannel>(
       flutter_controller_->engine()->messenger(), GetHandle());
+  audio_ = std::make_unique<AudioChannel>(
+      flutter_controller_->engine()->messenger());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -48,6 +50,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  audio_ = nullptr;
   daily_ = nullptr;
   device_ = nullptr;
   secrets_ = nullptr;

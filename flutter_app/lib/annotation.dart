@@ -1002,6 +1002,53 @@ class AnnotationController extends ChangeNotifier {
   /// 切換「只用觸控筆」時（存設定用）
   void Function(bool)? onStylusOnlyChanged;
 
+  /// 講解錄音進行中：回報時間軸事件（stroke_start / stroke_end / erase / undo / layer_toggle / laser）
+  void Function(String type, Map<String, dynamic> payload)? onRecordEvent;
+
+  int _recStrokeSeq = 0;
+  String? _activeRecStrokeId;
+
+  String beginRecordStroke() {
+    _recStrokeSeq++;
+    final id = 'st_$_recStrokeSeq';
+    _activeRecStrokeId = id;
+    onRecordEvent?.call('stroke_start', {'strokeId': id});
+    return id;
+  }
+
+  // ---------------------------------------------------------- 錄音回放外部影格（不改動實際筆跡）
+  bool _externalActive = false;
+  List<Stroke> _externalStrokes = const [];
+  List<AnnoLayer> _externalLayers = defaultAnnoLayers;
+  Stroke? _externalLaser;
+  double _externalLaserAlpha = 0;
+
+  bool get externalActive => _externalActive;
+
+  void setExternalFrame({
+    required List<Stroke> strokes,
+    required List<AnnoLayer> layers,
+    Stroke? laser,
+    double laserAlpha = 0,
+  }) {
+    _externalStrokes = strokes;
+    _externalLayers = layers;
+    _externalLaser = laser;
+    _externalLaserAlpha = laserAlpha;
+    _externalActive = true;
+    notifyListeners();
+  }
+
+  void clearExternalFrame() {
+    if (!_externalActive) return;
+    _externalActive = false;
+    _externalStrokes = const [];
+    _externalLayers = defaultAnnoLayers;
+    _externalLaser = null;
+    _externalLaserAlpha = 0;
+    notifyListeners();
+  }
+
   // ---------------------------------------------------------- 筆跡回放
   bool replaying = false, replayPlaying = false;
   int replayMs = 0, replayTotalMs = 0;
@@ -1122,6 +1169,11 @@ class AnnotationController extends ChangeNotifier {
     laserMs = null;
     limitHit = false;
     _clearReplayFields();
+    _externalActive = false;
+    _externalStrokes = const [];
+    _externalLayers = defaultAnnoLayers;
+    _externalLaser = null;
+    _externalLaserAlpha = 0;
   }
 
   bool get canUndo => _undo.isNotEmpty;
@@ -1175,12 +1227,16 @@ class AnnotationController extends ChangeNotifier {
     }
     final unhide = f.layer < layers.length && layers[f.layer].hidden;
     _commit([...strokes, f], unhide ? setAnnoLayerHidden(doc, f.layer, false).layers : null);
+    final sid = _activeRecStrokeId ?? 'st_${++_recStrokeSeq}';
+    _activeRecStrokeId = null;
+    onRecordEvent?.call('stroke_end', {'strokeId': sid, 'stroke': f.toJson()});
   }
 
   void removeAt(int i) {
     if (selected == i) selected = null;
     if (selected != null && selected! > i) selected = selected! - 1;
     _commit([...strokes]..removeAt(i));
+    onRecordEvent?.call('erase', {'index': i});
   }
 
   void clear() {
@@ -1193,6 +1249,7 @@ class AnnotationController extends ChangeNotifier {
     if (_undo.isEmpty) return;
     _redo.add(doc);
     _restore(_undo.removeLast());
+    onRecordEvent?.call('undo', const {});
   }
 
   void redo() {
@@ -1294,6 +1351,7 @@ class AnnotationController extends ChangeNotifier {
     if (i == null || i >= strokes.length) return;
     selected = null;
     _commit([...strokes]..removeAt(i));
+    onRecordEvent?.call('erase', {'index': i});
   }
 
   void setSelectedText(String t) {
@@ -1353,6 +1411,7 @@ class AnnotationController extends ChangeNotifier {
     if (i < 0 || i >= layers.length) return;
     final d = setAnnoLayerHidden(doc, i, !layers[i].hidden);
     _commit(d.strokes, d.layers);
+    onRecordEvent?.call('layer_toggle', {'layer': i, 'hidden': d.layers[i].hidden});
   }
 
   void deleteLayer(int i) {
@@ -1374,6 +1433,7 @@ class AnnotationController extends ChangeNotifier {
     laserMs = 0;
     preview = null;
     notifyListeners();
+    onRecordEvent?.call('laser', {'stroke': s.toJson()});
   }
 
   double get laserAlphaNow => laserMs == null ? 1 : laserAlpha(laserMs!);
@@ -1503,6 +1563,22 @@ class _AnnotationLayerState extends State<AnnotationLayer> {
     return AnimatedBuilder(
       animation: c,
       builder: (context, _) {
+        if (c.externalActive) {
+          return LayoutBuilder(builder: (context, box) {
+            final size = Size(box.maxWidth, box.maxHeight);
+            return IgnorePointer(
+              child: CustomPaint(
+                size: size,
+                painter: AnnotationPainter(
+                  c._externalStrokes,
+                  layers: c._externalLayers,
+                  laser: c._externalLaser != null ? [c._externalLaser!] : const [],
+                  laserAlpha: c._externalLaserAlpha,
+                ),
+              ),
+            );
+          });
+        }
         if (!c.visible && !c.editing) return const SizedBox.shrink();
         return LayoutBuilder(builder: (context, box) {
           final size = Size(box.maxWidth, box.maxHeight);
@@ -1552,6 +1628,8 @@ class _AnnotationLayerState extends State<AnnotationLayer> {
                 _dragSel = i != null && c.strokes[i].kind != 'fly';
               } else if (c.tool == 'laser') {
                 c.laserBegin();
+              } else if (c.tool == 'pen' || c.tool == 'hl' || c.tool == 'line' || c.tool == 'arrow' || c.tool == 'fly' || c.tool == 'rect' || c.tool == 'oval') {
+                c.beginRecordStroke();
               }
             },
             onPointerMove: (e) {

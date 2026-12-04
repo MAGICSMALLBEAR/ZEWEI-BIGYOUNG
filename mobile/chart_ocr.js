@@ -707,10 +707,10 @@
       const ai = opts.ai, P = providers();
       const problem = !ai ? '還沒設定 AI 服務' : P.problem(ai);
       const prov = ai ? P.byId(ai.provider) : null;
-      const noVision = prov && prov.id === 'deepseek';
+      const noVision = prov && !prov.supportsVision;
       const info = problem
         ? '還沒設定 AI 服務：請先到「AI 助教 → AI 智能問答」填好金鑰，或改用貼上文字。'
-        : noVision ? '目前選的 DeepSeek 不收圖片，請到 AI 助教改選 Gemini、Claude、OpenAI 等服務。'
+        : noVision ? '目前選的 ' + prov.label + ' 不收圖片，請到 AI 助教改選支援看圖的服務（如 OpenAI、Claude、Gemini、OpenRouter 等）。'
           : '按下後圖片會送到 ' + prov.label + '（' + P.settings(ai).resolvedModel + '）照抄文字；送出前已縮小並去除拍攝位置等中繼資料。';
       imgBox.innerHTML = '<div style="display:flex;gap:10px;border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;">' +
         '<img id="coThumb" src="' + st.image.url + '" alt="截圖" style="max-height:120px;max-width:40%;object-fit:contain;border-radius:4px;">' +

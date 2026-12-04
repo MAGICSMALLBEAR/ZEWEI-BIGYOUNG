@@ -65,7 +65,7 @@ require('./topics.js');
 require('./overlay_rules.js');
 require('./teachers.js');
 require('./lectures.js');
-require('./share.js');
+global.ShareImage = require('./share.js');
 global.Shensha = require('./shensha.js');
 global.Zeri = require('./zeri.js');
 global.FortuneCurve = require('./fortune_curve.js');
@@ -83,6 +83,7 @@ global.ZiweiTimeStack = require('./time_stack.js');
 global.ZiweiFlying = require('./flying.js');
 global.ZiweiAnnotate = require('./annotate.js');
 global.ZiweiLesson = require('./lesson.js');
+global.ZiweiLessonRecording = require('./lesson_recording.js');
 global.ZiweiStudyMarks = require('./study_marks.js');
 require('./classical_encyclopedia.js');
 require('./classical_texts.js');
@@ -1356,9 +1357,19 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   act({ act: 'aiQuick', v: '0' });
   await wait(10);
   check(!sent[2].includes('【相關教材條目】') && !store.aiOut.innerHTML.includes('引用的教材'), '關掉「附上教材」就不附');
-  // 多家 AI 服務：切到 Claude，請求送到 Anthropic（瀏覽器直連標頭、伺服器端備援），各家金鑰分開記
-  check(store.sheetContent.innerHTML.includes('id="aiProvider"') && store.sheetContent.innerHTML.includes('Anthropic Claude') &&
-    store.sheetContent.innerHTML.includes('OpenRouter'), 'AI 設定應列出多家服務');
+  // 多家 AI 服務：快捷晶片、下拉選單與動態教學；切到 Claude，請求送到 Anthropic
+  check(store.sheetContent.innerHTML.includes('id="aiProviderChips"') && store.sheetContent.innerHTML.includes('id="aiProvider"') &&
+    store.sheetContent.innerHTML.includes('Anthropic Claude') && store.sheetContent.innerHTML.includes('OpenRouter') &&
+    store.sheetContent.innerHTML.includes('Perplexity') && store.sheetContent.innerHTML.includes('Ollama'), 'AI 設定應列出多家服務與快捷晶片');
+  act({ act: 'aiPickProvider', v: 'qwen' });
+  check(document.getElementById('aiProvider').value === 'qwen' && store.aiKeyHelpBtn.style.display === '' &&
+    store.aiKeyHelpBtn.textContent === '取得金鑰教學' && store.aiProviderCaps.textContent.includes('支援看圖辨識'), '點快捷晶片可切換到 Qwen 並保留教學鈕');
+  act({ act: 'aiKeyHelp' });
+  check(store.aiTutorialModal.innerHTML.includes('如何取得 阿里雲 通義千問 Qwen（國際版） 金鑰') &&
+    store.aiTutorialModal.innerHTML.includes('modelstudio.console.alibabacloud.com'), '教學彈窗應依目前選的服務顯示');
+  act({ act: 'aiPickProvider', v: 'ollama' });
+  check(document.getElementById('aiProvider').value === 'ollama' && store.aiKeyHelpBtn.textContent === '設定說明' &&
+    store.aiProviderCaps.textContent.includes('免金鑰'), '切到 Ollama 顯示設定說明與免金鑰能力');
   document.getElementById('aiProvider').value = 'anthropic';
   document.getElementById('aiProvider').onchange();
   check(document.getElementById('aiKey').value === '', '換到 Claude 時不沿用 Gemini 的金鑰');
@@ -2706,6 +2717,84 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
       '紫微百科入口應顯示古書格局、古籍原典閱讀、定雜局與驗證分頁'
     );
     closeSheetIfOpen();
+  }
+
+  // 講解步驟匯出 PDF／長圖講義 ＋ 講解錄音與同步回放 DOM 流程
+  {
+    const cur = { date: store.date.value, time: store.time.value, gender: store.gender.value, place: store.place.value || '' };
+    const hk = (i) => [i.date, i.time, i.gender, i.place || ''].join('|');
+    const actL = (d) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-act]' ? { dataset: d } : null) } });
+    const recAct = (k) => store.revealBar.onclick({ target: { closest: (sel) => (sel === '[data-rec]' ? { dataset: { rec: k } } : null) } });
+    const cellsNow = () => store.grid.children.filter((c) => c.className === 'cell');
+
+    // 先補齊 10 個講解步驟
+    store.saveBtn.onclick();
+    el('svName').value = '講義測試';
+    actL({ act: 'svSave' });
+    const list = JSON.parse(globalThis.localStorage.getItem('ziwei.history') || '[]');
+    const target = list.find((i) => hk(i) === hk(cur));
+    target.lessonSteps = Array.from({ length: 10 }, (_, idx) => ({ note: '第 ' + (idx + 1) + ' 步重點', palace: idx % 12, year: 2026 }));
+    globalThis.localStorage.setItem('ziwei.history', JSON.stringify(list));
+
+    store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-cmenu]' ? { dataset: { cmenu: '1' } } : null) } });
+    actL({ act: 'cmLesson' });
+    check(store.sheetContent.innerHTML.includes('lsExport') && store.sheetContent.innerHTML.includes('lsRecStart'), '講解步驟面板應有匯出講義與錄製講解按鈕');
+
+    // 匯出多頁 PDF 列印檔
+    let exportedBlob = null;
+    const prevCreateUrl = globalThis.URL.createObjectURL;
+    globalThis.URL.createObjectURL = (b) => { exportedBlob = b; return 'blob:lesson-export'; };
+    actL({ act: 'lsExport' });
+    check(store.sheetContent.innerHTML.includes('匯出講解講義'), '應開啟匯出講義設定表單');
+    actL({ act: 'leFmt', v: 'png' });
+    check(store.sheetContent.innerHTML.includes('長圖模式單次最多 8 步'), '超過 8 步切換長圖時應自動提示並夾限');
+    actL({ act: 'leFmt', v: 'pdf' });
+    el('leEnd').value = '9';
+    el('leEnd').onchange();
+    actL({ act: 'leGo' });
+    check(store.hint.textContent.includes('講義列印檔') || store.hint.textContent.includes('列印視窗'), 'PDF 匯出應完成：' + store.hint.textContent);
+    if (exportedBlob && exportedBlob.text) {
+      const htmlText = await exportedBlob.text();
+      check((htmlText.match(/class="step-page"/g) || []).length === 10, 'PDF HTML 應含全部 10 頁');
+    }
+    globalThis.URL.createObjectURL = prevCreateUrl;
+
+    // 模擬 MediaRecorder 與麥克風串流驗證講解錄音 → 儲存 → 列出 → 同步播放 → 關閉
+    globalThis.navigator.mediaDevices = {
+      getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }),
+    };
+    globalThis.MediaRecorder = class {
+      constructor() { this.state = 'inactive'; this.mimeType = 'audio/webm'; }
+      static isTypeSupported() { return true; }
+      start() { this.state = 'recording'; }
+      stop() {
+        this.state = 'inactive';
+        if (this.ondataavailable) this.ondataavailable({ data: new Blob(['aud'], { type: 'audio/webm' }) });
+        if (this.onstop) this.onstop();
+      }
+    };
+
+    store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-cmenu]' ? { dataset: { cmenu: '1' } } : null) } });
+    actL({ act: 'cmLesson' });
+    actL({ act: 'lsRecStart' });
+    await new Promise((r) => setTimeout(r, 20));
+    check(store.revealBar.innerHTML.includes('id="recBar"') && store.revealBar.innerHTML.includes('錄音中'), '開始錄音後應顯示錄音控制列');
+
+    cellsNow()[4].onclick({ target: null });
+    recAct('stopSave');
+    await new Promise((r) => setTimeout(r, 30));
+    check(store.hint.textContent.includes('已儲存講解錄音') && !store.revealBar.innerHTML.includes('id="recBar"'), '停止錄音應儲存並關閉錄音列：' + store.hint.textContent);
+
+    store.modeBar.onclick({ target: { closest: (sel) => (sel === '[data-cmenu]' ? { dataset: { cmenu: '1' } } : null) } });
+    actL({ act: 'cmLesson' });
+    await new Promise((r) => setTimeout(r, 30));
+    check(store.sheetContent.innerHTML.includes('已錄製講解（1 段）') && store.sheetContent.innerHTML.includes('lsRecPlay'), '講解面板應列出已儲存錄音與播放按鈕');
+
+    actL({ act: 'lsRecPlay', v: '0' });
+    await new Promise((r) => setTimeout(r, 30));
+    check(store.revealBar.innerHTML.includes('id="recPlayBar"') && store.revealBar.innerHTML.includes('id="recPlaySlider"'), '同步播放應顯示播放進度控制列');
+    recAct('playClose');
+    check(store.revealBar.innerHTML === '', '結束播放應還原並清除控制列');
   }
 
 console.log(`${fails.length === 0 ? 'PASS' : 'FAIL'}  ${fails.length} problems / ` +

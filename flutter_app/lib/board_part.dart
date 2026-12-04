@@ -29,8 +29,10 @@ extension _BoardUi on _ChartPageState {
         // 寬螢幕中欄高度有限時，改以高度為準讓整盤放得進視窗
         // 外圍標方位時留寬一點的邊，方位字放在邊上
         final pad = _showDirections ? 18.0 : 12.0;
-        // 畫筆／縮放列放在盤面下方（不壓在宮格上），高度先扣掉；逐步揭露列在盤面上方
-        final barH = 44.0 + (_lessonAt != null ? 72.0 : _reveal != null ? 40.0 : 0);
+        // 畫筆／縮放列放在盤面下方（不壓在宮格上），高度先扣掉；逐步揭露與錄音列在盤面上方
+        final barH = 44.0 +
+            (_recActive || _recPlayingSession != null ? 52.0 : 0.0) +
+            (_lessonAt != null ? 72.0 : _reveal != null ? 40.0 : 0);
         var cw = (constraints.maxWidth - pad * 2) / 4;
         if (constraints.hasBoundedHeight) {
           cw = math.min(cw, (constraints.maxHeight - pad * 2 - barH) / 5);
@@ -44,6 +46,7 @@ extension _BoardUi on _ChartPageState {
 
         final scale = _zoomCtrl.value.getMaxScaleOnAxis();
         return Column(mainAxisSize: MainAxisSize.min, children: [
+          if (_recActive || _recPlayingSession != null) _recordingBar(boardW),
           // 講解中由步驟控制揭露，不另顯示揭露列
           if (_lessonAt != null)
             _lessonBar(boardW)
@@ -416,6 +419,9 @@ extension _BoardUi on _ChartPageState {
         _showSelfHua = true;
         _flyingHidden = false;
       });
+      if (_recActive) {
+        _recordEvent('palace_select', {'palace': p.index});
+      }
       CompanionController.instance.onPalaceTap(p, _chart, _overlay);
     }
   }
