@@ -115,9 +115,9 @@ jobs:
       - name: Verify DailyWidget extension in ipa
         run: |
           VER=$(grep -E '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
-          python3 - <<PY
-          import plistlib, zipfile
-          with zipfile.ZipFile(f"build/ziwei-{VER}-ios-unsigned.ipa") as z:
+          VER="$VER" python3 - <<'PY'
+          import os, plistlib, zipfile
+          with zipfile.ZipFile(f"build/ziwei-{os.environ['VER']}-ios-unsigned.ipa") as z:
               app_info = plistlib.loads(z.read("Payload/Runner.app/Info.plist"))
               w_path = "Payload/Runner.app/PlugIns/DailyWidget.appex/Info.plist"
               assert w_path in z.namelist(), f"Missing {w_path}"
