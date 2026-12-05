@@ -37,7 +37,8 @@
 - **T3 實驗：Dart 引擎編成 JS**：`dart compile js` 編譯排盤核心，105 張盤與手寫 `ziwei.js` 結果完全一致。gzip 後大小 31.5 KB 對 30.4 KB，速度約慢 1.4 倍。完整引擎 gzip 51 KB 對 50 KB。建議 1.0 前分階段採用，見 [實驗報告](docs/T3_Dart引擎編譯JS實驗_2026-12-05.md)。
 - **吳明光聽校工具**：`tools/wu_listen_sheet.py` 把逐字稿比對找出的 21 處分節時間疑點整理成[工作單](docs/吳明光聽校工作單.md)，附兩處逐字稿片段；聽校結果以 `mark` 記錄、`apply` 寫回。實際聆聽需要人工進行。
 - **修正**：「命盤 ▾」改為「命盤 ▼」（內建字型沒有 ▾）；`check_wu_sections.py` 在 Windows 主控台輸出 ⚠ 當掉。
-- **驗證結果**：`run_tests.py`（27 組 Python＋68 組 Node＋`parity.mjs`）、`check_assets.py` 0 mismatches、`flutter analyze` No issues、`flutter test` 557 項、`dart run tool/parity.dart` 105 盤 0 差異、PWA 真瀏覽器 ALL PASS（0 次 CSP 違規）。本機 `ziwei-0.78.0.apk`（arm64，`47,828,588` bytes，SHA-256 `E0B3A6FB77D1FA5029F9AB40CC2B9819CB25CDFA0C66316FCD8EAD3248056973`，正式簽章可覆蓋安裝）。
+- **iOS 編譯修正（0.77.0 起的潛在問題）**：`AppDelegate.swift` 同時匯入 PhotosUI 與 WidgetKit（連帶 SwiftUI），Xcode 26 找不到 `PHPickerViewController` 等型別；小工具重新整理改由 `SharedDailyStore.reloadWidgets()`，`check_ios_widget.py` 會擋下這種匯入組合。CI 的 IPA 小工具驗證步驟改以環境變數傳版本號（原本 `NameError`），失敗時另跑 `xcodebuild` 印出完整錯誤。0.77.0 當時 iOS 工作沒排到機器，這是小工具加入後第一次實際編譯。
+- **驗證結果**：`run_tests.py`（27 組 Python＋68 組 Node＋`parity.mjs`）、`check_assets.py` 0 mismatches、`flutter analyze` No issues、`flutter test` 557 項、`dart run tool/parity.dart` 105 盤 0 差異、PWA 真瀏覽器 ALL PASS（0 次 CSP 違規）。本機 `ziwei-0.78.0.apk`（arm64，`47,828,588` bytes，SHA-256 `E0B3A6FB77D1FA5029F9AB40CC2B9819CB25CDFA0C66316FCD8EAD3248056973`，正式簽章可覆蓋安裝）。CI（`04cf63a`）全部通過；`ziwei-0.78.0-ios-unsigned.ipa`（`47,320,558` bytes，SHA-256 `02C3D18ACC4C63F9793203BC6F94DA93E0BE850DBCF40EDDC80A18E85A53D04E`）。
 
 ## 0.77.0+82（2026-12-04）
 
