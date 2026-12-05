@@ -249,7 +249,7 @@ extension _RectificationFeatures on _ChartPageState {
                                   onPressed: () async {
                                     List<RectifyCandidate> result;
                                     try {
-                                      result = await scheduleRectification({
+                                      result = await rectificationRunner({
                                         'year': c.birthY,
                                         'month': c.birthM,
                                         'day': c.birthD,

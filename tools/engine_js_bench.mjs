@@ -1,7 +1,7 @@
 // T3 實驗：Dart 引擎編成 JS（dart compile js）與 PWA 手寫 ziwei.js 比較 —— 結果是否一致、速度、檔案大小
 // 用法：
-//   cd flutter_app && dart compile js -O2 -o build/engine_js/ziwei_dart.js tool/engine_js/entry.dart
-//   node tools/engine_js_bench.mjs [flutter_app/build/engine_js/ziwei_dart.js]
+//   python tools/build_engine_js.py               # 產生 mobile/ziwei_dart.js（PWA 實際使用的編譯版）
+//   node tools/engine_js_bench.mjs [編譯檔路徑]    # 預設 mobile/ziwei_dart.js
 import { readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { gzipSync } from 'node:zlib';
@@ -10,7 +10,7 @@ import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
 const root = new URL('../', import.meta.url);
-const compiled = process.argv[2] || fileURLToPath(new URL('flutter_app/build/engine_js/ziwei_dart.js', root));
+const compiled = process.argv[2] || fileURLToPath(new URL('mobile/ziwei_dart.js', root));
 const Z = require('../mobile/ziwei.js');
 globalThis.self = globalThis;
 vm.runInThisContext(readFileSync(compiled, 'utf8'), { filename: 'ziwei_dart.js' });

@@ -3,21 +3,31 @@ import 'dart:isolate';
 import 'yindong.dart' as yd;
 import 'ziwei.dart' as zw;
 
+/// 由 JSON 輸入計算定盤候選（背景 isolate 與測試共用同一個入口）
+List<RectifyCandidate> rectifyFromInput(Map<String, dynamic> input) =>
+    compareBirthHours(
+      input['year'] as int,
+      input['month'] as int,
+      input['day'] as int,
+      input['gender'] as String,
+      zw.School.fromJson(Map<String, dynamic>.from(input['school'] as Map)),
+      (input['events'] as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList(),
+      traits: (input['traits'] as List?)?.cast<String>() ?? const [],
+      twinOrder: (input['twinOrder'] as int?) ?? 1,
+    );
+
 // 在頂層建立工作函式，只傳 JSON 資料，避免閉包意外攜帶 Widget／Future 到 isolate。
 Future<List<RectifyCandidate>> scheduleRectification(
         Map<String, dynamic> input) =>
-    Isolate.run(() => compareBirthHours(
-          input['year'] as int,
-          input['month'] as int,
-          input['day'] as int,
-          input['gender'] as String,
-          zw.School.fromJson(Map<String, dynamic>.from(input['school'] as Map)),
-          (input['events'] as List)
-              .map((e) => Map<String, dynamic>.from(e as Map))
-              .toList(),
-          traits: (input['traits'] as List?)?.cast<String>() ?? const [],
-          twinOrder: (input['twinOrder'] as int?) ?? 1,
-        ));
+    Isolate.run(() => rectifyFromInput(input));
+
+/// 定盤畫面實際使用的計算方式：預設在背景 isolate 計算，畫面不卡。
+/// widget 測試改成同步的 [rectifyFromInput]：測試用假時鐘，isolate 的真實耗時無法預期，
+/// 整套並行時曾兩次等不到結果（0.55.0、0.67.0）；isolate 路徑另由單元測試核對結果相同。
+Future<List<RectifyCandidate>> Function(Map<String, dynamic> input)
+    rectificationRunner = scheduleRectification;
 
 class RectifyTraitOption {
   const RectifyTraitOption({

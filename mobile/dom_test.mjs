@@ -60,6 +60,13 @@ Object.defineProperty(globalThis, 'navigator', {
 global.ZiweiEscape = require('./escape.js');
 const Z = require('./ziwei.js');
 global.Ziwei = Z;
+// 與 index.html 相同：排盤改由 Dart 引擎編譯版（ziwei_dart.js ＋ ziwei_compiled.js）；ZIWEI_ENGINE=hand 時全用手寫版
+if (process.env.ZIWEI_ENGINE !== 'hand') {
+  globalThis.self = globalThis;
+  document.currentScript = null;   // dart2js 啟動時讀這個；真瀏覽器載入完也是 null
+  (await import('node:vm')).runInThisContext((await import('node:fs')).readFileSync(new URL('./ziwei_dart.js', import.meta.url), 'utf8'), { filename: 'ziwei_dart.js' });
+  if (!require('./ziwei_compiled.js').install(Z, globalThis.ziweiDartEngine)) throw new Error('Dart 排盤引擎載入失敗');
+}
 require('./kb.js');
 require('./patterns.js');
 require('./topics.js');
@@ -144,6 +151,10 @@ store.year.value = '2026';
 globalThis.localStorage = { _d: { 'ziwei.leap': '本月', 'ziwei.leapRuleVersion': '2' }, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = String(v); }, removeItem(k) { delete this._d[k]; } };
 global.ZiweiToolMenu = require('./tool_menu.js');
 global.ZiweiDarkFlip = require('./dark_flip.js');
+global.ZiweiAnnotateUi = require('./annotate_ui.js');
+global.ZiweiLessonUi = require('./lesson_ui.js');
+global.ZiweiReportUi = require('./report_ui.js');
+global.ZiweiInsightUi = require('./insight_ui.js');
 require('./app.js');
 
 const grid = store.grid;
@@ -285,6 +296,7 @@ check(store.sheetContent.innerHTML.includes('簡少年版（紫卦）') && store
 store.dock.onclick(click({ g: '4' }));
 check(store.toolOut.innerHTML.includes('💾 備份與還原') && store.toolOut.innerHTML.includes('data-tool="voiceBirthBtn"') &&
   store.toolOut.innerHTML.includes('📄 報告與分享'), '我的組應有備份與還原、報告與分享分段及語音生辰輸入');
+check(store.toolOut.innerHTML.includes(process.env.ZIWEI_ENGINE === 'hand' ? '排盤引擎：手寫 JS' : '排盤引擎：Dart 編譯版'), '我的組版本列應標示排盤引擎');
 {
   const q = document.getElementById('toolQ');
   const find = (text) => { q.value = text; q.handlers.input(); return store.toolOut.innerHTML; };
@@ -2749,6 +2761,24 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
       store.sheetContent.innerHTML.includes('學理驗證'),
       '紫微百科入口應顯示古書格局、古籍原典閱讀、定雜局與驗證分頁'
     );
+    // 統計與學理驗證：改用講義範例盤（取目前命盤門派）、驗證分頁讀命盤庫事件；過去引用未定義的 currentSchool／readAllEvents 會拋錯
+    el('encyTab1').onclick();
+    el('encySrcEx').onclick();
+    check(store.sheetContent.innerHTML.includes('講義 60 範例盤（60）') && /class="chip on" id="encySrcEx"/.test(store.sheetContent.innerHTML), '百科統計應能切到講義 60 範例盤');
+    el('encyTab2').onclick();
+    check(/命中 \d+／60/.test(store.sheetContent.innerHTML) && store.sheetContent.innerHTML.includes('實證結論'), '百科學理驗證應以 60 範例盤算出命中數');
+    closeSheetIfOpen();
+  }
+
+  // 星系彈窗「在盤面選取此宮位」：關窗並在盤面標出該宮（過去呼叫未定義的 select 會拋錯）
+  {
+    store.sheet.handlers.click({ target: { id: '', closest: (sel) => sel === '[data-tool]' ? { dataset: { tool: 'starSystemBtn' } } : null } });
+    check(el('modalBody').innerHTML.includes('在盤面選取此宮位'), '星系彈窗應開啟（引擎匯出名為 ZiweiStarSystem）');
+    const btn = el('starSysSelectPalaceBtn');
+    check(typeof btn.onclick === 'function', '星系彈窗應有「在盤面選取此宮位」按鈕');
+    store.hint.textContent = '';
+    btn.onclick();
+    check(store.hint.textContent.startsWith('已在盤面標出'), '在盤面選取此宮位後應標出宮位：' + store.hint.textContent);
     closeSheetIfOpen();
   }
 

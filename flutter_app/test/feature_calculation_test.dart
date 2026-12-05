@@ -90,6 +90,27 @@ void main() {
             ]),
         throwsArgumentError);
   });
+  test('定盤背景 isolate 與直接計算結果相同（畫面預設走 isolate，widget 測試走直接計算）', () async {
+    expect(rectificationRunner, same(scheduleRectification));
+    final input = <String, dynamic>{
+      'year': 1990, 'month': 7, 'day': 12, 'gender': '男',
+      'school': const zw.School(leap: '本月').toJson(),
+      'events': [
+        {'year': 2020, 'palace': '官祿', 'direction': '吉', 'title': '升遷'},
+        {'year': 2016, 'palace': '疾厄', 'direction': '凶', 'title': '開刀'},
+      ],
+      'traits': ['body_solid', 'car_manage'],
+      'twinOrder': 1,
+    };
+    String sig(List<RectifyCandidate> rs) => [
+          for (final r in rs)
+            '${r.hour}|${r.label}|${r.chart.mingIndex}|${r.eventScore}/${r.eventTotal}|${r.traitScore}/${r.traitTotal}'
+        ].join(' / ');
+    final viaIsolate = await scheduleRectification(input);
+    final direct = rectifyFromInput(input);
+    expect(viaIsolate.length, 13);
+    expect(sig(viaIsolate), sig(direct));
+  });
   test('搜尋可找長段落與多詞，包含課程時間及來源', () async {
     final index = await buildSearchIndex();
     expect(index.length, greaterThan(2000));

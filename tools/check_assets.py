@@ -71,6 +71,9 @@ def main() -> int:
     for out in build_teacher_compare.OUTS:
         if not out.exists() or payload(out) != expected:
             failures.append(f"{out.relative_to(ROOT)}: 請重跑 tools/build_teacher_compare.py")
+    # Dart 排盤引擎編譯版（T3）：mobile/ziwei_dart.js 檔頭雜湊須與 ziwei.dart＋entry.dart 相同
+    import build_engine_js
+    failures.extend(build_engine_js.check())
     check_versions(failures)
     for name in failures:
         print(f"FAIL {name}")

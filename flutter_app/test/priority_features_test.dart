@@ -10,6 +10,7 @@ import 'package:ziwei/ai_context.dart';
 import 'package:ziwei/extra.dart' as ex;
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/main.dart';
+import 'package:ziwei/rectification.dart' show rectificationRunner, rectifyFromInput, scheduleRectification;
 import 'package:ziwei/ziwei.dart' as zw;
 
 import 'ui_helpers.dart';
@@ -270,6 +271,9 @@ void main() {
   });
 
   testWidgets('事件日誌 ↔ 定盤連動、特徵勾選、前後時辰篩選與更新已存命盤解除時辰不詳', (tester) async {
+    // 定盤改同步計算：假時鐘下等背景 isolate 的真實耗時會偶發逾時（isolate 結果由 feature_calculation_test 核對）
+    rectificationRunner = (input) async => rectifyFromInput(input);
+    addTearDown(() => rectificationRunner = scheduleRectification);
     _mem = LibraryData(
       settings: {'leap': '本月', 'leapRuleVersion': 2},
       records: [
@@ -316,10 +320,6 @@ void main() {
     await _tap(tester, find.byKey(const ValueKey('trait-car_manage')));
     await _tap(tester, find.byKey(const ValueKey('rectify-nearby-only')));
     await _tap(tester, find.byKey(const ValueKey('rectify-run')));
-    // 整套並行時定盤計算可能較慢（0.55.0、0.67.0 各出現一次）：等到結果出現再檢查，不只靠一次 pumpAndSettle
-    for (var i = 0; i < 50 && find.text('時辰候選與事件證據').evaluate().isEmpty; i++) {
-      await _settle(tester);
-    }
 
     expect(find.text('時辰候選與事件證據'), findsOneWidget);
     expect(find.textContaining('· 特徵 '), findsWidgets);

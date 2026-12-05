@@ -2,6 +2,19 @@
 
 每版細節見 `docs/工作日誌_*.md` 與 [功能實作追蹤](docs/功能實作追蹤.md)。日期為完成日。
 
+## 0.79.0+84（2026-12-05）
+
+程式體質：PWA 主程式繼續拆檔、排盤改由 Dart 引擎編譯版提供，並根治定盤測試偶發失敗；PWA 離線快取升至 `v89`。
+
+- **app.js 拆出四個介面模組（T4 第二步）**：`annotate_ui.js`（畫筆標註與筆跡回放）、`lesson_ui.js`（全螢幕、講解步驟與錄音、逐步揭露、投影上課）、`report_ui.js`（完整報告匯出）、`insight_ui.js`（自訂格局、事件日誌、應期查詢、相似命盤、多人合盤、雙人時間軸）。程式原樣搬移，共用狀態整理成 `appCtx`（呼叫時才讀取，宣告順序與模組互相呼叫都不受影響）。app.js 由 10,948 行減為 8,730 行。
+- **修正 4 個潛在錯誤（拆檔時以語法分析找出未定義名稱）**：
+  - 紫微百科「統計」切到講義範例盤、「學理驗證」分頁會出錯（引用不存在的 `currentSchool`、`readAllEvents`）；改為與 App 相同，範例盤用目前命盤門派、驗證讀命盤庫事件。
+  - 紫微牌卡「定位此宮」與星系彈窗「在盤面選取此宮位」按了沒反應（呼叫不存在的 `select`）；改為在盤面標出該宮。
+  - 星系引擎匯出名稱是 `ZiweiStarSystem`，app.js 卻讀 `window.StarSystem`，PWA 的星系彈窗與宮位面板星系段從未出現；接上後發現版面欄位也與引擎不符，改照 App 顯示星系原型、見吉見煞、百官朝拱度、淨分、格局定性與全盤特殊互涉格局。
+- **PWA 排盤改用 Dart 引擎編譯版（T3 第一階段）**：`tools/build_engine_js.py` 把 App 的 `ziwei.dart` 編成 `mobile/ziwei_dart.js`，轉接層 `ziwei_compiled.js` 輸出與手寫 `ziwei.js` 完全相同的命盤物件。`engine_compiled_test.mjs` 逐欄比對 3,403 組（基準盤、每個門派選項、自訂四化、胎次、晚子時、1600–2600 年逐月、閏月、錯誤訊息）全部一致。單張排盤改用編譯版；反查尋盤等一次幾萬張的農曆直排仍用手寫版（編譯版慢約 7 倍）。網址加 `?engine=hand` 可改回手寫版，「我的」版本列顯示目前引擎。`check_assets.py` 會擋下「改了 `ziwei.dart` 卻沒重編」。
+- **定盤 UI 測試偶發失敗根治**：定盤在背景 isolate 計算，widget 測試的假時鐘只能輪詢真實時間，機器忙時會等不到結果。計算方式改為可注入，widget 測試用同步計算；isolate 路徑另以單元測試核對結果與直接計算相同。CPU 滿載下連跑 8 次全過。
+- **驗證結果**：`run_tests.py`（含新的 `engine_compiled_test.mjs`）、`check_assets.py` 0 mismatches、`flutter analyze` No issues、`flutter test` 558 項、`dart run tool/parity.dart` 105 盤 0 差異、`dom_test.mjs` 編譯版與手寫版各跑一次皆通過、PWA 真瀏覽器 ALL PASS（排盤引擎為 Dart 編譯版、0 次 CSP 違規）。
+
 ## 0.78.0+83（2026-12-05）
 
 品質工程與學習體驗：一次完成 12-03 深度審視提出的十項建議（T1–T7、S4–S5、U2–U6、F1、F7、F8），加上吳明光聽校工具；PWA 離線快取升至 `v88`。

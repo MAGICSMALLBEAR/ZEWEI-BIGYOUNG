@@ -71,6 +71,9 @@ try {
   check('載完後占位換成三師說法', after.teachers && !after.loading && after.tch > 0, JSON.stringify(after));
   const perf = await ev(`(() => { const t = performance.getEntriesByType('resource').find(e => /teachers\.js/.test(e.name)); const nav = performance.getEntriesByType('navigation')[0]; return { teachersStart: t && Math.round(t.startTime), domContentLoaded: Math.round(nav.domContentLoadedEventEnd) }; })()`);
   check('teachers.js 在 DOMContentLoaded 之後才下載', perf.teachersStart > perf.domContentLoaded, JSON.stringify(perf));
+  // T3：排盤由 Dart 引擎編譯版提供（CSP 下可執行），農曆直排仍為手寫版；盤面與手寫版相同
+  const eng = await ev(`(() => { const c = Ziwei.chartFromSolar({ y: 1990, m: 7, d: 12, h: 8, mi: 30 }, '男'); return { engine: Ziwei.engine, dart: typeof window.ziweiDartEngine, lunarHand: !String(Ziwei.chartFromLunar).includes('engine('), ming: c.palaces[c.mingIndex].stars.join(','), bureau: c.bureau, cells: document.querySelectorAll('.cell').length }; })()`);
+  check('排盤引擎為 Dart 編譯版（ziwei_dart.js）且盤面正常', eng && eng.engine === 'dart' && eng.dart === 'function' && eng.lunarHand && eng.bureau === '土五局' && eng.ming === '天相,天喜,地劫,咸池' && eng.cells === 12, JSON.stringify(eng));
 
   // 2. 第一次安裝 SW 不跳提示
   await sleep(1500);
