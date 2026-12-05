@@ -9,7 +9,6 @@ import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
 import Security
-import WidgetKit
 
 /// 原生橋接：與 Android MainActivity.kt 相同的兩條通道
 /// - tw.dageng.ziwei/device：檔案、PDF、影片、時區、城市搜尋、語音辨識
@@ -246,12 +245,12 @@ import WidgetKit
       let entries = args["entries"] as? [[String: Any]] ?? []
       SharedDailyStore.save(notify: notify, hour: hour, minute: minute, name: name, entries: entries)
       dailySchedule()
-      if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
+      SharedDailyStore.reloadWidgets()
       dailyStatus { result($0) }
     case "clear":
       SharedDailyStore.clear()
       dailySchedule()
-      if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
+      SharedDailyStore.reloadWidgets()
       result(true)
     case "status":
       dailyStatus { result($0) }

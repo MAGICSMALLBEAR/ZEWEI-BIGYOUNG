@@ -107,6 +107,13 @@ def main() -> int:
         if "daily-fortune" not in src:
             failures.append("SharedDailyStore.swift 缺少 daily-fortune 退路")
 
+    # 同一檔同時匯入 PhotosUI 與 WidgetKit／SwiftUI 會載入交叉匯入覆蓋層，Xcode 26 找不到 PHPicker 型別（0.77.0 iOS 編譯失敗）
+    app_delegate = IOS_DIR / "Runner" / "AppDelegate.swift"
+    if app_delegate.is_file():
+        src = app_delegate.read_text(encoding="utf-8")
+        if re.search(r"^\s*import\s+PhotosUI", src, re.M) and re.search(r"^\s*import\s+(WidgetKit|SwiftUI)", src, re.M):
+            failures.append("AppDelegate.swift 不可同時匯入 PhotosUI 與 WidgetKit／SwiftUI；小工具重新整理請用 SharedDailyStore.reloadWidgets()")
+
     widget_swift = IOS_DIR / "DailyWidget" / "DailyWidget.swift"
     if widget_swift.is_file():
         wsrc = widget_swift.read_text(encoding="utf-8")

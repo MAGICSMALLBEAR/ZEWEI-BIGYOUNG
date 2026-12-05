@@ -1,7 +1,10 @@
 import Foundation
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
 
 /// 主 App（Runner）與桌面小工具（DailyWidget）共用的流日儲存層。
-/// 只依賴 Foundation（可編入 APPLICATION_EXTENSION_API_ONLY=YES 的 WidgetKit Extension），
+/// 只依賴 Foundation 與 WidgetKit（可編入 APPLICATION_EXTENSION_API_ONLY=YES 的 WidgetKit Extension），
 /// 並採動態 App Group 解析，避免免費 Apple ID 側載重簽改變 Bundle ID 後無法讀寫共用容器。
 enum SharedDailyStore {
   static let fallbackSuiteName = "daily-fortune"
@@ -108,5 +111,16 @@ enum SharedDailyStore {
     f.timeZone = .current
     f.dateFormat = "yyyy-MM-dd"
     return f.string(from: date)
+  }
+}
+
+extension SharedDailyStore {
+  /// 請桌面小工具重新讀取資料。
+  /// 刻意放在這裡而不是 AppDelegate.swift：AppDelegate 匯入 PhotosUI，同一檔再匯入 WidgetKit（連帶 SwiftUI）
+  /// 會載入 PhotosUI＋SwiftUI 的交叉匯入覆蓋層，Xcode 26 編譯時找不到 PHPickerViewController 等型別。
+  static func reloadWidgets() {
+    #if canImport(WidgetKit)
+    if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
+    #endif
   }
 }
