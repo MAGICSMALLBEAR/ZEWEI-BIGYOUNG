@@ -1,10 +1,9 @@
 // 宮格放不下時的取捨（cell_fit.dart）＋小螢幕完整盤的 +N 與內容清單
 import 'dart:convert';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:ziwei/board_style.dart';
 import 'package:ziwei/cell_fit.dart';
 import 'package:ziwei/library_data.dart';

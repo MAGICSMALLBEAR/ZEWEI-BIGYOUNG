@@ -16,7 +16,7 @@ class AudioService {
   static Future<T?> _call<T>(String method, [Map<String, dynamic> args = const {}]) async {
     final h = debugHandler;
     if (h != null) return await h(method, args) as T?;
-    return await channel.invokeMethod<T>(method, args);
+    return channel.invokeMethod<T>(method, args);
   }
 
   /// 開始錄音至 [path]；回傳 `{ok, mimeType, ext}`（權限被拒回 `{ok: false, reason}`）

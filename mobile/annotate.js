@@ -688,7 +688,7 @@
     return out;
   }
 
-  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const esc = ((typeof self !== 'undefined' && self.ZiweiEscape) || require('./escape.js')).html;
 
   /** 繪圖指令 → SVG */
   function opsToSvg(ops, w, h) {

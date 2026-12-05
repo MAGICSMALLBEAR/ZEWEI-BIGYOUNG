@@ -1202,13 +1202,13 @@ class _PerpetualCalendarPageState extends State<PerpetualCalendarPage> {
 
     return ListView(padding: const EdgeInsets.all(14), children: [
       Row(children: [
-        IconButton(icon: const Icon(Icons.chevron_left), onPressed: _year > 1600 ? () => setState(() => _year--) : null),
+        IconButton(tooltip: '前一年', icon: const Icon(Icons.chevron_left), onPressed: _year > 1600 ? () => setState(() => _year--) : null),
         Expanded(
           child: Text('$_year 年（${pc.minguoYearLabel(_year)}）二十四節氣',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         ),
-        IconButton(icon: const Icon(Icons.chevron_right), onPressed: _year < 2600 ? () => setState(() => _year++) : null),
+        IconButton(tooltip: '後一年', icon: const Icon(Icons.chevron_right), onPressed: _year < 2600 ? () => setState(() => _year++) : null),
         if (_proMode && widget.onExportIcs != null)
           OutlinedButton.icon(
             key: const ValueKey('pcal-export-ics'),

@@ -1,8 +1,10 @@
 import 'dart:convert';
-import 'package:material_ui/material_ui.dart';
+
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'search_index.dart';
+
 export 'search_index.dart';
 
 Future<List<SearchItem>> buildSearchIndex() async {

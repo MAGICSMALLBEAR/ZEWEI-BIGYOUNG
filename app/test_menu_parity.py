@@ -1,4 +1,4 @@
-"""功能選單一致性：App（flutter_app/lib/layout_ui.dart）與 PWA（mobile/app.js）。
+"""功能選單一致性：App（flutter_app/lib/layout_ui.dart）與 PWA（mobile/tool_menu.js）。
 
   1. 五個分組順序相同；每組功能的名稱、分段與順序相同（只有一端才有的功能列在例外清單）
   2. 例外清單必須與實際只出現在一端的功能完全一致，避免例外清單過期
@@ -101,7 +101,7 @@ def parse_dart() -> list[tuple[str, list[tuple[str, str | None]]]]:
 
 
 def parse_js() -> list[tuple[str, list[tuple[str, str | None]]]]:
-    src = (ROOT / 'mobile/app.js').read_text(encoding='utf-8')
+    src = (ROOT / 'mobile/tool_menu.js').read_text(encoding='utf-8')
     a = src.index('const TOOL_GROUPS = [')
     b = src.index('\n  ];\n', a)
     groups: list[tuple[str, list[tuple[str, str | None]]]] = []
@@ -147,7 +147,7 @@ for (g, ai), (_, pi) in zip(app, pwa):
                 seen.add(s); prev = s
 
 kd = keywords('flutter_app/lib/tool_menu.dart', 'const toolKeywords')
-kj = keywords('mobile/app.js', 'const TOOL_KEYWORDS')
+kj = keywords('mobile/tool_menu.js', 'const TOOL_KEYWORDS')
 check(kd == kj, f'找功能別名兩端不同：{sorted(set(kd.items()) ^ set(kj.items()))[:6]}')
 everything = app_labels | pwa_labels
 check(everything <= set(kd), f'這些功能沒有別名：{sorted(everything - set(kd))}')

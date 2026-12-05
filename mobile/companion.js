@@ -271,13 +271,24 @@
     </svg>`;
   }
 
+  // 圖片載入失敗改顯示下一個元素（向量版）。CSP 不允許 onerror 屬性，改在 document 以捕獲階段統一處理。
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function' && !document.__ziweiImgFallback) {
+    document.__ziweiImgFallback = true;
+    document.addEventListener('error', (e) => {
+      const t = e.target;
+      if (!t || t.tagName !== 'IMG' || !t.dataset || t.dataset.fallback !== 'next') return;
+      t.style.display = 'none';
+      if (t.nextElementSibling) t.nextElementSibling.style.display = 'block';
+    }, true);
+  }
+
   // ---------------------------------------------------------------- 圖示產生器 (優先使用高畫質 2.5D 生成圖，失敗自動降級至向量 SVG)
   function renderAvatarHtml(charId, state, size) {
     size = size || 44;
     state = state || 'idle';
     const c = CHARACTERS[charId] || CHARACTERS.xiaogeng;
     return `<div class="companion-avatar-wrap" style="width:${size}px; height:${size}px; border-radius:50%; overflow:hidden; display:flex; align-items:center; justify-content:center; background:${c.avatarBg};">
-      <img src="images/companions/${charId}_${state}.webp" width="${size}" height="${size}" alt="${c.name}" style="width:100%; height:100%; object-fit:contain; display:block;" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='block';">
+      <img src="images/companions/${charId}_${state}.webp" width="${size}" height="${size}" alt="${c.name}" style="width:100%; height:100%; object-fit:contain; display:block;" data-fallback="next">
       <div class="avatar-svg-fallback" style="display:none; width:100%; height:100%;">${renderAvatarSvg(charId, state, size)}</div>
     </div>`;
   }

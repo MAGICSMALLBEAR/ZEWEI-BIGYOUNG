@@ -226,6 +226,8 @@ extension _OrganizerFeatures on _ChartPageState {
         builder: (_) => EventLogPage(
             chart: chart!,
             ownerKey: '$profile',
+            chartOfProfile: _eventChartOf,
+            patterns: _effectivePatterns ?? _patterns,
             ownerLabel: '${record?['name'] ?? event['title']}',
             allEvents: _library.events,
             initialYear: event['year'],

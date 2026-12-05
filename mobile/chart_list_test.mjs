@@ -14,6 +14,20 @@ const brief = (r) => [r.name, r.gender, ymd(r), L.timeText(r), r.note];
 
 console.log('--- 測試命例清單整批辨識 (ChartList) ---');
 
+{ // 截圖抄寫的各種變形（與 Dart 共用 app/fixtures/chart_list_cases.json）
+  const fs = require('node:fs');
+  const { cases } = JSON.parse(fs.readFileSync(new URL('../app/fixtures/chart_list_cases.json', import.meta.url), 'utf8'));
+  for (const c of cases) {
+    const r = L.parseLine(c.line);
+    const got = { name: r.name, gender: r.gender, date: r.date ? L.ymd(r.date) : null, time: L.timeText(r), note: r.note };
+    for (const [k, v] of Object.entries(c.expect)) {
+      if (k === 'notesHas') v.forEach((w) => assert(r.notes.join('；').includes(w), c.line + ' 的說明應含「' + w + '」：' + r.notes.join('；')));
+      else eq(got[k], v, c.line + ' 的 ' + k);
+    }
+  }
+  console.log('  抄寫變形 ' + cases.length + ' 例');
+}
+
 { // 貼上文字逐列解析
   eq(brief(L.parseLine('範例甲 男 1933年7月10日 6:0 無')), ['範例甲', '男', '1933-07-10', '06:00', ''], '文墨天機清單的寫法');
   assert(L.ok(L.parseLine('範例甲 男 1933年7月10日 6:0 無')), '文墨天機清單的寫法應可帶入');

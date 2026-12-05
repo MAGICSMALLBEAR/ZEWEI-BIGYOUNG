@@ -1,7 +1,6 @@
 // 0.52.0 深色模式換色與箭頭跟著四化配色
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:ziwei/arrow_style.dart';
 import 'package:ziwei/board_style.dart';
 import 'package:ziwei/dark_adapt.dart';

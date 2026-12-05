@@ -57,6 +57,7 @@ Object.defineProperty(globalThis, 'navigator', {
   value: { clipboard: { writeText: () => {} } }, configurable: true,
 });
 
+global.ZiweiEscape = require('./escape.js');
 const Z = require('./ziwei.js');
 global.Ziwei = Z;
 require('./kb.js');
@@ -84,6 +85,10 @@ global.ZiweiFlying = require('./flying.js');
 global.ZiweiAnnotate = require('./annotate.js');
 global.ZiweiLesson = require('./lesson.js');
 global.ZiweiLessonRecording = require('./lesson_recording.js');
+global.ZiweiRuleHits = require('./rule_hits.js');
+global.ZiweiTeacherCompare = require('./teacher_compare.js');
+global.ZiweiUsageStats = require('./usage_stats.js');
+global.ZiweiLearningPath = require('./learning_path.js');
 global.ZiweiStudyMarks = require('./study_marks.js');
 require('./classical_encyclopedia.js');
 require('./classical_texts.js');
@@ -137,6 +142,8 @@ store.year.value = '2026';
 
 // 下列預期值以示範盤 1990-07-12（農曆閏五月）在「閏月算本月」下寫成，啟動前明確指定
 globalThis.localStorage = { _d: { 'ziwei.leap': '本月', 'ziwei.leapRuleVersion': '2' }, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = String(v); }, removeItem(k) { delete this._d[k]; } };
+global.ZiweiToolMenu = require('./tool_menu.js');
+global.ZiweiDarkFlip = require('./dark_flip.js');
 require('./app.js');
 
 const grid = store.grid;
@@ -294,6 +301,29 @@ check(store.toolOut.innerHTML.includes('💾 備份與還原') && store.toolOut.
   check(r.includes('沒有符合的功能'), '找不到時應提示換個說法');
   find('');
   check(store.toolOut.innerHTML.includes('📁 命盤與資料管理') && !store.toolOut.innerHTML.includes('找到'), '清空搜尋應回到分組清單');
+}
+// 本機使用統計（U2）：點功能會記次數，用過兩次以上的列在其他組最上方；可停用、清除
+{
+  const prev = localStorage.getItem('ziwei.prefs');
+  localStorage.setItem('ziwei.prefs', '{}');
+  const tool = (id) => store.sheet.handlers.click({ target: { id: '', closest: (sel) => (sel === '[data-tool]' ? { dataset: { tool: id } } : null) } });
+  tool('backupStatusBtn'); tool('backupStatusBtn');
+  const us = JSON.parse(localStorage.getItem('ziwei.prefs')).usageStats;
+  check(us && us['備份狀態'] && us['備份狀態'].n === 2, '點功能要記次數（以功能名稱為鍵，與 App 相同）');
+  store.dock.onclick(click({ g: '0' }));
+  check(store.toolOut.innerHTML.includes('>常用功能</div>') && store.toolOut.innerHTML.includes('data-tool="backupStatusBtn"'), '其他組最上方列出常用功能');
+  store.dock.onclick(click({ g: '4' }));
+  check(!store.toolOut.innerHTML.includes('>常用功能</div>'), '常用功能已在本組時不重複列');
+  tool('usageStatsBtn');
+  check(store.sheetContent.innerHTML.includes('使用統計') && store.sheetContent.innerHTML.includes('備份狀態') && store.sheetContent.innerHTML.includes('不會上傳'), '使用統計頁列出次數與隱私說明');
+  check(window.ZiweiBackup.PREF_KEYS.includes('usageStats') && window.ZiweiBackup.PREF_KEYS.includes('usageStatsOff'), '使用統計隨備份與 App 互通');
+  document.getElementById('usageOn').checked = false; document.getElementById('usageOn').onchange();
+  tool('flyTableBtn');
+  check(!JSON.parse(localStorage.getItem('ziwei.prefs')).usageStats['飛化總表'], '停用後不再記錄');
+  document.getElementById('usageClear').onclick();
+  check(Object.keys(JSON.parse(localStorage.getItem('ziwei.prefs')).usageStats).length === 0, '清除統計');
+  localStorage.setItem('ziwei.prefs', prev == null ? '{}' : prev);
+  store.dock.onclick(click({ g: '4' }));
 }
 // 他家命盤匯入：選單入口、帶入門派設定開窗，套用後填表、出生地改不校正並重新排盤
 {
@@ -2446,6 +2476,9 @@ check(Z.ZHI[Z.chartFromSolar({ y: 1990, m: 7, d: 12, h: 4, mi: 56 }, '男', { le
   document.getElementById('evDir').value = '吉';
   document.getElementById('evAddGo').onclick();
   check(store.sheetContent.innerHTML.includes('專案簽約順利') && document.getElementById('evToRectifyBtn'), '事件日誌應顯示新增事件與定盤入口');
+  document.getElementById('evTabRules').onclick();
+  check(store.sheetContent.innerHTML.includes('依老師（1 筆事件）') && store.sheetContent.innerHTML.includes('大耕・三代論') &&
+    store.sheetContent.innerHTML.includes('至少 5 筆才列比例'), '規則命中率分頁：一筆事件只列筆數、列出大耕三代論規則');
 
   // 2) 多輪 AI + 進階洞察 + 事件筆記注入
   tool('aiBtn');

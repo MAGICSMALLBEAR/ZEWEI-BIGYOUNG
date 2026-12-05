@@ -1150,7 +1150,7 @@
    */
   function buildLessonPrintHtml(items, options) {
     const opts = options || {};
-    const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const esc = ((typeof self !== 'undefined' && self.ZiweiEscape) || require('./escape.js')).html;
     const list = Array.isArray(items) ? items : [];
     const headerTitle = esc(opts.headerTitle || '紫微斗數講解講義');
     const headerSub = esc(opts.headerSubtitle || '');

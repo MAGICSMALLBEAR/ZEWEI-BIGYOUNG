@@ -580,7 +580,7 @@
   }
 
   // ------------------------------------------------------------ 畫面
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = ((typeof self !== 'undefined' && self.ZiweiEscape) || require('./escape.js')).html;
   const LEVEL_STYLE = { ok: ['✔', '#2e7d32'], info: ['ℹ', '#1565c0'], warn: ['⚠', '#e65100'], error: ['✖', '#c62828'] };
 
   /**
@@ -705,7 +705,7 @@
     function renderImage() {
       if (!st.image) { imgBox.innerHTML = ''; return; }
       const ai = opts.ai, P = providers();
-      const problem = !ai ? '還沒設定 AI 服務' : P.problem(ai);
+      const problem = !ai ? '還沒設定 AI 服務' : P.browserProblem(ai);
       const prov = ai ? P.byId(ai.provider) : null;
       const noVision = prov && !prov.supportsVision;
       const info = problem
@@ -745,7 +745,7 @@
     async function recognize() {
       if (!st.image || st.aiBusy) return;
       const ai = opts.ai, P = providers();
-      const problem = !ai ? '請先到「AI 助教 → AI 智能問答」設定 AI 服務與金鑰' : P.problem(ai);
+      const problem = !ai ? '請先到「AI 助教 → AI 智能問答」設定 AI 服務與金鑰' : P.browserProblem(ai);
       if (problem) { st.aiMessage = problem; renderImage(); return; }
       const abort = new AbortController();
       Object.assign(st, { aiBusy: true, aiMessage: null, aiAbort: abort });

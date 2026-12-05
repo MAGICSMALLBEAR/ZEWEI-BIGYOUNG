@@ -1,8 +1,9 @@
 import 'dart:io' show Platform;
 
-import 'dark_adapt.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'dark_adapt.dart';
 import 'device_services.dart';
 import 'voice_birth_parser.dart';
 
@@ -271,6 +272,7 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                     ),
                   ),
                   IconButton(
+                    tooltip: '關閉',
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -385,6 +387,7 @@ class _VoiceBirthDialogState extends State<VoiceBirthDialog> {
                   hintText: '例如：「民國七十九年七月十二日早上四點五十六分 男」',
                   suffixIcon: _textController.text.isNotEmpty
                       ? IconButton(
+                          tooltip: '清除',
                           icon: const Icon(Icons.clear, size: 20),
                           onPressed: () {
                             _textController.clear();

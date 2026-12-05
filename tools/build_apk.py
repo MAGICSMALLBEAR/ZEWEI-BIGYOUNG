@@ -16,6 +16,9 @@ flutter_app/release/ziwei-<版本>.apk 與 .sha256，紀錄寫到 --log-dir（�
     --prev-apk PATH    比對憑證的上一版 APK（預設：release/ 內版本最新且小於本版者）
     --no-compare-prev  不比對上一版憑證（例如 CI 沒有上一版 APK）
     --allow-debug-sign 沒有 key.properties／release.jks 時仍繼續（只適合測試，不可覆蓋安裝正式版）
+    --abi arm64|all    arm64（預設，0.78.0 起）：只含 64 位元 ARM，約 30 MB，輸出 ziwei-<版本>.apk；
+                       all：三種 ABI 通用版約 68 MB，輸出 ziwei-<版本>-universal.apk（舊 32 位元手機或 x86 模擬器用）。
+                       兩者 versionCode 相同（不用 --split-per-abi，那會把 versionCode 乘 1000，之後無法改回通用版覆蓋安裝）。
 
 簽章檔 flutter_app/android/key.properties 與 android/app/release.jks 不進版控，只在本機。
 """
@@ -38,7 +41,10 @@ for stream in (sys.stdout, sys.stderr):
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / 'flutter_app'
-EXPECTED_ABIS = {'armeabi-v7a', 'arm64-v8a', 'x86_64'}
+ABI_SETS = {
+    'arm64': ({'arm64-v8a'}, ['--target-platform', 'android-arm64'], ''),
+    'all': ({'armeabi-v7a', 'arm64-v8a', 'x86_64'}, [], '-universal'),
+}
 MIN_ASSETS = 83
 
 
@@ -102,7 +108,9 @@ def main():
     ap.add_argument('--no-compare-prev', action='store_true')
     ap.add_argument('--allow-debug-sign', action='store_true')
     ap.add_argument('--log-dir', default=str(ROOT / '.local-tools'))
+    ap.add_argument('--abi', choices=sorted(ABI_SETS), default='arm64')
     args = ap.parse_args()
+    expected_abis, abi_flags, out_suffix = ABI_SETS[args.abi]
 
     m = re.search(r'^version: (\d+\.\d+\.\d+)\+(\d+)', (SOURCE / 'pubspec.yaml').read_text(encoding='utf-8'), re.M)
     version, build = m.group(1), m.group(2)
@@ -118,8 +126,9 @@ def main():
             prev = Path(args.prev_apk)
         else:
             older = sorted((p for p in (SOURCE / 'release').glob('ziwei-*.apk')
-                            if re.fullmatch(r'ziwei-\d+\.\d+\.\d+', p.stem) and version_key(p.stem[6:]) < version_key(version)),
-                           key=lambda p: version_key(p.stem[6:]))
+                            if re.fullmatch(r'ziwei-\d+\.\d+\.\d+(-universal)?', p.stem)
+                            and version_key(p.stem[6:].removesuffix('-universal')) < version_key(version)),
+                           key=lambda p: version_key(p.stem[6:].removesuffix('-universal')))
             if not older:
                 raise SystemExit('找不到上一版 APK 做憑證比對；用 --prev-apk 指定或加 --no-compare-prev')
             prev = older[-1]
@@ -172,8 +181,8 @@ def main():
     print(f'來源 {len(manifest)} 個檔案已比對並記錄')
 
     # 2. 建置
-    print('\n=== 2. flutter build apk --release ===')
-    res = run([flutter, 'build', 'apk', '--release'], cwd=stage)
+    print(f'\n=== 2. flutter build apk --release（ABI：{", ".join(sorted(expected_abis))}）===')
+    res = run([flutter, 'build', 'apk', '--release', *abi_flags], cwd=stage)
     (log_dir / f'apk_{version}_build.log').write_text(res.stdout + '\n' + res.stderr, encoding='utf-8')
     if res.returncode != 0:
         print(res.stdout[-4000:])
@@ -200,7 +209,7 @@ def main():
     assert f"versionCode='{build}'" in badging and f"versionName='{version}'" in badging
     assert "minSdkVersion:'24'" in badging and "targetSdkVersion:'36'" in badging
     abis = set(re.findall(r"'([^']+)'", re.search(r'native-code: (.+)', badging).group(1)))
-    assert abis == EXPECTED_ABIS, abis
+    assert abis == expected_abis, abis
 
     signed = tool([*apksigner, 'verify', '--verbose', '--print-certs', apk], f'apk_{version}_signature.log')
     assert 'Verified using v2 scheme (APK Signature Scheme v2): true' in signed
@@ -222,7 +231,7 @@ def main():
     assert asset_count >= MIN_ASSETS, asset_count
 
     # 4. 輸出
-    out = SOURCE / f'release/ziwei-{version}.apk'
+    out = SOURCE / f'release/ziwei-{version}{out_suffix}.apk'
     out.parent.mkdir(exist_ok=True)
     if out.resolve() != apk.resolve():
         if out.exists():
@@ -237,8 +246,8 @@ def main():
                     sha256=digest, certificate_sha256=certificate, release_signed=signed_release,
                     verified_files=len(manifest), assets=asset_count, zip_ok=True,
                     signature_matches_previous=bool(prev), previous=prev.name if prev else None,
-                    abis=sorted(EXPECTED_ABIS), min_sdk=24, target_sdk=36, build_tools=build_tools.name)
-    (log_dir / f'apk_{version}_metadata.json').write_text(json.dumps(metadata, indent=2, ensure_ascii=False), encoding='utf-8')
+                    abis=sorted(expected_abis), min_sdk=24, target_sdk=36, build_tools=build_tools.name)
+    (log_dir / f'apk_{version}{out_suffix}_metadata.json').write_text(json.dumps(metadata, indent=2, ensure_ascii=False), encoding='utf-8')
     print('\n=== 4. 完成 ===')
     print(json.dumps(metadata, indent=2, ensure_ascii=False))
 

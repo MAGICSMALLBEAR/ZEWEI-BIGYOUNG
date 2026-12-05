@@ -1,11 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
 import 'package:ziwei/ai_assistant.dart';
 import 'package:ziwei/ai_context.dart';
 import 'package:ziwei/extra.dart' as ex;

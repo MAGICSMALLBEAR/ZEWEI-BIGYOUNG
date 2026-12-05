@@ -1,6 +1,8 @@
-import 'dark_adapt.dart';
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
+import 'dark_adapt.dart';
 import 'sihua_trace.dart';
 import 'sihua_trace_meanings.dart';
 import 'sihua_trace_painter.dart';

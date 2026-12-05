@@ -107,6 +107,10 @@ class ChartListParser {
   };
   static const _empty = {'無', '无', '-', '—', '－', '/', '(無)', '（無）'};
   static const _lunarLabels = ['農曆', '陰曆', '舊曆', '夏曆'];
+  static const _solarLabels = ['國曆', '陽曆', '公曆', '西曆', '新曆'];
+
+  /// 日期後面寫「不詳」之類：當時辰不詳，不放進備註
+  static const _unknownTime = {'時辰不詳', '時間不詳', '時辰未知', '時間未知', '不詳', '未知', '不知'};
   static final _solarToken = RegExp(r'^(國曆|陽曆|公曆|西曆|新曆|西元|民國)?:?\d{1,4}[年/\-.]\d{1,2}[月/\-.]\d{1,2}[日號]?$');
   static final _lunarToken = RegExp(
       r'^(農曆|陰曆|舊曆|夏曆)?:?(\d{2,4}|[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥])年閏?(正|十一|十二|冬|臘|十|[一二三四五六七八九]|\d{1,2})月');
@@ -129,27 +133,64 @@ class ChartListParser {
   static List<String> _tokens(String line) =>
       line.split(RegExp(r'[\s,，|｜;；\t]+')).where((t) => t.isNotEmpty).toList();
 
+  /// 截圖抄寫常見的黏字：「王小明(男)」、「12日8:30」
+  static String _loosen(String t) => t
+      .replaceAllMapped(RegExp(r'\(\s*(男性|女性|男命|女命|乾造|坤造|男|女)\s*\)'), (m) => ' ${m[1]} ')
+      .replaceAllMapped(RegExp(r'(\d[日號])(?=[^\s,，|｜;；])'), (m) => '${m[1]} ');
+
+  /// 「19900712 0830」這種連寫數字 → 「1990-07-12 08:30」（日期要合法才換）
+  static List<String> _expandCompact(List<String> tk) {
+    final out = <String>[];
+    var afterDate = false;
+    for (final x in tk) {
+      final d = RegExp(r'^(\d{4})(\d{2})(\d{2})$').firstMatch(x);
+      final t = RegExp(r'^([01]\d|2[0-3])([0-5]\d)$').firstMatch(x);
+      if (d != null && zw.isValidSolarDate(int.parse(d[1]!), int.parse(d[2]!), int.parse(d[3]!)) &&
+          Organizer.dateOK('${d[1]}-${d[2]}-${d[3]}')) {
+        out.add('${d[1]}-${d[2]}-${d[3]}');
+        afterDate = true;
+        continue;
+      }
+      if (afterDate && t != null) {
+        out.add('${t[1]}:${t[2]}');
+      } else {
+        out.add(x);
+      }
+      afterDate = false;
+    }
+    return out;
+  }
+
   /// 一行：姓名 性別 生辰 備註（順序可不同；姓名取日期與性別之前的字）
   static ChartListRow parseLine(String line) {
-    final t = ChartOcrParser.normalize(line).trim();
-    final tokens = _tokens(t);
+    final t = _loosen(ChartOcrParser.normalize(line)).trim();
+    final tokens = _expandCompact(_tokens(t));
+    bool isLabel(String x) => _lunarLabels.contains(x) || _solarLabels.contains(x);
     int? g, d;
     for (var i = 0; i < tokens.length; i++) {
       if (g == null && _genders.containsKey(tokens[i])) g = i;
-      if (d == null && (_solarToken.hasMatch(tokens[i]) || _lunarToken.hasMatch(tokens[i]) || _lunarLabels.contains(tokens[i]))) {
+      if (d == null && (_solarToken.hasMatch(tokens[i]) || _lunarToken.hasMatch(tokens[i]) || isLabel(tokens[i]))) {
         d = i;
       }
     }
     final firstField = [if (g != null) g, if (d != null) d].fold<int>(tokens.length, (a, b) => a < b ? a : b);
-    final name = tokens.take(firstField).join(' ');
+    // 姓名：日期與性別之前的字；最前面的列號（1、2.、3、）不算
+    final nameTokens = tokens.take(firstField).toList();
+    if (nameTokens.length > 1 && RegExp(r'^\d{1,4}[.、)]?$').hasMatch(nameTokens.first)) nameTokens.removeAt(0);
+    final name = nameTokens.join(' ');
     // 生辰：日期那格（含單獨的曆別標籤），連同後面一格時間
     final birth = <String>[];
-    var birthEnd = -1;
+    var birthEnd = -1, timeUnknown = false;
     if (d != null) {
       var i = d;
-      if (_lunarLabels.contains(tokens[i]) && i + 1 < tokens.length) birth.add(tokens[i++]);
+      if (isLabel(tokens[i]) && i + 1 < tokens.length) birth.add(tokens[i++]);
       birth.add(tokens[i++]);
-      if (i < tokens.length && _timeToken.hasMatch(tokens[i])) birth.add(tokens[i++]);
+      if (i < tokens.length && _timeToken.hasMatch(tokens[i])) {
+        birth.add(tokens[i++]);
+      } else if (i < tokens.length && _unknownTime.contains(tokens[i])) {
+        timeUnknown = true;
+        i++;
+      }
       birthEnd = i;
     }
     // 其餘（性別與生辰以外）當備註
@@ -159,13 +200,15 @@ class ChartListParser {
     ];
     final row = ChartListRow(source: line.trim(), name: name, gender: g == null ? null : _genders[tokens[g]], note: rest.join(' '));
     if (birth.isNotEmpty) _applyBirth(row, birth.join(' '));
+    if (timeUnknown && row.hour == null) row.notes.add('時辰不詳，匯入為時辰不詳');
     return row;
   }
 
   /// 生辰字串 → 國曆日期與鐘錶時間（寫進 [row]）
   static void _applyBirth(ChartListRow row, String birth) {
-    final r = ChartOcrParser.parse(birth);
     final isLunar = _lunarLabels.any(birth.contains);
+    // 清單預設國曆：沒寫曆別就補上「國曆」，「8時30分」「早上8點」這類時間才會跟著日期讀
+    final r = ChartOcrParser.parse(isLunar || _solarLabels.any(birth.contains) ? birth : '國曆 $birth');
     if (!isLunar && r.solar != null) {
       row.date = r.solar!.value;
       if (r.solar!.inferred && RegExp(r'^\D*\d{2,3}\D').hasMatch(r.solar!.source)) {

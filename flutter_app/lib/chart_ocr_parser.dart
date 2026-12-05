@@ -664,7 +664,7 @@ class ChartOcrResolver {
     }
 
     // ── 國農曆交叉驗算
-    var date = solar ?? lunarSolar;
+    final date = solar ?? lunarSolar;
     if (solar != null && lunarSolar != null) {
       final diff = lunarSolar.difference(solar).inDays;
       if (diff == 0) {

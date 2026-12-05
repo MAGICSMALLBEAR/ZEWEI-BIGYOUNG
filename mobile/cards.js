@@ -1020,7 +1020,7 @@
   }
   const BACK_SPEC = { art: BACK_ART, palette: ['#2A1B3D', '#4A306D', '#F3E7C9', '#E8C66A'], title: '紫微' };
 
-  const svgEsc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const svgEsc = ((typeof self !== 'undefined' && self.ZiweiEscape) || require('./escape.js')).html;
   /** 程式繪製的牌面 SVG（2:3）；有插畫時 app.js 疊在插畫上的名牌另畫 */
   function faceSvg(c) {
     const s = faceSpec(c), [d, l, ink, acc] = s.palette, uid = 'zc' + s.art;

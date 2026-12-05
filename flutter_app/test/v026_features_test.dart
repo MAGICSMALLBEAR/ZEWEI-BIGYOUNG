@@ -3,11 +3,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:ziwei/ai_assistant.dart';
 import 'package:ziwei/ai_context.dart';
 import 'package:ziwei/almanac.dart';

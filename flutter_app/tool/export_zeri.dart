@@ -2,8 +2,9 @@
 //   dart run tool/export_zeri.dart   → ../app/fixtures/zeri.json
 import 'dart:convert';
 import 'dart:io';
-import '../lib/ziwei.dart' as zw;
+
 import '../lib/zeri.dart';
+import '../lib/ziwei.dart' as zw;
 
 void main() {
   const births = [

@@ -2,17 +2,17 @@
 // 三語言引擎對照在 app/fixtures/extend.json（tool/export_extend.dart；Python test_extend.py、JS extend_test.mjs）
 import 'dart:convert';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'ui_helpers.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ziwei/chart_link.dart';
 import 'package:ziwei/chart_text.dart';
 import 'package:ziwei/display_names.dart';
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/main.dart';
 import 'package:ziwei/ziwei.dart' as zw;
+
+import 'ui_helpers.dart';
 
 const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
 LibraryData memoryData = LibraryData();

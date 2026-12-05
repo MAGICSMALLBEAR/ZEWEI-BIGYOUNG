@@ -1,0 +1,1933 @@
+{
+ "births": {
+  "A": [
+   1990,
+   7,
+   12,
+   4,
+   56,
+   "男"
+  ],
+  "B": [
+   1985,
+   2,
+   20,
+   23,
+   30,
+   "女"
+  ],
+  "C": [
+   1972,
+   11,
+   3,
+   13,
+   10,
+   "男"
+  ]
+ },
+ "events": [
+  {
+   "id": "e1",
+   "profile": "A",
+   "title": "事件1",
+   "year": 2017,
+   "palace": "官祿",
+   "direction": "吉"
+  },
+  {
+   "id": "e2",
+   "profile": "A",
+   "title": "事件2",
+   "year": 2037,
+   "month": 3,
+   "palace": "財帛",
+   "direction": "凶"
+  },
+  {
+   "id": "e3",
+   "profile": "A",
+   "title": "事件3",
+   "year": 2033,
+   "month": 12,
+   "palace": "夫妻",
+   "direction": "凶"
+  },
+  {
+   "id": "e4",
+   "profile": "A",
+   "title": "事件4",
+   "year": 2012,
+   "palace": "財帛",
+   "direction": "凶"
+  },
+  {
+   "id": "e5",
+   "profile": "A",
+   "title": "事件5",
+   "year": 2010,
+   "palace": "疾厄",
+   "direction": "凶"
+  },
+  {
+   "id": "e6",
+   "profile": "A",
+   "title": "事件6",
+   "year": 2022,
+   "month": 10,
+   "palace": "財帛",
+   "direction": "凶"
+  },
+  {
+   "id": "e7",
+   "profile": "A",
+   "title": "事件7",
+   "year": 2034,
+   "month": 7,
+   "palace": "官祿",
+   "direction": "吉"
+  },
+  {
+   "id": "e8",
+   "profile": "A",
+   "title": "事件8",
+   "year": 2022,
+   "month": 1,
+   "palace": "財帛",
+   "direction": "吉"
+  },
+  {
+   "id": "e9",
+   "profile": "A",
+   "title": "事件9",
+   "year": 2019,
+   "palace": "父母",
+   "direction": "凶"
+  },
+  {
+   "id": "e10",
+   "profile": "A",
+   "title": "事件10",
+   "year": 2024,
+   "month": 8,
+   "palace": "田宅",
+   "direction": "凶"
+  },
+  {
+   "id": "e11",
+   "profile": "A",
+   "title": "事件11",
+   "year": 2036,
+   "palace": "子女",
+   "direction": "吉"
+  },
+  {
+   "id": "e12",
+   "profile": "A",
+   "title": "事件12",
+   "year": 2027,
+   "palace": "田宅",
+   "direction": "凶"
+  },
+  {
+   "id": "e13",
+   "profile": "A",
+   "title": "事件13",
+   "year": 2029,
+   "palace": "財帛",
+   "direction": "凶"
+  },
+  {
+   "id": "e14",
+   "profile": "A",
+   "title": "事件14",
+   "year": 2009,
+   "month": 10,
+   "palace": "田宅",
+   "direction": "凶"
+  },
+  {
+   "id": "e15",
+   "profile": "B",
+   "title": "事件15",
+   "year": 2010,
+   "month": 1,
+   "palace": "交友",
+   "direction": "凶"
+  },
+  {
+   "id": "e16",
+   "profile": "B",
+   "title": "事件16",
+   "year": 2024,
+   "month": 12,
+   "palace": "田宅",
+   "direction": "凶"
+  },
+  {
+   "id": "e17",
+   "profile": "B",
+   "title": "事件17",
+   "year": 2028,
+   "month": 4,
+   "palace": "遷移",
+   "direction": "吉"
+  },
+  {
+   "id": "e18",
+   "profile": "B",
+   "title": "事件18",
+   "year": 2004,
+   "palace": "財帛",
+   "direction": "吉"
+  },
+  {
+   "id": "e19",
+   "profile": "B",
+   "title": "事件19",
+   "year": 2029,
+   "palace": "田宅",
+   "direction": "吉"
+  },
+  {
+   "id": "e20",
+   "profile": "B",
+   "title": "事件20",
+   "year": 2007,
+   "month": 11,
+   "palace": "子女",
+   "direction": "凶"
+  },
+  {
+   "id": "e21",
+   "profile": "B",
+   "title": "事件21",
+   "year": 2008,
+   "month": 1,
+   "palace": "命宮",
+   "direction": "凶"
+  },
+  {
+   "id": "e22",
+   "profile": "B",
+   "title": "事件22",
+   "year": 2005,
+   "palace": "遷移",
+   "direction": "凶"
+  },
+  {
+   "id": "e23",
+   "profile": "B",
+   "title": "事件23",
+   "year": 2026,
+   "palace": "福德",
+   "direction": "凶"
+  },
+  {
+   "id": "e24",
+   "profile": "B",
+   "title": "事件24",
+   "year": 2032,
+   "month": 3,
+   "palace": "田宅",
+   "direction": "吉"
+  },
+  {
+   "id": "e25",
+   "profile": "B",
+   "title": "事件25",
+   "year": 2015,
+   "month": 8,
+   "palace": "疾厄",
+   "direction": "吉"
+  },
+  {
+   "id": "e26",
+   "profile": "B",
+   "title": "事件26",
+   "year": 2026,
+   "palace": "子女",
+   "direction": "凶"
+  },
+  {
+   "id": "e27",
+   "profile": "B",
+   "title": "事件27",
+   "year": 2027,
+   "month": 5,
+   "palace": "疾厄",
+   "direction": "吉"
+  },
+  {
+   "id": "e28",
+   "profile": "B",
+   "title": "事件28",
+   "year": 2020,
+   "palace": "財帛",
+   "direction": "凶"
+  },
+  {
+   "id": "e29",
+   "profile": "C",
+   "title": "事件29",
+   "year": 1993,
+   "palace": "財帛",
+   "direction": "凶"
+  },
+  {
+   "id": "e30",
+   "profile": "C",
+   "title": "事件30",
+   "year": 1997,
+   "month": 1,
+   "palace": "交友",
+   "direction": "吉"
+  },
+  {
+   "id": "e31",
+   "profile": "C",
+   "title": "事件31",
+   "year": 2018,
+   "palace": "財帛",
+   "direction": "吉"
+  },
+  {
+   "id": "e32",
+   "profile": "C",
+   "title": "事件32",
+   "year": 2018,
+   "month": 10,
+   "palace": "福德",
+   "direction": "吉"
+  },
+  {
+   "id": "e33",
+   "profile": "C",
+   "title": "事件33",
+   "year": 2009,
+   "month": 11,
+   "palace": "子女",
+   "direction": "凶"
+  },
+  {
+   "id": "e34",
+   "profile": "C",
+   "title": "事件34",
+   "year": 1995,
+   "palace": "田宅",
+   "direction": "凶"
+  },
+  {
+   "id": "e35",
+   "profile": "C",
+   "title": "事件35",
+   "year": 1993,
+   "month": 2,
+   "palace": "命宮",
+   "direction": "凶"
+  },
+  {
+   "id": "e36",
+   "profile": "C",
+   "title": "事件36",
+   "year": 2010,
+   "month": 8,
+   "palace": "疾厄",
+   "direction": "吉"
+  },
+  {
+   "id": "e37",
+   "profile": "C",
+   "title": "事件37",
+   "year": 2014,
+   "palace": "夫妻",
+   "direction": "吉"
+  },
+  {
+   "id": "e38",
+   "profile": "C",
+   "title": "事件38",
+   "year": 1999,
+   "month": 4,
+   "palace": "官祿",
+   "direction": "吉"
+  },
+  {
+   "id": "e39",
+   "profile": "C",
+   "title": "事件39",
+   "year": 2017,
+   "month": 2,
+   "palace": "遷移",
+   "direction": "凶"
+  },
+  {
+   "id": "e40",
+   "profile": "C",
+   "title": "事件40",
+   "year": 1994,
+   "palace": "財帛",
+   "direction": "吉"
+  },
+  {
+   "id": "e41",
+   "profile": "C",
+   "title": "事件41",
+   "year": 2019,
+   "month": 3,
+   "palace": "命宮",
+   "direction": "吉"
+  },
+  {
+   "id": "e42",
+   "profile": "C",
+   "title": "事件42",
+   "year": 1992,
+   "month": 4,
+   "palace": "財帛",
+   "direction": "凶"
+  },
+  {
+   "id": "x1",
+   "profile": "A",
+   "title": "沒年份",
+   "palace": "夫妻",
+   "direction": "吉"
+  },
+  {
+   "id": "x2",
+   "profile": "A",
+   "title": "沒宮位",
+   "year": 2015,
+   "direction": "凶"
+  },
+  {
+   "id": "x3",
+   "profile": "Z",
+   "title": "沒有這張盤",
+   "year": 2015,
+   "palace": "官祿",
+   "direction": "吉"
+  },
+  {
+   "id": "x4",
+   "profile": "B",
+   "title": "出生前",
+   "year": 1970,
+   "palace": "官祿",
+   "direction": "吉"
+  },
+  {
+   "id": "x5",
+   "profile": "C",
+   "title": "宮名別寫",
+   "year": 2001,
+   "month": 5,
+   "palace": "僕役宮",
+   "direction": "凶"
+  },
+  {
+   "id": "x6",
+   "profile": "C",
+   "title": "中性",
+   "year": 2002,
+   "palace": "財帛",
+   "direction": "中"
+  }
+ ],
+ "report": {
+  "window": 10,
+  "minSample": 5,
+  "events": [
+   {
+    "id": "e1",
+    "profile": "A",
+    "title": "事件1",
+    "year": 2017,
+    "month": null,
+    "palace": "官祿",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "pattern:ming_ke_an_lu",
+     "pattern:san_qi_jia_hui",
+     "sandai",
+     "topic2"
+    ]
+   },
+   {
+    "id": "e2",
+    "profile": "A",
+    "title": "事件2",
+    "year": 2037,
+    "month": 3,
+    "palace": "財帛",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "ming_step",
+     "pattern:lu_feng_chong_po",
+     "sandai",
+     "topic2"
+    ]
+   },
+   {
+    "id": "e3",
+    "profile": "A",
+    "title": "事件3",
+    "year": 2033,
+    "month": 12,
+    "palace": "夫妻",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "sandai",
+     "topic2"
+    ]
+   },
+   {
+    "id": "e4",
+    "profile": "A",
+    "title": "事件4",
+    "year": 2012,
+    "month": null,
+    "palace": "財帛",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "sandai",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e5",
+    "profile": "A",
+    "title": "事件5",
+    "year": 2010,
+    "month": null,
+    "palace": "疾厄",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e6",
+    "profile": "A",
+    "title": "事件6",
+    "year": 2022,
+    "month": 10,
+    "palace": "財帛",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "pattern:shuang_ji_jia",
+     "sandai",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e7",
+    "profile": "A",
+    "title": "事件7",
+    "year": 2034,
+    "month": 7,
+    "palace": "官祿",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "month",
+     "pattern:ji_hua_jia",
+     "sandai",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e8",
+    "profile": "A",
+    "title": "事件8",
+    "year": 2022,
+    "month": 1,
+    "palace": "財帛",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "pattern:ji_hua_jia",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e9",
+    "profile": "A",
+    "title": "事件9",
+    "year": 2019,
+    "month": null,
+    "palace": "父母",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "pattern:lu_feng_chong_po",
+     "pattern:lu_kong_ma_dao"
+    ]
+   },
+   {
+    "id": "e10",
+    "profile": "A",
+    "title": "事件10",
+    "year": 2024,
+    "month": 8,
+    "palace": "田宅",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "month",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e11",
+    "profile": "A",
+    "title": "事件11",
+    "year": 2036,
+    "month": null,
+    "palace": "子女",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "pattern:cai_yin_jia_yin",
+     "pattern:ming_ke_an_lu",
+     "sandai",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e12",
+    "profile": "A",
+    "title": "事件12",
+    "year": 2027,
+    "month": null,
+    "palace": "田宅",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "pattern:shuang_ji_jia_ji",
+     "pattern:xing_ji_jia_yin"
+    ]
+   },
+   {
+    "id": "e13",
+    "profile": "A",
+    "title": "事件13",
+    "year": 2029,
+    "month": null,
+    "palace": "財帛",
+    "direction": "凶",
+    "fired": []
+   },
+   {
+    "id": "e14",
+    "profile": "A",
+    "title": "事件14",
+    "year": 2009,
+    "month": 10,
+    "palace": "田宅",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "pattern:lu_feng_chong_po",
+     "pattern:lu_kong_ma_dao",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e15",
+    "profile": "B",
+    "title": "事件15",
+    "year": 2010,
+    "month": 1,
+    "palace": "交友",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e16",
+    "profile": "B",
+    "title": "事件16",
+    "year": 2024,
+    "month": 12,
+    "palace": "田宅",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "pattern:shuang_ji_jia",
+     "pattern:xing_ji_jia_yin"
+    ]
+   },
+   {
+    "id": "e17",
+    "profile": "B",
+    "title": "事件17",
+    "year": 2028,
+    "month": 4,
+    "palace": "遷移",
+    "direction": "吉",
+    "fired": [
+     "pattern:san_qi_jia_hui"
+    ]
+   },
+   {
+    "id": "e18",
+    "profile": "B",
+    "title": "事件18",
+    "year": 2004,
+    "month": null,
+    "palace": "財帛",
+    "direction": "吉",
+    "fired": [
+     "pattern:ming_ke_an_lu",
+     "pattern:san_qi_jia_hui",
+     "sandai",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e19",
+    "profile": "B",
+    "title": "事件19",
+    "year": 2029,
+    "month": null,
+    "palace": "田宅",
+    "direction": "吉",
+    "fired": [
+     "ming_step",
+     "sandai",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e20",
+    "profile": "B",
+    "title": "事件20",
+    "year": 2007,
+    "month": 11,
+    "palace": "子女",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "pattern:lu_feng_chong_po",
+     "pattern:lu_kong_ma_dao",
+     "pattern:ming_lu_an_ji",
+     "pattern:shuang_ji_jia",
+     "sandai",
+     "topic2"
+    ]
+   },
+   {
+    "id": "e21",
+    "profile": "B",
+    "title": "事件21",
+    "year": 2008,
+    "month": 1,
+    "palace": "命宮",
+    "direction": "凶",
+    "fired": [
+     "month",
+     "sandai"
+    ]
+   },
+   {
+    "id": "e22",
+    "profile": "B",
+    "title": "事件22",
+    "year": 2005,
+    "month": null,
+    "palace": "遷移",
+    "direction": "凶",
+    "fired": [
+     "ming_step",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e23",
+    "profile": "B",
+    "title": "事件23",
+    "year": 2026,
+    "month": null,
+    "palace": "福德",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "pattern:ming_lu_an_ji"
+    ]
+   },
+   {
+    "id": "e24",
+    "profile": "B",
+    "title": "事件24",
+    "year": 2032,
+    "month": 3,
+    "palace": "田宅",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "sandai",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e25",
+    "profile": "B",
+    "title": "事件25",
+    "year": 2015,
+    "month": 8,
+    "palace": "疾厄",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "pattern:cai_yin_jia_yin",
+     "pattern:ji_hua_jia",
+     "sandai",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e26",
+    "profile": "B",
+    "title": "事件26",
+    "year": 2026,
+    "month": null,
+    "palace": "子女",
+    "direction": "凶",
+    "fired": [
+     "pattern:ming_lu_an_ji",
+     "pattern:yang_tuo_jia_ji",
+     "sandai"
+    ]
+   },
+   {
+    "id": "e27",
+    "profile": "B",
+    "title": "事件27",
+    "year": 2027,
+    "month": 5,
+    "palace": "疾厄",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "pattern:cai_yin_jia_yin",
+     "pattern:ji_hua_jia",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e28",
+    "profile": "B",
+    "title": "事件28",
+    "year": 2020,
+    "month": null,
+    "palace": "財帛",
+    "direction": "凶",
+    "fired": [
+     "annual_hua"
+    ]
+   },
+   {
+    "id": "e29",
+    "profile": "C",
+    "title": "事件29",
+    "year": 1993,
+    "month": null,
+    "palace": "財帛",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "pattern:lu_feng_chong_po"
+    ]
+   },
+   {
+    "id": "e30",
+    "profile": "C",
+    "title": "事件30",
+    "year": 1997,
+    "month": 1,
+    "palace": "交友",
+    "direction": "吉",
+    "fired": [
+     "pattern:ji_hua_jia"
+    ]
+   },
+   {
+    "id": "e31",
+    "profile": "C",
+    "title": "事件31",
+    "year": 2018,
+    "month": null,
+    "palace": "財帛",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "pattern:ji_hua_jia",
+     "pattern:quan_lu_xun_feng",
+     "pattern:san_qi_jia_hui",
+     "sandai",
+     "topic2"
+    ]
+   },
+   {
+    "id": "e32",
+    "profile": "C",
+    "title": "事件32",
+    "year": 2018,
+    "month": 10,
+    "palace": "福德",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "pattern:ji_hua_jia",
+     "sandai",
+     "topic2"
+    ]
+   },
+   {
+    "id": "e33",
+    "profile": "C",
+    "title": "事件33",
+    "year": 2009,
+    "month": 11,
+    "palace": "子女",
+    "direction": "凶",
+    "fired": [
+     "month",
+     "pattern:lian_xiang_yang",
+     "pattern:lu_feng_chong_po",
+     "pattern:xing_ji_jia_yin"
+    ]
+   },
+   {
+    "id": "e34",
+    "profile": "C",
+    "title": "事件34",
+    "year": 1995,
+    "month": null,
+    "palace": "田宅",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e35",
+    "profile": "C",
+    "title": "事件35",
+    "year": 1993,
+    "month": 2,
+    "palace": "命宮",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "month",
+     "pattern:lu_feng_chong_po"
+    ]
+   },
+   {
+    "id": "e36",
+    "profile": "C",
+    "title": "事件36",
+    "year": 2010,
+    "month": 8,
+    "palace": "疾厄",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "pattern:ji_hua_jia",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e37",
+    "profile": "C",
+    "title": "事件37",
+    "year": 2014,
+    "month": null,
+    "palace": "夫妻",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "pattern:ji_hua_jia"
+    ]
+   },
+   {
+    "id": "e38",
+    "profile": "C",
+    "title": "事件38",
+    "year": 1999,
+    "month": 4,
+    "palace": "官祿",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "pattern:ji_hua_jia",
+     "sandai",
+     "topic2"
+    ]
+   },
+   {
+    "id": "e39",
+    "profile": "C",
+    "title": "事件39",
+    "year": 2017,
+    "month": 2,
+    "palace": "遷移",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "month",
+     "pattern:ming_lu_an_ji",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e40",
+    "profile": "C",
+    "title": "事件40",
+    "year": 1994,
+    "month": null,
+    "palace": "財帛",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "pattern:ji_hua_jia",
+     "sandai",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e41",
+    "profile": "C",
+    "title": "事件41",
+    "year": 2019,
+    "month": 3,
+    "palace": "命宮",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "pattern:ji_hua_jia",
+     "pattern:quan_lu_xun_feng",
+     "pattern:san_qi_jia_hui"
+    ]
+   },
+   {
+    "id": "e42",
+    "profile": "C",
+    "title": "事件42",
+    "year": 1992,
+    "month": 4,
+    "palace": "財帛",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "pattern:lu_feng_chong_po",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "x5",
+    "profile": "C",
+    "title": "宮名別寫",
+    "year": 2001,
+    "month": 5,
+    "palace": "交友",
+    "direction": "凶",
+    "fired": [
+     "month"
+    ]
+   }
+  ],
+  "rules": [
+   {
+    "id": "annual_hua",
+    "label": "流年四化引動事件宮線",
+    "teacher": "大耕",
+    "group": "三代論",
+    "applicable": 43,
+    "fired": 33,
+    "hitRate": 0.7674,
+    "baseRate": 0.7953,
+    "lift": 0.9649,
+    "enough": true,
+    "eventIds": [
+     "e1",
+     "e2",
+     "e3",
+     "e4",
+     "e5",
+     "e6",
+     "e7",
+     "e8",
+     "e9",
+     "e10",
+     "e11",
+     "e12",
+     "e14",
+     "e15",
+     "e16",
+     "e20",
+     "e23",
+     "e24",
+     "e25",
+     "e27",
+     "e28",
+     "e29",
+     "e31",
+     "e32",
+     "e34",
+     "e35",
+     "e36",
+     "e37",
+     "e38",
+     "e39",
+     "e40",
+     "e41",
+     "e42"
+    ]
+   },
+   {
+    "id": "ming_step",
+    "label": "流年命宮踩到大限的事件宮",
+    "teacher": "大耕",
+    "group": "三代論",
+    "applicable": 43,
+    "fired": 3,
+    "hitRate": 0.0698,
+    "baseRate": 0.086,
+    "lift": 0.8108,
+    "enough": true,
+    "eventIds": [
+     "e2",
+     "e19",
+     "e22"
+    ]
+   },
+   {
+    "id": "sandai",
+    "label": "三代論：本命、大限、流年的事件宮都見跡象",
+    "teacher": "大耕",
+    "group": "三代論",
+    "applicable": 43,
+    "fired": 18,
+    "hitRate": 0.4186,
+    "baseRate": 0.3802,
+    "lift": 1.1009,
+    "enough": true,
+    "eventIds": [
+     "e1",
+     "e2",
+     "e3",
+     "e4",
+     "e6",
+     "e7",
+     "e11",
+     "e18",
+     "e19",
+     "e20",
+     "e21",
+     "e24",
+     "e25",
+     "e26",
+     "e31",
+     "e32",
+     "e38",
+     "e40"
+    ]
+   },
+   {
+    "id": "topic2",
+    "label": "判斷式四項中至少兩項成立",
+    "teacher": "大耕",
+    "group": "三代論",
+    "applicable": 43,
+    "fired": 27,
+    "hitRate": 0.6279,
+    "baseRate": 0.557,
+    "lift": 1.1273,
+    "enough": true,
+    "eventIds": [
+     "e1",
+     "e2",
+     "e3",
+     "e4",
+     "e5",
+     "e6",
+     "e7",
+     "e8",
+     "e10",
+     "e11",
+     "e14",
+     "e15",
+     "e18",
+     "e19",
+     "e20",
+     "e22",
+     "e24",
+     "e25",
+     "e27",
+     "e31",
+     "e32",
+     "e34",
+     "e36",
+     "e38",
+     "e39",
+     "e40",
+     "e42"
+    ]
+   },
+   {
+    "id": "zai",
+    "label": "引動災宮（凶）／祿宮（吉）",
+    "teacher": "大耕",
+    "group": "三代論",
+    "applicable": 43,
+    "fired": 20,
+    "hitRate": 0.4651,
+    "baseRate": 0.4256,
+    "lift": 1.0929,
+    "enough": true,
+    "eventIds": [
+     "e4",
+     "e5",
+     "e6",
+     "e7",
+     "e8",
+     "e10",
+     "e11",
+     "e14",
+     "e15",
+     "e18",
+     "e19",
+     "e22",
+     "e24",
+     "e25",
+     "e27",
+     "e34",
+     "e36",
+     "e39",
+     "e40",
+     "e42"
+    ]
+   },
+   {
+    "id": "pattern:cai_yin_jia_yin",
+    "label": "流年新成立「財蔭夾印」（落在事件宮三方四正）",
+    "teacher": "簡少年",
+    "group": "格局",
+    "kind": "吉",
+    "applicable": 18,
+    "fired": 3,
+    "hitRate": 0.1667,
+    "baseRate": 0.1639,
+    "lift": 1.0169,
+    "enough": true,
+    "eventIds": [
+     "e11",
+     "e25",
+     "e27"
+    ]
+   },
+   {
+    "id": "pattern:ji_hua_jia",
+    "label": "流年新成立「吉化相夾」（落在事件宮三方四正）",
+    "teacher": "簡少年",
+    "group": "格局",
+    "kind": "吉",
+    "applicable": 18,
+    "fired": 12,
+    "hitRate": 0.6667,
+    "baseRate": 0.5417,
+    "lift": 1.2308,
+    "enough": true,
+    "eventIds": [
+     "e7",
+     "e8",
+     "e25",
+     "e27",
+     "e30",
+     "e31",
+     "e32",
+     "e36",
+     "e37",
+     "e38",
+     "e40",
+     "e41"
+    ]
+   },
+   {
+    "id": "pattern:lian_xiang_yang",
+    "label": "流年新成立「廉相羊」（落在事件宮三方四正）",
+    "teacher": "簡少年",
+    "group": "格局",
+    "kind": "凶",
+    "applicable": 25,
+    "fired": 1,
+    "hitRate": 0.04,
+    "baseRate": 0.05,
+    "lift": 0.8,
+    "enough": true,
+    "eventIds": [
+     "e33"
+    ]
+   },
+   {
+    "id": "pattern:lu_feng_chong_po",
+    "label": "流年新成立「祿逢沖破」（落在事件宮三方四正）",
+    "teacher": "簡少年",
+    "group": "格局",
+    "kind": "凶",
+    "applicable": 25,
+    "fired": 8,
+    "hitRate": 0.32,
+    "baseRate": 0.392,
+    "lift": 0.8163,
+    "enough": true,
+    "eventIds": [
+     "e2",
+     "e9",
+     "e14",
+     "e20",
+     "e29",
+     "e33",
+     "e35",
+     "e42"
+    ]
+   },
+   {
+    "id": "pattern:lu_kong_ma_dao",
+    "label": "流年新成立「祿空馬倒」（落在事件宮三方四正）",
+    "teacher": "簡少年",
+    "group": "格局",
+    "kind": "凶",
+    "applicable": 25,
+    "fired": 3,
+    "hitRate": 0.12,
+    "baseRate": 0.094,
+    "lift": 1.2766,
+    "enough": true,
+    "eventIds": [
+     "e9",
+     "e14",
+     "e20"
+    ]
+   },
+   {
+    "id": "pattern:ming_ke_an_lu",
+    "label": "流年新成立「明科暗祿」（落在事件宮三方四正）",
+    "teacher": "簡少年",
+    "group": "格局",
+    "kind": "吉",
+    "applicable": 18,
+    "fired": 3,
+    "hitRate": 0.1667,
+    "baseRate": 0.1222,
+    "lift": 1.3636,
+    "enough": true,
+    "eventIds": [
+     "e1",
+     "e11",
+     "e18"
+    ]
+   },
+   {
+    "id": "pattern:ming_lu_an_ji",
+    "label": "流年新成立「明祿暗忌」（落在事件宮三方四正）",
+    "teacher": "簡少年",
+    "group": "格局",
+    "kind": "凶",
+    "applicable": 25,
+    "fired": 4,
+    "hitRate": 0.16,
+    "baseRate": 0.192,
+    "lift": 0.8333,
+    "enough": true,
+    "eventIds": [
+     "e20",
+     "e23",
+     "e26",
+     "e39"
+    ]
+   },
+   {
+    "id": "pattern:ming_lu_an_lu",
+    "label": "流年新成立「明祿暗祿」（落在事件宮三方四正）",
+    "teacher": "簡少年",
+    "group": "格局",
+    "kind": "吉",
+    "applicable": 18,
+    "fired": 0,
+    "hitRate": 0.0,
+    "baseRate": 0.0028,
+    "lift": 0.0,
+    "enough": true,
+    "eventIds": []
+   },
+   {
+    "id": "pattern:shuang_ji_jia",
+    "label": "流年新成立「雙忌夾」（落在事件宮三方四正）",
+    "teacher": "簡少年",
+    "group": "格局",
+    "kind": "凶",
+    "applicable": 25,
+    "fired": 3,
+    "hitRate": 0.12,
+    "baseRate": 0.13,
+    "lift": 0.9231,
+    "enough": true,
+    "eventIds": [
+     "e6",
+     "e16",
+     "e20"
+    ]
+   },
+   {
+    "id": "pattern:shuang_ji_jia_ji",
+    "label": "流年新成立「雙忌夾忌」（落在事件宮三方四正）",
+    "teacher": "簡少年",
+    "group": "格局",
+    "kind": "凶",
+    "applicable": 25,
+    "fired": 1,
+    "hitRate": 0.04,
+    "baseRate": 0.012,
+    "lift": 3.3333,
+    "enough": true,
+    "eventIds": [
+     "e12"
+    ]
+   },
+   {
+    "id": "pattern:xing_ji_jia_yin",
+    "label": "流年新成立「刑忌夾印」（落在事件宮三方四正）",
+    "teacher": "簡少年",
+    "group": "格局",
+    "kind": "凶",
+    "applicable": 25,
+    "fired": 3,
+    "hitRate": 0.12,
+    "baseRate": 0.054,
+    "lift": 2.2222,
+    "enough": true,
+    "eventIds": [
+     "e12",
+     "e16",
+     "e33"
+    ]
+   },
+   {
+    "id": "pattern:yang_tuo_jia_ji",
+    "label": "流年新成立「羊陀夾忌」（落在事件宮三方四正）",
+    "teacher": "簡少年",
+    "group": "格局",
+    "kind": "凶",
+    "applicable": 25,
+    "fired": 1,
+    "hitRate": 0.04,
+    "baseRate": 0.062,
+    "lift": 0.6452,
+    "enough": true,
+    "eventIds": [
+     "e26"
+    ]
+   },
+   {
+    "id": "pattern:lu_ma_jiao_chi",
+    "label": "流年新成立「祿馬交馳」（落在事件宮三方四正）",
+    "teacher": "吳明光",
+    "group": "格局",
+    "kind": "吉",
+    "applicable": 18,
+    "fired": 0,
+    "hitRate": 0.0,
+    "baseRate": 0.0056,
+    "lift": 0.0,
+    "enough": true,
+    "eventIds": []
+   },
+   {
+    "id": "pattern:shuang_lu_jiao_chi",
+    "label": "流年新成立「雙祿交馳」（落在事件宮三方四正）",
+    "teacher": "吳明光",
+    "group": "格局",
+    "kind": "吉",
+    "applicable": 18,
+    "fired": 0,
+    "hitRate": 0.0,
+    "baseRate": 0.0278,
+    "lift": 0.0,
+    "enough": true,
+    "eventIds": []
+   },
+   {
+    "id": "pattern:lu_he_yuan_yang",
+    "label": "流年新成立「祿合鴛鴦」（落在事件宮三方四正）",
+    "teacher": "傳統古籍",
+    "group": "格局",
+    "kind": "吉",
+    "applicable": 18,
+    "fired": 0,
+    "hitRate": 0.0,
+    "baseRate": 0.0472,
+    "lift": 0.0,
+    "enough": true,
+    "eventIds": []
+   },
+   {
+    "id": "pattern:quan_lu_xun_feng",
+    "label": "流年新成立「權祿巡逢」（落在事件宮三方四正）",
+    "teacher": "傳統古籍",
+    "group": "格局",
+    "kind": "吉",
+    "applicable": 18,
+    "fired": 2,
+    "hitRate": 0.1111,
+    "baseRate": 0.1333,
+    "lift": 0.8333,
+    "enough": true,
+    "eventIds": [
+     "e31",
+     "e41"
+    ]
+   },
+   {
+    "id": "pattern:san_qi_jia_hui",
+    "label": "流年新成立「三奇加會」（落在事件宮三方四正）",
+    "teacher": "傳統古籍",
+    "group": "格局",
+    "kind": "吉",
+    "applicable": 18,
+    "fired": 5,
+    "hitRate": 0.2778,
+    "baseRate": 0.2778,
+    "lift": 1.0,
+    "enough": true,
+    "eventIds": [
+     "e1",
+     "e17",
+     "e18",
+     "e31",
+     "e41"
+    ]
+   },
+   {
+    "id": "month",
+    "label": "流月祿忌或流月命宮引動事件宮（有填月份的事件）",
+    "teacher": "本專案",
+    "group": "流月",
+    "applicable": 25,
+    "fired": 7,
+    "hitRate": 0.28,
+    "baseRate": 0.2691,
+    "lift": 1.0405,
+    "enough": true,
+    "eventIds": [
+     "e7",
+     "e10",
+     "e21",
+     "e33",
+     "e35",
+     "e39",
+     "x5"
+    ]
+   }
+  ],
+  "teachers": [
+   {
+    "teacher": "大耕",
+    "rules": 5,
+    "applicable": 43,
+    "fired": 38,
+    "hitRate": 0.8837,
+    "baseRate": 0.9314,
+    "lift": 0.9488,
+    "enough": true
+   },
+   {
+    "teacher": "簡少年",
+    "rules": 12,
+    "applicable": 43,
+    "fired": 29,
+    "hitRate": 0.6744,
+    "baseRate": 0.6163,
+    "lift": 1.0943,
+    "enough": true
+   },
+   {
+    "teacher": "吳明光",
+    "rules": 2,
+    "applicable": 18,
+    "fired": 0,
+    "hitRate": 0.0,
+    "baseRate": 0.0278,
+    "lift": 0.0,
+    "enough": true
+   },
+   {
+    "teacher": "傳統古籍",
+    "rules": 3,
+    "applicable": 18,
+    "fired": 5,
+    "hitRate": 0.2778,
+    "baseRate": 0.3306,
+    "lift": 0.8403,
+    "enough": true
+   },
+   {
+    "teacher": "本專案",
+    "rules": 1,
+    "applicable": 25,
+    "fired": 7,
+    "hitRate": 0.28,
+    "baseRate": 0.2691,
+    "lift": 1.0405,
+    "enough": true
+   }
+  ],
+  "skipped": [
+   {
+    "id": "x1",
+    "reason": "沒有年份"
+   },
+   {
+    "id": "x2",
+    "reason": "沒有事件宮"
+   },
+   {
+    "id": "x6",
+    "reason": "吉凶未標"
+   },
+   {
+    "id": "x3",
+    "reason": "找不到命盤"
+   },
+   {
+    "id": "x4",
+    "reason": "年份早於出生或超出 1600–2600"
+   }
+  ]
+ },
+ "noPattern": {
+  "window": 3,
+  "minSample": 5,
+  "events": [
+   {
+    "id": "e1",
+    "profile": "A",
+    "title": "事件1",
+    "year": 2017,
+    "month": null,
+    "palace": "官祿",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "sandai",
+     "topic2"
+    ]
+   },
+   {
+    "id": "e2",
+    "profile": "A",
+    "title": "事件2",
+    "year": 2037,
+    "month": 3,
+    "palace": "財帛",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "ming_step",
+     "sandai",
+     "topic2"
+    ]
+   },
+   {
+    "id": "e3",
+    "profile": "A",
+    "title": "事件3",
+    "year": 2033,
+    "month": 12,
+    "palace": "夫妻",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "sandai",
+     "topic2"
+    ]
+   },
+   {
+    "id": "e4",
+    "profile": "A",
+    "title": "事件4",
+    "year": 2012,
+    "month": null,
+    "palace": "財帛",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "sandai",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e5",
+    "profile": "A",
+    "title": "事件5",
+    "year": 2010,
+    "month": null,
+    "palace": "疾厄",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e6",
+    "profile": "A",
+    "title": "事件6",
+    "year": 2022,
+    "month": 10,
+    "palace": "財帛",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "sandai",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e7",
+    "profile": "A",
+    "title": "事件7",
+    "year": 2034,
+    "month": 7,
+    "palace": "官祿",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "month",
+     "sandai",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e8",
+    "profile": "A",
+    "title": "事件8",
+    "year": 2022,
+    "month": 1,
+    "palace": "財帛",
+    "direction": "吉",
+    "fired": [
+     "annual_hua",
+     "topic2",
+     "zai"
+    ]
+   },
+   {
+    "id": "e9",
+    "profile": "A",
+    "title": "事件9",
+    "year": 2019,
+    "month": null,
+    "palace": "父母",
+    "direction": "凶",
+    "fired": [
+     "annual_hua"
+    ]
+   },
+   {
+    "id": "e10",
+    "profile": "A",
+    "title": "事件10",
+    "year": 2024,
+    "month": 8,
+    "palace": "田宅",
+    "direction": "凶",
+    "fired": [
+     "annual_hua",
+     "month",
+     "topic2",
+     "zai"
+    ]
+   }
+  ],
+  "rules": [
+   {
+    "id": "annual_hua",
+    "label": "流年四化引動事件宮線",
+    "teacher": "大耕",
+    "group": "三代論",
+    "applicable": 10,
+    "fired": 10,
+    "hitRate": 1.0,
+    "baseRate": 0.9167,
+    "lift": 1.0909,
+    "enough": true,
+    "eventIds": [
+     "e1",
+     "e2",
+     "e3",
+     "e4",
+     "e5",
+     "e6",
+     "e7",
+     "e8",
+     "e9",
+     "e10"
+    ]
+   },
+   {
+    "id": "ming_step",
+    "label": "流年命宮踩到大限的事件宮",
+    "teacher": "大耕",
+    "group": "三代論",
+    "applicable": 10,
+    "fired": 1,
+    "hitRate": 0.1,
+    "baseRate": 0.1333,
+    "lift": 0.75,
+    "enough": true,
+    "eventIds": [
+     "e2"
+    ]
+   },
+   {
+    "id": "sandai",
+    "label": "三代論：本命、大限、流年的事件宮都見跡象",
+    "teacher": "大耕",
+    "group": "三代論",
+    "applicable": 10,
+    "fired": 6,
+    "hitRate": 0.6,
+    "baseRate": 0.4667,
+    "lift": 1.2857,
+    "enough": true,
+    "eventIds": [
+     "e1",
+     "e2",
+     "e3",
+     "e4",
+     "e6",
+     "e7"
+    ]
+   },
+   {
+    "id": "topic2",
+    "label": "判斷式四項中至少兩項成立",
+    "teacher": "大耕",
+    "group": "三代論",
+    "applicable": 10,
+    "fired": 9,
+    "hitRate": 0.9,
+    "baseRate": 0.6667,
+    "lift": 1.35,
+    "enough": true,
+    "eventIds": [
+     "e1",
+     "e2",
+     "e3",
+     "e4",
+     "e5",
+     "e6",
+     "e7",
+     "e8",
+     "e10"
+    ]
+   },
+   {
+    "id": "zai",
+    "label": "引動災宮（凶）／祿宮（吉）",
+    "teacher": "大耕",
+    "group": "三代論",
+    "applicable": 10,
+    "fired": 6,
+    "hitRate": 0.6,
+    "baseRate": 0.5167,
+    "lift": 1.1613,
+    "enough": true,
+    "eventIds": [
+     "e4",
+     "e5",
+     "e6",
+     "e7",
+     "e8",
+     "e10"
+    ]
+   },
+   {
+    "id": "month",
+    "label": "流月祿忌或流月命宮引動事件宮（有填月份的事件）",
+    "teacher": "本專案",
+    "group": "流月",
+    "applicable": 6,
+    "fired": 2,
+    "hitRate": 0.3333,
+    "baseRate": 0.2879,
+    "lift": 1.1579,
+    "enough": true,
+    "eventIds": [
+     "e7",
+     "e10"
+    ]
+   }
+  ],
+  "teachers": [
+   {
+    "teacher": "大耕",
+    "rules": 5,
+    "applicable": 10,
+    "fired": 10,
+    "hitRate": 1.0,
+    "baseRate": 0.95,
+    "lift": 1.0526,
+    "enough": true
+   },
+   {
+    "teacher": "本專案",
+    "rules": 1,
+    "applicable": 6,
+    "fired": 2,
+    "hitRate": 0.3333,
+    "baseRate": 0.2879,
+    "lift": 1.1579,
+    "enough": true
+   }
+  ],
+  "skipped": []
+ }
+}

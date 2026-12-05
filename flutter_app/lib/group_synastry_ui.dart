@@ -3,10 +3,10 @@ library;
 
 import 'dart:math' as math;
 
-import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'board_style.dart';
+import 'dark_adapt.dart';
 import 'extra.dart' as ex;
 import 'group_synastry.dart';
 import 'relation.dart';
@@ -585,11 +585,13 @@ class _GroupSynastryPageState extends State<GroupSynastryPage> {
               if (_layer != '本命')
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   IconButton(
+                      tooltip: '前一年',
                       visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.chevron_left),
                       onPressed: () => setState(() => _year--)),
                   Text('$_year', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                   IconButton(
+                      tooltip: '後一年',
                       visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.chevron_right),
                       onPressed: () => setState(() => _year++)),

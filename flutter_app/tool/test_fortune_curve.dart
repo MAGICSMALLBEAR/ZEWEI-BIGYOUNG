@@ -1,5 +1,5 @@
-import '../lib/ziwei.dart' as zw;
 import '../lib/fortune_curve_engine.dart';
+import '../lib/ziwei.dart' as zw;
 
 void main() {
   print('=== 開始驗證一生大運起伏走勢評估引擎 ===');

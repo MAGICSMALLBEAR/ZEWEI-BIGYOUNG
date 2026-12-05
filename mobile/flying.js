@@ -174,7 +174,7 @@
     return shapes;
   }
 
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = ((typeof self !== 'undefined' && self.ZiweiEscape) || require('./escape.js')).html;
 
   /** 圖形清單 → SVG 字串 */
   function toSvg(shapes, size) {

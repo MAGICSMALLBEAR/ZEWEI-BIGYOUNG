@@ -1,11 +1,9 @@
 // 0.18.0 新功能：神煞雜曜、反查尋盤、語音朗讀、寬螢幕三欄、命盤多標籤與統計
 import 'dart:convert';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'ui_helpers.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ziwei/chart_search.dart';
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/main.dart';
@@ -13,6 +11,8 @@ import 'package:ziwei/record_stats.dart';
 import 'package:ziwei/shensha.dart';
 import 'package:ziwei/tts_service.dart';
 import 'package:ziwei/ziwei.dart' as zw;
+
+import 'ui_helpers.dart';
 
 const tts = MethodChannel('tw.dageng.ziwei/tts');
 const pathProvider = MethodChannel('plugins.flutter.io/path_provider');

@@ -1,5 +1,6 @@
-import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'dark_adapt.dart';
 import 'library_data.dart';
 import 'record_stats.dart';
 import 'ziwei.dart' as zw;
@@ -355,6 +356,7 @@ class _SaveChartDialogState extends State<SaveChartDialog> {
                   hintText: '輸入後按 Enter；可用逗號一次加多個',
                   isDense: true,
                   suffixIcon: IconButton(
+                      tooltip: '加入標籤',
                       icon: const Icon(Icons.add),
                       onPressed: () => _addTag(_tagCtrl.text)),
                 ),

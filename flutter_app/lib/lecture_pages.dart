@@ -1,9 +1,9 @@
-import 'dark_adapt.dart';
 import 'dart:convert';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
+import 'dark_adapt.dart';
 import 'study_marks.dart';
 
 /// 講義逐頁 OCR 文字（assets/lecture_pages.json，由 tools/build_lecture_pages.py 產生）。

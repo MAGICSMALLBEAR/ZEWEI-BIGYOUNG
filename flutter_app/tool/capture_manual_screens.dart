@@ -4,10 +4,10 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/main.dart';
 
@@ -204,7 +204,7 @@ void main() {
     '09-unknown-hour': (t) => openTool(t, '時辰不詳'),
     '10-ai-assistant': (t) async {
       await openTool(t, 'AI 助教');
-      await tap(t, find.text('Gemini 智能問答').last);
+      await tap(t, find.text('AI 智能問答').last);
     },
     '11-synastry': (t) async {
       await openTool(t, '合盤');

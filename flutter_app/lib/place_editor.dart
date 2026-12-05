@@ -1,5 +1,6 @@
-import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'dark_adapt.dart';
 import 'device_services.dart';
 
 int? parseUtcOffset(String text) {
@@ -145,6 +146,7 @@ class _ZoneSearch extends SearchDelegate<String?> {
   @override
   List<Widget> buildActions(BuildContext context) => [
         IconButton(
+            tooltip: '清除',
             onPressed: () {
               query = '';
             },
@@ -152,6 +154,7 @@ class _ZoneSearch extends SearchDelegate<String?> {
       ];
   @override
   Widget buildLeading(BuildContext context) => IconButton(
+      tooltip: '返回',
       onPressed: () => close(context, null),
       icon: const Icon(Icons.arrow_back));
   Widget results(BuildContext context) {

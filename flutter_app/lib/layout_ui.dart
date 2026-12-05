@@ -35,7 +35,118 @@ String _lunarDayName(int d) {
   return '三十';
 }
 
+/// 使用統計延遲存檔：連點多個功能時只寫一次
+Timer? _usageSaveTimer;
+
 extension _LayoutUi on _ChartPageState {
+  /// 記一次功能使用（本機，不上傳）；使用者可在「使用統計」停用
+  void _noteToolUse(String label) {
+    if (_library.settings[UsageStats.offKey] == true) return;
+    _library.settings[UsageStats.key] = UsageStats.record(_library.settings[UsageStats.key], label, DateTime.now());
+    _usageSaveTimer?.cancel();
+    _usageSaveTimer = Timer(const Duration(seconds: 3), () => _persistLibrary().catchError((_) => false));
+  }
+
+  /// 依功能名稱找選單項目（學習路徑「開啟」用）
+  _ToolItem? _findTool(Kb kb, String label) {
+    for (final g in _toolGroups(kb)) {
+      for (final t in g.items) {
+        if (UsageStats.baseLabel(t.label) == label) return t;
+      }
+    }
+    return null;
+  }
+
+  /// 學習路徑：入門 → 初階 → 進階，每步連到對應功能
+  void _openLearningPath(Kb kb) {
+    Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (ctx) => LearningPathPage(
+        progress: _library.settings[learningPathKey],
+        onChanged: (p) {
+          _library.settings[learningPathKey] = p;
+          _persistLibrary().catchError((_) => false);
+        },
+        toolAvailable: (label) {
+          final t = _findTool(kb, label);
+          return t != null && (!t.needChart || _chart != null);
+        },
+        onOpenTool: (label) {
+          final t = _findTool(kb, label);
+          if (t == null) return false;
+          Navigator.of(ctx).pop();
+          _noteToolUse(t.label);
+          t.onTap();
+          return true;
+        },
+      ),
+    ));
+  }
+
+  /// App 切到背景時，把還在等的使用統計立刻存起來
+  void _flushUsageSave() {
+    if (_usageSaveTimer?.isActive != true) return;
+    _usageSaveTimer!.cancel();
+    _persistLibrary().catchError((_) => false);
+  }
+
+  /// 使用統計：各功能開過幾次、最近一次；可清除或停用
+  void _openUsageStats() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, update) {
+        final off = _library.settings[UsageStats.offKey] == true;
+        final list = UsageStats.ranked(_library.settings[UsageStats.key]);
+        final total = list.fold<int>(0, (a, e) => a + (e.value['n'] as int));
+        final muted = TextStyle(fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant);
+        return SafeArea(
+          child: SingleChildScrollView(
+            key: const ValueKey('usage-stats'),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('使用統計', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              Text('只記在這台裝置（隨完整備份一起備份），不會上傳。用來在「找功能」上方列出常用功能，也讓你看看自己最常用什麼。',
+                  style: muted),
+              SwitchListTile(
+                key: const ValueKey('usage-stats-toggle'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('記錄功能使用次數'),
+                value: !off,
+                onChanged: (v) {
+                  _library.settings[UsageStats.offKey] = !v;
+                  _persistLibrary().catchError((_) => false);
+                  update(() {});
+                },
+              ),
+              Text(list.isEmpty ? '還沒有紀錄' : '共 ${list.length} 個功能、$total 次', style: muted),
+              for (final e in list)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(e.key),
+                  subtitle: Text('最近 ${e.value['last']}・第一次 ${e.value['first']}', style: muted),
+                  trailing: Text('${e.value['n']} 次', style: const TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              if (list.isNotEmpty)
+                TextButton.icon(
+                  key: const ValueKey('usage-stats-clear'),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('清除統計'),
+                  onPressed: () {
+                    _library.settings.remove(UsageStats.key);
+                    _persistLibrary().catchError((_) => false);
+                    update(() {});
+                  },
+                ),
+            ]),
+          ),
+        );
+      }),
+    );
+  }
+
   // ------------------------------------------------------------ 生辰摘要列
   String get _placeName {
     if (_place.isEmpty) return '不校正';
@@ -302,8 +413,12 @@ extension _LayoutUi on _ChartPageState {
             () => showCompanionPickerSheet(context, _chart), needChart: false, section: guide),
         _ToolItem(Icons.school_outlined, '小耕童子新手村導覽', '重新體驗排盤與看盤 4 步沉浸式引導',
             () => showCompanionOnboardingTour(context, force: true), needChart: false, section: guide),
+        _ToolItem(Icons.route_outlined, '學習路徑', '入門 → 初階 → 進階 18 步，每步連到對應功能並記錄完成',
+            () => _openLearningPath(kb), needChart: false, section: study),
         _ToolItem(Icons.menu_book_outlined, '紫微百科與驗證', '114 古書格局・四張格表・古籍原文庫・南北派對照與樣本統計驗證',
             _openEncyclopedia, needChart: false, section: study),
+        _ToolItem(Icons.compare_arrows, '三師說法對照', '同一顆星在同一宮，三位老師說法並列：一致、分歧、各有側重',
+            _openTeacherCompare, needChart: false, section: study),
         _ToolItem(Icons.video_library, '課程', '大耕老師課程與筆記', _openLectures, needChart: false, section: study),
         _ToolItem(Icons.search, '教材全文搜尋', '在所有教材裡找關鍵字', _openSearch, needChart: false, section: study),
         _ToolItem(Icons.quiz_outlined, '教材複習卡與錯題本', '從教材製作問答卡並安排複習', _openStudyCards, needChart: false, section: study),
@@ -373,6 +488,8 @@ extension _LayoutUi on _ChartPageState {
             '目前：${boardThemes[themeOf(_library.settings)]}・${mode == ThemeMode.dark ? '深色' : mode == ThemeMode.light ? '淺色' : '跟隨系統'}',
             _cycleTheme,
             needChart: false, section: setting),
+        _ToolItem(Icons.insights_outlined, '使用統計', '本機記錄常用功能與次數，不上傳；可清除或停用', _openUsageStats,
+            needChart: false, section: setting),
       ]),
     ];
   }
@@ -396,6 +513,7 @@ extension _LayoutUi on _ChartPageState {
               enabled: !t.needChart || _chart != null,
               onTap: () {
                 Navigator.pop(ctx);
+                _noteToolUse(t.label);
                 t.onTap();
               },
             );
@@ -411,6 +529,14 @@ extension _LayoutUi on _ChartPageState {
               if (toolMatches(query, label: t.label, desc: t.desc, group: grp.label, section: t.section)) (grp, t),
         ];
         String? lastSection;
+        // 常用功能：沒在搜尋時列在最上方（本組已列出的不重複）
+        final all = {for (final grp in groups) for (final t in grp.items) UsageStats.baseLabel(t.label): (grp, t)};
+        final frequent = query.trim().isEmpty && _library.settings[UsageStats.offKey] != true
+            ? [
+                for (final l in UsageStats.top(_library.settings[UsageStats.key], n: 8))
+                  if (all[l] != null && all[l]!.$1.label != g?.label) all[l]!
+              ].take(4).toList()
+            : const <(_ToolGroup, _ToolItem)>[];
         return SafeArea(
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(8, 0, 8, 12 + MediaQuery.viewInsetsOf(ctx).bottom),
@@ -439,6 +565,10 @@ extension _LayoutUi on _ChartPageState {
                     onChanged: (v) => update(() => query = v),
                   ),
                 ),
+                if (frequent.isNotEmpty) ...[
+                  header('常用功能'),
+                  for (final (grp, t) in frequent) tile(t, group: grp.label),
+                ],
                 if (searching) ...[
                   header(query.trim().isEmpty ? '輸入關鍵字，跨五組找功能' : '找到 ${hits.length} 項'),
                   for (final (grp, t) in hits) tile(t, group: '${grp.label}${t.section == null ? '' : '・${t.section}'}'),
@@ -527,7 +657,12 @@ extension _LayoutUi on _ChartPageState {
                   avatar: Icon(t.icon, size: 16),
                   label: Text(t.label),
                   tooltip: t.desc,
-                  onPressed: t.needChart && _chart == null ? null : t.onTap,
+                  onPressed: t.needChart && _chart == null
+                      ? null
+                      : () {
+                          _noteToolUse(t.label);
+                          t.onTap();
+                        },
                 ),
             ]),
           ],

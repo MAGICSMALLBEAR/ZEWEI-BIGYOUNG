@@ -1,8 +1,9 @@
-import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'chart_comparison_tools.dart';
+import 'dark_adapt.dart';
 import 'library_data.dart';
 import 'personal_data.dart';
-import 'chart_comparison_tools.dart';
 import 'report_export.dart' show sourceText;
 
 class AiSnapshotsPage extends StatefulWidget {

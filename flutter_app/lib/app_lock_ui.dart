@@ -1,7 +1,9 @@
-import 'dark_adapt.dart';
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
 import 'app_lock.dart';
+import 'dark_adapt.dart';
 
 /// 全畫面啟動鎖遮罩（未解鎖前不渲染命盤與筆記，防止側看或畫面快取外洩）。
 class AppLockScreen extends StatefulWidget {
@@ -165,6 +167,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                           labelText: '啟動鎖 PIN 碼',
                           counterText: '',
                           suffixIcon: IconButton(
+                            tooltip: _obscure ? '顯示密碼' : '隱藏密碼',
                             icon: Icon(_obscure
                                 ? Icons.visibility
                                 : Icons.visibility_off),
@@ -286,6 +289,7 @@ class _AppLockSettingsDialogState extends State<AppLockSettingsDialog> {
                   decoration: InputDecoration(
                     labelText: label,
                     suffixIcon: IconButton(
+                      tooltip: obscure ? '顯示密碼' : '隱藏密碼',
                       icon: Icon(
                           obscure ? Icons.visibility : Icons.visibility_off),
                       onPressed: () => update(() => obscure = !obscure),

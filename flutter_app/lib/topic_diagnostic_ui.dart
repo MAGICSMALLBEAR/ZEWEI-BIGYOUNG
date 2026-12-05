@@ -2,10 +2,11 @@
 // 一鍵主題式診斷報告介面（感情／事業／財運走勢與化解方案）
 library;
 
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'dark_adapt.dart';
 import 'display_names.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'kb.dart';
 import 'lecture_pages.dart';
 import 'topics.dart' as tp;

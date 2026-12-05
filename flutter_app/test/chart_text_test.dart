@@ -3,12 +3,12 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'ui_helpers.dart';
 import 'package:ziwei/chart_text.dart';
 import 'package:ziwei/library_data.dart';
 import 'package:ziwei/main.dart';
 import 'package:ziwei/ziwei.dart' as zw;
+
+import 'ui_helpers.dart';
 
 const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
 LibraryData memoryData = LibraryData();

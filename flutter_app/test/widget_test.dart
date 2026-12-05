@@ -1,13 +1,12 @@
 // 介面 smoke test：啟動 App（預設 1990-07-12 04:56 男、流年為今年），
 // 點命宮，確認詳情頁出現三代判斷式、本命或流年格局。
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ziwei/library_data.dart';
+import 'package:ziwei/main.dart';
 
 import 'ui_helpers.dart';
-
-import 'package:ziwei/main.dart';
-import 'package:ziwei/library_data.dart';
 
 void main() {
   // 資產會被 rootBundle 快取；前一個測試留下的快取 Future 在下一個測試的 fake-async 裡不會觸發回呼，

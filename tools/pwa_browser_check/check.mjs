@@ -49,8 +49,16 @@ try {
   const tabs = await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json();
   ws = new WebSocket(tabs.find((t) => t.type === 'page').webSocketDebuggerUrl);
   await new Promise((r) => (ws.onopen = r)); console.log('ws open');
-  ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; } };
-  await send('Runtime.enable'); await send('Page.enable');
+  // CSP 違規：瀏覽器主控台的安全訊息（跨換頁累積）＋頁內 securitypolicyviolation 事件
+  const cspLog = [];
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; return; }
+    const text = d.method === 'Log.entryAdded' ? d.params.entry.text : '';
+    if (/Content Security Policy/i.test(text || '')) cspLog.push(text.slice(0, 240));
+  };
+  await send('Runtime.enable'); await send('Page.enable'); await send('Log.enable');
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: "window.__cspViolations = []; document.addEventListener('securitypolicyviolation', (e) => window.__cspViolations.push(e.violatedDirective + ' ' + e.blockedURI + ' ' + (e.sourceFile || '') + ':' + (e.lineNumber || 0)));" });
   const go = async () => { await send('Page.navigate', { url: `http://127.0.0.1:${serverPort}/index.html` }); await sleep(250); };
 
   // 1. 一開頁：沒有同步載入 teachers.js；馬上點宮位 → 先顯示「載入中」，載完自動換成三師說法
@@ -189,8 +197,9 @@ try {
     pick('tool', 'laser');
     stroke(at(0, 3), at(2, 3), 'mouse', 12);
     const laserOn = layer.innerHTML.includes('stroke-opacity="0.28"');
-    await sleep(2300);
-    const laserOff = !layer.innerHTML.includes('stroke-opacity="0.28"');
+    // 雷射筆約 1.2 秒後開始淡出；機器忙時計時器會延後，最多等 5 秒
+    let laserOff = false;
+    for (let t = 0; t < 50 && !laserOff; t++) { await sleep(t < 20 ? 120 : 100); laserOff = !layer.innerHTML.includes('stroke-opacity="0.28"'); }
     pick('stylus');
     pick('tool', 'pen');
     const before = count(/<polyline/g);
@@ -649,6 +658,8 @@ try {
     idbSwitch?.idbReady && idbSwitch?.engine === 'idb-only' && idbSwitch?.lsEmpty &&
     idbReload?.engine === 'idb-only' && idbReload?.lsStillEmpty && idbReload?.restoredCount >= 3,
     JSON.stringify({ idbSwitch, idbReload }));
+  const cspPage = await ev(`window.__cspViolations || null`);
+  check('整段操作沒有 CSP 違規', Array.isArray(cspPage) && cspPage.length === 0 && cspLog.length === 0, JSON.stringify({ cspPage, cspLog }));
   await ev(`caches.open('other-app-cache')`);
   const swp = www + '/sw.js';
   const beforeSw = fs.readFileSync(swp, 'utf8');

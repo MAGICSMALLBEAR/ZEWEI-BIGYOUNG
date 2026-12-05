@@ -571,12 +571,14 @@ class _DivinationPageState extends State<DivinationPage> {
         Row(children: [
           const Text('農曆年：', style: TextStyle(fontSize: 12)),
           IconButton(
+              tooltip: '前一年',
               key: const ValueKey('zg-natal-year-dec'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.remove, size: 18),
               onPressed: () => setState(() => natalYear--)),
           Text('$natalYear', key: const ValueKey('zg-natal-year'), style: const TextStyle(fontWeight: FontWeight.w700)),
           IconButton(
+              tooltip: '後一年',
               key: const ValueKey('zg-natal-year-inc'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.add, size: 18),

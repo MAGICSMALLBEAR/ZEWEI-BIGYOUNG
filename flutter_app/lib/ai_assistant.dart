@@ -1,8 +1,9 @@
 import 'dart:convert';
-import 'ai_providers.dart';
-import 'network_request.dart';
+
 import 'ai_context.dart';
+import 'ai_providers.dart';
 import 'chart_text.dart' as ctext;
+import 'network_request.dart';
 import 'ziwei.dart' as zw;
 
 /// AI 智能解讀助教引擎（包含本地三師智慧論盤與 Gemini API 串接）

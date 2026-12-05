@@ -264,7 +264,7 @@ extension _QuickUi on _ChartPageState {
   Future<void> _openNatalMenu() async {
     final config = await _natalConfig();
     if (!mounted) return;
-    _sheet<void>((ctx, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    await _sheet<void>((ctx, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('本命主題', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           Text('看一生的傾向：只整理三位老師教材原文與本盤命中的格局。某一年的運勢請看主題列的流年主題。',
               style: TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)))),

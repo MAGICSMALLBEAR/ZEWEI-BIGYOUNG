@@ -2,6 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<!-- 安全政策（CSP）：只執行本站腳本；AI 連線白名單與 ai_providers.js CONNECT_HOSTS 一致（csp_test.mjs 核對） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://openrouter.ai https://api.x.ai https://api.deepseek.com https://api.perplexity.ai https://api.mistral.ai https://api.groq.com https://api.together.xyz https://api.fireworks.ai https://api.cerebras.ai https://api.cohere.ai https://dashscope-intl.aliyuncs.com https://api.moonshot.ai https://open.bigmodel.cn https://api.siliconflow.cn https://dashscope.aliyuncs.com https://api.moonshot.cn https://api.z.ai http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#faf8f4">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1221,9 +1223,9 @@
   <h1>紫微斗數</h1>
   <div id="sumRow"><button id="summary" type="button" aria-label="修改生辰"></button><button id="voiceBirthBtn" type="button" title="語音／口語輸入生辰">🎙️ 語音</button><button id="saveBtn" type="button" title="儲存命盤（取名、分類、標籤）">☆ 儲存</button></div>
   <form id="form">
-    <input id="date" type="date" value="1990-07-12" min="1600-01-01" max="2600-12-31" required>
-    <input id="time" type="time" value="04:56" required>
-    <select id="gender"><option>男</option><option>女</option></select>
+    <input id="date" type="date" aria-label="國曆出生日期" value="1990-07-12" min="1600-01-01" max="2600-12-31" required>
+    <input id="time" type="time" aria-label="出生時間（鐘錶時間）" value="04:56" required>
+    <select id="gender" aria-label="性別"><option>男</option><option>女</option></select>
     <input id="placeQ" type="search" placeholder="搜尋出生地（中文或英文，如 Taipei）" autocomplete="off" title="輸入中文或英文地名篩選下方出生地">
     <select id="place" title="出生地（真太陽時）"></select>
     <button class="go" type="submit">排盤</button>
@@ -1311,6 +1313,7 @@
   </div>
 </div>
 
+<script src="escape.js"></script>
 <script src="ziwei.js"></script>
 <script src="kb.js"></script>
 <script src="patterns.js"></script>
@@ -1338,6 +1341,10 @@
 <script src="annotate.js"></script>
 <script src="lesson.js"></script>
 <script src="lesson_recording.js"></script>
+<script src="rule_hits.js"></script>
+<script src="teacher_compare.js"></script>
+<script src="usage_stats.js"></script>
+<script src="learning_path.js"></script>
 <script src="study_marks.js"></script>
 <script src="ai_providers.js"></script>
 <script src="learn.js"></script>
@@ -1378,6 +1385,8 @@
 <script src="voice_birth.js"></script>
 <script src="chart_ocr.js"></script>
 <script src="chart_list.js"></script>
+<script src="tool_menu.js"></script>
+<script src="dark_flip.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

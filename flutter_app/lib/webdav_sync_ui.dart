@@ -1,12 +1,14 @@
-import 'dark_adapt.dart';
 import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
+
 import 'backup_crypto.dart';
+import 'dark_adapt.dart';
 import 'library_data.dart';
 import 'network_request.dart';
+import 'personal_data.dart';
 import 'sync_plan.dart';
 import 'webdav_sync.dart';
-import 'personal_data.dart';
 
 /// 獨立的同步畫面，只透過命盤庫讀取／提交介面存取資料。
 class WebDavSyncDialog extends StatefulWidget {
@@ -219,6 +221,7 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
                       decoration: InputDecoration(
                         labelText: '備份密碼',
                         suffixIcon: IconButton(
+                          tooltip: obscure ? '顯示密碼' : '隱藏密碼',
                           icon: Icon(obscure
                               ? Icons.visibility
                               : Icons.visibility_off),
@@ -605,6 +608,7 @@ class _WebDavSyncDialogState extends State<WebDavSyncDialog> {
                         helperText: '僅保存在本機安全憑證區，不隨備份匯出；忘記密碼將無法解密雲端檔',
                         helperMaxLines: 2,
                         suffixIcon: IconButton(
+                          tooltip: _obscureEnc ? '顯示密碼' : '隱藏密碼',
                           icon: Icon(_obscureEnc
                               ? Icons.visibility
                               : Icons.visibility_off),

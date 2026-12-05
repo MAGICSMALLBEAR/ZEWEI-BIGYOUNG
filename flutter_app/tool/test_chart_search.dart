@@ -1,9 +1,10 @@
 // 反查尋盤器驗證：dart run tool/test_chart_search.dart
 import 'dart:convert';
 import 'dart:io';
-import '../lib/ziwei.dart' as zw;
-import '../lib/patterns.dart' as pt;
+
 import '../lib/chart_search.dart';
+import '../lib/patterns.dart' as pt;
+import '../lib/ziwei.dart' as zw;
 
 int fails = 0;
 void expect(bool ok, String msg) {

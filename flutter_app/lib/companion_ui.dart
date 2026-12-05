@@ -501,6 +501,7 @@ void showCompanionPickerSheet(BuildContext context, zw.Chart? chart) {
                         style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                       ),
                       IconButton(
+                        tooltip: '關閉',
                         icon: const Icon(Icons.close),
                         onPressed: () => Navigator.pop(ctx),
                       ),

@@ -6,9 +6,12 @@ on:
   workflow_dispatch:
   push:
     branches: ['**']
+    # 雜湊紀錄與說明文件不觸發建置；不必再在提交訊息手寫 [skip ci]
     paths:
       - 'flutter_app/**'
       - '.github/workflows/mobile.yml'
+      - '!flutter_app/release/**'
+      - '!**/*.md'
 
 jobs:
   test:

@@ -534,7 +534,7 @@ extension _ChartMenuUi on _ChartPageState {
           minimumSize: const Size(0, 32),
         ),
         icon: const Icon(Icons.grid_view, size: 16),
-        label: const Text('命盤 ▾', style: TextStyle(fontSize: 12.5)),
+        label: const Text('命盤 ▼', style: TextStyle(fontSize: 12.5)),
         onPressed: _chart == null ? null : () => _openChartMenu(kb),
       );
 

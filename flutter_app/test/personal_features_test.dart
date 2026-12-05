@@ -1,14 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ziwei/ai_snapshots_ui.dart';
 import 'package:ziwei/app_controllers.dart';
-import 'package:ziwei/library_data.dart';
-import 'package:ziwei/personal_data.dart';
+import 'package:ziwei/backup_status_ui.dart';
 import 'package:ziwei/chart_comparison_tools.dart';
 import 'package:ziwei/chart_comparison_tools_ui.dart';
-import 'package:ziwei/backup_status_ui.dart';
-import 'package:ziwei/ai_snapshots_ui.dart';
+import 'package:ziwei/library_data.dart';
+import 'package:ziwei/personal_data.dart';
 import 'package:ziwei/ziwei.dart' as zw;
 
 Map<String, dynamic> get fixture => jsonDecode(

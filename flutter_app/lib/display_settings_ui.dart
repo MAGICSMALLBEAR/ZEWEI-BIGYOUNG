@@ -1,9 +1,9 @@
-import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'display_prefs.dart';
 import 'board_style.dart';
 import 'companion.dart';
+import 'dark_adapt.dart';
+import 'display_prefs.dart';
 
 /// 顯示設定面板：字級、字型（之後的飛星箭頭、中宮顯示也放這裡）
 class DisplaySettingsView extends StatefulWidget {

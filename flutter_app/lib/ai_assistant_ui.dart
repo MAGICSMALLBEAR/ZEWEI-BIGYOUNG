@@ -1,20 +1,21 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
-import 'chart_text.dart' show palaceMentions;
-import 'tts_service.dart';
-import 'ziwei.dart' as zw;
-import 'kb.dart';
 import 'ai_assistant.dart';
-import 'ai_providers.dart';
 import 'ai_context.dart';
+import 'ai_providers.dart';
+import 'chart_text.dart' show palaceMentions;
+import 'companion.dart';
+import 'kb.dart';
 import 'lecture_pages.dart';
 import 'library_data.dart';
 import 'network_request.dart';
-import 'companion.dart';
+import 'tts_service.dart';
+import 'ziwei.dart' as zw;
 
 /// AI 智能解讀助教介面
 class AiAssistantPage extends StatefulWidget {
@@ -1117,6 +1118,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
             ),
             const SizedBox(width: 8),
             IconButton(
+              tooltip: '送出',
               icon: _isLoading
                   ? const SizedBox(
                       width: 20,

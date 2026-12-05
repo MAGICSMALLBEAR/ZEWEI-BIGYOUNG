@@ -2,9 +2,10 @@
 //   dart run tool/export_gods.dart   → ../app/fixtures/gods.json
 import 'dart:convert';
 import 'dart:io';
-import '../lib/ziwei.dart' as zw;
+
 import '../lib/palace_tools.dart';
 import '../lib/shensha.dart';
+import '../lib/ziwei.dart' as zw;
 
 void main() {
   final iz = jsonDecode(File('../app/fixtures/iztro_gods.json').readAsStringSync());

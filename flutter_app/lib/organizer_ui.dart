@@ -1,7 +1,8 @@
-import 'dark_adapt.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show MissingPluginException;
+import 'package:material_ui/material_ui.dart';
+
 import 'daily_service.dart';
+import 'dark_adapt.dart';
 import 'library_data.dart';
 import 'organizer.dart';
 

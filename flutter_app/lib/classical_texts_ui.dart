@@ -112,6 +112,7 @@ class _ClassicalTextsPageState extends State<ClassicalTextsPage> {
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: searching
                     ? IconButton(
+                        tooltip: '清除',
                         icon: const Icon(Icons.clear),
                         onPressed: () => setState(() => _query = ''),
                       )

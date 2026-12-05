@@ -280,12 +280,14 @@ class _CrossFlyPageState extends State<CrossFlyPage> {
 
   Widget _yearPicker() => Row(mainAxisSize: MainAxisSize.min, children: [
         IconButton(
+            tooltip: '前一年',
             key: const ValueKey('cross-year-prev'),
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.chevron_left),
             onPressed: () => setState(() => year--)),
         Text('$year', key: const ValueKey('cross-year')),
         IconButton(
+            tooltip: '後一年',
             key: const ValueKey('cross-year-next'),
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.chevron_right),

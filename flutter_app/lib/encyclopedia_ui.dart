@@ -805,6 +805,7 @@ class _ClassicalPatternsPageState extends State<ClassicalPatternsPage> {
                             ? '書籤：${m.entry.value['note'] ?? ''}'
                             : '${m.entry.value['quote']}${m.entry.value['note'] == null ? '' : '\n${m.entry.value['note']}'}'),
                         trailing: IconButton(
+                          tooltip: '刪除',
                           icon: const Icon(Icons.delete_outline),
                           onPressed: () async {
                             widget.learning()[m.entry.key] = StudyMarks.removed(m.entry.value);
@@ -1141,6 +1142,7 @@ class _PatternDetailPageState extends State<_PatternDetailPage> {
         title: Text(cp.name),
         actions: [
           IconButton(
+            tooltip: '加入或移除書籤',
             icon: Icon(marks.any((m) => m.key == StudyMarks.bookmarkKey(classicBookKey, cp.index))
                 ? Icons.bookmark
                 : Icons.bookmark_border),
@@ -1243,6 +1245,7 @@ class _PatternDetailPageState extends State<_PatternDetailPage> {
                             ? Text('${m.value['note']}')
                             : null,
                         trailing: IconButton(
+                          tooltip: '刪除',
                           icon: const Icon(Icons.delete_outline, size: 18),
                           onPressed: () async {
                             widget.learning()[m.key] = StudyMarks.removed(m.value);

@@ -1,9 +1,9 @@
 /// 應期查詢介面：掃描未來 10 年流年與 120 個流月，列出最強祿忌引動年月與判斷式依據。
 library;
 
-import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'dark_adapt.dart';
 import 'yingqi.dart';
 import 'ziwei.dart' as zw;
 
@@ -65,6 +65,7 @@ class _YingqiPageState extends State<YingqiPage> {
             children: [
               const Text('起始年：', style: TextStyle(fontWeight: FontWeight.w600)),
               IconButton(
+                tooltip: '前一年',
                 icon: const Icon(Icons.chevron_left),
                 onPressed: _startYear > widget.chart.birthY
                     ? () => setState(() => _startYear--)
@@ -73,6 +74,7 @@ class _YingqiPageState extends State<YingqiPage> {
               Text('$_startYear – ${_startYear + 9}（10 年 120 月）',
                   style: const TextStyle(fontWeight: FontWeight.w700)),
               IconButton(
+                tooltip: '後一年',
                 icon: const Icon(Icons.chevron_right),
                 onPressed: _startYear < 2590
                     ? () => setState(() => _startYear++)

@@ -9,11 +9,12 @@
 library;
 
 import 'dart:io';
-import '../lib/ziwei.dart' as zw;
-import '../lib/cards_data.dart';
+
 import '../lib/ai_assistant.dart';
-import '../lib/topics.dart' as tp;
+import '../lib/cards_data.dart';
 import '../lib/report_export.dart';
+import '../lib/topics.dart' as tp;
+import '../lib/ziwei.dart' as zw;
 
 void main() async {
   print('=== 開始執行新功能驗收測試 ===');

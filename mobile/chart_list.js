@@ -31,6 +31,9 @@
   const GENDERS = { 男: '男', 女: '女', 男性: '男', 女性: '女', 男命: '男', 女命: '女', 乾造: '男', 坤造: '女', 乾: '男', 坤: '女' };
   const EMPTY = new Set(['無', '无', '-', '—', '－', '/', '(無)', '（無）']);
   const LUNAR_LABELS = ['農曆', '陰曆', '舊曆', '夏曆'];
+  const SOLAR_LABELS = ['國曆', '陽曆', '公曆', '西曆', '新曆'];
+  /** 日期後面寫「不詳」之類：當時辰不詳，不放進備註 */
+  const UNKNOWN_TIME = new Set(['時辰不詳', '時間不詳', '時辰未知', '時間未知', '不詳', '未知', '不知']);
   const SOLAR_TOKEN = /^(國曆|陽曆|公曆|西曆|新曆|西元|民國)?:?\d{1,4}[年/\-.]\d{1,2}[月/\-.]\d{1,2}[日號]?$/;
   const LUNAR_TOKEN = /^(農曆|陰曆|舊曆|夏曆)?:?(\d{2,4}|[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥])年閏?(正|十一|十二|冬|臘|十|[一二三四五六七八九]|\d{1,2})月/;
   const TIME_TOKEN = /^(上午|下午|早上|晚上|凌晨|中午)?(\d{1,2}[:：]\d{1,2}|\d{1,2}[時点點](\d{1,2}分?)?|(早子|晚子|夜子|[子丑寅卯辰巳午未申酉戌亥])時)$/;
@@ -38,7 +41,7 @@
   const pad = (n) => String(n).padStart(2, '0');
   const ymd = (d) => String(d.y).padStart(4, '0') + '-' + pad(d.m) + '-' + pad(d.d);
   const hm = (h, m) => pad(h) + ':' + pad(m);
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = ((typeof self !== 'undefined' && self.ZiweiEscape) || require('./escape.js')).html;
 
   function newRow(source, fields) {
     return Object.assign({ source, name: '', gender: null, date: null, hour: null, minute: null, note: '', unsure: [], notes: [],
@@ -72,10 +75,34 @@
   }
   const tokens = (line) => line.split(/[\s,，|｜;；\t]+/).filter(Boolean);
 
+  /** 截圖抄寫常見的黏字：「王小明(男)」、「12日8:30」 */
+  const loosen = (t) => t
+    .replace(/\(\s*(男性|女性|男命|女命|乾造|坤造|男|女)\s*\)/g, ' $1 ')
+    .replace(/(\d[日號])(?=[^\s,，|｜;；])/g, '$1 ');
+
+  /** 「19900712 0830」這種連寫數字 → 「1990-07-12 08:30」（日期要合法才換） */
+  function expandCompact(tk) {
+    const out = [];
+    let afterDate = false;
+    for (const x of tk) {
+      const d = /^(\d{4})(\d{2})(\d{2})$/.exec(x);
+      const t = /^([01]\d|2[0-3])([0-5]\d)$/.exec(x);
+      if (d && Z.isValidSolarDate(+d[1], +d[2], +d[3]) && +d[1] >= 1600 && +d[1] <= 2600) {
+        out.push(d[1] + '-' + d[2] + '-' + d[3]);
+        afterDate = true;
+        continue;
+      }
+      out.push(afterDate && t ? t[1] + ':' + t[2] : x);
+      afterDate = false;
+    }
+    return out;
+  }
+
   /** 生辰字串 → 國曆日期與鐘錶時間（寫進 row） */
   function applyBirth(row, birth) {
-    const r = C.parse(birth);
     const isLunar = LUNAR_LABELS.some((l) => birth.includes(l));
+    // 清單預設國曆：沒寫曆別就補上「國曆」，「8時30分」「早上8點」這類時間才會跟著日期讀
+    const r = C.parse(isLunar || SOLAR_LABELS.some((l) => birth.includes(l)) ? birth : '國曆 ' + birth);
     if (!isLunar && r.solar) {
       row.date = r.solar.value;
       if (r.solar.inferred && /^\D*\d{2,3}\D/.test(r.solar.source)) row.notes.push('「' + r.solar.source + '」當民國年');
@@ -105,29 +132,35 @@
 
   /** 一行：姓名 性別 生辰 備註（順序可不同；姓名取日期與性別之前的字） */
   function parseLine(line) {
-    const t = C.normalize(line).trim();
-    const tk = tokens(t);
+    const t = loosen(C.normalize(line)).trim();
+    const tk = expandCompact(tokens(t));
+    const isLabel = (x) => LUNAR_LABELS.includes(x) || SOLAR_LABELS.includes(x);
     let g = null, d = null;
     tk.forEach((x, i) => {
       if (g == null && GENDERS[x]) g = i;
-      if (d == null && (SOLAR_TOKEN.test(x) || LUNAR_TOKEN.test(x) || LUNAR_LABELS.includes(x))) d = i;
+      if (d == null && (SOLAR_TOKEN.test(x) || LUNAR_TOKEN.test(x) || isLabel(x))) d = i;
     });
     const first = Math.min(tk.length, g == null ? Infinity : g, d == null ? Infinity : d);
+    // 姓名：日期與性別之前的字；最前面的列號（1、2.、3、）不算
+    const nameTk = tk.slice(0, first);
+    if (nameTk.length > 1 && /^\d{1,4}[.、)]?$/.test(nameTk[0])) nameTk.shift();
     const birth = [];
-    let birthEnd = -1;
+    let birthEnd = -1, timeUnknown = false;
     if (d != null) {
       let i = d;
-      if (LUNAR_LABELS.includes(tk[i]) && i + 1 < tk.length) birth.push(tk[i++]);
+      if (isLabel(tk[i]) && i + 1 < tk.length) birth.push(tk[i++]);
       birth.push(tk[i++]);
       if (i < tk.length && TIME_TOKEN.test(tk[i])) birth.push(tk[i++]);
+      else if (i < tk.length && UNKNOWN_TIME.has(tk[i])) { timeUnknown = true; i++; }
       birthEnd = i;
     }
     const rest = [];
     for (let i = first; i < tk.length; i++) {
       if (i !== g && !(d != null && i >= d && i < birthEnd) && !EMPTY.has(tk[i])) rest.push(tk[i]);
     }
-    const row = newRow(String(line).trim(), { name: tk.slice(0, first).join(' '), gender: g == null ? null : GENDERS[tk[g]], note: rest.join(' ') });
+    const row = newRow(String(line).trim(), { name: nameTk.join(' '), gender: g == null ? null : GENDERS[tk[g]], note: rest.join(' ') });
     if (birth.length) applyBirth(row, birth.join(' '));
+    if (timeUnknown && row.hour == null) row.notes.push('時辰不詳，匯入為時辰不詳');
     return row;
   }
 
@@ -262,7 +295,7 @@
       const box = $('#clImgs');
       if (!st.images.length) { box.innerHTML = ''; return; }
       const ai = opts.ai, p = P();
-      const problem = !ai ? '還沒設定 AI 服務' : p.problem(ai);
+      const problem = !ai ? '還沒設定 AI 服務' : p.browserProblem(ai);
       const prov = ai ? p.byId(ai.provider) : null;
       const noVision = prov && !prov.supportsVision;
       const pending = st.images.filter((i) => !i.done).length;
@@ -307,7 +340,7 @@
 
     async function recognize() {
       const ai = opts.ai, p = P();
-      const problem = !ai ? '請先到「AI 助教 → AI 智能問答」設定 AI 服務與金鑰' : p.problem(ai);
+      const problem = !ai ? '請先到「AI 助教 → AI 智能問答」設定 AI 服務與金鑰' : p.browserProblem(ai);
       if (problem) { say(problem, true); return; }
       const pending = st.images.filter((i) => !i.done);
       if (!pending.length || st.busy) return;

@@ -1,6 +1,6 @@
 // 0.23.0 版面的測試輔助：功能收進底部五組、生辰表單預設收合、運限列分頁
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 功能名稱 → 底部導覽列分組
 const toolGroup = {
@@ -31,7 +31,9 @@ const toolGroup = {
   '本命主題': '分析',
   '紫微占卦': '占卜',
   '紫微牌卡': '占卜',
+  '學習路徑': '學習',
   '紫微百科與驗證': '學習',
+  '三師說法對照': '學習',
   '課程': '學習',
   'AI 助教': '學習',
   '複製命盤給 AI': '學習',
@@ -47,6 +49,7 @@ const toolGroup = {
   '命盤庫': '我的',
   '分享命盤圖': '我的',
   '顯示設定': '我的',
+  '使用統計': '我的',
   '每日運勢提醒': '我的',
   '命盤連結／QR code': '我的',
   '事件日誌與年度回顧': '我的',

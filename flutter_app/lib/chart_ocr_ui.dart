@@ -1,9 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
 import 'ai_providers.dart';
 import 'chart_ocr_parser.dart';
@@ -434,7 +433,7 @@ class _ChartOcrImportDialogState extends State<ChartOcrImportDialog> {
               Icon(Icons.document_scanner_outlined, color: theme.colorScheme.primary),
               const SizedBox(width: 10),
               const Expanded(child: Text('他家命盤匯入', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
-              IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
+              IconButton(tooltip: '關閉', icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
             ]),
             Flexible(
               child: SingleChildScrollView(

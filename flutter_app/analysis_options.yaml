@@ -6,6 +6,28 @@ analyzer:
     - windows/**
 include: package:flutter_lints/flutter.yaml
 
+# 0.78.0 收緊：只開「目前零違規、或已修正」且能抓到真錯誤的規則。
+# 尚未開（違規多、需逐步處理）：strict-raw-types（約 190 處）、strict-inference（約 70 處）、
+# discarded_futures（約 120 處）、avoid_slow_async_io（約 20 處）。
+# no_adjacent_strings_in_list 不開：專案大量用相鄰字串折行長句，皆為刻意。
 linter:
   rules:
     prefer_single_quotes: true
+    always_declare_return_types: true
+    avoid_returning_null_for_void: true
+    avoid_type_to_string: true
+    cancel_subscriptions: true
+    close_sinks: true
+    collection_methods_unrelated_type: true
+    directives_ordering: true
+    literal_only_boolean_expressions: true
+    only_throw_errors: true
+    prefer_final_locals: true
+    prefer_void_to_null: true
+    test_types_in_equals: true
+    throw_in_finally: true
+    unawaited_futures: true
+    unnecessary_await_in_return: true
+    unnecessary_statements: true
+    unrelated_type_equality_checks: true
+    use_super_parameters: true

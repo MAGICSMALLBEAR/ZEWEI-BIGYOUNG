@@ -1,21 +1,22 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:material_ui/material_ui.dart';
+
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'ui_helpers.dart';
-import 'package:ziwei/main.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ziwei/annotation.dart';
+import 'package:ziwei/bazi.dart' as bz;
+import 'package:ziwei/board_style.dart' show focusSet;
 import 'package:ziwei/chart_type.dart';
 import 'package:ziwei/dial_chart_ui.dart';
-import 'package:ziwei/board_style.dart' show focusSet;
+import 'package:ziwei/extra.dart' as ex;
 import 'package:ziwei/flying_painter.dart';
 import 'package:ziwei/library_data.dart';
-import 'package:ziwei/annotation.dart';
-import 'package:ziwei/extra.dart' as ex;
-import 'package:ziwei/bazi.dart' as bz;
+import 'package:ziwei/main.dart';
 import 'package:ziwei/ziwei.dart' as zw;
+
+import 'ui_helpers.dart';
 
 const device = MethodChannel('tw.dageng.ziwei/device');
 const pathProvider = MethodChannel('plugins.flutter.io/path_provider');

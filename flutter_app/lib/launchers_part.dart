@@ -318,6 +318,14 @@ extension _LaunchersUi on _ChartPageState {
     );
   }
 
+  /// 事件 profile（命盤庫紀錄 id）→ 命盤；給規則命中率跨命盤統計
+  zw.Chart? _eventChartOf(String profile) {
+    for (final r in _library.records) {
+      if (r['id'] == profile) return _recordChart(r);
+    }
+    return null;
+  }
+
   void _openEventLog() {
     if (_chart == null) return;
     final name = (_activeRecord['name'] ?? '').toString().trim();
@@ -329,6 +337,8 @@ extension _LaunchersUi on _ChartPageState {
         builder: (_) => EventLogPage(
           chart: _chart!,
           ownerKey: _eventOwner,
+          chartOfProfile: _eventChartOf,
+          patterns: _effectivePatterns ?? _patterns,
           onSchedule: (id) => _openFollowups(section: 'events', target: id),
           ownerLabel: label,
           allEvents: _library.events,
@@ -455,6 +465,10 @@ extension _LaunchersUi on _ChartPageState {
         ),
       ),
     );
+  }
+
+  void _openTeacherCompare() {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TeacherComparePage()));
   }
 
   Future<void> _openEncyclopedia({int initialTab = 0}) async {

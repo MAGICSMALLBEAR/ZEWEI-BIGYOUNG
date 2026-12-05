@@ -1,8 +1,7 @@
 // 配色與深淺色（0.50.0）：每個主題淺深兩組、四化配色、配色頁、深色模式與主題一起套用
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:ziwei/appearance_ui.dart';
 import 'package:ziwei/board_style.dart';
 import 'package:ziwei/board_themes_data.dart';

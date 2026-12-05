@@ -1,10 +1,11 @@
 /// 個人事件日誌與年度回顧介面（事件管理 ＋ 12 流月引動與實際事件並列對照）。
 library;
 
-import 'dark_adapt.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'dark_adapt.dart';
 import 'event_log.dart';
+import 'rule_hits.dart';
 import 'ziwei.dart' as zw;
 
 const _outcomes = ['待驗證', '應驗', '部分應驗', '未應驗'];
@@ -22,7 +23,15 @@ class EventLogPage extends StatefulWidget {
     this.onOpenRectify,
     this.initialEventId,
     this.onSchedule,
+    this.chartOfProfile,
+    this.patterns,
   });
+
+  /// 事件 profile → 命盤（規則命中率「命盤庫全部」用；沒給時只能看這張盤）
+  final zw.Chart? Function(String profile)? chartOfProfile;
+
+  /// assets/patterns.json（含自訂格局）；沒給時規則命中率不含格局
+  final Map<String, dynamic>? patterns;
 
   final String? initialEventId;
   final void Function(String id)? onSchedule;
@@ -48,11 +57,14 @@ class _EventLogPageState extends State<EventLogPage>
   bool _onlyCurrentOwner = true;
   String _dirFilter = '全部';
   String _search = '';
+  bool _ruleAllCharts = false;
+  Map<String, dynamic>? _ruleReport;
+  String? _ruleReportKey;
 
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 2, vsync: this);
+    _tabs = TabController(length: 3, vsync: this);
     _events = [for (final e in widget.allEvents) Map<String, dynamic>.from(e)];
     _reviewYear = widget.initialYear.clamp(widget.chart.birthY, 2600);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -69,7 +81,141 @@ class _EventLogPageState extends State<EventLogPage>
   }
 
   Future<void> _persist() async {
+    _ruleReport = null;
     await widget.onSaveEvents(_events);
+  }
+
+  // ---------------------------------------------------------- 規則命中率（F7 事件回驗閉環）
+  Map<String, dynamic> _ruleHits() {
+    final all = _ruleAllCharts && widget.chartOfProfile != null;
+    final key = '$all|${_events.length}|${identityHashCode(_events)}';
+    if (_ruleReport != null && _ruleReportKey == key) return _ruleReport!;
+    _ruleReportKey = key;
+    return _ruleReport = ruleHitsReport(
+      all ? _events : _ownerEvents,
+      (p) => p == widget.ownerKey ? widget.chart : widget.chartOfProfile?.call(p),
+      patData: widget.patterns,
+    );
+  }
+
+  static String _pct(Object? x) => x == null ? '—' : '${((x as num) * 100).round()}%';
+
+  Widget _liftChip(Map<String, dynamic> r) {
+    final enough = r['enough'] == true;
+    final lift = r['lift'] as num?;
+    final (text, color) = !enough
+        ? ('樣本不足', const Color(0xFF8A8378))
+        : lift == null
+            ? ('無法比較', const Color(0xFF8A8378))
+            : lift >= 1.2
+                ? ('比平常高 ×${lift.toStringAsFixed(2)}', const Color(0xFF2E7D32))
+                : lift <= 0.8
+                    ? ('比平常低 ×${lift.toStringAsFixed(2)}', const Color(0xFFB3261E))
+                    : ('和平常差不多', const Color(0xFF6D5D4B));
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        border: Border.all(color: dk(color)),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(text, style: TextStyle(fontSize: 11, color: dk(color))),
+    );
+  }
+
+  String _rateLine(Map<String, dynamic> r) => r['enough'] == true
+      ? '說中 ${_pct(r['hitRate'])}（${r['fired']}/${r['applicable']}）・平常年份 ${_pct(r['baseRate'])}'
+      : '說中 ${r['fired']}/${r['applicable']} 筆（至少 $ruleMinSample 筆才列比例）';
+
+  Widget _buildRuleHitsTab() {
+    final rep = _ruleHits();
+    final rules = (rep['rules'] as List).cast<Map<String, dynamic>>();
+    final teachers = (rep['teachers'] as List).cast<Map<String, dynamic>>();
+    final events = (rep['events'] as List).cast<Map<String, dynamic>>();
+    final skipped = (rep['skipped'] as List).cast<Map<String, dynamic>>();
+    final byId = {for (final e in events) e['id']: e};
+    final muted = TextStyle(fontSize: 12, color: dk(const Color(0xFF8A8378)), height: 1.5);
+    return ListView(
+      key: const ValueKey('rule-hits'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+      children: [
+        Text('拿事件日誌裡真實發生的事，反查事件那一年各條規則有沒有在事件宮位成立。'
+            '「平常年份」是同一宮位在前後 ${rep['window']} 年的成立比例：規則本來就常成立時，說中不代表準；'
+            '說中比例明顯高於平常，才表示這條規則對你的命例有參考價值。',
+            style: muted),
+        if (widget.chartOfProfile != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(spacing: 8, children: [
+              ChoiceChip(
+                label: const Text('只看這張盤'),
+                selected: !_ruleAllCharts,
+                onSelected: (_) => setState(() => _ruleAllCharts = false),
+              ),
+              ChoiceChip(
+                key: const ValueKey('rule-hits-all'),
+                label: const Text('命盤庫全部事件'),
+                selected: _ruleAllCharts,
+                onSelected: (_) => setState(() => _ruleAllCharts = true),
+              ),
+            ]),
+          ),
+        const SizedBox(height: 8),
+        if (events.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Text('還沒有可回驗的事件：事件要填年份、事件宮與吉凶。', textAlign: TextAlign.center),
+          )
+        else ...[
+          Text('依老師（${events.length} 筆事件）', style: const TextStyle(fontWeight: FontWeight.w700)),
+          for (final t in teachers)
+            Card(
+              child: ListTile(
+                dense: true,
+                title: Row(children: [
+                  Expanded(child: Text('${t['teacher']}（${t['rules']} 條規則，任一條成立就算）')),
+                  _liftChip(t),
+                ]),
+                subtitle: Text(_rateLine(t)),
+              ),
+            ),
+          const SizedBox(height: 8),
+          const Text('各條規則', style: TextStyle(fontWeight: FontWeight.w700)),
+          for (final r in rules)
+            ExpansionTile(
+              key: ValueKey('rule-${r['id']}'),
+              tilePadding: EdgeInsets.zero,
+              dense: true,
+              title: Row(children: [
+                Expanded(child: Text('${r['teacher']}・${r['label']}', style: const TextStyle(fontSize: 13))),
+                _liftChip(r),
+              ]),
+              subtitle: Text(_rateLine(r), style: const TextStyle(fontSize: 12)),
+              children: [
+                if ((r['eventIds'] as List).isEmpty)
+                  Text('沒有說中的事件', style: muted)
+                else
+                  for (final id in r['eventIds'] as List)
+                    if (byId[id] case final e?)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                            '・${e['year']}${e['month'] != null ? ' 農曆${e['month']}月' : ''} ${zw.pn(e['palace'] as String)}（${e['direction']}）${e['title']}',
+                            style: const TextStyle(fontSize: 12, height: 1.6)),
+                      ),
+              ],
+            ),
+        ],
+        if (skipped.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+                '略過 ${skipped.length} 筆：${{for (final s in skipped) s['reason']}.join('、')}',
+                style: muted),
+          ),
+        if (widget.patterns == null)
+          Text('（這裡沒有載入格局資料，規則只含三代論與流月）', style: muted),
+      ],
+    );
   }
 
   Future<void> _editEvent([Map<String, dynamic>? old]) async {
@@ -299,6 +445,7 @@ class _EventLogPageState extends State<EventLogPage>
         Row(
           children: [
             IconButton(
+              tooltip: '前一年',
               icon: const Icon(Icons.chevron_left),
               onPressed: _reviewYear > widget.chart.birthY
                   ? () => setState(() => _reviewYear--)
@@ -308,6 +455,7 @@ class _EventLogPageState extends State<EventLogPage>
                 style:
                     const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             IconButton(
+              tooltip: '後一年',
               icon: const Icon(Icons.chevron_right),
               onPressed: _reviewYear < 2600
                   ? () => setState(() => _reviewYear++)
@@ -469,6 +617,7 @@ class _EventLogPageState extends State<EventLogPage>
           tabs: const [
             Tab(icon: Icon(Icons.list_alt), text: '事件日誌'),
             Tab(icon: Icon(Icons.analytics_outlined), text: '年度回顧'),
+            Tab(icon: Icon(Icons.fact_check_outlined), text: '規則命中率'),
           ],
         ),
       ),
@@ -482,6 +631,7 @@ class _EventLogPageState extends State<EventLogPage>
         children: [
           _buildLogTab(),
           _buildAnnualReviewTab(),
+          _buildRuleHitsTab(),
         ],
       ),
     );

@@ -293,7 +293,8 @@
         '<div class="synform" id="aiBaseUrlRow"><input id="aiBaseUrl" placeholder="服務網址，例如 http://localhost:11434/v1"></div>' +
         '<div class="synform"><input id="aiModel"><button type="button" class="mini" data-act="aiLoadModels" id="aiLoadModels">載入模型清單</button></div>' +
         '<div id="aiModelList"></div>' +
-        '<label class="row"><input type="checkbox" id="aiRememberKey"> 在這台瀏覽器記住金鑰（未勾選則關閉頁面後清除）</label>' +
+        '<label class="row"><input type="checkbox" id="aiRememberKey"> 在這台瀏覽器記住金鑰（預設不記，關閉頁面後清除）</label>' +
+        '<p class="meta" id="aiRememberRisk" style="color:#b3261e;">風險：記住後金鑰以未加密方式存在瀏覽器儲存區，同一台電腦的其他使用者、瀏覽器擴充功能或惡意程式都可能讀到；共用或公用電腦請勿勾選，並在服務商後台設定用量上限。App 版改存系統金鑰庫。</p>' +
         '<button type="button" class="mini" data-act="aiSaveKey">保存</button>' +
         '<p class="meta" id="aiProviderNote"></p><p class="meta" id="aiKeyNotice"></p>' +
         '<h3>快捷提問</h3><div class="dsrow">' + quickList.map((q, i) => '<button type="button" class="pchip" data-act="aiQuick" data-v="' + i + '">' + escHtml(q) + '</button>').join('') + '</div>' +
@@ -426,7 +427,7 @@
 
   async function aiAsk(prompt, preview = false) {
     const aiSettings = formAiSettings();
-    const aiProblem = AP().problem(aiSettings), aiLabel = AP().byId(aiSettings.provider).label;
+    const aiProblem = AP().browserProblem(aiSettings), aiLabel = AP().byId(aiSettings.provider).label;
     if (!preview && aiProblem) { $('aiOut').innerHTML = '<p class="meta" style="color:var(--accent)">' + escHtml(aiProblem) + '</p>'; return; }
     // 未按「保存」也用本次填的金鑰（只存在記憶體）
     if (aiSettings.provider === 'gemini') geminiSessionKey = aiSettings.apiKey; else sessionKeys[aiSettings.provider] = aiSettings.apiKey;

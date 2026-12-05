@@ -76,11 +76,11 @@ extension _DailyUi on _ChartPageState {
       DailyService.channel.setMethodCallHandler((call) async {
         if (call.method == 'openDaily') _openDailyReminder();
         if (call.method == 'openFollowups') _openFollowups();
-        if (call.method == 'openLink' && call.arguments is String) _openChartLink(call.arguments as String);
+        if (call.method == 'openLink' && call.arguments is String) unawaited(_openChartLink(call.arguments as String));
         return null;
       });
       final launch = await DailyService.launchAction();
-      if (launch.link != null) _openChartLink(launch.link!);
+      if (launch.link != null) unawaited(_openChartLink(launch.link!));
       if (launch.followups) _openFollowups();
       if (launch.daily && _dailyInput != null) _openDailyReminder();
     } on MissingPluginException {

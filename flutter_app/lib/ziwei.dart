@@ -706,7 +706,7 @@ double deltaT(double year) {
 
 double newMoonJde(int k) {
   final t = k / 1236.85;
-  var jde = 2451550.09766 +
+  final jde = 2451550.09766 +
       29.530588861 * k +
       0.00015437 * t * t -
       0.000000150 * math.pow(t, 3) +

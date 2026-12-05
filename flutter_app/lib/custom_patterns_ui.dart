@@ -5,8 +5,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -587,6 +587,7 @@ class _PatternRuleEditorDialogState extends State<_PatternRuleEditorDialog> {
           title: const Text('複合條件（pair / or / and / zhi）'),
           subtitle: Text(jsonEncode(raw), maxLines: 2),
           trailing: IconButton(
+            tooltip: '刪除',
             icon: const Icon(Icons.delete_outline, size: 18),
             onPressed: () => setState(() {
               _conds.removeAt(idx);
@@ -637,6 +638,7 @@ class _PatternRuleEditorDialogState extends State<_PatternRuleEditorDialog> {
                     style: const TextStyle(fontWeight: FontWeight.w600)),
                 const Spacer(),
                 IconButton(
+                  tooltip: '刪除',
                   icon: const Icon(Icons.delete_outline, size: 18),
                   onPressed: () => setState(() {
                     _conds.removeAt(idx);

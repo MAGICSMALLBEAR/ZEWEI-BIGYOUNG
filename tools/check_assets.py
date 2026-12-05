@@ -61,9 +61,16 @@ def main() -> int:
                 if not actual.exists() or payload(actual) != payload(generated):
                     failures.append(str(actual.relative_to(ROOT)))
     # 這些資料的完整產生器需要離線 OCR 或外部資料集；CI 先保證雙端一致。
-    for name in ("cities", "almanac", "lecture_pages"):
+    for name in ("cities", "almanac", "lecture_pages", "learning_path"):
         if payload(ROOT / "mobile" / f"{name}.json") != payload(ROOT / "flutter_app/assets" / f"{name}.json"):
             failures.append(f"{name}.json: Flutter/PWA mismatch")
+    # 三師說法對照（F8）：由 kb.json + teachers.json 重算，必須與兩端資產相同
+    sys.path.insert(0, str(ROOT / "tools"))
+    import build_teacher_compare
+    expected = build_teacher_compare.build()
+    for out in build_teacher_compare.OUTS:
+        if not out.exists() or payload(out) != expected:
+            failures.append(f"{out.relative_to(ROOT)}: 請重跑 tools/build_teacher_compare.py")
     check_versions(failures)
     for name in failures:
         print(f"FAIL {name}")

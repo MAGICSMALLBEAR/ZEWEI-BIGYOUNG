@@ -35,6 +35,8 @@ extension _PersonalFeatures on _ChartPageState {
                   builder: (_) => EventLogPage(
                       chart: archivedChart,
                       ownerKey: snapshot['profile'] as String,
+                      chartOfProfile: _eventChartOf,
+                      patterns: _effectivePatterns ?? _patterns,
                       ownerLabel: '${input['name'] ?? input['date']}',
                       allEvents: _library.events,
                       initialYear: (snapshot['overlayYear'] as int?) ??

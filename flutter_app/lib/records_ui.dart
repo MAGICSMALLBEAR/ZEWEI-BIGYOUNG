@@ -19,7 +19,7 @@ extension _RecordFeatures on _ChartPageState {
         applyAppearance(next.settings);
         arrowNotifier.value = ArrowStyle.fromJson(next.settings['arrowStyle']);
       });
-      _loadSavedFont();
+      unawaited(_loadSavedFont());
       return true;
     } catch (e) {
       _message('資料未儲存：$e');
@@ -60,6 +60,7 @@ extension _RecordFeatures on _ChartPageState {
                     decoration: InputDecoration(
                       labelText: '備份密碼（至少 ${BackupCrypto.minPasswordLength} 字元）',
                       suffixIcon: IconButton(
+                        tooltip: obscure ? '顯示密碼' : '隱藏密碼',
                         icon: Icon(
                             obscure ? Icons.visibility : Icons.visibility_off),
                         onPressed: () => update(() => obscure = !obscure),
@@ -355,7 +356,7 @@ extension _RecordFeatures on _ChartPageState {
 
   Future<Map<String, dynamic>?> _editRecord(Map<String, dynamic> input,
       {bool create = false}) async {
-    return await SaveChartDialog.show(
+    return SaveChartDialog.show(
       context,
       initialData: input,
       existingCategories: _existingCategories,
@@ -995,6 +996,7 @@ extension _RecordFeatures on _ChartPageState {
                     decoration: InputDecoration(
                       labelText: '快照密碼（至少 ${BackupCrypto.minPasswordLength} 字元）',
                       suffixIcon: IconButton(
+                        tooltip: obscure ? '顯示密碼' : '隱藏密碼',
                         icon: Icon(
                             obscure ? Icons.visibility : Icons.visibility_off),
                         onPressed: () => update(() => obscure = !obscure),

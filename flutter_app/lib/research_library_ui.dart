@@ -1,10 +1,11 @@
-import 'dark_adapt.dart';
 import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'ai_providers.dart';
 import 'chart_import.dart';
 import 'chart_list_ui.dart';
+import 'dark_adapt.dart';
 import 'library_data.dart';
 import 'organizer.dart';
 import 'research_tools.dart';

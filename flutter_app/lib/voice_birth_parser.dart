@@ -255,10 +255,10 @@ class VoiceBirthParser {
 
   /// ================= 國語 (Mandarin) 解析 =================
   static BirthParseResult _parseMandarin(String s) {
-    var raw = s;
+    final raw = s;
     final isLunar =
         raw.contains('農曆') || raw.contains('陰曆') || raw.contains('舊曆');
-    var gender = _extractGender(_stripGenderNoise(raw));
+    final gender = _extractGender(_stripGenderNoise(raw));
 
     final year = _extractYear(raw);
     final month = _extractMonth(raw);
@@ -311,10 +311,10 @@ class VoiceBirthParser {
 
   /// ================= 台語 (Taiwanese / Hokkien) 解析 =================
   static BirthParseResult _parseTaiwanese(String s) {
-    var raw = s.trim();
+    final raw = s.trim();
     final isLunar =
         raw.contains('農曆') || raw.contains('陰曆') || raw.contains('舊曆');
-    var gender = _extractTaiwaneseGender(_stripGenderNoise(raw));
+    final gender = _extractTaiwaneseGender(_stripGenderNoise(raw));
 
     final year = _extractYear(raw);
     final month = _extractMonth(raw);
@@ -847,7 +847,7 @@ class VoiceBirthParser {
         .firstMatch(s);
     if (colonMatch != null) {
       var h = int.tryParse(colonMatch.group(1)!) ?? 12;
-      var m = int.tryParse(colonMatch.group(2)!) ?? 0;
+      final m = int.tryParse(colonMatch.group(2)!) ?? 0;
       final ampm = colonMatch.group(3)?.toLowerCase().replaceAll('.', '');
       if (ampm == 'pm' && h < 12) h += 12;
       if (ampm == 'am' && h == 12) h = 0;
@@ -919,7 +919,7 @@ class VoiceBirthParser {
         RegExp(r'\b([01]?\d|2[0-3])[:.]([0-5]\d)\b').firstMatch(s);
     if (colonMatch != null) {
       var h = int.tryParse(colonMatch.group(1)!) ?? 12;
-      var m = int.tryParse(colonMatch.group(2)!) ?? 0;
+      final m = int.tryParse(colonMatch.group(2)!) ?? 0;
       if (isPM && h < 12) h += 12;
       if (isEarly && h == 12) h = 0;
       if (isMidnight && h >= 12) h -= 12;

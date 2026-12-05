@@ -1,6 +1,7 @@
-import 'ziwei.dart' as zw;
-import 'yindong.dart' as yd;
 import 'dart:isolate';
+
+import 'yindong.dart' as yd;
+import 'ziwei.dart' as zw;
 
 // 在頂層建立工作函式，只傳 JSON 資料，避免閉包意外攜帶 Widget／Future 到 isolate。
 Future<List<RectifyCandidate>> scheduleRectification(

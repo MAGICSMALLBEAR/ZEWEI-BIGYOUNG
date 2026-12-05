@@ -146,6 +146,35 @@
   }
 
   /**
+   * PWA 的連線白名單（index.html CSP connect-src，csp_test.mjs 逐字核對）：內建服務網址＋說明裡建議改填的區域網址。
+   * App 版不受此限；PWA 的「自訂」網址若不在名單內，瀏覽器會直接擋下連線。
+   */
+  const CONNECT_HOSTS = Object.freeze([
+    ...new Set([
+      ...PROVIDERS.map((p) => p.baseUrl).filter((u) => /^https:\/\//.test(u)).map((u) => new URL(u).origin),
+      'https://dashscope.aliyuncs.com', 'https://api.moonshot.cn', 'https://api.z.ai',
+    ]),
+  ]);
+  const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+  /** 這個網址 PWA 能不能連（本機 localhost／127.0.0.1 任何連接埠都可以） */
+  function connectAllowed(url) {
+    let origin;
+    try { origin = new URL(String(url || '')).origin; } catch (_) { return false; }
+    return LOCAL_ORIGIN.test(origin) || CONNECT_HOSTS.includes(origin);
+  }
+
+  /** PWA 送出前檢查：problem() 再加上連線白名單 */
+  function browserProblem(raw) {
+    const base = problem(raw);
+    if (base) return base;
+    const u = settings(raw).resolvedBaseUrl;
+    if (connectAllowed(u)) return null;
+    return '網頁版基於安全設定只允許連到內建的 AI 服務與本機（localhost）；' + new URL(u).host +
+      ' 不在名單內，瀏覽器會擋下。請改用 App 版，或把這個網域加進 mobile/index.html 的 connect-src 與 ai_providers.js 的 CONNECT_HOSTS';
+  }
+
+  /**
    * 組出對話請求。messages：[{ role: 'user'|'model', text, images: [{ mimeType, data(base64) }] }]
    * opts：{ temperature, maxTokens, json（只輸出 JSON）, browser（預設 true：PWA 從瀏覽器直連需要的標頭） }
    */
@@ -357,7 +386,7 @@
     return parseModels(raw, r.body);
   }
 
-  const api = { PROVIDERS, ANTHROPIC_VERSION, byId, settings, problem, chatRequest, extractApiError, geminiText, parseChat,
+  const api = { PROVIDERS, ANTHROPIC_VERSION, CONNECT_HOSTS, byId, settings, problem, browserProblem, connectAllowed, chatRequest, extractApiError, geminiText, parseChat,
     modelsRequest, parseModels, send, chat, listModels };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ZiweiAiProviders = api;

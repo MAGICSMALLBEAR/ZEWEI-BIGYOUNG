@@ -1,9 +1,10 @@
 // 神煞雜曜驗證：dart run tool/test_shensha.dart
 import 'dart:convert';
 import 'dart:io';
-import '../lib/ziwei.dart' as zw;
+
 import '../lib/palace_tools.dart';
 import '../lib/shensha.dart';
+import '../lib/ziwei.dart' as zw;
 
 int fails = 0;
 void expect(bool ok, String msg) {

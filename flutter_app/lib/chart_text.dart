@@ -3,8 +3,8 @@
 /// PWA 的 mobile/chart_text.js 逐行對應（flutter_app/tool/export_chart_text.dart → app/fixtures/chart_text.json 對跑）。
 library;
 
-import 'display_names.dart';
 import 'bazi.dart' as bz;
+import 'display_names.dart';
 import 'palace_tools.dart' as pt;
 import 'ziwei.dart' as zw;
 

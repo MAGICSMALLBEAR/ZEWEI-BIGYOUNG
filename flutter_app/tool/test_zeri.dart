@@ -1,7 +1,8 @@
 // 擇日驗證：dart run tool/test_zeri.dart
 import 'dart:io';
-import '../lib/ziwei.dart' as zw;
+
 import '../lib/zeri.dart';
+import '../lib/ziwei.dart' as zw;
 
 int fails = 0;
 void expect(bool ok, String msg) {

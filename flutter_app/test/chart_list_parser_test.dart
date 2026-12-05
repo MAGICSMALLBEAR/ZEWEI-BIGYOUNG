@@ -1,5 +1,6 @@
 // 命例清單整批辨識（與 mobile/chart_list_test.mjs 對應）；資料全為虛構
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -13,6 +14,32 @@ import 'package:ziwei/chart_list_ui.dart';
 String _ymd(ChartListRow r) => r.date == null ? '' : ChartListParser.ymd(r.date!);
 
 void main() {
+  test('截圖抄寫的各種變形（與 PWA 共用 app/fixtures/chart_list_cases.json）', () {
+    final cases = (jsonDecode(File('../app/fixtures/chart_list_cases.json').readAsStringSync())['cases'] as List)
+        .cast<Map<String, dynamic>>();
+    for (final c in cases) {
+      final line = c['line'] as String;
+      final r = ChartListParser.parseLine(line);
+      final got = <String, Object?>{
+        'name': r.name,
+        'gender': r.gender,
+        'date': r.date == null ? null : _ymd(r),
+        'time': r.timeText,
+        'note': r.note,
+      };
+      (c['expect'] as Map<String, dynamic>).forEach((k, v) {
+        if (k == 'notesHas') {
+          for (final w in (v as List).cast<String>()) {
+            expect(r.notes.join('；'), contains(w), reason: '$line 的說明');
+          }
+        } else {
+          expect(got[k], v, reason: '$line 的 $k');
+        }
+      });
+    }
+    expect(cases.length, greaterThanOrEqualTo(25));
+  });
+
   group('貼上文字逐列解析', () {
     test('文墨天機清單的寫法：分鐘不補零、備註「無」', () {
       final r = ChartListParser.parseLine('範例甲 男 1933年7月10日 6:0 無');

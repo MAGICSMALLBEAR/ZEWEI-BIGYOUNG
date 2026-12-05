@@ -243,7 +243,7 @@ extension _LinkUi on _ChartPageState {
         .firstOrNull;
     _applyInput(existing ?? input);
     if (action == 'save' && existing == null) {
-      _saveCurrentChart();
+      unawaited(_saveCurrentChart());
     } else if (existing != null) {
       _message('命盤庫已有這張盤，已直接開啟');
     }

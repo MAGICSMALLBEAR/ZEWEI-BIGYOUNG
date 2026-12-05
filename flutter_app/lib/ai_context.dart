@@ -12,12 +12,12 @@ import 'extra.dart' as ex;
 import 'overlay_rules.dart' as orl;
 import 'palace_tools.dart' as pt_tools;
 import 'patterns.dart' as pt;
+import 'relation.dart' as rel;
 import 'relations.dart' as rl;
-import 'star_system.dart' as ss;
 import 'report_export.dart' show sourceText;
+import 'star_system.dart' as ss;
 import 'time_stack.dart' as tst;
 import 'yindong.dart' as yd;
-import 'relation.dart' as rel;
 import 'ziwei.dart' as zw;
 
 class AiRef {

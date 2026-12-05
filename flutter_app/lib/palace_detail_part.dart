@@ -651,6 +651,7 @@ extension _PalaceDetailUi on _ChartPageState {
               SourceLinks(source: h.source, onPlayVideo: _playCourseVideo),
             ],
             ..._teacherWidgets(p),
+            TeacherCompareSection(palace: p.name, stars: p.stars, sihuaMarks: p.sihuaMarks),
             for (final c in combos) ...[
               const Divider(),
               Text('組合 ${c.title}',

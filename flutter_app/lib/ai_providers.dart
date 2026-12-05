@@ -577,7 +577,7 @@ class AiProviders {
     final t = transport ?? debugTransport;
     if (t != null) {
       final op = t(r).timeout(timeout);
-      return await (cancellation?.bind(op) ?? op);
+      return (cancellation?.bind(op) ?? op);
     }
     final resp = await requestText(r.url,
         method: r.method, body: r.body, headers: r.headers, timeout: timeout, maxBytes: 4 * 1024 * 1024, cancellation: cancellation);

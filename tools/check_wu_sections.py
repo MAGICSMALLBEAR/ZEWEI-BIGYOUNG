@@ -45,7 +45,8 @@ def bigrams(s: str):
             if not (s[i] in STOP and s[i + 1] in STOP)]
 
 
-def main() -> None:
+def analyze() -> list[dict]:
+    """每個分節的標示時間分數、全片最佳視窗與旗標"""
     report = []
     for ep in LECT["episodes"]:
         video = ep["video"]
@@ -88,6 +89,13 @@ def main() -> None:
                            "score": round(near, 1), "best": round(best_s, 1),
                            "best_time": f"{best_t // 60:02d}:{best_t % 60:02d}",
                            "ratio": round(ratio, 2), "flags": flag})
+    return report
+
+
+def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    report = analyze()
     if "--json" in sys.argv:
         Path(sys.argv[sys.argv.index("--json") + 1]).write_text(
             json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -2,15 +2,15 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'ui_helpers.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ziwei/companion.dart';
 import 'package:ziwei/main.dart';
 import 'package:ziwei/study_marks.dart';
+
+import 'ui_helpers.dart';
 
 final _screenKey = GlobalKey();
 

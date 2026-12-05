@@ -1,6 +1,6 @@
-import '../lib/ziwei.dart' as zw;
 import '../lib/sihua_trace.dart';
 import '../lib/sihua_trace_meanings.dart';
+import '../lib/ziwei.dart' as zw;
 
 void main() {
   print('=== 開始驗證四化追蹤鏈引擎（祿轉祿、權轉權、科轉科、忌轉忌）===');

@@ -1,9 +1,9 @@
-import 'dark_adapt.dart';
 import 'dart:isolate';
 
 import 'package:material_ui/material_ui.dart';
 
 import 'chart_search.dart';
+import 'dark_adapt.dart';
 import 'ziwei.dart' as zw;
 
 const List<String> searchStars = [
