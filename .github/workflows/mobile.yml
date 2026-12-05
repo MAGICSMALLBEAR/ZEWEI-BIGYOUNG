@@ -94,6 +94,15 @@ jobs:
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
 
+      # flutter 只轉述幾行錯誤；失敗時直接跑 xcodebuild，印出完整錯誤與相關編譯參數方便追查
+      - name: xcodebuild 詳細錯誤（僅失敗時）
+        if: failure()
+        working-directory: flutter_app/ios
+        run: |
+          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/xcb.log | grep -E "error:|PhotosUI|application-extension|explicit-module" | head -150 || true
+          tail -60 /tmp/xcb.log
+
       # 未簽名的 .ipa：可下載，用 Sideloadly / AltStore 搭配 Apple ID 即可安裝到 iPhone
       - name: Package unsigned ipa
         run: |
